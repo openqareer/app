@@ -32,7 +32,7 @@ export class SqliteRelocationScenarioRepository {
       this.database.prepare('INSERT INTO relocation_scenarios VALUES (?, ?, ?, ?, ?, ?)').run(id, candidateId, retryKey, requestHash, value.createdAt, this.sealed.seal(JSON.stringify(saved), this.aad(candidateId, id)));
       this.database.exec('COMMIT');
       return { value: saved, created: true };
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
   list(candidateId: string, limit = 20, offset = 0) {
     const boundedLimit = Math.min(50, Math.max(1, limit));

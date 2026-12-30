@@ -2,7 +2,6 @@ import { withRequestTimeout } from './requestTimeout';
 import { publicFetch, publicWebFetch } from '../connectors/publicFetch';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { htmlToFeedText } from '../connectors/feedText';
-import { ObscuraRunner } from '../crawler/obscuraRunner';
 import {
   asArray,
   buildJsonVacancy as build,
@@ -545,43 +544,18 @@ export function normalizeBaytHtml(
   return cards.map((card) => extractBaytJob(card, context, sourceId)).filter(isUsable);
 }
 
-/** Detects Cloudflare 403 or anti-bot challenge signatures. */
-export function isCloudflareChallenge(status: number, body?: string): boolean {
-  if (status === 403) return true;
-  if (body && /recaptcha required|cf-chl|cloudflare|just a moment|challenge-platform|cf-turnstile/i.test(body)) {
-    return true;
-  }
-  if (status === 406 && body && /recaptcha|captcha/i.test(body)) {
-    return true;
-  }
-  return false;
-}
-
-export interface StealthFetchResult {
+export interface PageFetchResult {
   readonly status: number;
   readonly body: string;
-  readonly usedStealth: boolean;
-  readonly headers?: Record<string, string>;
 }
 
-export interface StealthFetchDeps {
-  readonly httpFetch?: (
-    url: string,
-    init?: RequestInit,
-  ) => Promise<{ status: number; text: () => Promise<string>; headers?: unknown }>;
-  readonly stealthFetch?: (
-    url: string,
-    options?: { headers?: Record<string, string>; method?: string; body?: unknown },
-  ) => Promise<{ status: number; content: string }>;
-}
-
-export interface StealthFetchOptions {
+export interface PageFetchOptions {
   readonly method?: string;
   readonly headers?: Record<string, string>;
   readonly body?: unknown;
 }
 
-function buildDirectRequestInit(options: StealthFetchOptions): RequestInit {
+function buildRequestInit(options: PageFetchOptions): RequestInit {
   return {
     method: options.method ?? 'GET',
     headers: options.headers,
@@ -593,67 +567,19 @@ function buildDirectRequestInit(options: StealthFetchOptions): RequestInit {
   };
 }
 
-async function executeHeadlessObscuraFetch(
+const PAGE_TIMEOUT_MS = 45_000;
+
+/** Один прямой запрос: отказ площадки остаётся отказом и ничем не обходится (B998). */
+export async function fetchPage(
   url: string,
-  options: StealthFetchOptions = {},
-): Promise<StealthFetchResult> {
-  const runner = new ObscuraRunner();
-  const userAgent = options.headers?.['User-Agent'] ?? options.headers?.['user-agent'];
-  const isPost = options.method === 'POST' || options.body !== undefined;
-
-  if (isPost) {
-    const body = await runner.fetchOriginal(url, { userAgent });
-    return { status: 200, body, usedStealth: true };
-  }
-
-  const body = await runner.fetchHtml(url, { userAgent });
-  return { status: 200, body, usedStealth: true };
-}
-
-const STEALTH_DIRECT_TIMEOUT_MS = 45_000;
-
-/**
- * Two-phase fetch strategy: tries direct HTTP first; when blocked by Cloudflare 403 challenge,
- * falls back to Obscura stealth runner.
- */
-export async function fetchWithStealthFallback(
-  url: string,
-  options: StealthFetchOptions = {},
-  deps: StealthFetchDeps = {},
-): Promise<StealthFetchResult> {
-  const httpFetch =
-    deps.httpFetch ??
-    ((u: string, init: RequestInit) => {
-      const send = u.startsWith('https:') ? publicFetch : publicWebFetch;
-      // B761: срок на запрос вместе с телом.
-      return withRequestTimeout(STEALTH_DIRECT_TIMEOUT_MS, async (signal) => {
-        const res = await send(u, { ...init, signal });
-        const body = await res.text();
-        return { status: res.status, text: async () => body };
-      });
-    });
-
-  const directRes = await httpFetch(url, buildDirectRequestInit(options));
-  const directBody = await directRes.text();
-
-  if (!isCloudflareChallenge(directRes.status, directBody)) {
-    return {
-      status: directRes.status,
-      body: directBody,
-      usedStealth: false,
-    };
-  }
-
-  if (deps.stealthFetch) {
-    const stealthRes = await deps.stealthFetch(url, options);
-    return {
-      status: stealthRes.status,
-      body: stealthRes.content,
-      usedStealth: true,
-    };
-  }
-
-  return executeHeadlessObscuraFetch(url, options);
+  options: PageFetchOptions = {},
+): Promise<PageFetchResult> {
+  const send = url.startsWith('https:') ? publicFetch : publicWebFetch;
+  // B761: срок на запрос вместе с телом.
+  return withRequestTimeout(PAGE_TIMEOUT_MS, async (signal) => {
+    const res = await send(url, { ...buildRequestInit(options), signal });
+    return { status: res.status, body: await res.text() };
+  });
 }
 
 export function glassdoorAdapter(

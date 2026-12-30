@@ -9,15 +9,22 @@ import type { useLoad } from '../../../today/useLoad';
 import { NO_COMPANY } from '../../companyPath';
 import { safeHttpUrl } from '../../format';
 import { OwnRequirements, OwnTextBody } from '../../list/OwnDetailParts';
+import { OwnApply } from '../OwnApply';
 import { BackLink } from './BackLink';
 import { ErrorRow, Skeleton } from './parts';
 import './desktop.css';
 
+function placeLine({ location, workFormat }: OwnVacancyDetail): string {
+  const format = workFormat ? (workFormatLabel(workFormat) ?? '') : '';
+  return [location ? placeLabel(location) : '', format.toLocaleLowerCase('ru')]
+    .filter(Boolean)
+    .join(', ');
+}
+
 function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
   const [text, setText] = useState(false);
   const url = safeHttpUrl(detail.url);
-  const format = detail.workFormat ? (workFormatLabel(detail.workFormat) ?? '') : '';
-  const place = [detail.location ? placeLabel(detail.location) : '', format.toLocaleLowerCase('ru')].filter(Boolean).join(', ');
+  const place = placeLine(detail);
   useB640Title(detail.title);
   return (
     <>
@@ -44,6 +51,7 @@ function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
               {t('Открыть на сайте')}
             </a>
           ) : null}
+          <OwnApply vacancy={detail} className={url ? 'btn is-quiet' : 'btn is-primary'} />
           <button className="btn is-quiet" type="button" onClick={() => setText(true)}>
             {t('Текст вакансии')}
           </button>

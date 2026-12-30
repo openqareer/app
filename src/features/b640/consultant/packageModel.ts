@@ -3,6 +3,7 @@ import type {
   ProfilePackageLineKind,
   ProfilePackageLineView,
   ProfilePackageNoRoom,
+  ProfilePackageUndone,
   ProfilePackageView,
 } from '../../../../shared/profilePackage';
 import { t } from '../../../../shared/i18n/t';
@@ -203,8 +204,21 @@ function roomNote({ where, group, texts }: ProfilePackageNoRoom): string {
   }
 }
 
-const roomNotes = ({ noRoom = [], status }: ProfilePackageView): string[] =>
-  status === 'proposed' || status === 'applied' ? noRoom.map(roomNote) : [];
+/** Просьба, которую карточка не выполняет: консультант называет её и говорит, где это сделать. */
+const undoneNote = ({ where, text }: ProfilePackageUndone): string => {
+  const asked = text.replace(/[.\s]+$/u, '');
+  return where === 'place'
+    ? t(
+        'Не внесено: «{asked}». Должность, название и даты места работы исправьте в «Профиле», в разделе «Опыт».',
+        { asked },
+      )
+    : t('Не внесено: «{asked}». Исправьте это в «Профиле».', { asked });
+};
+
+const roomNotes = ({ noRoom = [], undone = [], status }: ProfilePackageView): string[] =>
+  status === 'proposed' || status === 'applied'
+    ? [...undone.map(undoneNote), ...noRoom.map(roomNote)]
+    : [];
 
 export function placePackages(
   messages: readonly ChatMessage[],

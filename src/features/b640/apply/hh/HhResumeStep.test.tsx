@@ -52,6 +52,7 @@ const READ = {
   resumes: RESUMES,
   selected: { id: 'cio', title: RESUMES[0]!.title, text: 'x', sections: SECTIONS },
   readAt: 'x',
+  selectedCheckedAt: new Date().toISOString(),
 };
 
 let view: Mounted | null = null;
@@ -282,6 +283,7 @@ it('B787: начатая копия без подтверждённого id —
   api.getHhResumes.mockResolvedValue({
     ...READ,
     readAt: new Date().toISOString(),
+    selectedCheckedAt: new Date().toISOString(),
     copy: { sourceId: 'cio', knownIds: ['cio', 'coo'], stage: 'creating' },
   });
   const text = await render();
@@ -295,6 +297,7 @@ it('B787: перепривязанная скрытая копия при выб
   api.getHhResumes.mockResolvedValue({
     ...READ,
     readAt: new Date().toISOString(),
+    selectedCheckedAt: new Date().toISOString(),
     copy: { ...COPY, stage: 'hidden' },
   });
   const text = await render();
@@ -312,6 +315,7 @@ it.each([
   api.getHhResumes.mockResolvedValue({
     ...READ,
     readAt: new Date().toISOString(),
+    selectedCheckedAt: new Date().toISOString(),
     copy: { ...COPY, stage: 'hidden' },
   });
   desktop.readHhResumes.mockRejectedValue(new Error(code));
@@ -432,3 +436,44 @@ describe('B868: hh.ru закрыт проверкой VPN', () => {
   });
 });
 
+
+describe('B982: правки по старой копии резюме не предлагаются как готовые', () => {
+  const OLD = { ...READ, selectedCheckedAt: new Date(Date.now() - 31 * 60_000).toISOString() };
+  const WAS = 'Руковожу поддержкой';
+  beforeEach(() => {
+    api.getHhResumes.mockResolvedValue(OLD);
+    api.getHhResumeEdits.mockResolvedValue({
+      edits: [{ id: 'e1', section: 'about', was: 'Руковожу ИТ 15 лет.', now: WAS }],
+    });
+  });
+
+  it('на сайте: обычная строка с действием, не ошибка; отклик не остановлен', async () => {
+    const text = await render();
+    expect(api.getHhResumeEdits).not.toHaveBeenCalled();
+    expect(text).not.toContain(WAS);
+    expect(text).toContain('Правки к резюме hh.ru готовит приложение OpenQareer');
+    const link = [...document.querySelectorAll('a')].find((item) => item.textContent === 'Скачать приложение');
+    expect(link?.getAttribute('href')).toBe('/downloads/openqareer-macos.dmg');
+    expect(document.querySelector('.re-line.is-err')).toBeNull();
+    click(button('Одобрить резюме'));
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it('в приложении не перечиталось: сказано об этом, правок нет, есть «Повторить»', async () => {
+    bridge.isTauriEnvironment.mockReturnValue(true);
+    const text = await render();
+    expect(desktop.readHhResumeContent).toHaveBeenCalled();
+    expect(api.getHhResumeEdits).not.toHaveBeenCalled();
+    expect(text).toContain('Не удалось открыть ваше резюме на hh.ru');
+    expect(button('Повторить')).toBeDefined();
+  });
+
+  it('в приложении перечиталось: правки показаны', async () => {
+    bridge.isTauriEnvironment.mockReturnValue(true);
+    desktop.readHhResumeContent.mockResolvedValue(READ.selected);
+    api.saveHhResumes.mockResolvedValue(OLD);
+    const text = await render();
+    expect(api.getHhResumeEdits).toHaveBeenCalled();
+    expect(text).toContain(WAS);
+  });
+});

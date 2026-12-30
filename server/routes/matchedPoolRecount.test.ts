@@ -4,6 +4,7 @@ import { createB640Harness, poolItem } from '../testHelpers/b640VacancyHarness';
 import { forgetMatchedListsForTests } from './matchedVacancyList';
 
 const COMPANIES = '/api/v1/candidate/b640/companies';
+const ROLES = '/api/v1/candidate/role-hypotheses';
 const TODAY = '/api/v1/candidate/today?tz=Europe/Moscow';
 const closers: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -72,6 +73,46 @@ describe('B939, B940: подборка считается заново', () => {
       expect(performance.now() - startedAt).toBeLessThan(timeBudget(5_000));
     },
     timeBudget(20_000),
+  );
+
+  // Прод 30.12 13:48 МСК: после смены ролей три 503 по 12 с дал список ролей «Карьеры».
+  it(
+    'роли «Карьеры» отвечают «собираем», а не 503, экрану, который умеет ждать',
+    async () => {
+      const harness = await setup();
+      harness.hangPool(true);
+      const startedAt = performance.now();
+      const response = await harness.get(`${ROLES}?building=1`, 'flagged.test');
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ data: null, meta: { building: true } });
+      expect(performance.now() - startedAt).toBeLessThan(timeBudget(5_000));
+      harness.hangPool(false);
+    },
+    timeBudget(20_000),
+  );
+
+  it(
+    'готовые роли «Карьеры» отдаются сразу списком',
+    async () => {
+      const harness = await setup();
+      const response = await harness.get(`${ROLES}?building=1`, 'flagged.test');
+      expect(response.statusCode).toBe(200);
+      expect(Array.isArray(response.json().data)).toBe(true);
+      expect(response.json().meta.building).toBeUndefined();
+    },
+    timeBudget(20_000),
+  );
+
+  it(
+    'приложение прежней версии «собираем» не понимает: ему по-прежнему 503 с просьбой повторить',
+    async () => {
+      const harness = await setup();
+      harness.hangPool(true);
+      const response = await harness.get(ROLES, 'flagged.test');
+      expect(response.statusCode).toBe(503);
+      expect(response.json().error).toMatchObject({ code: 'vacancy_match_busy', retryable: true });
+    },
+    timeBudget(30_000),
   );
 
   it(

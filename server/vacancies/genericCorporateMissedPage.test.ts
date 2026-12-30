@@ -38,7 +38,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('B886: раздел сайта компании не прочитан', () => {
   const read = async (team: () => Response, render?: () => Promise<string | undefined>) => {
     serve(team);
-    const jobs = await fetchGenericCorporateVacancies(source, undefined, render);
+    const jobs = await fetchGenericCorporateVacancies(source, render);
     return { titles: jobs.map((job) => job.title), partial: isPartialReading(jobs) };
   };
 

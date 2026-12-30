@@ -69,6 +69,11 @@ const noRoomSchema = z.object({
   texts: z.array(z.string().max(200)).max(40).readonly(),
 });
 
+const undoneSchema = z.object({
+  where: z.enum(['place', 'profile']),
+  text: z.string().max(200),
+});
+
 export const packageContentSchema = z
   .object({
     lines: z.array(packageLineSchema).max(PROFILE_PACKAGE_MAX_LINES),
@@ -80,8 +85,12 @@ export const packageContentSchema = z
     clarify: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
     /** Новое из рассказа, которому не хватило места: консультант говорит о нём в ответе. */
     noRoom: z.array(noRoomSchema).max(PROFILE_PACKAGE_MAX_LINES).optional(),
+    /** Просьбы, которые правками не выполнить: консультант называет их в ответе. */
+    undone: z.array(undoneSchema).max(10).optional(),
     /** Вопрос этого рассказа, на который кандидат уже ответил: второй раз его не задаём. */
     asked: z.string().max(PROFILE_PACKAGE_CLARIFY_MAX).optional(),
+    /** Первая реплика после вопроса `asked`: ответ ищем начиная с неё. */
+    answeredFrom: z.string().max(120).optional(),
     /** Факты исключённых строк: повторное внесение их тоже не снимает. */
     keptFactIds: z.array(z.string().max(120)).optional(),
     /** Исключённые при внесении: «Вернуть» показывает их снова, выключенными. */

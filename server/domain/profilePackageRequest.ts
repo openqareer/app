@@ -73,6 +73,8 @@ export interface PackageRequest {
   readonly card?: readonly PackageCardLine[];
   /** Ключи предложений, сказанных после карточки. */
   readonly added?: readonly string[];
+  /** Ключи предложений, сказанных после вопроса `question`: ответ ищем только в них. */
+  readonly replies?: readonly string[];
 }
 
 const MAX_RAW_FACTS = 150;
@@ -141,17 +143,28 @@ function writtenText(draft: ResumeDraft, statements: ReadonlyMap<string, string>
   return [draft.candidate.about, draft.candidate.headline, ...places].filter(Boolean).join('\n');
 }
 
-/** Прежняя карточка и ключи предложений, дописанных после неё. */
+/** Прежняя карточка, ключи предложений после неё и ответа на вопрос консультанта. */
 function cardOf(
-  input: { readonly card?: readonly PackageCardLine[]; readonly added?: string },
+  input: Pick<Parameters<typeof buildPackageRequest>[0], 'card' | 'added' | 'replies'>,
   sentences: PackageRequest['sentences'],
-): Pick<PackageRequest, 'card' | 'added'> {
-  if (!input.card?.length) return {};
+): Pick<PackageRequest, 'card' | 'added' | 'replies'> {
+  const replies = repliesOf(input.replies, sentences);
+  if (!input.card?.length) return replies;
   const added = new Set(storySentences(input.added ?? ''));
   return {
+    ...replies,
     card: input.card,
     added: sentences.filter(({ text }) => added.has(text)).map(({ key }) => key),
   };
+}
+
+/** Ответы стоят в конце рассказа: «640 млн» в его начале — ещё не ответ. */
+function repliesOf(
+  replies: string | undefined,
+  sentences: PackageRequest['sentences'],
+): Pick<PackageRequest, 'replies'> {
+  const count = storySentences(replies ?? '').length;
+  return count > 0 ? { replies: sentences.slice(-count).map(({ key }) => key) } : {};
 }
 
 export function buildPackageRequest(input: {
@@ -164,6 +177,8 @@ export function buildPackageRequest(input: {
   readonly card?: readonly PackageCardLine[];
   /** Реплики, сказанные после карточки. */
   readonly added?: string;
+  /** Реплики после вопроса консультанта. */
+  readonly replies?: string;
 }): PackageRequest {
   // Чувствительное (здоровье, семья) в профиль не идёт и модели не показывается.
   const memory = input.memory.filter((item) => item.sensitive !== true);
@@ -177,7 +192,7 @@ export function buildPackageRequest(input: {
   const fallback = profile ?? textLanguage(story) ?? 'ru';
   const languageOf = (text: string) => textLanguage(text) ?? fallback;
   const projects = draft.projects ?? [];
-  const skills = (draft.skills ?? []).map((skill) => skill.name);
+  const skills = (draft.skills ?? []).map(({ name }) => name);
   const sentences = storySentences(story).map((text, index) => ({ key: `s${index + 1}`, text }));
   return {
     sentences,

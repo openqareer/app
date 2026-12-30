@@ -203,7 +203,8 @@ function NextActions({ item, actions, draft }: ActionsProps) {
   const busy = actions.outcome.kind === 'busy';
   const interview = application.stage === 'interview';
   const past = interview && row.tag.tone === 'ok';
-  const marks = marksFor(application.stage);
+  // Снятый автоотклик не ушёл: ответа на него быть не может (B997).
+  const marks = row.dropped ? [] : marksFor(application.stage);
   // o01c: после интервью «В архив» — в «Другом способе», остальные отметки — в меню.
   const archive = past ? marks.find((mark) => mark.stage === 'archived') : undefined;
   const menuMarks = archive ? marks.filter((mark) => mark !== archive) : marks;

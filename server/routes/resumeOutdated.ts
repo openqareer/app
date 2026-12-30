@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NO_EDIT_CHOICES, type ResumeEditChoices } from '../../shared/resumeVacancyEdits';
 import { resumeHolds } from '../domain/resumeFacts';
 import { buildTargetedResumeSlice } from '../domain/resumeStudio';
@@ -6,10 +7,14 @@ import { documentLang, knownTranslation, translatedDocument } from '../domain/re
 import type { RouteDeps } from './deps';
 import { readGeneralSnapshot } from './generalResume';
 import { nameSources, type AttachedResume } from './letterApprovalResume';
+import { LastRead } from './letterMarksMemo';
 import { masterProjectionOf } from './resumeMaster';
 
 export type ResumeTexts = RouteDeps & {
-  readonly resumeEdits: { read(candidateId: string, vacancyId: string): ResumeEditChoices };
+  readonly resumeEdits: {
+    read(candidateId: string, vacancyId: string): ResumeEditChoices;
+    mark(candidateId: string): string;
+  };
 };
 
 /** Текст приложенного резюме и когда он собран; своё резюме кандидата или снимок не читается — `null`. */
@@ -83,6 +88,36 @@ export function resumeOutdatedCheck(deps: ResumeTexts, candidateId: string) {
     if (!attached) return false;
     profile ??= currentProfile(deps, candidateId);
     return differs(deps, candidateId, attached, profile);
+  };
+}
+
+/** B989: от чего зависит ответ для всех резюме кандидата: профиль и решения с переводами. */
+function profileMark(deps: ResumeTexts, candidateId: string): string {
+  const { resume, memory } = deps.candidateStore.getSnapshot(candidateId);
+  return createHash('sha256')
+    .update(JSON.stringify([resume?.draft ?? null, memory]))
+    .update(deps.resumeEdits.mark(candidateId))
+    .digest('base64url');
+}
+
+const verdicts = new LastRead<boolean>();
+
+/** B989: та же проверка для списка откликов: сверяется только то, что изменилось с прошлого открытия. */
+export function rememberedOutdatedCheck(deps: ResumeTexts, candidateId: string) {
+  const isOutdated = resumeOutdatedCheck(deps, candidateId);
+  const last = verdicts.open(deps.candidateStore, candidateId);
+  let mark: string | null = null;
+  return {
+    isOutdated: (resume: AttachedResume | null | undefined): boolean => {
+      if (!resume || resume.kind === 'general') return false;
+      mark ??= profileMark(deps, candidateId);
+      const { kind, versionId, documentId, snapshotAt } = resume;
+      // Черновик версии можно поправить под тем же номером; снимок общего резюме не меняется.
+      const revision = versionId && deps.candidateStore.resumeVersionRevision(candidateId, versionId);
+      const key = JSON.stringify([mark, kind, versionId, revision, documentId, snapshotAt]);
+      return last.read(key, () => isOutdated(resume));
+    },
+    keep: last.keep,
   };
 }
 

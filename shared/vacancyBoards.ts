@@ -28,6 +28,14 @@ export const VACANCY_BOARDS: ReadonlyMap<string, string> = new Map([
   ['landing.jobs', 'Landing.jobs'],
   ['justjoin.it', 'Just Join IT'],
   ['nofluffjobs.com', 'No Fluff Jobs'],
+  // B886: отклик на этих площадках идёт через их аккаунт, не через форму работодателя.
+  ['shine.com', 'Shine'],
+  ['xing.com', 'XING'],
+  ['jobs.ch', 'jobs.ch'],
+  ['catho.com.br', 'Catho'],
+  ['saramin.co.kr', 'Saramin'],
+  ['jobkorea.co.kr', 'JobKorea'],
+  ['oferty.praca.gov.pl', 'CBOP'],
 ]);
 
 /** Имя площадки по хосту ссылки; `null` — это не площадка вакансий. */

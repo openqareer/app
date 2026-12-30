@@ -93,8 +93,8 @@ describe('compareFitPercent: the CPO order of 02.11', () => {
     expect(vacancyFitStage(view(12))).toBe('counted_low');
     expect(vacancyFitStage(undefined)).toBe('counting');
     expect(vacancyFitStage(view(null, 12, {}, 'refreshing'))).toBe('counting');
-    // 29.10: a failed count is re-queued on show and reads «считаем».
-    expect(vacancyFitStage({ state: 'failed', requirements: [] })).toBe('counting');
+    // B999: a failed count waits hours for its next try, or has none: no percent, not «считаем».
+    expect(vacancyFitStage({ state: 'failed', requirements: [] })).toBe('none');
     expect(vacancyFitStage({ state: 'no_requirements', requirements: [] })).toBe('none');
   });
 });

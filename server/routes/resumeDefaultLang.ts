@@ -3,7 +3,7 @@ import { documentLang, translateDocument } from '../domain/resumeTranslation';
 import { tailorResumeSlice } from '../domain/resumeVacancyEdits';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { detectVacancyLanguage } from '../domain/vacancyPitchService';
-import { hasAttachableResume, letterResumeKind, targetedSliceFor } from './letterApprovalResume';
+import { hasAttachableResume, letterResumeKind, targetedSliceFor, vacancyLifting } from './letterApprovalResume';
 import type { RouteDeps } from './deps';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 import { readVacancyFitTarget } from './vacancyFitContext';
@@ -52,7 +52,7 @@ export async function prepareVacancyLang(
   const slice = targetedSliceFor(master, cluster);
   const { lang } = withVacancyLang(deps, stored, slice, cluster);
   if (!lang || lang === documentLang(slice.document)) return stored;
-  const { document } = tailorResumeSlice(slice, stored);
+  const { document } = tailorResumeSlice(slice, stored, vacancyLifting(deps, candidateId, cluster, slice, stored));
   const known = stored.translations ?? {};
   // Недостающие строки спрашиваются при каждом открытии; когда их нет, модель не зовётся.
   const { translations } = await translateDocument(

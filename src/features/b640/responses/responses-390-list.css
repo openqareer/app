@@ -238,6 +238,10 @@
       line-height: 1.5;
       white-space: nowrap;
     }
+    .b640 .ot-wrap .ot-c-role .vt-toggle > .tag.idle {
+      background: var(--career-surface-raised);
+      color: var(--career-text-soft);
+    }
     .b640 .ot-wrap .ot-c-role .vt-toggle > .tag.part {
       background: var(--career-warning-soft);
       color: var(--career-warning);

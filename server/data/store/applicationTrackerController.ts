@@ -241,7 +241,7 @@ export class ApplicationTrackerController {
   }
 
   linkedMaterialId(candidateId: string, applicationId: string, role: ApplicationMaterialRole): string | null {
-    this.mustGetOwn(candidateId, applicationId);
+    if (!this.materials.isOwnApplication(candidateId, applicationId)) throw new ApplicationNotFoundError();
     return this.materials.list(applicationId).find((item) => item.role === role)?.documentId ?? null;
   }
 

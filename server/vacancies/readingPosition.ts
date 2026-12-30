@@ -249,3 +249,16 @@ export function saveDailyPass(sourceId: string, pass: DailyPassPosition): void {
     store.save(passKey(sourceId), { page: pass.page, unfinished: pass.tries, savedAt }),
   );
 }
+
+/** B911: счёт за сутки; `undefined` — хранилище не ответило. */
+export function loadDailyCount(name: string, day: number): number | undefined {
+  const key = `${name}#new-cards`;
+  const loaded = guarded(key, () => store.load(key));
+  if (!loaded.ok) return undefined;
+  return loaded.value?.page === day ? loaded.value.unfinished : 0;
+}
+
+export function saveDailyCount(name: string, day: number, count: number): boolean {
+  const key = `${name}#new-cards`;
+  return guarded(key, () => store.save(key, { page: day, unfinished: count })).ok;
+}

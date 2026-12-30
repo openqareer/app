@@ -874,6 +874,42 @@ test.describe('B676: своя вакансия', () => {
     await expect(page.getByRole('dialog', { name: 'Текст вакансии' })).toContainText('О нас');
   });
 
+  test('B966: со своей вакансии отклик отмечается отправленным', async ({ page }, testInfo) => {
+    await openCabinet(page, '/app/vacancies', { own: [OWN] });
+    await page.route('**/api/v1/candidate/b640/own-vacancies/*', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            ...OWN,
+            url: 'https://ritm.example/jobs/1',
+            text: 'О нас',
+            fit: { state: 'no_requirements', requirements: [] },
+          },
+        },
+      }),
+    );
+    const marked: unknown[] = [];
+    await page.route(/\/api\/v1\/candidate\/applications(\?.*)?$/u, (route) => {
+      if (route.request().method() !== 'POST') return route.fulfill({ json: { data: [] } });
+      marked.push(route.request().postDataJSON());
+      return route.fulfill({
+        json: { data: { id: 'own-application', clusterId: OWN.id, stage: 'applied', version: 1 } },
+      });
+    });
+    await page.goto(`/app/vacancies/${OWN.id}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#vc-title')).toHaveText(OWN.title);
+    const mark = page.getByRole('button', {
+      name: isMobile(testInfo.project.name) ? 'Отправлено' : 'Отметить отправленным',
+    });
+    await expect(mark).toBeEnabled();
+    await expectGates(page);
+    await page.screenshot({ path: `.s13-shots/b966-${testInfo.project.name}.png` });
+    await mark.click();
+    await expect(page.getByRole('link', { name: 'Откликнулся' })).toBeVisible();
+    await page.screenshot({ path: `.s13-shots/b966-sent-${testInfo.project.name}.png` });
+    expect(marked).toMatchObject([{ clusterId: OWN.id, stage: 'applied' }]);
+  });
+
   test('снимки панели и строки «ваша» для сверки с макетом', async ({ page }, testInfo) => {
     test.skip(!SHOTS, 'снимки снимаются по запросу: B640_SHOTS=1');
     mkdirSync('.s13-shots', { recursive: true });

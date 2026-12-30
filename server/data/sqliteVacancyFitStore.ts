@@ -32,6 +32,9 @@ const MAX_REKEYS_PER_CLAIM = 50;
 const REQUEUE_BATCH = 20;
 const SUPERSEDED = "status='failed' AND last_error='profile_changed'";
 const RETRY_BASE_MS = 30_000;
+/** B999: больше вызовов модели одна и та же пара не получает: три подряд и три с растущей паузой. */
+export const FIT_MAX_ATTEMPTS = 6;
+const HOUR_MS = 3_600_000;
 const LATE_COLUMNS = [
   ['requested_at', 'TEXT'],
   ['defers', 'INTEGER NOT NULL DEFAULT 0'],
@@ -428,14 +431,25 @@ export class SqliteVacancyFitStore {
     return { key, status: row.status };
   }
 
-  /** B757: a request over the per-call ceiling is the same request next time, so it is not revived. */
-  retryFailed(input: VacancyFitInput, now = new Date().toISOString(), options: FitEnqueueOptions = {}): void {
+  /**
+   * B757: a request over the per-call ceiling is the same request next time, so it is not revived.
+   * B999: the list and the sweep ask for every failed pair on every read, so the row keeps its
+   * attempts and waits — an hour, then six, then a day — and after `FIT_MAX_ATTEMPTS` stays failed
+   * until its input changes (another key) or the parser is upgraded (`requeueFailedOnce`).
+   * The person's own «Повторить» skips the pause and buys one call, never a new round.
+   */
+  retryFailed(input: VacancyFitInput, now = new Date().toISOString(), options: FitEnqueueOptions & { readonly explicit?: boolean } = {}): void {
     const key = this.cacheKey(input);
     const requestedAt = requestedAtFor(now, options);
-    this.database.prepare(`UPDATE vacancy_fit_queue SET status='pending',input_cipher=?,attempts=0,defers=0,last_error=NULL,
+    const before = (hours: number) => new Date(Date.parse(now) - hours * HOUR_MS).toISOString();
+    const due = options.explicit ? '' : ' AND attempts<? AND updated_at<=CASE WHEN attempts<=3 THEN ? WHEN attempts=4 THEN ? ELSE ? END';
+    const dueArgs = options.explicit ? [] : [FIT_MAX_ATTEMPTS, before(1), before(6), before(24)];
+    // Three is where the worker stops retrying by itself: from there one claim is one call.
+    const attempts = options.explicit ? 'MAX(attempts,3)' : 'attempts';
+    this.database.prepare(`UPDATE vacancy_fit_queue SET status='pending',input_cipher=?,attempts=${attempts},defers=0,last_error=NULL,
       lease_token=NULL,lease_until=NULL,requested_at=?,updated_at=? WHERE cache_key=? AND candidate_key=? AND status='failed'
-      AND COALESCE(last_error,'')<>?`)
-      .run(this.sealedText.seal(JSON.stringify(input), key), requestedAt, now, key, this.candidateKey(input.candidateId), FIT_INPUT_TOO_LARGE);
+      AND COALESCE(last_error,'')<>?${due}`)
+      .run(this.sealedText.seal(JSON.stringify(input), key), requestedAt, now, key, this.candidateKey(input.candidateId), FIT_INPUT_TOO_LARGE, ...dueArgs);
   }
 
   /**
@@ -491,7 +505,7 @@ export class SqliteVacancyFitStore {
       this.database.prepare('DELETE FROM vacancy_fit_queue WHERE cache_key=? AND lease_token=?').run(key, token);
       this.enqueue(input, now);
       this.database.exec('COMMIT');
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /** A stale worker cannot publish a result after another worker has reclaimed the lease. */
@@ -507,7 +521,7 @@ export class SqliteVacancyFitStore {
       this.putCache(resolvedInput, result, now, VACANCY_FIT_ALGORITHM_VERSION, answeredBy);
       this.database.exec('COMMIT');
       return true;
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /** Waiting for requirements is bounded: after VACANCY_FIT_MAX_DEFERS pauses the row fails honestly. */
@@ -541,7 +555,7 @@ export class SqliteVacancyFitStore {
       if (alive) this.answers.put(job.input.candidateId, job.input.vacancyId, request, answer, now, lineage);
       this.database.exec('COMMIT');
       return Boolean(alive);
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /**
@@ -657,7 +671,7 @@ export class SqliteVacancyFitStore {
       const job = this.database.prepare("DELETE FROM vacancy_fit_queue WHERE cache_key=? AND candidate_key=? AND status='completed'").run(this.cacheKey(queued), candidateKey);
       this.database.exec('COMMIT');
       return { result: Number(result.changes) > 0, job: Number(job.changes) > 0 };
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   /**
@@ -678,7 +692,7 @@ export class SqliteVacancyFitStore {
       removed += this.answers.forgetVacancy(candidateId, vacancyId);
       this.database.exec('COMMIT');
       return removed;
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   deleteCandidate(candidateId: string): void {
@@ -692,7 +706,7 @@ export class SqliteVacancyFitStore {
       this.answers.deleteCandidate(candidateId);
       this.seals.delete(key);
       this.database.exec('COMMIT');
-    } catch (error) { this.database.exec('ROLLBACK'); throw error; }
+    } catch (error) { if (this.database.isTransaction) this.database.exec('ROLLBACK'); throw error; }
   }
 
   private validateResult(input: VacancyFitInput, result: VacancyFitResult, fields: readonly (keyof VacancyFitResult)[] = VERIFIED_FIELDS, algorithmVersion = VACANCY_FIT_ALGORITHM_VERSION): VacancyFitResult {

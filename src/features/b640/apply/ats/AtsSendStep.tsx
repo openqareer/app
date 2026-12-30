@@ -8,6 +8,7 @@ import { Button, Icon, Link, ResultLine, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import type { ApplyStep } from '../model/applyModel';
 import { elapsedLabel } from '../hh/hhSendModel';
+import { LoadFailed } from '../ApplyLoading';
 import { AtsCodeAgain } from './AtsCodeAgain';
 import { useStateCopy } from '../wide/useStateCopy';
 import { useMarkSent } from '../hh/useMarkSent';
@@ -90,18 +91,11 @@ function Reading() {
   );
 }
 
-function ReadFailed({ onRetry }: { readonly onRetry: () => void }) {
-  return (
-    <StatusLine
-      state="err"
-      text={t('Анкета не загрузилась')}
-      action={
-        <Button size="sm" onClick={onRetry}>
-          {t('Повторить')}
-        </Button>
-      }
-    />
-  );
+/** Почему анкеты нет: не открылся сайт работодателя или не прочиталась форма. */
+export function readFailedText(state: AtsApplyState): string {
+  return state.kind === 'read_failed' && state.unopened
+    ? t('Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.')
+    : t('Анкета не загрузилась');
 }
 
 function failedText(rejected: AtsObstacle | undefined, host: string): string {
@@ -134,7 +128,7 @@ function Outcome({
     case 'reading':
       return <Reading />;
     case 'read_failed':
-      return <ReadFailed onRetry={onRetry} />;
+      return <LoadFailed text={readFailedText(state)} onRetry={onRetry} />;
     case 'sending':
       return (
         <StatusLine state="wait" text={t('Ждём ответа {host} · {time}', { host, time: elapsedLabel(state.seconds) })} />

@@ -22,6 +22,7 @@ import {
   countingWindows,
   landingWindowOptions,
   NO_WINDOWS,
+  phaseMaxRows,
   type WindowTotals,
 } from './landingWindows';
 
@@ -149,14 +150,14 @@ function phaseWindows(options: WindowedReadOptions) {
     chips: NO_WINDOWS,
     sections: NO_WINDOWS,
   };
-  const rounded = ({ count, maxMs, gapMs }: WindowTotals): WindowTotals => ({
-    count,
-    maxMs: Math.round(maxMs),
-    gapMs: Math.round(gapMs),
+  const rounded = (total: WindowTotals): WindowTotals => ({
+    ...total,
+    maxMs: Math.round(total.maxMs),
+    gapMs: Math.round(total.gapMs),
   });
   return {
     of: (phase: ReadPhase): WindowedReadOptions =>
-      countingWindows(options, (window) => {
+      countingWindows({ maxRows: phaseMaxRows(phase), ...options }, (window) => {
         totals[phase] = addWindows(totals[phase], window);
       }),
     totals: (): Record<ReadPhase, WindowTotals> => ({

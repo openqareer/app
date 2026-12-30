@@ -323,13 +323,10 @@ fn public(address: IpAddr) -> bool {
     }
 }
 
-async fn resolves_publicly(url: &Url) -> bool {
-    let Some(host) = url.host_str() else {
-        return false;
-    };
-    tokio::net::lookup_host((host, 443))
-        .await
-        .is_ok_and(|mut found| found.all(|address| public(address.ip())))
+/// Whether every address of the site is public; `None` when its name gave none.
+async fn resolves_publicly(url: &Url) -> Option<bool> {
+    let mut found = tokio::net::lookup_host((url.host_str()?, 443)).await.ok()?;
+    Some(found.all(|address| public(address.ip())))
 }
 
 fn client(redirects: reqwest::redirect::Policy) -> Option<reqwest::Client> {
@@ -358,6 +355,8 @@ enum Page {
     Read(Url, String),
     /// Gone, or it leads where the app must not go: nothing is opened.
     Closed,
+    /// The site's name gave no address: no window would show it either.
+    Unopened,
     /// Not answered to us (a bot wall, a fault): the window may still show it.
     Unread,
 }
@@ -370,8 +369,13 @@ async fn read_page(url: &Url) -> Page {
     };
     let mut at = url.clone();
     for _ in 0..=MAX_REDIRECTS {
-        if !fetchable(&at) || !resolves_publicly(&at).await {
+        if !fetchable(&at) {
             return Page::Closed;
+        }
+        match resolves_publicly(&at).await {
+            Some(true) => {}
+            Some(false) => return Page::Closed,
+            None => return Page::Unopened,
         }
         let Ok(answer) = http.get(at.clone()).send().await else {
             return Page::Unread;
@@ -511,40 +515,43 @@ fn served_site(asked: &Url, ended: &Url, references: &[Reference]) -> Option<Ats
 /// the page tells which, else the employer's own. A page that did not answer us
 /// is still opened: the window shows what our request did not get. A page that
 /// is gone is not.
-async fn on_page(url: &str, board: Option<&str>) -> Option<AtsTarget> {
-    let asked = Url::parse(url).ok().filter(fetchable)?;
+async fn on_page(url: &str, board: Option<&str>) -> Result<Option<AtsTarget>, String> {
+    let Some(asked) = Url::parse(url).ok().filter(fetchable) else {
+        return Ok(None);
+    };
     let (ended, html) = match read_page(&asked).await {
         Page::Read(ended, html) => (ended, html),
-        Page::Closed => return None,
-        Page::Unread => return employer(url),
+        Page::Closed => return Ok(None),
+        Page::Unopened => return Err("page_not_loaded".to_string()),
+        Page::Unread => return Ok(employer(url)),
     };
     let found = references(&html);
     if let Some(form) = served_site(&asked, &ended, &found) {
-        return Some(form);
+        return Ok(Some(form));
     }
     let named = vendor_address(&asked, &ended, &found);
     let moved = (ended != asked && keeps_vacancy(&asked, &ended)).then(|| ended.to_string());
     for address in named.into_iter().chain(moved) {
         if let Ok(form) = on_board(&address, board).await {
-            return Some(form);
+            return Ok(Some(form));
         }
     }
     if !same_vacancy_page(&asked, &ended) {
-        return None;
+        return Ok(None);
     }
     // A page without a file field of its own keeps the form behind its link.
     let form = (!html.contains("type=\"file\""))
         .then(|| apply_link(&ended, &found))
         .flatten()
         .unwrap_or(ended);
-    employer(form.as_str())
+    Ok(employer(form.as_str()))
 }
 
 /// The form a vacancy address leads to, on whichever domain it is shown.
 pub async fn target(url: &str, board: Option<&str>) -> Result<AtsTarget, String> {
     match on_board(url, board).await {
         Err(reason) if reason == "ats_unsupported" || reason == "ats_board_unknown" => {
-            on_page(url, board).await.ok_or(reason)
+            on_page(url, board).await?.ok_or(reason)
         }
         found => found,
     }

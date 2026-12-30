@@ -6,7 +6,7 @@ import {
   TELEGRAM_REQUEST_DELAY_MS,
   TELEGRAM_SOURCE_TIMEOUT_MS,
 } from './multiSourceFetcher';
-import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 
 const refuse = () => {
   throw new Error('the fetcher must not reach any platform in this test');
@@ -320,22 +320,20 @@ describe('multi-source fetcher: Bayt career site and Obscura stealth (B218)', ()
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('читает страницы Bayt через HTML-скрейпер с поддержкой stealth', async () => {
+  it('читает страницы Bayt через HTML-скрейпер прямыми запросами', async () => {
     const fetcher = buildMultiSourceFetcher(refuse, refuse, undefined, {
       sleep: async () => {},
       now: () => 0,
-      fetchWithStealth: async (url) => {
+      fetchPage: async (url) => {
         if (url.includes('page=1')) {
           return {
             status: 200,
             body: `<ul>${baytCard('101', 'Frontend Developer')}</ul>`,
-            usedStealth: false,
           };
         }
         return {
           status: 200,
           body: `<div id="search_results"><title>Bayt</title>No jobs</div>`,
-          usedStealth: false,
         };
       },
     });
@@ -350,18 +348,14 @@ describe('multi-source fetcher: Bayt career site and Obscura stealth (B218)', ()
     const fetcher = buildMultiSourceFetcher(refuse, refuse, undefined, {
       sleep: async () => {},
       now: () => 0,
-      fetchWithStealth: async () => ({
-        status: 429,
-        body: 'Too many requests',
-        usedStealth: false,
-      }),
+      fetchPage: async () => ({ status: 429, body: 'Too many requests' }),
     });
 
     await expect(fetcher(bayt)).rejects.toThrow('vacancy_source_unreachable: 429');
   });
 });
 
-describe('multi-source fetcher: Glassdoor Cloudflare 403 challenge fallback (B218)', () => {
+describe('multi-source fetcher: Glassdoor за проверкой Cloudflare (B998)', () => {
   const glassdoor: VacancySourceConfig = {
     id: 'src-glassdoor',
     name: 'Glassdoor',
@@ -375,99 +369,19 @@ describe('multi-source fetcher: Glassdoor Cloudflare 403 challenge fallback (B21
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('при 403 Cloudflare challenge отдает запрос в stealth-раннер с сохранением POST и тела', async () => {
-    vi.stubGlobal('fetch', async () => {
-      return new Response('<html><title>Just a moment...</title>cf-chl</html>', {
-        status: 403,
-        headers: { 'content-type': 'text/html' },
-      });
-    });
-
-    let capturedOptions: unknown;
+  it('отказ 403 остаётся отказом: один запрос и никакого обхода', async () => {
+    const asked = vi.fn(
+      async () =>
+        new Response('<html><title>Just a moment...</title>cf-chl</html>', { status: 403 }),
+    );
+    vi.stubGlobal('fetch', asked);
     const fetcher = buildMultiSourceFetcher(refuse, refuse, undefined, {
       sleep: async () => {},
       now: () => 0,
-      fetchWithStealth: async (_url, options) => {
-        capturedOptions = options;
-        const bodyObj =
-          typeof options?.body === 'string' ? JSON.parse(options.body) : options?.body;
-        const page = bodyObj?.variables?.pageNumber ?? 1;
-        return {
-          status: 200,
-          body: JSON.stringify({
-            data: {
-              jobListings:
-                page === 1
-                  ? [
-                      {
-                        jobview: {
-                          header: {
-                            jobTitleText: 'Senior Backend Engineer',
-                            employerNameFromSearch: 'Fintech',
-                            locationName: 'Remote',
-                          },
-                          job: {
-                            listingId: 'gd-stealth-1',
-                            description: 'Distributed Go services',
-                          },
-                        },
-                      },
-                    ]
-                  : [],
-            },
-          }),
-          usedStealth: true,
-        };
-      },
     });
 
-    const reading = await fetcher(glassdoor);
-    expect('vacancies' in reading && reading.vacancies).toHaveLength(1);
-    expect('vacancies' in reading && reading.vacancies[0]!.title).toBe('Senior Backend Engineer');
-    expect(capturedOptions).toMatchObject({
-      method: 'POST',
-      body: expect.objectContaining({ operationName: 'JobSearchResultsQuery' }),
-    });
-  });
-
-  it('parses an arbitrary career_site via generic corporate adapter (JSON-LD / semantic cards)', async () => {
-    vi.stubGlobal('fetch', async () =>
-      new Response(
-        `<!DOCTYPE html><html><head>
-          <script type="application/ld+json">
-          {
-            "@context": "https://schema.org",
-            "@type": "JobPosting",
-            "title": "Lead Platform Engineer",
-            "identifier": { "@type": "PropertyValue", "value": "DH-404" },
-            "datePosted": "2026-11-05",
-            "url": "https://careers.deliveryhero.com/job/lead-platform-engineer",
-            "jobLocation": { "@type": "Place", "address": { "addressLocality": "Berlin, Germany" } }
-          }
-          </script>
-        </head><body>Careers</body></html>`,
-        { status: 200, headers: { 'content-type': 'text/html' } },
-      ),
-    );
-
-    const fetcher = buildMultiSourceFetcher(refuse, refuse);
-    const customCorporate: VacancySourceConfig = {
-      id: 'src-corp-deliveryhero',
-      name: 'Delivery Hero',
-      type: 'career_site',
-      enabled: true,
-      targetUrl: 'https://careers.deliveryhero.com',
-      refreshIntervalMinutes: 180,
-      itemsFoundTotal: 0,
-      itemsActiveTotal: 0,
-    };
-
-    const vacancies = (await fetcher(customCorporate)) as UnifiedVacancy[];
-    expect(vacancies).toHaveLength(1);
-    expect(vacancies[0].title).toBe('Lead Platform Engineer');
-    expect(vacancies[0].company).toBe('Delivery Hero');
-    expect(vacancies[0].location).toBe('Berlin, Germany');
-    expect(vacancies[0].url).toBe('https://careers.deliveryhero.com/job/lead-platform-engineer');
+    await expect(fetcher(glassdoor)).rejects.toThrow('vacancy_source_unreachable: 403');
+    expect(asked).toHaveBeenCalledTimes(1);
   });
 });
 

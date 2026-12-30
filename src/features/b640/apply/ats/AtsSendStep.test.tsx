@@ -677,6 +677,21 @@ describe('«Отправка» формы работодателя', () => {
     expect(desktop.openAtsForm).toHaveBeenCalledTimes(2);
   });
 
+  it('B979: сайт не открылся — текст об этом и «Повторить», отклик остаётся на месте', async () => {
+    desktop.openAtsForm.mockRejectedValueOnce('page_not_loaded');
+    await open();
+    expect(text()).toContain('Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.');
+    expect(text()).not.toContain('Анкета не загрузилась');
+    expect(onClosed).not.toHaveBeenCalled();
+    expect(onManual).not.toHaveBeenCalled();
+    await click(button('Повторить')!);
+    await settle();
+    await settle();
+    expect(text()).not.toContain('Сайт компании сейчас не открывается');
+    expect(button('Отправить отклик')).toBeDefined();
+    expect(desktop.openAtsForm).toHaveBeenCalledTimes(2);
+  });
+
   it('до нажатия видны работодатель, площадка и каждый ответ', async () => {
     await open();
     expect(text()).toContain('Acme');

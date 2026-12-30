@@ -58,10 +58,15 @@ interface SelectionRule {
   readonly showsMustHaves: boolean;
   /** Факт, записанный у двух параллельных мест, показать один раз. */
   readonly dropsRepeats: boolean;
+  /** Лишние проекты уступают раньше измеримых результатов (B990). */
+  readonly projectsYield?: boolean;
 }
 
-/** Отбор B964 до настоящей раскладки листа; без `fits` он же действует и сейчас. */
+/** Отбор B964: по нему узнаётся резюме, одобренное до B990. */
 export const KEEP_RESULTS: SelectionRule = { floors: KEPT_FLOORS, showsMustHaves: true, dropsRepeats: true };
+
+/** Нынешний отбор. */
+export const RESULTS_OVER_PROJECTS: SelectionRule = { ...KEEP_RESULTS, projectsYield: true };
 
 /** Отбор до B964: по нему узнаётся резюме, которое кандидат уже одобрил. */
 export const RECENT_FIRST: SelectionRule = {
@@ -339,13 +344,53 @@ function longest(
   return best;
 }
 
-/** Версия под вакансию на двух страницах: остаются пункты, отвечающие её требованиям, дословно. */
+const resultsIn = ({ document }: Pick<TargetedResumeVolume, 'document'>): number =>
+  bulletsOf(document).filter(isResultBullet).length;
+
+/** Проекты, которые вакансии подходят больше других, в прежнем порядке. */
+function bestProjects(slice: TargetedResumeSlice, relevance: ResumeRelevance, count: number): TargetedResumeSlice {
+  const projects = slice.document.projects ?? [];
+  const score = ({ name, description }: (typeof projects)[number]) =>
+    relevanceScore(relevance, `${name.value} ${description?.value ?? ''}`);
+  const kept = new Set([...projects].sort((left, right) => score(right) - score(left)).slice(0, count));
+  return { ...slice, document: { ...slice.document, projects: projects.filter((project) => kept.has(project)) } };
+}
+
+/**
+ * Версия под вакансию на двух страницах: остаются пункты, отвечающие её требованиям, дословно.
+ * B990: результат, который не поместился, занимает место лишнего проекта; самый подходящий проект остаётся.
+ */
 export function fitVacancyResume(
   slice: TargetedResumeSlice,
   asked: ResumeRelevance,
   now: Date = new Date(),
-  rule: SelectionRule = KEEP_RESULTS,
+  rule: SelectionRule = RESULTS_OVER_PROJECTS,
   fits?: SheetFit,
+): TargetedResumeVolume {
+  const fitted = (count: number) => fitSelected(bestProjects(slice, asked, count), asked, now, rule, fits);
+  const all = fitSelected(slice, asked, now, rule, fits);
+  const shown = all.document.projects?.length ?? 0;
+  if (!rule.projectsYield || shown < 2 || resultsIn(all) === resultsIn(slice)) return all;
+  // Чем меньше проектов, тем больше места: ищем наибольшее их число, при котором результатов больше всего.
+  let best = fitted(1);
+  if (resultsIn(best) <= resultsIn(all)) return all;
+  for (let low = 2, high = shown - 1; low <= high; ) {
+    const count = Math.ceil((low + high) / 2);
+    const next = fitted(count);
+    if (resultsIn(next) >= resultsIn(best)) {
+      best = next;
+      low = count + 1;
+    } else high = count - 1;
+  }
+  return best;
+}
+
+function fitSelected(
+  slice: TargetedResumeSlice,
+  asked: ResumeRelevance,
+  now: Date,
+  rule: SelectionRule,
+  fits: SheetFit | undefined,
 ): TargetedResumeVolume {
   const { document: source, repeats } = rule.dropsRepeats ? withoutRepeats(slice.document) : { document: slice.document, repeats: [] };
   const relevance = withProofOf(asked, repeats);

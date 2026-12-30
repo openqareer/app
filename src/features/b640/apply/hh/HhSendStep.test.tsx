@@ -56,6 +56,7 @@ const snapshot = {
   resumes: [{ id: 'abc1', title: 'CDO' }],
   selected: { id: 'abc1', title: 'CDO', text: 'Опыт' },
   readAt: '2026-11-18T10:00:00.000Z',
+  selectedCheckedAt: new Date().toISOString(),
 };
 
 let view: Mounted | null = null;
@@ -549,3 +550,30 @@ describe('B868: отправка при включённом VPN', () => {
   });
 });
 
+
+describe('B982: скрытое на hh.ru резюме видно перед отправкой', () => {
+  const HIDDEN = {
+    ...snapshot,
+    resumes: [{ id: 'abc1', title: 'CDO', hidden: true }],
+    selectedCheckedAt: new Date().toISOString(),
+  };
+  const other = () =>
+    [...document.querySelectorAll('button')].find((item) => item.textContent === 'Выбрать другое');
+
+  it('в списке отправки — «Скрыто на hh.ru» и «Выбрать другое», а не «готово»', async () => {
+    api.getHhResumes.mockResolvedValue(HIDDEN);
+    desktop.readHhResumes.mockResolvedValue({ kind: 'signed_out' });
+    await render();
+    expect(view!.container.textContent).toContain('Скрыто на hh.ru');
+    click(other()!);
+    await settle();
+    expect(desktop.readHhResumes).toHaveBeenCalled();
+  });
+
+  it('видимое резюме — ни пометки, ни лишней кнопки', async () => {
+    api.getHhResumes.mockResolvedValue({ ...snapshot, selectedCheckedAt: new Date().toISOString() });
+    await render();
+    expect(view!.container.textContent).not.toContain('Скрыто на hh.ru');
+    expect(other()).toBeUndefined();
+  });
+});

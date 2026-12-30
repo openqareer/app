@@ -147,7 +147,7 @@ export class SqliteCandidateCompanyWantsRepository {
       }
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
     return { added, alreadyWanted: companies.length - added };

@@ -1,3 +1,4 @@
+import type { AutoApplyDrop } from './autoApplyDrop';
 import type { ApplicationStage } from './applicationStage';
 
 /** B680: решение по офферу; сам статус кандидата и этап отклика им не меняются. */
@@ -45,4 +46,6 @@ export interface B640ResponseSummary {
   readonly approvedLetterIds: readonly string[];
   /** Неотправленные отклики, чьё одобренное резюме разошлось с профилем (B955). */
   readonly outdatedResumeIds: readonly string[];
+  /** Неотправленные отклики, которые автоотклик снял сам, и почему (B997). */
+  readonly autoApplyDrops: readonly AutoApplyDrop[];
 }

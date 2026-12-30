@@ -24,6 +24,7 @@ const MAX_FIELDS: usize = 60;
 const MAX_ANSWERS: usize = 80;
 const MAX_TEXT_CHARS: usize = 500;
 const MAX_VALUE_CHARS: usize = 4_000;
+const MAX_LETTER_CHARS: usize = 10_000;
 const MAX_JOB_ID_DIGITS: usize = 20;
 /// The whole form, every step, including LinkedIn's own pauses.
 const RUN_WAIT: Duration = Duration::from_secs(90);
@@ -73,6 +74,9 @@ pub struct EasyApplyRequest {
     pub job_id: String,
     pub fields: Vec<EasyApplyField>,
     pub answers: Vec<EasyApplyAnswer>,
+    /// B787: the letter for this vacancy, typed into a field labelled as a cover letter.
+    #[serde(default)]
+    pub cover_letter: Option<String>,
     /// The candidate pressed «Отправить в LinkedIn»: the script presses «Submit application».
     #[serde(default)]
     pub submit: bool,
@@ -160,7 +164,11 @@ pub fn validate_request(request: &EasyApplyRequest) -> Result<(), String> {
     if request.watch && request.submit {
         return Err("invalid_watch".into());
     }
-    if fields_ok && answers_ok {
+    let letter_ok = request
+        .cover_letter
+        .as_deref()
+        .is_none_or(|letter| bounded(letter, MAX_LETTER_CHARS));
+    if fields_ok && answers_ok && letter_ok {
         Ok(())
     } else {
         Err("invalid_answers".into())
@@ -175,6 +183,7 @@ pub fn step_script(request: &EasyApplyRequest) -> String {
     script_of(serde_json::json!({
         "fields": request.fields,
         "answers": request.answers,
+        "coverLetter": request.cover_letter,
         "submit": request.submit,
         "resume": request.resume,
         "watch": request.watch,
@@ -618,6 +627,7 @@ pub async fn look_for_application(app: &AppHandle, job_id: String) -> Result<Str
         job_id,
         fields: Vec::new(),
         answers: Vec::new(),
+        cover_letter: None,
         submit: false,
         resume: None,
         watch: true,
@@ -658,6 +668,7 @@ mod tests {
                 text: "Why?".into(),
                 value: "Because".into(),
             }],
+            cover_letter: None,
             submit: false,
             resume: None,
             watch: false,
@@ -673,6 +684,18 @@ mod tests {
         };
         assert!(!from("").background);
         assert!(from(r#","background":true"#).background);
+    }
+
+    #[test]
+    fn the_letter_enters_the_page_only_within_its_limit() {
+        let with = |letter: String| EasyApplyRequest {
+            cover_letter: Some(letter),
+            ..request("1")
+        };
+        assert!(step_script(&with("Dear team".into())).contains("\"coverLetter\":\"Dear team\""));
+        assert!(validate_request(&with("a".repeat(MAX_LETTER_CHARS))).is_ok());
+        assert!(validate_request(&with("a".repeat(MAX_LETTER_CHARS + 1))).is_err());
+        assert!(validate_request(&with(" ".into())).is_err());
     }
 
     #[test]

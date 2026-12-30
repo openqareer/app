@@ -30,10 +30,10 @@ const email: SiteSent = {
 };
 
 function Parts({ of }: { readonly of: SiteSent }) {
-  const { markSent, where, skip } = useSiteParts(of, questionnaire, {
-    attached: null,
-    gate: 'open',
-    retry: () => undefined,
+  const { markSent, where, skip } = useSiteParts(of, {
+    questionnaire,
+    resume: { attached: null, gate: 'open', retry: () => undefined },
+    letter: { draft: { text: '', loading: false }, approval: {} },
   });
   return (
     <>

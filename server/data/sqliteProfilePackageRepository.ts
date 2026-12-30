@@ -92,7 +92,7 @@ export class SqliteProfilePackageRepository {
     candidateId: string,
     id: string,
     messageId: string,
-    origin: Pick<PackageContent, 'messageIds' | 'asked'>,
+    origin: Pick<PackageContent, 'messageIds' | 'asked' | 'answeredFrom'>,
   ): boolean {
     const now = new Date().toISOString();
     // Состояние видно и у пакета, который не читается: место реплики занято, решённое не трогаем.

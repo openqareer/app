@@ -185,6 +185,8 @@ export function RolesView({ node }: { readonly node: B640Node }) {
   const noRows = data !== null && data.rows.length === 0;
   // Ни опыта, ни роли поиска (макет career#pusto): вместо страницы — объяснение и открытые разделы.
   const meta = data?.campaign ?? (campaign.state === 'ready' ? campaign.data : null);
+  // Прежний список после смены ролей: если новый не посчитался, говорим об этом (B940).
+  const stuck = roles.state === 'ready' && roles.failed === true && roles.data.recounting === true;
   const bare = noRows && (meta?.roles.value.length ?? 0) === 0;
   useCareerMark('roles', data !== null);
   return (
@@ -205,7 +207,7 @@ export function RolesView({ node }: { readonly node: B640Node }) {
         </div>
       ) : null}
       {roles.state === 'loading' ? <RolesWaiting /> : null}
-      {roles.state === 'error' ? (
+      {roles.state === 'error' || stuck ? (
         <BlockError text={t('Роли не загрузились.')} onRetry={roles.retry} />
       ) : null}
       {bare ? null : (

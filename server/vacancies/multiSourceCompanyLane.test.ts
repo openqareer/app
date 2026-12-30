@@ -248,3 +248,39 @@ describe('B903 — площадка с неразрешимым адресом �
     expect(calls).toBe(3);
   });
 });
+
+describe('B911 — Paycom: все доски на одном хосте', () => {
+  const boards = () =>
+    Array.from({ length: 30 }, (_, i) => source(`pc-${i}`, 'www.paycomonline.net', 1));
+
+  it('берёт восемь досок за такт без ключа очереди', async () => {
+    const synced: string[] = [];
+    const engine = new MultiSourceVacancyEngine({
+      sources: boards(),
+      fetcher: async (s) => {
+        synced.push(s.id);
+        return [];
+      },
+    });
+
+    await engine.syncDue();
+
+    expect(synced).toHaveLength(8);
+  });
+
+  it('после 403 хост отдыхает', async () => {
+    let calls = 0;
+    const engine = new MultiSourceVacancyEngine({
+      sources: boards(),
+      fetcher: async () => {
+        calls += 1;
+        throw new Error('vacancy_source_unreachable: 403');
+      },
+    });
+
+    await engine.syncDue();
+    await engine.syncDue();
+
+    expect(calls).toBe(8);
+  });
+});

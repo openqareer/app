@@ -412,6 +412,15 @@ fn only_a_public_site_is_read() {
     }
 }
 
+/// B979: no address for the site's name says nothing of the vacancy.
+#[tokio::test]
+async fn a_site_whose_name_gives_no_address_did_not_open() {
+    let found = target("https://careers.example.invalid/jobs/42", None).await;
+    assert_eq!(found.err().as_deref(), Some("page_not_loaded"));
+    let own = target("https://localhost/jobs/42", None).await;
+    assert_eq!(own.err().as_deref(), Some("ats_unsupported"));
+}
+
 /// Live check, run by hand: `cargo test --bins live_ -- --ignored --nocapture`.
 #[tokio::test]
 #[ignore = "needs the network"]

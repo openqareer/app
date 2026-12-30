@@ -5080,6 +5080,10 @@ msgid "Хранилище занято обновлением вакансий. 
 msgstr "Estamos actualizando las ofertas. Inténtalo de nuevo en unos segundos."
 
 #. js-lingui-explicit-id
+msgid "Не получилось сохранить. Попробуйте ещё раз через несколько минут."
+msgstr "No se ha podido guardar. Inténtalo de nuevo en unos minutos."
+
+#. js-lingui-explicit-id
 msgid "Список вакансий не распознан."
 msgstr "No se pudo leer la lista de ofertas."
 
@@ -10296,10 +10300,6 @@ msgid "Загружаем отклик…"
 msgstr "Cargando candidatura…"
 
 #. js-lingui-explicit-id
-msgid "Анкета не загрузилась"
-msgstr "No se cargó el formulario"
-
-#. js-lingui-explicit-id
 msgid "Закончились отклики"
 msgstr "Sin candidaturas disponibles"
 
@@ -11192,6 +11192,10 @@ msgid "{host} не принял резюме. Повторите."
 msgstr "{host} no aceptó el currículum. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+msgid "Анкета не загрузилась"
+msgstr "No se cargó el formulario"
+
+#. js-lingui-explicit-id
 msgid "Вакансию сняли, отправлять некуда"
 msgstr "Retiraron la oferta, no hay dónde enviar la candidatura"
 
@@ -11272,6 +11276,10 @@ msgid "Пройдите проверку"
 msgstr "Completa la verificación"
 
 #. js-lingui-explicit-id
+msgid "Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть."
+msgstr "El sitio de la empresa no se abre en este momento. Inténtalo más tarde o desde otra red."
+
+#. js-lingui-explicit-id
 msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."
 msgstr "El formulario está completo. Ábrelo, pasa la verificación y envía tu candidatura."
 
@@ -11290,6 +11298,18 @@ msgstr "Sí"
 #. js-lingui-explicit-id
 msgid "Нет"
 msgstr "No"
+
+#. js-lingui-explicit-id
+msgid "Не удалось открыть ваше резюме на hh.ru"
+msgstr "No se pudo abrir tu CV en hh.ru"
+
+#. js-lingui-explicit-id
+msgid "Правки к резюме hh.ru готовит приложение OpenQareer"
+msgstr "La aplicación OpenQareer prepara los cambios de tu CV de hh.ru"
+
+#. js-lingui-explicit-id
+msgid "Скачать приложение"
+msgstr "Descargar la aplicación"
 
 #. js-lingui-explicit-id
 msgid "Выбрано"
@@ -14422,6 +14442,14 @@ msgstr "La tarjeta está completa y esto no cupo: {left}. Añade estos cambios a
 #. js-lingui-explicit-id
 msgid "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз."
 msgstr "La descripción de «{group}» está completa y esto no cupo: {left}. Acórtala y vuelve a contármelo."
+
+#. js-lingui-explicit-id
+msgid "Не внесено: «{asked}». Должность, название и даты места работы исправьте в «Профиле», в разделе «Опыт»."
+msgstr "No se ha aplicado: «{asked}». Corrige el cargo, el nombre de la empresa y las fechas en «Perfil», sección «Experiencia»."
+
+#. js-lingui-explicit-id
+msgid "Не внесено: «{asked}». Исправьте это в «Профиле»."
+msgstr "No se ha aplicado: «{asked}». Corrígelo en «Perfil»."
 
 #. js-lingui-explicit-id
 msgid "Пожелания"
@@ -18032,6 +18060,14 @@ msgid "Не поднято"
 msgstr "No se subió"
 
 #. js-lingui-explicit-id
+msgid "Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»"
+msgstr "No se subió: hh.ru no muestra el botón para subirlo para este currículum"
+
+#. js-lingui-explicit-id
+msgid "Не поднято: этого резюме нет в вашем списке на hh.ru"
+msgstr "No se subió: este currículum no está en tu lista de hh.ru"
+
+#. js-lingui-explicit-id
 msgid "Пауза до {time}: hh.ru попросил капчу"
 msgstr "En pausa hasta las {time}: hh.ru pidió un captcha"
 
@@ -20768,6 +20804,10 @@ msgid "{count, plural, one {# вопрос} few {# вопроса} many {# во�
 msgstr "{count, plural, one {# pregunta} other {# preguntas}} sin respuesta"
 
 #. js-lingui-explicit-id
+msgid "автоотклик"
+msgstr "candidatura automática"
+
+#. js-lingui-explicit-id
 msgid "анкета в чате hh.ru"
 msgstr "formulario en el chat de hh.ru"
 
@@ -20798,6 +20838,18 @@ msgstr "en cola desde"
 #. js-lingui-explicit-id
 msgid "вакансия закрыта"
 msgstr "oferta cerrada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия закрыта, отклик не отправлен"
+msgstr "La oferta está cerrada, candidatura no enviada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия изменилась, отклик не отправлен"
+msgstr "La oferta ha cambiado, candidatura no enviada"
+
+#. js-lingui-explicit-id
+msgid "Вакансия не найдена, отклик не отправлен"
+msgstr "No se encontró la oferta, candidatura no enviada"
 
 #. js-lingui-explicit-id
 msgid "готовим"
@@ -20856,6 +20908,10 @@ msgid "Не отправлен"
 msgstr "No enviada"
 
 #. js-lingui-explicit-id
+msgid "Не удалось определить город вакансии, отклик не отправлен"
+msgstr "No se pudo determinar la ciudad de la oferta, candidatura no enviada"
+
+#. js-lingui-explicit-id
 msgid "нужна анкета"
 msgstr "falta el formulario"
 
@@ -20890,6 +20946,10 @@ msgstr "rechazada"
 #. js-lingui-explicit-id
 msgid "Отказ получен"
 msgstr "Recibiste un rechazo"
+
+#. js-lingui-explicit-id
+msgid "Откликнуться можно только на сайте компании"
+msgstr "Solo se puede enviar la candidatura en la web de la empresa"
 
 #. js-lingui-explicit-id
 msgid "отправлен"
@@ -21288,16 +21348,12 @@ msgid "Уведомления, новых: {count}, есть важное"
 msgstr "Notificaciones, {count} nuevas, hay alguna importante"
 
 #. js-lingui-explicit-id
-msgid "Обновление готово"
-msgstr "Actualización lista"
+msgid "Загрузка обновления"
+msgstr "Descarga de la actualización"
 
 #. js-lingui-explicit-id
-msgid "Перезапустим, когда закончится отправка"
-msgstr "Reiniciaremos cuando termine el envío"
-
-#. js-lingui-explicit-id
-msgid "Перезапустить без сохранения"
-msgstr "Reiniciar sin guardar"
+msgid "Обновление приложения"
+msgstr "Actualización de la aplicación"
 
 #. js-lingui-explicit-id
 msgid "nav.responses"
@@ -21350,6 +21406,66 @@ msgstr "Volver a {label}"
 #. js-lingui-explicit-id
 msgid "Открываем ИИ-консультанта…"
 msgstr "Abriendo el coach de IA…"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия"
+msgstr "Nueva versión disponible"
+
+#. js-lingui-explicit-id
+msgid "Доступна новая версия. Нажмите, чтобы загрузить"
+msgstr "Nueva versión disponible. Haz clic para descargarla"
+
+#. js-lingui-explicit-id
+msgid "Доступно обновление"
+msgstr "Actualización disponible"
+
+#. js-lingui-explicit-id
+msgid "Загружаем обновление · {percent} %"
+msgstr "Descargando la actualización · {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается новая версия: {percent} %"
+msgstr "Descargando la nueva versión: {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загружается: {percent} %"
+msgstr "Descargando: {percent} %"
+
+#. js-lingui-explicit-id
+msgid "Загрузить"
+msgstr "Descargar"
+
+#. js-lingui-explicit-id
+msgid "Не загрузилось — нажмите, чтобы повторить"
+msgstr "No se descargó. Haz clic para reintentar"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить новую версию. Нажмите, чтобы повторить"
+msgstr "No se pudo descargar la nueva versión. Haz clic para reintentar"
+
+#. js-lingui-explicit-id
+msgid "Не удалось загрузить обновление"
+msgstr "No se pudo descargar la actualización"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова — применится при перезапуске"
+msgstr "Nueva versión lista: se aplicará al reiniciar"
+
+#. js-lingui-explicit-id
+msgid "Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас"
+msgstr "Nueva versión lista: se aplicará al reiniciar. Haz clic para reiniciar ahora"
+
+#. js-lingui-explicit-id
+msgid "Обновление готово"
+msgstr "Actualización lista"
+
+#. js-lingui-explicit-id
+msgid "Перезапустим, когда закончится отправка"
+msgstr "Reiniciaremos cuando termine el envío"
+
+#. js-lingui-explicit-id
+msgid "Перезапустить без сохранения"
+msgstr "Reiniciar sin guardar"
 
 #. js-lingui-explicit-id
 msgid "{who} · интервью {when}"

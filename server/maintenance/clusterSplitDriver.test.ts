@@ -66,6 +66,7 @@ describe('cluster split config (B752)', () => {
       pauseMs: 2_000,
       walLimitBytes: GIB,
       rssLimitBytes: 1.5 * GIB,
+      lagResumeMs: CLUSTER_SPLIT_RESUME_MS,
     });
     expect(
       readClusterSplitConfig({ CLUSTER_SPLIT_RSS_LIMIT_BYTES: String(3 * GIB) }),
@@ -184,5 +185,154 @@ describe('cluster split driver (B752)', () => {
   it('pauses when the step asks to stop', async () => {
     const { options } = probes({ step: () => ({ ...stepResult(false), stop: true }) });
     expect(await runClusterSplitDriver(options)).toEqual({ steps: 1, reason: 'step_stop' });
+  });
+});
+
+describe('короткая пауза разбиения (B752)', () => {
+  const MINUTE = 60_000;
+  const busy = () =>
+    Object.assign(new Error('database is locked'), { code: 'ERR_SQLITE_ERROR', errcode: 5 });
+  const config = (resumeMs?: string) =>
+    readClusterSplitConfig({ CLUSTER_SPLIT_ENABLED: '1', CLUSTER_SPLIT_RESUME_MS: resumeMs });
+  /** Длинные паузы прогона: всё, что не пауза между шагами. */
+  const rests = (sleep: ReturnType<typeof vi.fn>) =>
+    sleep.mock.calls.map(([ms]) => ms as number).filter((ms) => ms !== 2_000);
+
+  it.each([
+    [undefined, 5 * MINUTE],
+    ['60000', MINUTE],
+    ['300000', 5 * MINUTE],
+    ['59999', 5 * MINUTE],
+    ['300001', 5 * MINUTE],
+    ['0', 5 * MINUTE],
+    ['быстро', 5 * MINUTE],
+  ])('настройка %s даёт паузу %d мс', (value, expected) => {
+    expect(config(value).lagResumeMs).toBe(expected);
+  });
+
+  it('без настройки после задержки ждёт пять минут, с настройкой — минуту', async () => {
+    for (const [value, expected] of [
+      [undefined, 5 * MINUTE],
+      ['60000', MINUTE],
+    ] as const) {
+      const { options, sleep } = probes({ config: config(value), lagP99Ms: () => 250 });
+      await runClusterSplitDriver(options);
+      expect(rests(sleep)).toEqual([expected, expected]);
+    }
+  });
+
+  it.each([
+    ['wal', { walBytes: () => 2 * GIB }],
+    ['rss', { rssBytes: () => 2 * GIB }],
+  ])('%s ждёт пять минут и при короткой паузе', async (_reason, probe) => {
+    const { options, sleep } = probes({ config: config('60000'), ...probe });
+    await runClusterSplitDriver(options);
+    expect(rests(sleep)).toEqual([5 * MINUTE, 5 * MINUTE]);
+  });
+
+  it('после отказа в записи продолжает и до конца процесса ждёт пять минут', async () => {
+    let calls = 0;
+    const { options, sleep, log } = probes({
+      config: config('60000'),
+      lagP99Ms: () => 250,
+      step: vi.fn(() => {
+        calls += 1;
+        if (calls === 2) throw busy();
+        return stepResult(calls > 4);
+      }),
+    });
+    expect(await runClusterSplitDriver(options)).toEqual({ steps: 4, reason: 'completed' });
+    expect(rests(sleep)).toEqual([MINUTE, 5 * MINUTE, 5 * MINUTE, 5 * MINUTE]);
+    const slowed = log.warn.mock.calls.filter(([, message]) => message === 'cluster_split_slowed');
+    expect(slowed).toEqual([
+      [expect.objectContaining({ reason: 'write_refused' }), 'cluster_split_slowed'],
+    ]);
+  });
+
+  it('отказ посреди шага ничего не пишет: тот же шаг после паузы проходит один раз', async () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'b752-')), 'split.db');
+    const db = new DatabaseSync(path);
+    db.exec(
+      'PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0; CREATE TABLE place (at INTEGER);' +
+        'INSERT INTO place VALUES (0); CREATE TABLE pieces (at INTEGER)',
+    );
+    const writer = new DatabaseSync(path);
+    const placeOf = () => (db.prepare('SELECT at FROM place').get() as { at: number }).at;
+    const pieces = () =>
+      db
+        .prepare('SELECT at FROM pieces')
+        .all()
+        .map((row) => row.at);
+    let attempts = 0;
+    const step = vi.fn(() => {
+      attempts += 1;
+      if (attempts === 2) writer.exec('BEGIN IMMEDIATE');
+      const at = placeOf();
+      db.exec('BEGIN');
+      try {
+        db.prepare('INSERT INTO pieces VALUES (?)').run(at);
+        db.prepare('UPDATE place SET at = at + 1').run();
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
+      return stepResult(at === 2);
+    });
+    const waits: unknown[] = [];
+    const sleep = async (ms: number) => {
+      if (ms !== 5 * MINUTE) return;
+      waits.push({ place: placeOf(), pieces: pieces() });
+      writer.exec('ROLLBACK');
+    };
+    const { options } = probes({ config: config('60000'), step, sleep });
+    await runClusterSplitDriver(options);
+    expect(waits).toEqual([{ place: 1, pieces: [0] }]);
+    expect(pieces()).toEqual([0, 1, 2]);
+    expect(attempts).toBe(4);
+  });
+
+  it('без настройки отказ в записи останавливает водителя, как прежде', async () => {
+    const step = () => {
+      throw busy();
+    };
+    await expect(runClusterSplitDriver(probes({ step }).options)).rejects.toThrow('locked');
+  });
+
+  it('другая ошибка останавливает водителя и при короткой паузе', async () => {
+    const step = () => {
+      throw new Error('disk I/O error');
+    };
+    const { options } = probes({ config: config('60000'), step });
+    await expect(runClusterSplitDriver(options)).rejects.toThrow('disk I/O error');
+  });
+
+  it('шаг дольше 10 с возвращает пять минут, ровно 10 с — нет', async () => {
+    for (const [stepMs, expected] of [
+      [10_001, 5 * MINUTE],
+      [10_000, MINUTE],
+    ] as const) {
+      let clock = 0;
+      const base = probes({ config: config('60000'), lagP99Ms: () => 250 });
+      const step = () => {
+        clock += stepMs;
+        return base.step();
+      };
+      await runClusterSplitDriver({ ...base.options, step, nowMs: () => clock });
+      expect(rests(base.sleep)).toEqual([expected, expected]);
+    }
+  });
+
+  it('пишет порции, медиану и p95 записи отрезка с прошлой паузы', async () => {
+    const writes = [10, 30, 20, 700, 0];
+    let calls = 0;
+    const { options, log } = probes({
+      step: vi.fn(() => ({ ...stepResult(calls === 4), writeMs: writes[calls++]! })),
+      walBytes: () => (calls >= 3 ? 2 * GIB : 0),
+    });
+    await runClusterSplitDriver(options);
+    const [first, second] = log.warn.mock.calls.map(([fields]) => fields);
+    expect(first).toMatchObject({ segmentSteps: 3, writeMedianMs: 20, writeP95Ms: 30 });
+    expect(second).toMatchObject({ segmentSteps: 1, writeMedianMs: 700, writeP95Ms: 700 });
   });
 });

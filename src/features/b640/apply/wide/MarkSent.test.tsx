@@ -39,6 +39,7 @@ describe('отклик из очереди: куда отправить и от�
   it('в отметке только действия: на 390 она закреплена внизу', () => {
     const html = renderToStaticMarkup(
       <MarkSent
+        letter=""
         sent={sent}
         questionnaire={questionnaire}
         resume={{ attached: null, gate: 'open', retry: () => undefined }}

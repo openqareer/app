@@ -24,8 +24,6 @@ import {
   normalizeZipRecruiterJobs,
   normalizeGlassdoorJobs,
   normalizeBaytHtml,
-  isCloudflareChallenge,
-  fetchWithStealthFallback,
   glassdoorAdapter,
   baytAdapter,
   NAUKRI_SOURCE_ID,
@@ -699,94 +697,6 @@ describe('Bayt parser (HTML scraper)', () => {
   });
 });
 
-describe('Obscura stealth integration & challenge fallback', () => {
-  it('detects Cloudflare 403 challenges and challenge signatures', () => {
-    expect(isCloudflareChallenge(403)).toBe(true);
-    expect(isCloudflareChallenge(503, '<html>Just a moment... cf-chl</html>')).toBe(true);
-    expect(isCloudflareChallenge(200, '<div>Normal page</div>')).toBe(false);
-    expect(isCloudflareChallenge(200, '<div>challenge-platform script</div>')).toBe(true);
-  });
-
-  it('returns direct HTTP response when direct fetch succeeds (200 OK)', async () => {
-    const result = await fetchWithStealthFallback(
-      'https://example.com/api',
-      {},
-      {
-        httpFetch: async () => ({
-          status: 200,
-          text: async () => JSON.stringify({ data: { jobListings: [] } }),
-        }),
-        stealthFetch: async () => {
-          throw new Error('Stealth should not be called');
-        },
-      },
-    );
-
-    expect(result.status).toBe(200);
-    expect(result.usedStealth).toBe(false);
-    expect(result.body).toContain('jobListings');
-  });
-
-  it('falls back to Obscura stealth runner when direct HTTP receives 403 challenge', async () => {
-    const result = await fetchWithStealthFallback(
-      'https://www.glassdoor.com/graph',
-      {},
-      {
-        httpFetch: async () => ({
-          status: 403,
-          text: async () => '<html><title>Just a moment...</title>Cloudflare challenge</html>',
-        }),
-        stealthFetch: async () => ({
-          status: 200,
-          content: JSON.stringify({ data: { jobListings: [{ jobview: {} }] } }),
-        }),
-      },
-    );
-
-    expect(result.status).toBe(200);
-    expect(result.usedStealth).toBe(true);
-    expect(result.body).toContain('jobListings');
-  });
-
-  it('passes method, headers, and body to stealth fetcher on fallback', async () => {
-    let capturedOptions: unknown;
-    const result = await fetchWithStealthFallback(
-      'https://www.glassdoor.com/graph',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: { query: 'JobSearchResultsQuery' },
-      },
-      {
-        httpFetch: async () => ({
-          status: 403,
-          text: async () => 'cf-chl-bypass',
-        }),
-        stealthFetch: async (_url, options) => {
-          capturedOptions = options;
-          return {
-            status: 200,
-            content: JSON.stringify({ data: { jobListings: [] } }),
-          };
-        },
-      },
-    );
-
-    expect(result.status).toBe(200);
-    expect(result.usedStealth).toBe(true);
-    expect(capturedOptions).toMatchObject({
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: { query: 'JobSearchResultsQuery' },
-    });
-  });
-
-  it('exports glassdoorAdapter and baytAdapter wrapper functions', () => {
-    expect(typeof glassdoorAdapter).toBe('function');
-    expect(typeof baytAdapter).toBe('function');
-  });
-});
-
 describe('Glassdoor & Bayt registry & wiring integration', () => {
   it('registers src-glassdoor and src-bayt in DEFAULT_VACANCY_SOURCES with active/live status', () => {
     const gd = DEFAULT_VACANCY_SOURCES.find((s) => s.id === 'src-glassdoor');
@@ -853,5 +763,12 @@ describe('Glassdoor & Bayt registry & wiring integration', () => {
     const gdNext = gdPlan!.next(gdFirst, { data: { jobListings: [{ jobview: {} }] } });
     expect(gdNext).not.toBeNull();
     expect(gdPlan!.next(gdFirst, { data: { jobListings: [] } })).toBeNull();
+  });
+});
+
+describe('обёртки Glassdoor и Bayt', () => {
+  it('exports glassdoorAdapter and baytAdapter wrapper functions', () => {
+    expect(typeof glassdoorAdapter).toBe('function');
+    expect(typeof baytAdapter).toBe('function');
   });
 });

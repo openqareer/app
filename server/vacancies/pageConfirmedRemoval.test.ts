@@ -84,9 +84,9 @@ describe('карточку снимает только её страница (B9
   it('только сайты компаний и страницы компаний LinkedIn', () => {
     expect(closesByPageOnly('src-company-site-acme')).toBe(true);
     expect(closesByPageOnly('src-company-li-acme')).toBe(true);
-    expect(['ats-greenhouse-a', 'ats-teamtailor-a', 'src-indeed'].some(closesByPageOnly)).toBe(
-      false,
-    );
+    expect(
+      ['ats-greenhouse-a', 'ats-teamtailor-a', 'src-indeed'].some((id) => closesByPageOnly(id)),
+    ).toBe(false);
   });
 
   it.each(['src-company-site-acme'])(

@@ -100,15 +100,12 @@ describe('B985: отсутствие в списке CareerPlug вакансию
     expect([alive(1), alive(2)]).toEqual([true, false]);
   });
 
-  it.each([
-    [PLUG, true],
-    [OTHER, false],
-  ])('%s: три 404 подряд на список — вакансии остались: %s', async (sourceId, kept) => {
+  it.each([PLUG, OTHER])('%s: три 404 подряд на список вакансий не снимают', async (sourceId) => {
     const { read, alive } = board(sourceId);
     await read(BOTH);
     for (let n = 0; n < 3; n += 1) await read({ error: 'vacancy_source_unreachable: 404' });
 
-    expect(alive(2)).toBe(kept);
+    expect([alive(1), alive(2)]).toEqual([true, true]);
   });
 
   it.each([404, 410])('пропавшую снимает ответ %s её страницы', async (status) => {

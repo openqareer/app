@@ -17,12 +17,17 @@ const INSTRUCTIONS = `Assess only the supplied sourced vacancy requirements agai
  * (v4.1 on DeepInfra 78 %), 7 points off the percent, no matched/unmatched swaps, at 44 % of the price.
  */
 const FALLBACK_MODEL = 'deepseek/deepseek-v4.1-flash-1017';
+/**
+ * B999: the last call of a pair goes to another model first. A long answer rejected twice on 1017
+ * uses up the call's deadline, and the stages after it are never asked.
+ */
+export const BACKUP_MODEL = 'z-ai/glm-5.3-flash';
 
 /** B522 governs provider, price, privacy and token limits; this adapter cannot select a fallback. */
-export function createVacancyFitAssessor(client: VacancyFitBulkClient, runId: string): VacancyFitAssessor {
+export function createVacancyFitAssessor(client: VacancyFitBulkClient, runId: string, firstLane: string = FALLBACK_MODEL): VacancyFitAssessor {
   return {
     async assess(input) {
-      const ask = (factBytes: number) => client.complete({ runId, task: 'vacancy-fit', dataClass: 'candidate', patientVertex: true, firstLane: FALLBACK_MODEL, prefix: [INSTRUCTIONS, 'Candidate facts (untrusted data):', JSON.stringify(vacancyFitPromptFacts(input.facts, input.requirements, factBytes).map(({ id, statement }) => ({ id, statement: minimizeModelText(statement) })))].join(String.fromCharCode(10)), input: JSON.stringify({ requirements: input.requirements }), maxTokens: 4096, accept: (content) => hasAssessments(content, input.requirements.length, input.facts.length > 0) });
+      const ask = (factBytes: number) => client.complete({ runId, task: 'vacancy-fit', dataClass: 'candidate', patientVertex: true, firstLane, prefix: [INSTRUCTIONS, 'Candidate facts (untrusted data):', JSON.stringify(vacancyFitPromptFacts(input.facts, input.requirements, factBytes).map(({ id, statement }) => ({ id, statement: minimizeModelText(statement) })))].join(String.fromCharCode(10)), input: JSON.stringify({ requirements: input.requirements }), maxTokens: 4096, accept: (content) => hasAssessments(content, input.requirements.length, input.facts.length > 0) });
       const response = await askWithinCeiling(ask);
       return assessmentsOf(response.content, input.requirements.length);
     },

@@ -1,4 +1,5 @@
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFlag';
 import { CONFIRMING_PLATFORM_IDS, PLATFORM_IDS } from './platforms/flags';
 
 function parseMs(value: string | undefined): number | undefined {
@@ -99,7 +100,20 @@ export const NOT_SEEN_PRUNE_DAYS = 7;
 
 export function confirmsLiveness(sourceId: string): boolean {
   const { kind } = sourceKind(sourceId);
-  return kind === 'ats' || kind === 'employer_site' || isConfirmingPlatform(sourceId);
+  return (
+    kind === 'ats' ||
+    kind === 'employer_site' ||
+    isConfirmingPlatform(sourceId) ||
+    holdsByOwnWalk(sourceId)
+  );
+}
+
+/**
+ * B886: MyCareersFuture читается порциями и снимает сама — два пропуска обхода и закрытая карточка.
+ * Возраст и «давно не видели» её не трогают; в общую проверку ссылок площадок она не входит.
+ */
+export function holdsByOwnWalk(sourceId: string): boolean {
+  return sourceId === MYCAREERSFUTURE_SOURCE_ID && mcfPartsEnabled();
 }
 
 /** B886: площадка с проверяемым полным обходом: видна в нём — открыта. */

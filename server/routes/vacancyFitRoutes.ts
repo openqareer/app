@@ -12,6 +12,9 @@ function warnIfNotReleased(request: { log: { warn(fields: object, message: strin
   if (!released) request.log.warn({ guard: 'release_failed' }, 'fit-unit-not-released');
 }
 
+/** «Повторить» на карточке; обычный запрос расчёта тело не заполняет. */
+const pressedRetry = (body: unknown): boolean => (body as { retry?: unknown } | null)?.retry === true;
+
 export async function registerVacancyFitRoutes(app: FastifyInstance, deps: RouteDeps) {
   app.route({
     method: ['GET', 'POST'], url: '/api/v1/candidate/vacancies/:id/fit',
@@ -41,7 +44,7 @@ export async function registerVacancyFitRoutes(app: FastifyInstance, deps: Route
         const versionBump = view.state === 'refreshing' && (runtime.hasPreviousVersionResult?.(input) ?? false);
         const { refusal, ticket } = admitFitCalculation(deps, candidate.id, input, unanswered ? 'failed' : view.state, versionBump);
         if (refusal) return sendFitRefusal(reply, request, refusal);
-        const queued = await retryOnSqliteBusy(() => runtime.enqueue(input, { retryUnanswered: true })).then(
+        const queued = await retryOnSqliteBusy(() => runtime.enqueue(input, { retryUnanswered: true, explicit: pressedRetry(request.body) })).then(
           (result) => {
             if (result.status === 'failed') warnIfNotReleased(request, ticket.release());
             return result;

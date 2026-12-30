@@ -20,6 +20,31 @@ function redirectsHome(url: string, location: string): boolean {
   return to.host === new URL(url).host && to.pathname === '/' && to.search === '';
 }
 
+/** Куда CareerPlug переносит доски партнёров; адрес там начинается с того же имени доски. */
+const CAREERPLUG_PARTNERS = [
+  'apscareerportal.com',
+  'careinhomesjobs.com',
+  'otrecruit.com',
+  'r365hire.com',
+  'sfagentjobs.com',
+];
+const CAREERPLUG_JOB = /^\/jobs\/\d+\/?$/u;
+
+/**
+ * Закрытая вакансия перенесённой доски уходит на корень партнёрского домена, а номер, которого
+ * у доски нет, — на общий список `app.careerplug.com/jobs`.
+ */
+export function redirectsOffBoard(url: string, location: string): boolean {
+  if (!URL.canParse(url) || !URL.canParse(location, url)) return false;
+  const from = new URL(url);
+  const to = new URL(location, from);
+  const board = /^([a-z0-9-]+)\.careerplug\.com$/u.exec(from.hostname)?.[1];
+  if (!board || !CAREERPLUG_JOB.test(from.pathname)) return false;
+  if (to.hostname === 'app.careerplug.com') return /^\/jobs\/?$/u.test(to.pathname);
+  if (to.pathname !== '/') return false;
+  return CAREERPLUG_PARTNERS.some((domain) => to.hostname === `${board}.${domain}`);
+}
+
 /** Метка принимается только на том же хосте и на корне доски, где была вакансия. */
 function redirectsToClosedMark(url: string, location: string): boolean {
   try {

@@ -231,7 +231,7 @@ export function createProfilePackageMethods(deps: MemoryMethodDeps) {
   return {
     profilePackages: {
       /** `null` — собирать здесь нечего: пакет уже есть или сервер останавливается. */
-      start: (candidateId: string, messageId: string, origin: Pick<PackageContent, 'messageIds' | 'asked'>) =>
+      start: (candidateId: string, messageId: string, origin: Pick<PackageContent, 'messageIds' | 'asked' | 'answeredFrom'>) =>
         deps.transaction(() => {
           const id = randomUUID();
           if (!packages.start(candidateId, id, messageId, origin)) return null;

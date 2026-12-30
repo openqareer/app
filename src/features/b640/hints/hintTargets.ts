@@ -14,6 +14,11 @@ export function resolveTarget(step: HintStep, root: ParentNode = document): HTML
   return null;
 }
 
+/** Открыто окно, которое закрывает экран: подсказка раздела легла бы поверх него. */
+export function hasOpenModal(root: ParentNode = document): boolean {
+  return root.querySelector('[aria-modal="true"]') !== null;
+}
+
 /** Занятые края окна: шапка сверху и нижнее меню на 390. */
 export function viewportOf(root: ParentNode = document): HintViewport {
   const top = root.querySelector<HTMLElement>('.b640 .topbar')?.getBoundingClientRect();

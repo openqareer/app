@@ -1267,6 +1267,7 @@
 "Проверьте формат и длину переданных данных.":["Revisa el formato y la longitud de los datos introducidos."],\
 "Сервис не завершил запрос. Повторите попытку позже.":["No hemos podido completar la solicitud. Inténtalo de nuevo más tarde."],\
 "Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["Estamos actualizando las ofertas. Inténtalo de nuevo en unos segundos."],\
+"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["No se ha podido guardar. Inténtalo de nuevo en unos minutos."],\
 "Список вакансий не распознан.":["No se pudo leer la lista de ofertas."],\
 "Введите 6 цифр из письма.":["Escribe los 6 dígitos del correo."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["Los documentos se actualizaron mientras la página estaba abierta. Recarga la página y acepta la versión vigente."],\
@@ -2571,7 +2572,6 @@
 "Текст вакансии":["Descripción del puesto"],\
 "Загружаем отклик":["Cargando tu candidatura"],\
 "Загружаем отклик…":["Cargando candidatura…"],\
-"Анкета не загрузилась":["No se cargó el formulario"],\
 "Закончились отклики":["Sin candidaturas disponibles"],\
 "К откликам":["Volver a candidaturas"],\
 "Отклик не загрузился.":["No se cargó tu candidatura."],\
@@ -2795,6 +2795,7 @@
 "{host} не принял отклик.":[["host"]," no aceptó tu candidatura."],\
 "{host} не принял письмо. Повторите.":[["host"]," no aceptó la carta. Inténtalo de nuevo."],\
 "{host} не принял резюме. Повторите.":[["host"]," no aceptó el currículum. Inténtalo de nuevo."],\
+"Анкета не загрузилась":["No se cargó el formulario"],\
 "Вакансию сняли, отправлять некуда":["Retiraron la oferta, no hay dónde enviar la candidatura"],\
 "Вакансия закрыта":["Esta oferta está cerrada"],\
 "Вакансия на сайте":["Oferta en el sitio"],\
@@ -2815,11 +2816,15 @@
 "Письмо не приложилось, отклик не отправлен. Повторите.":["La carta no se adjuntó y tu candidatura no se envió. Inténtalo de nuevo."],\
 "Проверка на {host}":["Verificación en ",["host"]],\
 "Пройдите проверку":["Completa la verificación"],\
+"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["El sitio de la empresa no se abre en este momento. Inténtalo más tarde o desde otra red."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["El formulario está completo. Ábrelo, pasa la verificación y envía tu candidatura."],\
 "Что уйдёт в отклике":["Qué se enviará"],\
 "Я уже откликнулся":["Ya me postulé"],\
 "Да":["Sí"],\
 "Нет":["No"],\
+"Не удалось открыть ваше резюме на hh.ru":["No se pudo abrir tu CV en hh.ru"],\
+"Правки к резюме hh.ru готовит приложение OpenQareer":["La aplicación OpenQareer prepara los cambios de tu CV de hh.ru"],\
+"Скачать приложение":["Descargar la aplicación"],\
 "Выбрано":["Seleccionado"],\
 "Выбрать":["Elegir"],\
 "Оптимизировать":["Adaptarlo"],\
@@ -3603,6 +3608,8 @@
 "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["La sección «Sobre ti» está completa y esto no cupo: ",["left"],". Acorta la sección y vuelve a contármelo."],\
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["La tarjeta está completa y esto no cupo: ",["left"],". Añade estos cambios al perfil y vuelve a contarme el resto."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["La descripción de «",["group"],"» está completa y esto no cupo: ",["left"],". Acórtala y vuelve a contármelo."],\
+"Не внесено: «{asked}». Должность, название и даты места работы исправьте в «Профиле», в разделе «Опыт».":["No se ha aplicado: «",["asked"],"». Corrige el cargo, el nombre de la empresa y las fechas en «Perfil», sección «Experiencia»."],\
+"Не внесено: «{asked}». Исправьте это в «Профиле».":["No se ha aplicado: «",["asked"],"». Corrígelo en «Perfil»."],\
 "Пожелания":["Preferencias"],\
 "ИИ-консультант печатает":["El coach de IA está escribiendo"],\
 "Открыть «Карьеру»":["Abrir Carrera"],\
@@ -4505,6 +4512,8 @@
 "Резюме прочитаны":["Currículums leídos"],\
 "Войдите в hh.ru заново":["Vuelve a iniciar sesión en hh.ru"],\
 "Не поднято":["No se subió"],\
+"Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»":["No se subió: hh.ru no muestra el botón para subirlo para este currículum"],\
+"Не поднято: этого резюме нет в вашем списке на hh.ru":["No se subió: este currículum no está en tu lista de hh.ru"],\
 "Пауза до {time}: hh.ru попросил капчу":["En pausa hasta las ",["time"],": hh.ru pidió un captcha"],\
 "Резюме будет поднято":["Se subirá el currículum"],\
 "Резюме будет поднято · первое ≈ {time}":["Se subirá el currículum · primera ≈ ",["time"]],\
@@ -5189,6 +5198,7 @@
 "Приглашение на интервью":["Invitación a entrevista"],\
 "Сайт компании":["Sitio de la empresa"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," pregunta"],"other":["#"," preguntas"]}]," sin respuesta"],\
+"автоотклик":["candidatura automática"],\
 "анкета в чате hh.ru":["formulario en el chat de hh.ru"],\
 "без ответа":["sin respuesta"],\
 "Без ответа":["Sin respuesta"],\
@@ -5197,6 +5207,9 @@
 "в архиве":["archivada"],\
 "в очереди с":["en cola desde"],\
 "вакансия закрыта":["oferta cerrada"],\
+"Вакансия закрыта, отклик не отправлен":["La oferta está cerrada, candidatura no enviada"],\
+"Вакансия изменилась, отклик не отправлен":["La oferta ha cambiado, candidatura no enviada"],\
+"Вакансия не найдена, отклик не отправлен":["No se encontró la oferta, candidatura no enviada"],\
 "готовим":["preparando"],\
 "доставлен":["entregada"],\
 "Ждём компанию":["Esperando a la empresa"],\
@@ -5211,6 +5224,7 @@
 "не доставлен":["no entregada"],\
 "не отправлен":["no enviada"],\
 "Не отправлен":["No enviada"],\
+"Не удалось определить город вакансии, отклик не отправлен":["No se pudo determinar la ciudad de la oferta, candidatura no enviada"],\
 "нужна анкета":["falta el formulario"],\
 "ответ":["respuesta"],\
 "ответили":["respondieron"],\
@@ -5220,6 +5234,7 @@
 "Ответьте на оффер":["Responde a la oferta de trabajo"],\
 "отказ":["rechazada"],\
 "Отказ получен":["Recibiste un rechazo"],\
+"Откликнуться можно только на сайте компании":["Solo se puede enviar la candidatura en la web de la empresa"],\
 "отправлен":["enviada"],\
 "Отправьте анкету":["Envía el formulario"],\
 "Отправьте ещё раз":["Envíalo de nuevo"],\
@@ -5319,9 +5334,8 @@
 "Уведомления, есть важное":["Notificaciones, hay alguna importante"],\
 "Уведомления, новых: {count}":["Notificaciones, ",["count"]," nuevas"],\
 "Уведомления, новых: {count}, есть важное":["Notificaciones, ",["count"]," nuevas, hay alguna importante"],\
-"Обновление готово":["Actualización lista"],\
-"Перезапустим, когда закончится отправка":["Reiniciaremos cuando termine el envío"],\
-"Перезапустить без сохранения":["Reiniciar sin guardar"],\
+"Загрузка обновления":["Descarga de la actualización"],\
+"Обновление приложения":["Actualización de la aplicación"],\
 "nav.responses":["Enviadas"],\
 "nav.today":["Hoy"],\
 "Карьерный дневник":["Diario profesional"],\
@@ -5335,6 +5349,21 @@
 "Назад к цифровому следу":["Volver a Huella digital"],\
 "Назад: {label}":["Volver a ",["label"]],\
 "Открываем ИИ-консультанта…":["Abriendo el coach de IA…"],\
+"Доступна новая версия":["Nueva versión disponible"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["Nueva versión disponible. Haz clic para descargarla"],\
+"Доступно обновление":["Actualización disponible"],\
+"Загружаем обновление · {percent} %":["Descargando la actualización · ",["percent"]," %"],\
+"Загружается новая версия: {percent} %":["Descargando la nueva versión: ",["percent"]," %"],\
+"Загружается: {percent} %":["Descargando: ",["percent"]," %"],\
+"Загрузить":["Descargar"],\
+"Не загрузилось — нажмите, чтобы повторить":["No se descargó. Haz clic para reintentar"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["No se pudo descargar la nueva versión. Haz clic para reintentar"],\
+"Не удалось загрузить обновление":["No se pudo descargar la actualización"],\
+"Новая версия готова — применится при перезапуске":["Nueva versión lista: se aplicará al reiniciar"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["Nueva versión lista: se aplicará al reiniciar. Haz clic para reiniciar ahora"],\
+"Обновление готово":["Actualización lista"],\
+"Перезапустим, когда закончится отправка":["Reiniciaremos cuando termine el envío"],\
+"Перезапустить без сохранения":["Reiniciar sin guardar"],\
 "{who} · интервью {when}":[["who"]," · entrevista ",["when"]],\
 "Ближайшее: {nearest}.":["Lo próximo: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["Otra candidatura te espera"],"other":["Otras ","#"," candidaturas te esperan"]}]],\

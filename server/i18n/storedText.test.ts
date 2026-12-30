@@ -47,6 +47,9 @@ describe('B845: записанный по-русски текст на язык�
   it('журнал профиля: подписи, статус и сумма', () => {
     expect(english(() => profileHistoryText('Фото профиля'))).toBe('Profile photo');
     expect(english(() => profileHistoryText('300 000 ₽'))).toBe('₽300,000');
+    expect(english(() => profileHistoryText('5 000 USD'))).toBe('$5,000');
+    expect(inLanguage('ru', () => profileHistoryText('5 000 USD'))).toMatch(/^\$5\s000$/u);
+    expect(inLanguage('ru', () => profileHistoryText('300 000 ₽'))).toBe('300 000 ₽');
     expect(english(() => profileHistoryText('Меняю профессию: аналитик'))).toMatch(/: аналитик$/);
     expect(english(() => profileHistoryText('Меняю профессию: аналитик'))).not.toMatch(/Меняю/);
   });

@@ -6,7 +6,6 @@ import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
 // SSRF: адреса досок берутся со страницы сайта, поэтому каждый fetch модуля проверяемый.
 import { publicFetch as fetch } from '../connectors/publicFetch';
-import { fetchWithStealthFallback } from './jobspyAdapters';
 import {
   IGNORE_TITLE_REGEX,
   cleanDescription,
@@ -682,11 +681,10 @@ async function readCareerSubpage(
   source: VacancySourceConfig,
   observedAt: string,
   fetchHtml: ((url: string) => Promise<string>) | undefined,
-  fetchStealth: typeof fetchWithStealthFallback | undefined,
   renderPage: RenderScriptPage | undefined,
   feeds: FeedReads,
 ): Promise<readonly UnifiedVacancy[]> {
-  const pageHtml = fetchHtml ? await fetchHtml(careerUrl) : await readCorporateHtml(careerUrl, fetchStealth);
+  const pageHtml = fetchHtml ? await fetchHtml(careerUrl) : await readCorporateHtml(careerUrl);
   if (!pageHtml) return [];
   const careerSource = { ...source, targetUrl: careerUrl };
   const jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt, feeds);
@@ -728,10 +726,9 @@ export function mapRawJobsToUnified(
  */
 export async function fetchGenericCorporateVacancies(
   source: VacancySourceConfig,
-  fetchStealth?: typeof fetchWithStealthFallback,
   renderPage?: RenderScriptPage,
 ): Promise<UnifiedVacancy[]> {
-  const read = await readGenericCorporateVacancies(source, fetchStealth, renderPage);
+  const read = await readGenericCorporateVacancies(source, renderPage);
   const verdict = gateCorporateVacancies(read, [source.targetUrl], source.name);
   if (!verdict.passed) throw corporateQualityError(verdict);
   return [...verdict.kept];
@@ -746,7 +743,7 @@ export async function checkGenericCorporateSite(
   fetchHtml: (url: string) => Promise<string>,
 ): Promise<{ vacancies: UnifiedVacancy[]; quality: CorporateQualityVerdict; scriptPage: boolean }> {
   let page = '';
-  const read = await readGenericCorporateVacancies(source, undefined, undefined, async (url) => {
+  const read = await readGenericCorporateVacancies(source, undefined, async (url) => {
     page = await fetchHtml(url);
     return page;
   });
@@ -770,7 +767,6 @@ async function readDirectAts(
 /** Страница списка; не прочитана — ошибка (B985: прежде выходил пустой список). */
 async function readListPage(
   source: VacancySourceConfig,
-  fetchStealth?: typeof fetchWithStealthFallback,
   fetchHtml?: (url: string) => Promise<string>,
 ): Promise<string> {
   const { id, targetUrl } = source;
@@ -778,14 +774,13 @@ async function readListPage(
     ? await fetchHtml(targetUrl)
     : id.startsWith('src-admin-')
       ? await fetchAdminAddress(targetUrl)
-      : await readCorporateHtml(targetUrl, fetchStealth);
+      : await readCorporateHtml(targetUrl);
   if (!html) throw new Error('company_site_page_unreadable: gone');
   return html;
 }
 
 async function readGenericCorporateVacancies(
   source: VacancySourceConfig,
-  fetchStealth?: typeof fetchWithStealthFallback,
   renderPage?: RenderScriptPage,
   fetchHtml?: (url: string) => Promise<string>,
 ): Promise<UnifiedVacancy[]> {
@@ -800,7 +795,7 @@ async function readGenericCorporateVacancies(
   });
   if (atsJobs.length > 0) return atsJobs;
 
-  const html = await readListPage(source, fetchStealth, fetchHtml);
+  const html = await readListPage(source, fetchHtml);
 
   let discoveredHtml = html;
   let missedPage = false;
@@ -826,7 +821,7 @@ async function readGenericCorporateVacancies(
     const read = [...feeds].filter(([, feed]) => feed).map(([url]) => url);
     if (coveredByFeed(careerUrl, read)) continue;
     // A failed subpage is skipped: it never discards vacancies already found.
-    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, fetchStealth, renderPage, feeds).catch(
+    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, renderPage, feeds).catch(
       () => {
         missedPage = true;
         return [] as UnifiedVacancy[];

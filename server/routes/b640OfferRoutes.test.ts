@@ -140,6 +140,34 @@ describe('B640 offer routes: responses summary', () => {
     expect(data.outdatedResumeIds).toEqual([]);
   });
 
+  it('B997: снятые автоотклики отдаются с причиной, без снятых кандидатом, отправленных и вернувшихся в очередь', async () => {
+    const { send, application, queueAuto, databasePath, candidateIds } = await setup();
+    const drop = (applicationId: string, code: string | null) => {
+      queueAuto('flagged.test', applicationId, 'removed');
+      const database = new DatabaseSync(databasePath);
+      const { id } = database
+        .prepare('SELECT id FROM candidate_auto_apply_queue WHERE application_id = ?')
+        .get(applicationId) as { id: string };
+      database
+        .prepare(
+          `INSERT INTO candidate_auto_apply_journal
+           (id, candidate_id, event_key, queue_item_id, platform, result, attempted, local_date, company_cipher, occurred_at, failure_code)
+           VALUES (?, ?, ?, ?, 'hh', 'removed', 0, '2026-12-26', 'x', '2026-12-26T10:00:00.000Z', ?)`,
+        )
+        .run(randomUUID(), candidateIds['flagged.test'], `${id}:removed`, id, code);
+      database.close();
+    };
+    const closed = application('flagged.test', 'saved');
+    const back = application('flagged.test', 'saved');
+    drop(closed.id, 'vacancy_closed');
+    drop(application('flagged.test', 'saved').id, null);
+    drop(application('flagged.test', 'applied').id, 'place_mismatch');
+    drop(back.id, 'place_unknown');
+    queueAuto('flagged.test', back.id, 'approved');
+    const data = (await send('GET', `${BASE}/responses/summary`, 'flagged.test')).json().data;
+    expect(data.autoApplyDrops).toEqual([{ applicationId: closed.id, reason: 'vacancy_closed', at: '2026-12-26T10:00:00.000Z' }]);
+  });
+
   it('a response taken off the auto queue counts as manual', async () => {
     const { send, application, queueAuto } = await setup();
     const a = application('flagged.test', 'applied');

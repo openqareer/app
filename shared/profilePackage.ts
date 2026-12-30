@@ -62,6 +62,13 @@ export interface ProfilePackageNoRoom {
   readonly texts: readonly string[];
 }
 
+/** Просьба кандидата, которую карточка правок выполнить не может: словами самого кандидата. */
+export interface ProfilePackageUndone {
+  /** `place` — должность, название или даты места работы. */
+  readonly where: 'place' | 'profile';
+  readonly text: string;
+}
+
 export interface ProfilePackageView {
   readonly id: string;
   /** Реплика кандидата, из которой собран пакет. */
@@ -70,9 +77,10 @@ export interface ProfilePackageView {
   readonly messageIds: readonly string[];
   readonly status: ProfilePackageStatus;
   readonly lines: readonly ProfilePackageLineView[];
-  /** Вопрос консультанта: срок из рассказа не сходится с датами, поэтому в правки не вошёл. */
+  /** Вопрос консультанта: срок или число из рассказа спорит с профилем и в правки не вошло. */
   readonly clarify?: string;
   readonly noRoom?: readonly ProfilePackageNoRoom[];
+  readonly undone?: readonly ProfilePackageUndone[];
   /** Сколько строк внесено; есть только у внесённого пакета. */
   readonly appliedCount?: number;
 }

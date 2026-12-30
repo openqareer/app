@@ -404,7 +404,8 @@ export class BulkLlmClient {
         this.down.delete(lane.model);
         if (accept(result.content)) return { result, rejected, failure };
         this.ledger.event('answer_rejected_openrouter');
-        rejected = new Error(`Bulk answer rejected (${lane.model})`);
+        // The token count tells a cut answer from a wrong one in the journal (B999).
+        rejected = new Error(`Bulk answer rejected (${lane.model}, completion=${result.usage.completionTokens})`);
         paid += 1;
       } catch (error) {
         if (!(error instanceof BulkStageError)) throw error;

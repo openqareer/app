@@ -2,6 +2,7 @@ import { t } from '../../../../shared/i18n/t';
 import { answerLabel } from './model/phoneTexts';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ApplyTarget } from '../../../../shared/applyTarget';
+import type { QuestionnaireQuestion } from '../../../../shared/applicationQuestionnaire';
 import { manualApplyReasonText, manualApplyUrl } from '../../../../shared/manualApply';
 import { contactOf } from './model/applyContact';
 import { apiErrorMessage } from '../../coach/apiClient';
@@ -218,7 +219,8 @@ export function SentResult({ applicationId }: { readonly applicationId: string }
       <ResultLine text={t('Отклик отмечен как отправленный')} />
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('o01c', { responseId: applicationId })}>
-          <Icon name="right" />{t('К отклику')}
+          <Icon name="right" />
+          {t('К отклику')}
         </Link>
       </div>
     </>
@@ -250,12 +252,14 @@ export function useAnswers(
   questionnaire: QuestionnaireState,
   close: (how: 'sent', appliedAt?: string) => void,
   resume: Omit<EasyApplyResumeSource, 'vacancyId'>,
+  /** Пустая строка — письма нет, оно ещё пишется или устарело. */
+  letter: string,
 ) {
   const questions = questionnaire.form?.questions ?? [];
   const ready = readiness(questions, questionnaire.draft);
   const easy = useEasyApplyFill({
     url: target.url,
-    payload: () => easyApplyPayload(questions, questionnaire.draft),
+    payload: () => easyApplyPayload(questions, questionnaire.draft, letter),
     primary: ready.missingRequired === 0,
     onSent: (appliedAt) => close('sent', appliedAt),
     // Строка причины остаётся на экране, отклик уходит в архив «вакансия закрыта».
@@ -265,20 +269,42 @@ export function useAnswers(
   return { questions, ready, easy };
 }
 
+type ReadyListProps = ManualSendStepProps & {
+  readonly questions: readonly QuestionnaireQuestion[];
+};
+
+/** Всё, что остаётся вставить: контакт, резюме, письмо и ответы. */
+function ReadyList(props: ReadyListProps) {
+  const { destination = null, resume, letterText, letterStale, letterLoading, onStep } = props;
+  const { item } = props.manual;
+  return (
+    <ul className="cb-list" aria-label={t('Резюме, письмо и ответы')}>
+      <ContactItem destination={destination} title={item.title} />
+      <ResumeItem vacancyId={item.vacancyId} resume={resume} />
+      <LetterItem
+        text={letterText || item.letter || ''}
+        stale={letterStale}
+        pending={item.preparing || letterLoading}
+        onLetter={() => onStep('letter')}
+      />
+      {props.questions.map((question) => {
+        const text = answerOf(props.questionnaire.draft, question.id).trim();
+        return text ? (
+          <CopyItem key={question.id} label={shownQuestionText(question)} text={text} />
+        ) : null;
+      })}
+    </ul>
+  );
+}
+
 /** Шаг «Отправка» у отклика, который кандидат отправляет сам (B787): всё собрано, остаётся вставить. */
-export function ManualSendStep({
-  manual,
-  letterText,
-  letterStale,
-  letterLoading,
-  resume,
-  questionnaire,
-  destination = null,
-  onStep,
-}: ManualSendStepProps) {
+export function ManualSendStep(props: ManualSendStepProps) {
+  const { manual, letterText, letterStale, resume, questionnaire, onStep } = props;
   const { item, refresh } = manual;
   const { closing, close } = useClosing(item.vacancyId);
-  const { questions, ready, easy } = useAnswers(item, questionnaire, close, { approved: resume });
+  const letter = letterStale || props.letterLoading ? '' : letterText || item.letter || '';
+  const source = { approved: resume };
+  const { questions, ready, easy } = useAnswers(item, questionnaire, close, source, letter);
   // Вернулись с ответов: состояние очереди на сервере уже другое.
   useEffect(refresh, [refresh]);
 
@@ -288,20 +314,7 @@ export function ManualSendStep({
         {manualApplyReasonText(item.reason, item.host)}
       </h2>
       <OpenVacancy url={item.url} />
-      <ul className="cb-list" aria-label={t('Резюме, письмо и ответы')}>
-        <ContactItem destination={destination} title={item.title} />
-        <ResumeItem vacancyId={item.vacancyId} resume={resume} />
-        <LetterItem
-          text={letterText || item.letter || ''}
-          stale={letterStale}
-          pending={item.preparing || letterLoading}
-          onLetter={() => onStep('letter')}
-        />
-        {questions.map((question) => {
-          const text = answerOf(questionnaire.draft, question.id).trim();
-          return text ? <CopyItem key={question.id} label={shownQuestionText(question)} text={text} /> : null;
-        })}
-      </ul>
+      <ReadyList {...props} questions={questions} />
       {closing.kind === 'sent' ? (
         <SentResult applicationId={item.applicationId} />
       ) : (

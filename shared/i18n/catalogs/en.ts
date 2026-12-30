@@ -1267,6 +1267,7 @@
 "Проверьте формат и длину переданных данных.":["Check the format and length of what you entered."],\
 "Сервис не завершил запрос. Повторите попытку позже.":["We couldn’t complete your request. Try again later."],\
 "Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["We’re updating job listings right now. Try again in a few seconds."],\
+"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["We couldn’t save that. Please try again in a few minutes."],\
 "Список вакансий не распознан.":["Couldn’t read the list of jobs."],\
 "Введите 6 цифр из письма.":["Enter the 6 digits from the email."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["The documents were updated while this page was open. Reload the page and accept the current version."],\
@@ -2571,7 +2572,6 @@
 "Текст вакансии":["Job description"],\
 "Загружаем отклик":["Loading your application"],\
 "Загружаем отклик…":["Loading application…"],\
-"Анкета не загрузилась":["The form didn’t load"],\
 "Закончились отклики":["No applications left"],\
 "К откликам":["Back to applications"],\
 "Отклик не загрузился.":["Your application didn’t load."],\
@@ -2795,6 +2795,7 @@
 "{host} не принял отклик.":[["host"]," didn’t accept your application."],\
 "{host} не принял письмо. Повторите.":[["host"]," didn’t accept the letter. Try again."],\
 "{host} не принял резюме. Повторите.":[["host"]," didn’t accept the resume. Try again."],\
+"Анкета не загрузилась":["The form didn’t load"],\
 "Вакансию сняли, отправлять некуда":["The job was taken down, so there is nowhere to apply"],\
 "Вакансия закрыта":["This job is closed"],\
 "Вакансия на сайте":["Job on the site"],\
@@ -2815,11 +2816,15 @@
 "Письмо не приложилось, отклик не отправлен. Повторите.":["The letter wasn’t attached, so your application wasn’t sent. Try again."],\
 "Проверка на {host}":["Check on ",["host"]],\
 "Пройдите проверку":["Complete the check"],\
+"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["The company’s site isn’t opening right now. Try again later or from another network."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["The form is filled in. Open it, pass the check and submit your application."],\
 "Что уйдёт в отклике":["What will be sent"],\
 "Я уже откликнулся":["I’ve already applied"],\
 "Да":["Yes"],\
 "Нет":["No"],\
+"Не удалось открыть ваше резюме на hh.ru":["Couldn\'t open your resume on hh.ru"],\
+"Правки к резюме hh.ru готовит приложение OpenQareer":["The OpenQareer app prepares edits to your hh.ru resume"],\
+"Скачать приложение":["Download the app"],\
 "Выбрано":["Selected"],\
 "Выбрать":["Choose"],\
 "Оптимизировать":["Tailor it"],\
@@ -3603,6 +3608,8 @@
 "В «О себе» больше нет места, туда не вошло: {left}. Сократите раздел и напишите мне об этом ещё раз.":["Your About section is full, so this didn’t fit: ",["left"],". Shorten the section and tell me about it again."],\
 "В карточке больше нет места, в неё не вошло: {left}. Внесите эти правки и напишите мне об остальном ещё раз.":["This card is full, so this didn’t fit: ",["left"],". Add these edits to your profile and tell me about the rest again."],\
 "В описании проекта «{group}» больше нет места, туда не вошло: {left}. Сократите описание и напишите мне об этом ещё раз.":["The description of “",["group"],"” is full, so this didn’t fit: ",["left"],". Shorten it and tell me about it again."],\
+"Не внесено: «{asked}». Должность, название и даты места работы исправьте в «Профиле», в разделе «Опыт».":["Not applied: “",["asked"],"”. Edit the job title, company name and dates in “Profile” under “Experience”."],\
+"Не внесено: «{asked}». Исправьте это в «Профиле».":["Not applied: “",["asked"],"”. Edit this in “Profile”."],\
 "Пожелания":["Preferences"],\
 "ИИ-консультант печатает":["The AI coach is typing"],\
 "Открыть «Карьеру»":["Open Career"],\
@@ -4505,6 +4512,8 @@
 "Резюме прочитаны":["Resumes read"],\
 "Войдите в hh.ru заново":["Sign in to hh.ru again"],\
 "Не поднято":["Not boosted"],\
+"Не поднято: у этого резюме на hh.ru нет кнопки «Поднять в поиске»":["Not boosted: hh.ru shows no boost button for this resume"],\
+"Не поднято: этого резюме нет в вашем списке на hh.ru":["Not boosted: this resume is not in your list on hh.ru"],\
 "Пауза до {time}: hh.ru попросил капчу":["Paused until ",["time"],": hh.ru asked for a CAPTCHA"],\
 "Резюме будет поднято":["The resume will be boosted"],\
 "Резюме будет поднято · первое ≈ {time}":["The resume will be boosted · first ≈ ",["time"]],\
@@ -5189,6 +5198,7 @@
 "Приглашение на интервью":["Interview invitation"],\
 "Сайт компании":["Company site"],\
 "{count, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}} без ответа":[["count","plural",{"one":["#"," question"],"other":["#"," questions"]}]," unanswered"],\
+"автоотклик":["auto-application"],\
 "анкета в чате hh.ru":["form in the hh.ru chat"],\
 "без ответа":["no reply"],\
 "Без ответа":["No reply"],\
@@ -5197,6 +5207,9 @@
 "в архиве":["archived"],\
 "в очереди с":["queued since"],\
 "вакансия закрыта":["job closed"],\
+"Вакансия закрыта, отклик не отправлен":["The job is closed, application not sent"],\
+"Вакансия изменилась, отклик не отправлен":["The job has changed, application not sent"],\
+"Вакансия не найдена, отклик не отправлен":["The job was not found, application not sent"],\
 "готовим":["preparing"],\
 "доставлен":["delivered"],\
 "Ждём компанию":["Waiting for the company"],\
@@ -5211,6 +5224,7 @@
 "не доставлен":["not delivered"],\
 "не отправлен":["not sent"],\
 "Не отправлен":["Not sent"],\
+"Не удалось определить город вакансии, отклик не отправлен":["Couldn’t determine the job’s city, application not sent"],\
 "нужна анкета":["form needed"],\
 "ответ":["answer"],\
 "ответили":["replied"],\
@@ -5220,6 +5234,7 @@
 "Ответьте на оффер":["Reply to the offer"],\
 "отказ":["rejected"],\
 "Отказ получен":["You were rejected"],\
+"Откликнуться можно только на сайте компании":["You can apply only on the company’s website"],\
 "отправлен":["sent"],\
 "Отправьте анкету":["Send the form"],\
 "Отправьте ещё раз":["Send it again"],\
@@ -5319,9 +5334,8 @@
 "Уведомления, есть важное":["Notifications, including important ones"],\
 "Уведомления, новых: {count}":["Notifications, ",["count"]," new"],\
 "Уведомления, новых: {count}, есть важное":["Notifications, ",["count"]," new, including important ones"],\
-"Обновление готово":["Update ready"],\
-"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
-"Перезапустить без сохранения":["Restart without saving"],\
+"Загрузка обновления":["Downloading update"],\
+"Обновление приложения":["App update"],\
 "nav.responses":["Applied"],\
 "nav.today":["Today"],\
 "Карьерный дневник":["Career journal"],\
@@ -5335,6 +5349,21 @@
 "Назад к цифровому следу":["Back to Online presence"],\
 "Назад: {label}":["Back to ",["label"]],\
 "Открываем ИИ-консультанта…":["Opening AI coach…"],\
+"Доступна новая версия":["New version available"],\
+"Доступна новая версия. Нажмите, чтобы загрузить":["New version available. Click to download"],\
+"Доступно обновление":["Update available"],\
+"Загружаем обновление · {percent} %":["Downloading update · ",["percent"],"%"],\
+"Загружается новая версия: {percent} %":["Downloading the new version: ",["percent"],"%"],\
+"Загружается: {percent} %":["Downloading: ",["percent"],"%"],\
+"Загрузить":["Download"],\
+"Не загрузилось — нажмите, чтобы повторить":["Download failed. Click to try again"],\
+"Не удалось загрузить новую версию. Нажмите, чтобы повторить":["Couldn’t download the new version. Click to try again"],\
+"Не удалось загрузить обновление":["Couldn’t download the update"],\
+"Новая версия готова — применится при перезапуске":["New version ready. It applies when you restart"],\
+"Новая версия готова и применится при перезапуске. Нажмите, чтобы перезапустить сейчас":["New version ready. It applies when you restart. Click to restart now"],\
+"Обновление готово":["Update ready"],\
+"Перезапустим, когда закончится отправка":["We’ll restart once sending is finished"],\
+"Перезапустить без сохранения":["Restart without saving"],\
 "{who} · интервью {when}":[["who"]," · interview ",["when"]],\
 "Ближайшее: {nearest}.":["Next up: ",["nearest"],"."],\
 "Ещё {waiting, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} вас":[["waiting","plural",{"one":["#"," more application is"],"other":["#"," more applications are"]}]," waiting for you"],\

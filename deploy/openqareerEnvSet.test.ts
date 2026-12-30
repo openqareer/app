@@ -76,7 +76,7 @@ describe.each([
     return file;
   };
 
-  it.each([['first.test'], ['first.test,second_test,Third-3'], ['*']])(
+  it.each([['first.test'], ['first.test,second_test,Third-3'], ['*'], ['*,first.test']])(
     'ставит значение %s и не печатает его',
     (value) => {
       const file = envFile();
@@ -92,7 +92,9 @@ describe.each([
     ['пробел после запятой', 'first.test, second.test'],
     ['точка с запятой', 'first.test;second.test'],
     ['пустое значение', ''],
-    ['звёздочка рядом с именем', 'first.test,*'],
+    ['звёздочка после имени', 'first.test,*'],
+    ['две звёздочки', '*,*'],
+    ['запятая после звёздочки', '*,'],
     ['маска', '*.test'],
     ['слишком короткое имя', 'ab'],
     ['запятая в конце', 'first.test,'],
@@ -143,6 +145,20 @@ describe('openqareer-env-set: B752', () => {
       'CLUSTER_SPLIT_RSS_LIMIT_BYTES set',
     );
     expect(readFileSync(file, 'utf8')).toBe('CLUSTER_SPLIT_RSS_LIMIT_BYTES=3758096384\n');
+  });
+
+  it.each(['60000', '99999', '299999', '300000'])('принимает паузу разбиения %s мс', (value) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'env-set-')), 'openqareer.env');
+    writeFileSync(file, '');
+    run(`CLUSTER_SPLIT_RESUME_MS=${value}\n`, file);
+    expect(readFileSync(file, 'utf8')).toBe(`CLUSTER_SPLIT_RESUME_MS=${value}\n`);
+  });
+
+  it.each(['59999', '300001', '0', '60s', ''])('отвергает паузу разбиения «%s»', (value) => {
+    const file = join(mkdtempSync(join(tmpdir(), 'env-set-')), 'openqareer.env');
+    writeFileSync(file, '');
+    expect(() => run(`CLUSTER_SPLIT_RESUME_MS=${value}\n`, file)).toThrow();
+    expect(readFileSync(file, 'utf8')).toBe('');
   });
 });
 
@@ -386,6 +402,15 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     }
   });
 
+  it('переходы с поглощённых карточек принимают off, count, on и back (B959)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'count', 'on', 'back']) {
+      expect(run(`OPENQAREER_ABSORB_REDIRECTS=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_ABSORB_REDIRECTS=yes\n', file)).toThrow(/unexpected shape/u);
+  });
+
   it('проба склейки карточек принимает off, count, on и back (B910)', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');
@@ -393,6 +418,18 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
       expect(run(`OPENQAREER_CARD_MERGE=${value}\n`, file)).toContain('set');
     }
     expect(() => run('OPENQAREER_CARD_MERGE=yes\n', file)).toThrow(/unexpected shape/u);
+  });
+
+  it('уборка повторов Oracle принимает ещё и один узел (B973)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'count', 'on', 'on:eijc-fa-em2-oraclecloud-com', 'back']) {
+      expect(run(`OPENQAREER_ORACLE_TWIN_ROWS=${value}\n`, file)).toContain('set');
+    }
+    for (const value of ['yes', 'on:', 'on:evil;rm', 'count:eijc-fa-em2-oraclecloud-com'])
+      expect(() => run(`OPENQAREER_ORACLE_TWIN_ROWS=${value}\n`, file)).toThrow(
+        /unexpected shape/u,
+      );
   });
 });
 
@@ -417,5 +454,31 @@ describe('openqareer-env-set: долгие чтения главной (B1000)',
       expect(() => run(`${key}=${value}\n`, file)).toThrow(/unexpected shape/u);
     }
     expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+});
+
+describe('openqareer-env-set: старые вакансии с неполных досок (B886)', () => {
+  const emptyFile = (): string => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    return file;
+  };
+
+  it('принимает площадки через запятую, off и порцию числом', () => {
+    for (const value of ['off', 'helixjobs', 'helixjobs,inhire,careerplug']) {
+      expect(run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, emptyFile())).toContain(
+        'OPENQAREER_ATS_OPEN_AGE set',
+      );
+    }
+    expect(run('OPENQAREER_ATS_OPEN_AGE_PORTION=25000\n', emptyFile())).toContain('set');
+    expect(run('OPENQAREER_ATS_ABSENCE_REMOVAL=hrmos,jobappnetwork\n', emptyFile())).toContain(
+      'set',
+    );
+  });
+
+  it.each(['', 'Helixjobs', 'a b', 'inhire,', '*'])('не принимает список %j', (value) => {
+    expect(() => run(`OPENQAREER_ATS_OPEN_AGE=${value}\n`, emptyFile())).toThrow(
+      /unexpected shape/u,
+    );
   });
 });

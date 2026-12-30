@@ -45,7 +45,8 @@ export function markAuto(
   });
 }
 
-function chipOf(application: ApplicationView): Exclude<StageChip, 'auto'> {
+function chipOf({ application, row }: ListedResponse): Exclude<StageChip, 'auto'> {
+  if (row.shelved) return 'archive';
   switch (application.stage) {
     case 'interview':
       return 'interview';
@@ -70,7 +71,7 @@ export function chipCounts(items: readonly ListedResponse[]): Record<StageChip, 
   return items.reduce(
     (acc, item) => ({
       ...acc,
-      [chipOf(item.application)]: acc[chipOf(item.application)] + 1,
+      [chipOf(item)]: acc[chipOf(item)] + 1,
       auto: acc.auto + (item.auto ? 1 : 0),
     }),
     counts,
@@ -86,7 +87,7 @@ export function filterRows(
   return items.filter(
     (item) =>
       (!autoOnly || item.auto === true) &&
-      (stages.length === 0 || stages.includes(chipOf(item.application))),
+      (stages.length === 0 ? !item.row.shelved : stages.includes(chipOf(item))),
   );
 }
 

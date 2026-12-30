@@ -9,6 +9,7 @@ import {
 } from './platforms/myCareersFutureCard';
 import { isCareerSite } from './careerSites';
 import { logRemovalTally } from './removalTally';
+import { createTrudvsemCardProbe, isTrudvsemPage } from './platforms/trudvsemCard';
 import { confirmsLiveness, WALK_HELD_SOURCE_IDS } from './poolLiveness';
 import { TRUST_EVERY_PAGE, type PageEvidence } from './pageGoneTrust';
 import type { VacancyLink, VacancyPoolStore } from './vacancyPoolStore';
@@ -60,6 +61,9 @@ export class UnseenLinkWalk {
      */
     readonly unanswered: GoneStore = memoryGoneStore(),
   ) {}
+
+  /** Когда источник последний раз ответил открытой карточкой. */
+  readonly openedAt = new Map<string, number>();
 }
 
 /** `noted` меньше предела — счёт молчаний, иначе время последнего из них (всегда больше предела). */
@@ -141,13 +145,23 @@ export interface UnseenLinkResult extends UnseenLinkReport {
  * Площадки (B886): взятые из-за потолка карточки обход по списку не снимает, поэтому у площадки
  * свой поток проверок вне общей очереди, и один ответ «нет» ещё не снимает.
  */
-const PLATFORM_SOURCES: ReadonlySet<string> = new Set(WALK_HELD_SOURCE_IDS);
+const PLATFORM_SOURCES: ReadonlySet<string> = new Set([...WALK_HELD_SOURCE_IDS, 'src-trudvsem']);
+/**
+ * Карточка открытого API: при сбое пустой ответ не должен снимать, поэтому «нет» принимается,
+ * только пока та же площадка недавно ответила хотя бы одной открытой.
+ */
+const API_CARD_SOURCES: ReadonlySet<string> = new Set(['src-trudvsem']);
+const API_ALIVE_MS = 8 * 60 * 60 * 1000;
 /**
  * Карточек площадки за такт 15 мин: 2 400 в сутки. JobTech снимает около 2 760 вакансий в
  * сутки и каждую надо спросить дважды — ему 9 600.
  */
 export const UNSEEN_PER_PLATFORM = 25;
-const PLATFORM_QUOTA: Readonly<Record<string, number>> = { 'src-fh-jobtech': 100 };
+// «Работа России» отвечает по вакансии около минуты: 8 за такт — около 750 в сутки.
+const PLATFORM_QUOTA: Readonly<Record<string, number>> = {
+  'src-fh-jobtech': 100,
+  'src-trudvsem': 8,
+};
 /**
  * MyCareersFuture теряет 4–6 тыс. вакансий в сутки, до 11 тыс. после перерыва; тактов проверки
  * около 72 в сутки — это 10 800 карточек.
@@ -238,6 +252,7 @@ function askByKind(
   sourceOf: ReadonlyMap<string, string>,
   probe: LinkProbe,
   mcfCard: LinkProbe,
+  trudvsemCard: LinkProbe,
 ): LinkProbe {
   const strict = strictClosureProbe(probe);
   const byPage = new Set(
@@ -245,6 +260,7 @@ function askByKind(
   );
   return (url) => {
     if (isMyCareersFuturePage(url)) return mcfCard(url);
+    if (isTrudvsemPage(url)) return trudvsemCard(url);
     return byPage.has(url) ? strict(url) : probe(url);
   };
 }
@@ -256,6 +272,32 @@ function settleMarks(walk: UnseenLinkWalk, open: readonly string[], gone: readon
   walk.missed.settle([...open, ...gone]);
 }
 
+/** Забытые отметки не копятся: дольше срока повтора они ни на что не влияют. */
+function rememberAsked(walk: UnseenLinkWalk, due: readonly VacancyLink[], nowMs: number): void {
+  for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
+  due.forEach((link) => walk.askedAt.set(link.id, nowMs));
+}
+
+/** Своё API площадки сбоит целиком: «нет» считается, только если оно недавно отдало открытую. */
+const apiAlive = (walk: UnseenLinkWalk, sourceId: string, nowMs: number): boolean =>
+  !API_CARD_SOURCES.has(sourceId) ||
+  nowMs - (walk.openedAt.get(sourceId) ?? -Infinity) <= API_ALIVE_MS;
+
+function mayRetire(
+  walk: UnseenLinkWalk,
+  evidence: PageEvidence,
+  sourceId: string,
+  id: string,
+  nowMs: number,
+): boolean {
+  return (
+    (pageRemovalEnabled() || !strictPage(sourceId)) &&
+    evidence.mayRetire(sourceId, id, nowMs) &&
+    apiAlive(walk, sourceId, nowMs) &&
+    confirmedGone(walk, sourceId, id, nowMs)
+  );
+}
+
 export async function checkUnseenLinks(
   pool: VacancyPoolStore,
   probe: LinkProbe,
@@ -264,27 +306,27 @@ export async function checkUnseenLinks(
   nowMs: number,
   evidence: PageEvidence = TRUST_EVERY_PAGE,
   mcfCard: LinkProbe = createMyCareersFutureCardProbe(),
+  keepUnseen: (id: string) => boolean = () => false,
+  trudvsemCard: LinkProbe = createTrudvsemCardProbe(),
 ): Promise<UnseenLinkResult> {
   if (!pool.loadUnseenLinks || !pool.markSeen) return EMPTY;
   const { links: due, sourceOf } = nextDue(pool, sourceIds, walk, nowMs);
   if (due.length === 0) return EMPTY;
-  // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
-  for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
-  due.forEach((link) => walk.askedAt.set(link.id, nowMs));
-  const ask = askByKind(due, sourceOf, probe, mcfCard);
+  rememberAsked(walk, due, nowMs);
+  const ask = askByKind(due, sourceOf, probe, mcfCard, trudvsemCard);
   const saidGone = new Set<string>();
   const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
     sample: due.length,
     concurrency: UNSEEN_CONCURRENCY,
     nowMs,
-    opened: (ids) => ids.forEach((id) => evidence.opened(sourceOf.get(id)!, id, nowMs)),
+    opened: (ids) =>
+      ids.forEach((id) => {
+        walk.openedAt.set(sourceOf.get(id)!, nowMs);
+        evidence.opened(sourceOf.get(id)!, id, nowMs);
+      }),
     mayRetire: (id) => {
       saidGone.add(id);
-      return (
-        (pageRemovalEnabled() || !strictPage(sourceOf.get(id)!)) &&
-        evidence.mayRetire(sourceOf.get(id)!, id, nowMs) &&
-        confirmedGone(walk, sourceOf.get(id)!, id, nowMs)
-      );
+      return mayRetire(walk, evidence, sourceOf.get(id)!, id, nowMs);
     },
   });
   settleMarks(walk, openVacancyIds, goneVacancyIds);
@@ -294,7 +336,9 @@ export async function checkUnseenLinks(
     .filter((id) => closesByPageOnly(sourceOf.get(id)!))
     .forEach((id) => walk.askedAt.set(id, nowMs + PAGE_OPEN_REPROBE_MS));
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
-  pool.markSeen(openVacancyIds, nowMs);
+  // B911: ждущая второго «закрыта» по странице виденной не считается.
+  const seen = openVacancyIds.filter((id) => !keepUnseen(id));
+  pool.markSeen(seen, nowMs);
   const goneSet = new Set(goneVacancyIds);
   tallyCareerSites(due, sourceOf, goneSet);
   return {

@@ -263,5 +263,71 @@ describe('runLinkedInBackgroundImport', () => {
       });
       expect(dependencies.now!()).toBeGreaterThanOrEqual(15 * 60_000);
     });
+
+    it('страницы открылись, а чтение потом зависло: через пять минут ошибка, а не вечное ожидание', async () => {
+      let clock = 0;
+      const persist = vi.fn(async () => undefined);
+      const { dependencies, states, calls } = harness([page()], {
+        readSessionPage: () => new Promise(() => undefined),
+        persist,
+        now: () => clock,
+        deadline: async (ms) => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          clock += ms;
+        },
+      });
+      const outcome = await runLinkedInBackgroundImport(dependencies);
+      expect(outcome).toMatchObject({ phase: 'failed' });
+      expect(clock).toBeGreaterThanOrEqual(5 * 60_000);
+      expect(clock).toBeLessThan(8 * 60_000);
+      expect(states.at(-1)).toEqual(outcome);
+      expect(calls.slice(-2)).toEqual(['close', 'release']);
+      expect(persist).not.toHaveBeenCalled();
+    });
+
+    it('долгое сохранение прочитанного профиля не считается зависанием', async () => {
+      let clock = 0;
+      const { dependencies } = harness([page()], {
+        persist: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          return 'сохранено';
+        },
+        now: () => clock,
+        deadline: async (ms) => {
+          await new Promise((resolve) => setTimeout(resolve, 1));
+          clock += ms;
+        },
+      });
+      await expect(runLinkedInBackgroundImport(dependencies)).resolves.toEqual({
+        phase: 'done',
+        message: 'сохранено',
+      });
+    });
+
+    it('зависшее чтение ответило после предела: профиль не сохраняется, окно повтора не закрывается', async () => {
+      let clock = 0;
+      const late: Array<() => void> = [];
+      const persist = vi.fn(async () => 'сохранено');
+      const readSessionPage = vi.fn(
+        (url: string) =>
+          new Promise<SessionPageResult>((resolve) => late.push(() => resolve(profileRead(url)))),
+      );
+      const { dependencies, states, calls } = harness([page()], {
+        readSessionPage,
+        persist,
+        now: () => clock,
+        deadline: async (ms) => {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          clock += ms;
+        },
+      });
+      await runLinkedInBackgroundImport(dependencies);
+      const settled = { states: states.length, calls: calls.length };
+      late.splice(0).forEach((answer) => answer());
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(persist).not.toHaveBeenCalled();
+      expect(readSessionPage).toHaveBeenCalledTimes(1);
+      expect({ states: states.length, calls: calls.length }).toEqual(settled);
+    });
   });
 });

@@ -14,6 +14,7 @@ import { hasDetailText } from './detailTextPriority';
 import {
   confirmsLiveness,
   freshnessAnchorMs,
+  holdsByOwnWalk,
   isConfirmingPlatform,
   NOT_SEEN_PRUNE_DAYS,
 } from './poolLiveness';
@@ -23,7 +24,9 @@ import { sourceMemberKey, sourceMemberKeys } from './vacancyDeduplicator';
 /** B642: запись доски работодателя, невиденная неделю, уборка снимает. */
 function notSeenTooLong(vacancy: UnifiedVacancy): boolean {
   const { sourceId } = vacancy.provenance;
-  if (!confirmsLiveness(sourceId) || closesByPageOnly(sourceId)) return false;
+  if (!confirmsLiveness(sourceId) || closesByPageOnly(sourceId) || holdsByOwnWalk(sourceId)) {
+    return false;
+  }
   const seen = Date.parse(vacancy.provenance.observedAt);
   return Number.isFinite(seen) && seen < Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
 }
@@ -51,6 +54,7 @@ import type {
   CatalogTotalsRow,
   MergeSliceResult,
   StoredSourceState,
+  SourceStateStamp,
   ListedCounts,
   VacancyLink,
   VacancyPoolStore,
@@ -277,6 +281,18 @@ export class MemoryVacancyPoolStore implements VacancyPoolStore {
     return Array.from(this.aliveRows())
       .filter((row) => row.sourceId === sourceId)
       .map((row) => ({ id: row.vacancy.id, url: row.vacancy.url }));
+  }
+
+  loadSourceStateStamps(afterId: string, limit: number): SourceStateStamp[] {
+    return this.loadSourceStates()
+      .filter((state) => state.sourceId > afterId)
+      .sort((left, right) => (left.sourceId < right.sourceId ? -1 : 1))
+      .slice(0, limit)
+      .map(({ sourceId, lastSyncAt, lastStatus }) => ({
+        sourceId,
+        ...(lastSyncAt ? { lastSyncAt } : {}),
+        ...(lastStatus ? { lastStatus } : {}),
+      }));
   }
 
   loadSourceStates(sourceIds?: readonly string[]): StoredSourceState[] {

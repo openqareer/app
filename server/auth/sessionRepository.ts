@@ -103,7 +103,7 @@ export function storeAuthSession(
       );
     database.exec('COMMIT');
   } catch (error) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
   logSessionDeletions(log, deletions, input.userId, deviceIdHash);

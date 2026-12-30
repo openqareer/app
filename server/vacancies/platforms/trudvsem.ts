@@ -8,15 +8,14 @@ import { isoSeconds, splitWindow, type TimeWindow } from './timeWindows';
 /**
  * «Работа России» целиком: официальный API открытых данных. Один запрос отдаёт не больше
  * 10 000 записей (`offset` — номер страницы 0..99), поэтому выдача режется отрезками времени
- * изменения. Свежие два часа читаются каждый опрос (как раньше), остальное — продолжением обхода.
+ * изменения. Свежее читается каждый опрос от последнего прочитанного времени, остальное —
+ * продолжением обхода, от новых к старым.
  * Контакты не читаются (B647).
  */
 const API = 'https://opendata.trudvsem.ru/api/v1/vacancies';
 const PAGE = 100;
 const MAX_PAGES = 100;
 const HISTORY_FROM = '2019-01-01T00:00:00Z';
-const FRESH_MS = 2 * 60 * 60_000;
-const HOUR_MS = 60 * 60_000;
 
 /** Все разделы вакансии: общий разбор площадки берёт только обязанности и требования. */
 export function trudvsemText(job: Record<string, unknown>): string {
@@ -49,6 +48,8 @@ export function trudvsemText(job: Record<string, unknown>): string {
 export interface TrudvsemItem {
   readonly vacancy: UnifiedVacancy;
   readonly full: string;
+  /** `date_modify` записи. */
+  readonly changedAt?: number;
 }
 
 export const trudvsemPlan: PlatformPlan<TimeWindow, TrudvsemItem> = {
@@ -56,12 +57,7 @@ export const trudvsemPlan: PlatformPlan<TimeWindow, TrudvsemItem> = {
   // живой, поэтому по списку не снимается, остаётся срок 30 дней.
   dropsByWalk: false,
   roots: (nowMs) => [{ from: HISTORY_FROM, to: isoSeconds(nowMs) }],
-  preamble: (nowMs) => [
-    {
-      from: isoSeconds(Math.floor(nowMs / HOUR_MS) * HOUR_MS - FRESH_MS),
-      to: isoSeconds(nowMs),
-    },
-  ],
+  fresh: { part: (window) => window, changedAt: ({ changedAt }) => changedAt },
   maxPerPartition: PAGE * MAX_PAGES,
   split: splitWindow,
   losslessSplit: true,
@@ -76,15 +72,23 @@ export const trudvsemPlan: PlatformPlan<TimeWindow, TrudvsemItem> = {
     url.searchParams.set('modifiedTo', window.to);
     const payload = record(await client.getJson(url.toString()));
     const rows = asArray(record(payload.results).vacancies);
-    const texts = new Map(
+    const jobs = new Map(
       (rows ?? []).map((row) => {
         const job = record(record(row).vacancy);
-        return [`src-trudvsem:${text(job.id)}` as string, trudvsemText(job)] as const;
+        return [`src-trudvsem:${text(job.id)}` as string, job] as const;
       }),
     );
     const items = normalizeJsonSource('src-trudvsem', payload, {
       observedAt: new Date().toISOString(),
-    }).map((vacancy) => ({ vacancy, full: texts.get(vacancy.id) ?? '' }));
+    }).map((vacancy) => {
+      const job = jobs.get(vacancy.id);
+      const changedAt = Date.parse(text(job?.date_modify) ?? '');
+      return {
+        vacancy,
+        full: job ? trudvsemText(job) : '',
+        ...(Number.isFinite(changedAt) ? { changedAt } : {}),
+      };
+    });
     return {
       items,
       total: Number(record(payload.meta).total) || 0,

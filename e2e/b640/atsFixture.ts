@@ -41,6 +41,8 @@ export interface Scenario {
   readonly outcome?: 'confirmed' | 'unconfirmed' | 'code' | 'captcha';
   readonly formState?: 'ready' | 'captcha';
   readonly mandate?: boolean;
+  /** Первое открытие: сайт работодателя не открылся. */
+  readonly unopened?: boolean;
   readonly channel?: 'lever' | 'site';
   /** Отклик уже в очереди с причиной «Отправить на сайте». */
   readonly queued?: boolean;
@@ -50,7 +52,12 @@ export interface Scenario {
 async function installApp(page: Page, scenario: Scenario): Promise<void> {
   await page.addInitScript(installDesktopApiTestBridge);
   await page.addInitScript(
-    ({ fields, cities, host, scenario: { outcome = 'confirmed', formState = 'ready' } }) => {
+    ({
+      fields,
+      cities,
+      host,
+      scenario: { outcome = 'confirmed', formState = 'ready', unopened },
+    }) => {
       localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
       const state = window as unknown as {
         __ats: { command: string; args: unknown }[];
@@ -63,12 +70,16 @@ async function installApp(page: Page, scenario: Scenario): Promise<void> {
         readonly file?: { readonly name: string };
       }
       const answers: Record<string, (args: never) => unknown> = {
-        ats_form_open: () => ({
-          state: formState,
-          adapter: 'lever',
-          host,
-          form: formState === 'ready' ? { fields, step: 'submit' } : {},
-        }),
+        ats_form_open: () => {
+          const opened = state.__ats.filter(({ command }) => command === 'ats_form_open').length;
+          if (unopened && opened === 1) throw 'page_not_loaded';
+          return {
+            state: formState,
+            adapter: 'lever',
+            host,
+            form: formState === 'ready' ? { fields, step: 'submit' } : {},
+          };
+        },
         ats_form_fill: ({ request }: { request: { entries: readonly Entry[] } }) => ({
           results: Object.fromEntries(request.entries.map(({ key }) => [key, 'set'])),
           values: Object.fromEntries(

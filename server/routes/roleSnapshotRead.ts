@@ -18,7 +18,7 @@ export type MatchedRoleSnapshot =
  */
 export const CURRENT_SNAPSHOT_WAIT_MS = 1_500;
 
-const isMatchTimeout = (error: unknown): boolean =>
+export const isMatchTimeout = (error: unknown): boolean =>
   error instanceof VacancyMatchUnavailable && error.message === 'vacancy_match_timeout';
 
 export async function readRoleSnapshot(

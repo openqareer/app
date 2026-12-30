@@ -53,7 +53,7 @@ import { useApplyCluster } from './useApplyCluster';
 import { useClosedTarget, VacancyClosed } from './VacancyClosed';
 import { Pending, useOpenedName } from './ApplyPending';
 import { VacancyColumn, VacancyText } from './VacancyColumn';
-import { AtsSendStep } from './ats/AtsSendStep';
+import { AtsSendStep, readFailedText } from './ats/AtsSendStep';
 import { canSendAts, type AtsApplyControls } from './ats/useAtsApply';
 import { useAtsFlow, type AtsFlow } from './ats/useAtsFlow';
 import { UnsavedMark } from './markSent';
@@ -561,7 +561,7 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   const kind = ats.apply?.state.kind;
   if (kind === 'reading') return <LoadingApply />;
   if (kind === 'read_failed' && ats.apply) {
-    return <LoadFailed text={t('Анкета не загрузилась')} onRetry={ats.apply.retry} />;
+    return <LoadFailed text={readFailedText(ats.apply.state)} onRetry={ats.apply.retry} />;
   }
   if (!questionnaire.form) return null;
   return (
@@ -611,7 +611,7 @@ function PhonePage({
   readonly props: MobileApplyProps;
   readonly sent: SiteSent | null;
 }) {
-  const props = { ...base, ...useSiteParts(sent, body.questionnaire, body.resume) };
+  const props = { ...base, ...useSiteParts(sent, body) };
   return (
     <>
       <VacancyColumn head={head} fallbacks={body.texts} />
@@ -651,6 +651,7 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     ...(onHh && vpn ? { hold: <HhVpnLine /> } : {}),
     onApply: body.onLetterSend,
     hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
+    formFailed: body.ats.apply?.state.kind === 'read_failed',
     facts: (
       <LetterFacts
         ids={letter.draft.pitch?.usedEvidenceIds ?? []}

@@ -46,6 +46,11 @@ export class SignatureVerificationError extends Error {
   }
 }
 
+/** B987: вставшую загрузку обновлятор обрывает сам, и следующая проверка скачивает заново. */
+export const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000;
+/** Проверка новой версии — один короткий запрос, без ответа она не ждёт. */
+const CHECK_TIMEOUT_MS = 30_000;
+
 let pendingUpdate: UpdateMetadata | null = null;
 let pendingResource: Resource | null = null;
 
@@ -84,7 +89,9 @@ async function closePendingUpdate(): Promise<void> {
 export async function checkForUpdate(): Promise<UpdateCheckResult> {
   if (!isTauriEnvironment()) return { status: 'unavailable_in_web' };
   await closePendingUpdate();
-  const update = await invoke<UpdateMetadata | null>('plugin:updater|check', {});
+  const update = await invoke<UpdateMetadata | null>('plugin:updater|check', {
+    timeout: CHECK_TIMEOUT_MS,
+  });
   if (!update) return { status: 'up_to_date' };
   pendingUpdate = update;
   pendingResource = new Resource(update.rid);
@@ -130,12 +137,13 @@ export async function downloadAndInstall(
     });
   };
 
+  const request = { rid: update.rid, onEvent, timeout: DOWNLOAD_TIMEOUT_MS };
   try {
     if (installClosesApp()) {
-      const bytesRid = await invoke<number>('plugin:updater|download', { rid: update.rid, onEvent });
+      const bytesRid = await invoke<number>('plugin:updater|download', request);
       await keepDownloaded({ updateRid: update.rid, bytesRid });
     } else {
-      await invoke<void>('plugin:updater|download_and_install', { rid: update.rid, onEvent });
+      await invoke<void>('plugin:updater|download_and_install', request);
     }
     pendingUpdate = null;
     pendingResource = null;
@@ -147,6 +155,27 @@ export async function downloadAndInstall(
     if (/signature|public key/iu.test(messageOf(error))) throw new SignatureVerificationError();
     throw error;
   }
+}
+
+export type UpdateLogEvent = 'check-failed' | 'download-failed' | 'replace-failed';
+
+function failureCode(error: unknown): string {
+  if (error instanceof SignatureVerificationError) return 'signature';
+  const text = messageOf(error);
+  if (/timed? ?out/iu.test(text)) return 'timeout';
+  if (/request|response|network|connect|dns/iu.test(text)) return 'network';
+  if (/permission|denied|read-only|os error/iu.test(text)) return 'disk';
+  return 'other';
+}
+
+/** B987: журнал на компьютере кандидата (`diagnostics/connector.log`): только коды, без текста. */
+export function logUpdate(event: UpdateLogEvent, error: unknown): void {
+  if (!isTauriEnvironment()) return;
+  void invoke<void>('log_connector_diagnostic', {
+    scope: 'updater',
+    event,
+    detail: failureCode(error),
+  }).catch(() => undefined);
 }
 
 /** B771: the version the installed app really runs (the release sets it, not package.json). */

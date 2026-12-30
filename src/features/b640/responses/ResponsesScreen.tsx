@@ -106,6 +106,7 @@ function useResponsesList(): ListState {
         letterApproved: marks.approvedLetters.has(application.id),
         vacancyClosed: closed.has(application.id),
         resumeOutdated: marks.outdatedResumes.has(application.id),
+        drop: marks.drops.get(application.id),
         manual: manual.get(application.id),
         chatForm: chats.forms.get(application.id),
         chat: chats.marks.get(application.id),
@@ -223,7 +224,7 @@ function calmRank({ row, application }: ListedResponse): number {
   if (row.newMessage !== null) return 0;
   if (application.stage === 'responded') return 1;
   if (application.stage === 'interview' || application.stage === 'offer') return 2;
-  if (application.stage === 'archived') return 5;
+  if (application.stage === 'archived' || row.shelved) return 5;
   return row.yours ? 4 : 3;
 }
 
@@ -428,7 +429,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
     >
       <ListHead
         titleId={titleId}
-        total={list.all.length}
+        total={filterRows(list.all, []).length}
         counts={chipCounts(list.all)}
         chips={chips}
         onChips={pickChips}

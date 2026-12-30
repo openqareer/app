@@ -5,6 +5,8 @@ import { careerRoleRowKey } from './vacancies/careerRoleKey';
 import { apps, config, noSessions, stores } from './appTestHarness';
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 import { readCampaign, registerRoleLimit } from './routes/campaignContext';
+import type { RouteDeps } from './routes/deps';
+import { withRequestScopedCandidateReads } from './routes/requestScopedCandidateReads';
 
 const CAREER = [
   'Бухгалтер',
@@ -190,4 +192,11 @@ describe('B940: окно «Роли поиска» при наборе боль�
     expect(response.json().error.code).toBe('too_many_roles');
     expect(saved()?.roles).toEqual([OWN]);
   });
+});
+
+it('чтение подборки одним запросом режет роли по тарифу так же, как «Карьера»', async () => {
+  const { store, candidate, inSearch } = await open([OWN], 1);
+  const scoped = withRequestScopedCandidateReads({ candidateStore: store } as unknown as RouteDeps);
+  expect(readCampaign(scoped.candidateStore, candidate.id).roles.value).toEqual([OWN]);
+  expect(inSearch()).toEqual([OWN]);
 });
