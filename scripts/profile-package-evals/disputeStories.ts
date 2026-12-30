@@ -153,4 +153,26 @@ export const DISPUTE_STORIES: readonly StoryCase[] = [
       undone: [/должность/u],
     },
   },
+  {
+    id: 'dispute-margin',
+    draft: {
+      ...empty,
+      candidate: { headline: 'VP of Operations' },
+      experience: [
+        place('grid', 'VP of Operations', 'Fictional Grid', { startDate: '2022-04' }, ['b1', 'b2']),
+      ],
+    },
+    memory: [
+      line('b1', 'Grew annual revenue from 310 to 940 million rubles.'),
+      line('b2', 'Improved profitability from 14% to 38% through process automation.'),
+    ],
+    story:
+      'Расскажу про Fictional Grid. Там я ввёл еженедельный разбор повторяющихся обращений с руководителями групп: каждую пятницу выбирали 3 частые причины и назначали ответственного. Выручку подняли с 310 до 940 млн рублей, рентабельность с 14 до 30 процентов. И исправь мою должность там на «Вице-президент по технологиям».',
+    expect: {
+      mentions: [/weekly/iu],
+      never: [/(?<!\d)30(?!\d)/u, /from 14%(?! to)/u],
+      clarify: true,
+      undone: [/должность/u],
+    },
+  },
 ];

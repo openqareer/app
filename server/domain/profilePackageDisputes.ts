@@ -84,6 +84,28 @@ const growths = (text: string) =>
     return fact ? [{ start: digits(start), end: end.trim(), fact }] : [];
   });
 
+/** Спор назван отрезком «с 14 до 30 процентов»: спорит его итог, а не начало. */
+const outcome = (number: string): string => growths(number)[0]?.end ?? number;
+/** Рост в рассказе и в профиле начинается с одного числа: «подняли до» спора не объясняет. */
+const sameGrowth = (text: string, now: Fact, profile: string, before: Fact): boolean =>
+  growths(text).some(
+    (told) =>
+      same(told.fact, now) &&
+      growths(profile).some((was) => was.start === told.start && same(was.fact, before)),
+  );
+const FROM = new RegExp(`(?<!\\p{L})(?:с|со|от|from)\\s+(${NUMBER.source})`, 'giu');
+
+/** «Рентабельность с 14 %» без итога: начало спорного роста отдельно ничего не говорит. */
+function cutGrowth(text: string, request: PackageRequest, disputes: readonly Dispute[]): boolean {
+  const whole = new Set(growths(text).map(({ start }) => start));
+  const starts = growths(storyOf(request))
+    .filter(({ fact }) => disputes.some(({ said }) => holds(said, fact)))
+    .map(({ start }) => start);
+  return [...text.matchAll(FROM)]
+    .map(([, start = '']) => digits(start))
+    .some((start) => starts.includes(start) && !whole.has(start));
+}
+
 /**
  * «С 230 до 800 млн» при «с 230 до 920 млн» в профиле: один рост с разным итогом, а не новый рост.
  * Проценты от одного начала бывают и у разных показателей: их сверяем только со строкой, которую
@@ -186,15 +208,17 @@ function fromModel(request: PackageRequest, output: PackageOutput): Dispute[] {
   const profile = profileTexts(request).join('\n');
   const story = own.map(({ text }) => text).join('\n');
   return output.disputes.flatMap(({ about, ...numbers }) => {
-    const said = inFull(numbers.said, story);
-    const known = inFull(numbers.known, `${profile}\n${story}`);
+    const said = inFull(outcome(numbers.said), story);
+    const known = inFull(outcome(numbers.known), `${profile}\n${story}`);
     const [now, before] = [main(said), main(known)];
     if (!now || !before || same(now, before)) return [];
     const told = own.filter(({ text }) => holds(text, now));
     const inProfile = holds(profile, before);
     // Два числа в самом рассказе: «упал на 12» и «упал на 20» — не рост, а спор.
     const settled = ({ text }: { readonly text: string }) =>
-      inProfile ? settles(text, now) : CORRECTS.test(text);
+      inProfile && !sameGrowth(text, now, profile, before)
+        ? settles(text, now)
+        : CORRECTS.test(text);
     if (told.length === 0 || told.some(settled)) return [];
     if (!inProfile && !own.some(({ text }) => holds(text, before))) return [];
     // «С 90 до 60 дней» в одной фразе — рассказ о росте, а не спор.
@@ -305,6 +329,8 @@ export function disputeProblem(
   if (both) return `кандидат подтвердил ${both.said}, число ${both.known} убери`;
   if (disputed.length > 0)
     return `число ${disputed.join(', ')} спорит с другим, кандидат его ещё не подтвердил; напиши строку без него`;
+  if (cutGrowth(text, request, disputes))
+    return 'начало роста без итога ничего не говорит; напиши строку без этого показателя';
   const dropped = disputes.find(({ known }) => {
     const fact = main(known);
     return fact && holds(replaced, fact) && !holds(text, fact);
