@@ -2572,7 +2572,6 @@
 "Текст вакансии":["Description du poste"],\
 "Загружаем отклик":["Chargement de votre candidature"],\
 "Загружаем отклик…":["Chargement de la candidature…"],\
-"Анкета не загрузилась":["Le formulaire ne s’est pas chargé"],\
 "Закончились отклики":["Plus de candidatures disponibles"],\
 "К откликам":["Retour aux candidatures"],\
 "Отклик не загрузился.":["Votre candidature ne s’est pas chargée."],\
@@ -2789,6 +2788,7 @@
 "{host} не принял отклик.":[["host"]," n’a pas accepté votre candidature."],\
 "{host} не принял письмо. Повторите.":[["host"]," n’a pas accepté la lettre. Réessayez."],\
 "{host} не принял резюме. Повторите.":[["host"]," n’a pas accepté le CV. Réessayez."],\
+"Анкета не загрузилась":["Le formulaire ne s’est pas chargé"],\
 "Вакансию сняли, отправлять некуда":["L’offre a été retirée, il n’y a donc plus où postuler"],\
 "Вакансия закрыта":["Cette offre est clôturée"],\
 "Вакансия на сайте":["Offre sur le site"],\
@@ -2809,6 +2809,7 @@
 "Письмо не приложилось, отклик не отправлен. Повторите.":["La lettre n’a pas été jointe, votre candidature n’a pas été envoyée. Réessayez."],\
 "Проверка на {host}":["Vérifier sur ",["host"]],\
 "Пройдите проверку":["Terminer la vérification"],\
+"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["Le site de l’entreprise ne s’ouvre pas pour le moment. Réessayez plus tard ou depuis un autre réseau."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["Le formulaire est rempli. Ouvrez-le, passez la vérification et envoyez votre candidature."],\
 "Что уйдёт в отклике":["Ce qui sera envoyé"],\
 "Я уже откликнулся":["J’ai déjà postulé"],\

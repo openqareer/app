@@ -2572,7 +2572,6 @@
 "Текст вакансии":["Descripción del puesto"],\
 "Загружаем отклик":["Cargando tu candidatura"],\
 "Загружаем отклик…":["Cargando candidatura…"],\
-"Анкета не загрузилась":["No se cargó el formulario"],\
 "Закончились отклики":["Sin candidaturas disponibles"],\
 "К откликам":["Volver a candidaturas"],\
 "Отклик не загрузился.":["No se cargó tu candidatura."],\
@@ -2789,6 +2788,7 @@
 "{host} не принял отклик.":[["host"]," no aceptó tu candidatura."],\
 "{host} не принял письмо. Повторите.":[["host"]," no aceptó la carta. Inténtalo de nuevo."],\
 "{host} не принял резюме. Повторите.":[["host"]," no aceptó el currículum. Inténtalo de nuevo."],\
+"Анкета не загрузилась":["No se cargó el formulario"],\
 "Вакансию сняли, отправлять некуда":["Retiraron la oferta, no hay dónde enviar la candidatura"],\
 "Вакансия закрыта":["Esta oferta está cerrada"],\
 "Вакансия на сайте":["Oferta en el sitio"],\
@@ -2809,6 +2809,7 @@
 "Письмо не приложилось, отклик не отправлен. Повторите.":["La carta no se adjuntó y tu candidatura no se envió. Inténtalo de nuevo."],\
 "Проверка на {host}":["Verificación en ",["host"]],\
 "Пройдите проверку":["Completa la verificación"],\
+"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["El sitio de la empresa no se abre en este momento. Inténtalo más tarde o desde otra red."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["El formulario está completo. Ábrelo, pasa la verificación y envía tu candidatura."],\
 "Что уйдёт в отклике":["Qué se enviará"],\
 "Я уже откликнулся":["Ya me postulé"],\

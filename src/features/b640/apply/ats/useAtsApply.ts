@@ -13,7 +13,7 @@ import {
 } from './atsDesktop';
 import { takesLetter } from './atsFieldPlan';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
-import { allFields, isOffTarget, type AtsManual, type AtsRunResult } from './atsRun';
+import { allFields, isOffTarget, isSiteUnopened, type AtsManual, type AtsRunResult } from './atsRun';
 import {
   closeCandidateWindow,
   inCandidateWindow,
@@ -201,8 +201,8 @@ function useOpen({ latest, alive, show, takeForm, toManual }: Core): () => Promi
         return;
       }
       show({ kind: (await takeForm(opened)) ? 'ready' : 'read_failed' });
-    } catch {
-      show({ kind: 'read_failed' });
+    } catch (reason) {
+      show({ kind: 'read_failed', unopened: isSiteUnopened(reason) });
     }
   }, [latest, alive, show, takeForm, toManual]);
 }

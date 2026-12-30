@@ -10300,10 +10300,6 @@ msgid "Загружаем отклик…"
 msgstr "Loading application…"
 
 #. js-lingui-explicit-id
-msgid "Анкета не загрузилась"
-msgstr "The form didn’t load"
-
-#. js-lingui-explicit-id
 msgid "Закончились отклики"
 msgstr "No applications left"
 
@@ -11168,6 +11164,10 @@ msgid "{host} не принял резюме. Повторите."
 msgstr "{host} didn’t accept the resume. Try again."
 
 #. js-lingui-explicit-id
+msgid "Анкета не загрузилась"
+msgstr "The form didn’t load"
+
+#. js-lingui-explicit-id
 msgid "Вакансию сняли, отправлять некуда"
 msgstr "The job was taken down, so there is nowhere to apply"
 
@@ -11246,6 +11246,10 @@ msgstr "Check on {host}"
 #. js-lingui-explicit-id
 msgid "Пройдите проверку"
 msgstr "Complete the check"
+
+#. js-lingui-explicit-id
+msgid "Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть."
+msgstr "The company’s site isn’t opening right now. Try again later or from another network."
 
 #. js-lingui-explicit-id
 msgid "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик."

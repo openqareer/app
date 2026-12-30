@@ -28,7 +28,8 @@ export type AtsCodeError = 'wrong' | 'failed';
 /** B787: форма работодателя в окне приложения — открыть, узнать прежний итог, отправить. */
 export type AtsApplyState =
   | { readonly kind: 'reading' }
-  | { readonly kind: 'read_failed' }
+  /** `unopened` — не открылся сам сайт работодателя. */
+  | { readonly kind: 'read_failed'; readonly unopened?: boolean }
   | { readonly kind: 'ready' }
   /** Поручение ещё не дано: спрашивают один раз, отклик уходит сразу после согласия. */
   | { readonly kind: 'mandate' }

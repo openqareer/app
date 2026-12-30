@@ -141,6 +141,9 @@ const codeOf = (reason: unknown): string =>
 /** Адрес приложению не подошёл: форма этой вакансии ему неизвестна. */
 export const isUnknownForm = (reason: unknown): boolean => REFUSED_ADDRESS.test(codeOf(reason));
 
+/** B979: страница сайта не открылась; о самой вакансии это ничего не говорит. */
+export const isSiteUnopened = (reason: unknown): boolean => codeOf(reason) === 'page_not_loaded';
+
 /** Страница ушла с формы этой вакансии. */
 export const isOffTarget = (reason: unknown): boolean => codeOf(reason).startsWith('off_target');
 

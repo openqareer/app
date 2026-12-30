@@ -2572,7 +2572,6 @@
 "Текст вакансии":["Stellenbeschreibung"],\
 "Загружаем отклик":["Ihre Bewerbung wird geladen"],\
 "Загружаем отклик…":["Bewerbung wird geladen…"],\
-"Анкета не загрузилась":["Das Formular wurde nicht geladen"],\
 "Закончились отклики":["Keine Bewerbungen mehr"],\
 "К откликам":["Zurück zu den Bewerbungen"],\
 "Отклик не загрузился.":["Ihre Bewerbung wurde nicht geladen."],\
@@ -2789,6 +2788,7 @@
 "{host} не принял отклик.":[["host"]," hat Ihre Bewerbung nicht akzeptiert."],\
 "{host} не принял письмо. Повторите.":[["host"]," hat das Anschreiben nicht akzeptiert. Versuchen Sie es erneut."],\
 "{host} не принял резюме. Повторите.":[["host"]," hat den Lebenslauf nicht akzeptiert. Versuchen Sie es erneut."],\
+"Анкета не загрузилась":["Das Formular wurde nicht geladen"],\
 "Вакансию сняли, отправлять некуда":["Die Stelle wurde entfernt, es gibt nichts zum Bewerben"],\
 "Вакансия закрыта":["Diese Stelle ist geschlossen"],\
 "Вакансия на сайте":["Stelle auf der Website"],\
@@ -2809,6 +2809,7 @@
 "Письмо не приложилось, отклик не отправлен. Повторите.":["Das Anschreiben wurde nicht angehängt, Ihre Bewerbung wurde nicht gesendet. Versuchen Sie es erneut."],\
 "Проверка на {host}":["Prüfung auf ",["host"]],\
 "Пройдите проверку":["Schließen Sie die Prüfung ab"],\
+"Сайт компании сейчас не открывается. Попробуйте позже или через другую сеть.":["Die Website des Unternehmens lässt sich gerade nicht öffnen. Versuchen Sie es später oder über ein anderes Netzwerk."],\
 "Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.":["Das Formular ist ausgefüllt. Öffnen Sie es, schließen Sie die Prüfung ab und senden Sie Ihre Bewerbung."],\
 "Что уйдёт в отклике":["Was gesendet wird"],\
 "Я уже откликнулся":["Ich habe mich schon beworben"],\
