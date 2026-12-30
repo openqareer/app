@@ -1,30 +1,13 @@
-import { DatabaseSync, StatementSync } from 'node:sqlite';
+import { DatabaseSync } from 'node:sqlite';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, login } from './auth/authRoutesTestSupport';
 import { isStorageFull } from './data/sqliteStorageFull';
 import { registerErrorHandler } from './routes/runtime';
+import { fillDisk } from './storageFullTestSupport';
 
 const ORIGIN = 'http://localhost:3000';
 const TEXT = 'Не получилось сохранить. Попробуйте ещё раз через несколько минут.';
-
-/** Прод-подобный отказ: записи падают SQLITE_FULL, а SQLite сам откатывает транзакцию. */
-function fillDisk() {
-  const writers: DatabaseSync[] = [];
-  const exec = DatabaseSync.prototype.exec;
-  vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
-    if (sql.startsWith('BEGIN')) writers.push(this);
-    return exec.call(this, sql);
-  });
-  vi.spyOn(StatementSync.prototype, 'run').mockImplementation(() => {
-    const writer = writers.at(-1);
-    if (writer?.isTransaction) exec.call(writer, 'ROLLBACK');
-    throw Object.assign(new Error('database or disk is full'), {
-      code: 'ERR_SQLITE_ERROR',
-      errcode: 13,
-    });
-  });
-}
 
 const freeDisk = () => vi.restoreAllMocks();
 
