@@ -252,6 +252,24 @@ describe('B704: an hh.ru application on the candidate behalf', () => {
     expect((await call(app, 'POST', APPLY, flagged, attempt())).json().error.code).toBe('hh_already_applied');
   });
 
+  // P1 30.12: отклик отмечен отправленным без попытки hh — второго отклика работодателю нет.
+  it.each([
+    ['по номеру вакансии hh', { clusterId: 'cluster-src-hh-search:123456' }, {}],
+    ['по вакансии карточки', { clusterId: 'cluster-other' }, { cardId: 'cluster-other' }],
+  ])('отправленный отклик без попытки hh отклоняет новую (%s)', async (_name, sent, extra) => {
+    const { app, databasePath, candidateStore, flaggedId } = await setup();
+    await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);
+    const { id } = candidateStore.createApplication(flaggedId, {
+      stage: 'applied',
+      ...sent,
+      vacancy: { title: 'CTO', company: 'Ромашка' },
+    });
+    const refused = await call(app, 'POST', APPLY, flagged, attempt(extra));
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toMatchObject({ code: 'already_applied', details: { applicationId: id } });
+    expect(tableRows(databasePath, 'hh_apply_attempts')).toEqual([]);
+  });
+
   it('after a failure the candidate may try the same vacancy again', async () => {
     const { app } = await setup();
     await call(app, 'PUT', RESUMES, flagged, SNAPSHOT);

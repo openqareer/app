@@ -5,14 +5,20 @@ import { buildNodePath } from '../routes';
 import { appliedOn } from '../vacancies/vacancyLinks';
 import { forgetApply } from './applyIntent';
 
-/** Отклик по этой вакансии уже отправлен, а адрес несёт саму вакансию: новое письмо не нужно. */
+/**
+ * Отклик по этой вакансии уже отправлен: экран письма не открывается, чей бы адрес ни пришёл —
+ * вакансии, черновика-дубля или самого отправленного отклика.
+ */
 export function existingResponseId(
   responseId: string,
   applications: readonly ApplicationView[],
 ): string | null {
-  if (applications.some((application) => application.id === responseId)) return null;
+  const own = applications.find((application) => application.id === responseId);
+  if (own && appliedOn(own)) return own.id;
+  const vacancyId = own ? own.clusterId : responseId;
+  if (!vacancyId) return null;
   const sent = applications.find(
-    (application) => application.clusterId === responseId && appliedOn(application),
+    (application) => application.clusterId === vacancyId && appliedOn(application),
   );
   return sent?.id ?? null;
 }

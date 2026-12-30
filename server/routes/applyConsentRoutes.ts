@@ -1,3 +1,4 @@
+import { wasSent } from '../../shared/applicationSent';
 import { t } from '../../shared/i18n/t';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -78,6 +79,12 @@ const postEntry: Handler = async (deps, request, reply) => {
       t('Согласие по отклику не записалось.'),
       false,
     );
+  }
+  // Запись делается перед отправкой формы: по отправленному отклику вторая отправка не начинается.
+  const { applicationId } = parsed.data;
+  const application = applicationId ? deps.candidateStore.getApplication(candidateId, applicationId) : null;
+  if (application && wasSent(application)) {
+    return sendError(reply, request, 409, 'already_applied', t('Отклик уже отправлен.'), false, undefined, { applicationId });
   }
   const mandateVersion = acceptedMandate(deps.capabilityConsentStore, candidateId);
   if (!mandateVersion) {

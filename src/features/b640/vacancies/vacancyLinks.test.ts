@@ -16,10 +16,12 @@ describe('vacancyLinks: связь вакансии с карточкой отк
     expect(isSaved(undefined)).toBe(false);
   });
 
-  it('отклик есть у стадий после «сохранено», кроме архива', () => {
+  it('отклик есть у отправленного, в том числе убранного в архив: «Откликнуться» заново не предлагается', () => {
     expect(appliedOn(application({ stage: 'applied' }))).toBe(true);
     expect(appliedOn(application({ stage: 'saved' }))).toBe(false);
-    expect(appliedOn(application({ stage: 'archived' }))).toBe(false);
+    expect(appliedOn(application({ stage: 'archived', appliedAt: '2026-12-16T10:00:00.000Z' }))).toBe(true);
+    // «Не откликаюсь»: черновик ушёл в архив, не отправленный.
+    expect(appliedOn(application({ stage: 'archived', reachedStages: ['saved', 'archived'] }))).toBe(false);
   });
 
   it('замена записи возвращает новый список', () => {
