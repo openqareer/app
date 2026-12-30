@@ -56,20 +56,44 @@ describe('ответы на ту же формулировку с другой �
   });
 
   it.each([
+    'When can you start?',
+    'How many years of experience do you have with SQL?',
+    'What is your level of English?',
+    'LinkedIn profile URL',
+    'Highest level of education',
+    'Сколько лет вы руководите командой?',
+    'Ваш уровень английского языка',
+  ])('переносит то, что не зависит от вакансии: %s', (question) => {
+    const earlier = [form(text('a', question), 'Yes')];
+    expect(recalledAnswers([text('b', question)], earlier, [])).toEqual([
+      { questionId: 'b', text: 'Yes' },
+    ]);
+  });
+
+  it.each([
     'Are you legally authorized to work in this country?',
-    'Will you require visa sponsorship?',
-    'Are you willing to relocate?',
+    'Are you eligible to work in the UK?',
+    'I certify that the information above is true',
+    'Have you ever been convicted of a crime?',
+    'Are you Hispanic or Latino?',
+    'Date of birth',
     'What are your salary expectations?',
     'Why do you want to join us?',
-    'I agree to the processing of my personal data',
     'Are you an AI agent applying on behalf of a candidate?',
-    'Have you previously worked at our company?',
-    'Gender',
+    'Do you have 5 years of experience in this role?',
+    'If yes, how many years of experience?',
+    'Please explain',
     'Согласие на обработку персональных данных',
-    'Почему вы хотите работать у нас?',
-    'Ваши зарплатные ожидания',
-  ])('не переносит то, что зависит от вакансии или решается заново: %s', (question) => {
+  ])('всё остальное спрашивает заново: %s', (question) => {
     const earlier = [form(text('a', question), 'Yes')];
     expect(recalledAnswers([text('b', question)], earlier, [])).toEqual([]);
+  });
+
+  it('не переносит, когда формулировка в форме повторяется', () => {
+    const twice = [text('a', 'Notice period'), text('c', 'Notice period')];
+    const earlier = [form(text('z', 'Notice period'), '2 weeks')];
+    expect(recalledAnswers(twice, earlier, [])).toEqual([]);
+    const before = { questions: twice, answers: [{ questionId: 'a', text: '2 weeks' }] };
+    expect(recalledAnswers([text('b', 'Notice period')], [before], [])).toEqual([]);
   });
 });

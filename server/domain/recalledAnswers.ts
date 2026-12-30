@@ -2,15 +2,19 @@ import type {
   QuestionnaireAnswer,
   QuestionnaireQuestion,
 } from '../../shared/applicationQuestionnaire';
-import { isCityQuestion } from './questionnaireProfileAnswers';
 import { questionTextKey } from './applicationQuestionnaire';
 
 /**
- * Что решается заново у каждой вакансии: согласия, право на работу и переезд, деньги,
- * мотивация, сведения о самом кандидате по желанию и вопрос «вы ИИ-агент?».
+ * Переносится только то, что не зависит от вакансии: срок выхода, языки, стаж, ссылки,
+ * образование. Всё прочее (согласия, право на работу, деньги, анкета о себе) спрашивается заново:
+ * при автоотклике ответ уходит без просмотра.
  */
-const PER_VACANCY =
-  /consent|agree|acknowledg|privacy|personal data|authori[sz]|right to work|work permit|visa|sponsor|relocat|commut|on-?site|hybrid|located|based in|salary|compensation|expect|\brate\b|why|motivat|interest|cover letter|message|tell us|describe|\b(?:this|our) (?:role|position|company|team|job|country|location|office)|\bai\b|artificial|gender|race|ethnic|veteran|disab|sexual|pronoun|worked (?:for|at)|applied|previously|refer|соглас|персональн|гражданств|разрешени|виз[аыу]|переезд|зарплат|доход|почему|расскажите|опишите|сопроводит|\bии\b|у нас|\bнаш|эт(?:ой|у) (?:вакансии|должност|компани|стран|город)/iu;
+const PORTABLE =
+  /notice period|start date|available to start|when (?:can|could) you (?:start|join)|years?\b.*\bexperience|experience\b.*\byears?|(?:level|proficiency|fluency).*(?:english|german|french|spanish|portuguese|russian)|(?:english|german|french|spanish|portuguese|russian).*(?:level|proficiency|fluency)|linkedin|github|portfolio|highest (?:level of )?(?:education|degree)|срок отработки|когда .*(?:приступить|выйти)|уровень .*(?:язык|английск|немецк)|сколько лет|стаж|образование/iu;
+
+/** Уточнение к соседнему вопросу и всё, что привязано к этой компании или праву. */
+const BOUND =
+  /^(?:if|please (?:explain|specify|describe)|other)\b|^(?:если|уточните)|\b(?:our|this)\b|authori[sz]|visa|consent|agree|salary|наш|эт(?:ой|у|ом) /iu;
 
 export interface EarlierForm {
   readonly questions: readonly QuestionnaireQuestion[];
@@ -19,6 +23,14 @@ export interface EarlierForm {
 
 const shapeOf = (question: QuestionnaireQuestion): string =>
   JSON.stringify([questionTextKey(question.text), question.kind, question.multiple === true]);
+
+/** Формулировки, встречающиеся в форме один раз: у повтора не узнать, какой вопрос чей. */
+function unique(questions: readonly QuestionnaireQuestion[]): readonly QuestionnaireQuestion[] {
+  const keys = questions.map(shapeOf);
+  return questions.filter(
+    (_, index) => keys.indexOf(keys[index]) === keys.lastIndexOf(keys[index]),
+  );
+}
 
 /** Выбранного варианта в этой форме может не быть: тогда вопрос спрашивается снова. */
 const fits = (question: QuestionnaireQuestion, text: string): boolean =>
@@ -36,17 +48,20 @@ export function recalledAnswers(
   const latest = new Map(
     earlier.flatMap((form) => {
       const byId = new Map(form.answers.map((answer) => [answer.questionId, answer.text]));
-      return form.questions.flatMap((question) => {
+      return unique(form.questions).flatMap((question) => {
         const text = byId.get(question.id);
         return text === undefined ? [] : [[shapeOf(question), text] as const];
       });
     }),
   );
   const answered = new Set(saved.map((answer) => answer.questionId));
-  return questions.flatMap((question) => {
+  return unique(questions).flatMap((question) => {
     const text = latest.get(shapeOf(question));
-    const isAsked = answered.has(question.id) || PER_VACANCY.test(question.text);
-    if (isAsked || isCityQuestion(question) || !text?.trim() || !fits(question, text)) return [];
+    const wording = questionTextKey(question.text);
+    const isPortable = PORTABLE.test(wording) && !BOUND.test(wording);
+    if (answered.has(question.id) || !isPortable || !text?.trim() || !fits(question, text)) {
+      return [];
+    }
     return [{ questionId: question.id, text }];
   });
 }
