@@ -125,6 +125,19 @@ function searchBody(partition: EuresPartition, page: number) {
   };
 }
 
+const BA_DETAIL = /^(https?:\/\/(?:www\.)?arbeitsagentur\.de\/jobsuche\/jobdetail\/)([^?#]+)/i;
+
+/**
+ * Номер вакансии Bundesagentur бывает с косой чертой. Как есть сайт уводит такую ссылку на поиск,
+ * с `%2F` отвечает 404; вакансию открывает только двойное кодирование (замер 30.12).
+ */
+const directApplyUrl = (link: string): string =>
+  link.replace(
+    BA_DETAIL,
+    (_all, base: string, reference: string) =>
+      base + reference.replace(/%2F/gi, '/').replaceAll('/', '%252F'),
+  );
+
 /**
  * Инструкция отклика — свободный текст. Адрес берётся, только когда он в ней один: из двух
  * («не пишите на …, откликайтесь на …») выбрать по тексту нельзя.
@@ -135,7 +148,7 @@ export function euresApplyUrl(instructions: readonly string[]): string | undefin
   const links = unique(
     (plain.match(/https?:\/\/[^\s<>"']+/gi) ?? []).map((link) => link.replace(/[.,;)]+$/, '')),
   );
-  if (links.length > 0) return links.length === 1 ? links[0] : undefined;
+  if (links.length > 0) return links.length === 1 ? directApplyUrl(links[0] as string) : undefined;
   const emails = unique(plain.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []);
   return emails.length === 1 ? mailto(emails[0] as string) : undefined;
 }
@@ -202,7 +215,7 @@ export const euresPlan: PlatformPlan<EuresPartition, unknown> = {
     const publishedAt = fromEpochMilliseconds(row.creationDate);
     const known = env.known(id);
     let full = known?.fullDescription;
-    let applyUrl = known?.applyUrl;
+    let applyUrl = known?.applyUrl && directApplyUrl(known.applyUrl);
     let company = text(record(row.employer).name) || known?.company || '';
     if (!full && worthDetail(publishedAt)) {
       if (!env.takeDetail()) return 'defer';

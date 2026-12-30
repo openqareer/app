@@ -176,6 +176,15 @@ describe('EURES', () => {
     expect(euresApplyUrl(['By phone'])).toBeUndefined();
   });
 
+  it('номер Bundesagentur с косой чертой кодируется дважды: иначе открывается поиск', () => {
+    const ba = 'https://www.arbeitsagentur.de/jobsuche/jobdetail/';
+    const direct = `${ba}13319-907983%252F1_10886CS-S`;
+    for (const given of ['13319-907983/1_10886CS-S', '13319-907983%2F1_10886CS-S'])
+      expect(euresApplyUrl([`Details: <a href="${ba}${given}">x</a>`])).toBe(direct);
+    expect(euresApplyUrl([`Apply ${direct}`])).toBe(direct);
+    expect(euresApplyUrl([`${ba}10001-1004210994-S`])).toBe(`${ba}10001-1004210994-S`);
+  });
+
   it('крупная страна дробится по группам ISCO, группа — нет', () => {
     expect(euresPlan.split?.({ country: 'de' })!.length).toBeGreaterThan(30);
     expect(euresPlan.split?.({ country: 'de', isco: '52' })).toBeUndefined();
