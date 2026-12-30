@@ -4,6 +4,7 @@ import type {
   LinkedinJournalMonth,
   LinkedinJournalPage,
 } from '../../shared/b640LinkedinJournal';
+import type { LinkedinPostAuthor } from '../../shared/b640FeedComments';
 
 /** Публикация из нашего хранения: отметка черновика или строка очереди B694. */
 export interface JournalPublication {
@@ -15,6 +16,8 @@ export interface JournalPublication {
   /** Когда строка пришла в нынешнее состояние. */
   readonly at: string;
   readonly url: string | null;
+  /** Адрес поста, к которому написан комментарий. */
+  readonly postUrl?: string | null;
 }
 
 /** Отметка кандидата «ответил» у контакта (B697). */
@@ -29,12 +32,20 @@ export interface JournalSources {
   readonly replies: readonly JournalReply[];
   readonly timezone: string;
   readonly now: Date;
+  readonly authorOf?: (postUrl: string | null) => LinkedinPostAuthor | null;
 }
 
-function publicationEvent(row: JournalPublication): LinkedinJournalEvent {
+function publicationEvent(
+  row: JournalPublication,
+  authorOf: JournalSources['authorOf'],
+): LinkedinJournalEvent {
   const kind: LinkedinJournalKind =
     row.state === 'removed' ? 'removed' : row.kind === 'post' ? 'post_published' : 'comment_published';
-  return { id: row.id, kind, at: row.at, text: row.text, url: row.url, contact: null };
+  const author = kind === 'comment_published' ? authorOf?.(row.postUrl ?? null) : null;
+  return {
+    id: row.id, kind, at: row.at, text: row.text, url: row.url, contact: null,
+    ...(author ? { author } : {}),
+  };
 }
 
 function replyEvent(reply: JournalReply): LinkedinJournalEvent {
@@ -61,7 +72,7 @@ export function buildLinkedinJournal(
   page: { readonly offset: number; readonly limit: number },
 ): LinkedinJournalPage {
   const events = [
-    ...sources.publications.map(publicationEvent),
+    ...sources.publications.map((row) => publicationEvent(row, sources.authorOf)),
     ...sources.replies.map(replyEvent),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.id.localeCompare(b.id));
   return {

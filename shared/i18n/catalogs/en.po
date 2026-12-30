@@ -12288,6 +12288,10 @@ msgid "Цель не сохранилась. Попробуйте ещё раз.
 msgstr "Couldn’t save the goal. Try again."
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель."
+msgstr "{count, plural, one {# entry about results from your weekly reviews.} other {# entries about results from your weekly reviews.}} We’ll turn them into talking points once you pick a goal."
+
+#. js-lingui-explicit-id
 msgid "{role} в «{company}»"
 msgstr "{role} at {company}"
 

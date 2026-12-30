@@ -29,7 +29,13 @@ export interface GrowthGoal {
 
 export type GrowthData =
   | { readonly state: 'no_workplace' }
-  | { readonly state: 'no_goal'; readonly company: string; readonly title: string }
+  | {
+      readonly state: 'no_goal';
+      readonly company: string;
+      readonly title: string;
+      /** Записи-результаты «Дневника» за год. */
+      readonly diaryResults?: number;
+    }
   | {
       readonly state: 'ready';
       readonly company: string;

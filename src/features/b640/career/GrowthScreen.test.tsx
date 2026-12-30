@@ -6,6 +6,7 @@ import { GrowthScreen } from './GrowthScreen';
 
 const openConsultant = vi.hoisted(() => vi.fn());
 const results = vi.hoisted(() => ({ items: [] as object[] }));
+const noGoal = vi.hoisted(() => ({ count: null as number | null }));
 vi.mock('../shell/ShellContext', () => ({
   useShell: () => ({ openConsultant }),
   useScreenChrome: () => undefined,
@@ -14,7 +15,12 @@ vi.mock('../today/useLoad', () => ({
   useLoad: () => ({
     state: 'ready',
     retry: () => undefined,
-    data: {
+    data: noGoal.count !== null ? {
+      state: 'no_goal',
+      company: 'Вектор Банк',
+      title: 'Руководитель разработки',
+      diaryResults: noGoal.count,
+    } : {
       state: 'ready',
       company: 'Вектор Банк',
       title: 'Руководитель разработки',
@@ -37,6 +43,7 @@ let view: Mounted | null = null;
 afterEach(() => {
   view?.unmount();
   results.items = [];
+  noGoal.count = null;
   vi.useRealTimers();
 });
 
@@ -87,5 +94,29 @@ describe('S12: «Ваши результаты за год»', () => {
     results.items = [entry('Старый итог', '2024-06-03')];
     view = mount(<GrowthScreen node={nodeByCode('s12')!} />);
     expect(view.container.textContent).toContain('В дневнике пока нет записанных результатов.');
+  });
+});
+
+describe('B876: «Дневник за год» без цели (s12a)', () => {
+  const side = (count: number) => {
+    noGoal.count = count;
+    view = mount(<GrowthScreen node={nodeByCode('s12')!} />);
+    return view.container.querySelector('#diary-title')!.closest('section')!.textContent;
+  };
+
+  it('показывает число записей о результатах', () => {
+    expect(side(12)).toContain(
+      '12 записей о результатах из итогов недели. Из них соберём аргументы, когда выберете цель.',
+    );
+  });
+
+  it('склоняет число', () => {
+    expect(side(1)).toContain('1 запись о результатах');
+  });
+
+  it('при нуле строки нет, ссылка на дневник остаётся', () => {
+    const text = side(0);
+    expect(text).not.toContain('записей');
+    expect(text).toContain('Открыть дневник');
   });
 });

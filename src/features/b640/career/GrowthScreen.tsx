@@ -23,12 +23,20 @@ const diaryPath = buildNodePath('d00');
 const entryPath = (weekStart: string) =>
   `${buildNodePath('d00d')}?week=${encodeURIComponent(weekStart)}`;
 
-function DiarySide() {
+function DiarySide({ results }: { readonly results: number }) {
   return (
     <section className="card cr-card" aria-labelledby="diary-title">
       <div className="cr-sec-h">
         <h2 id="diary-title">{t('Дневник за год')}</h2>
       </div>
+      {results > 0 ? (
+        <p className="cr-sum num">
+          {t(
+            '{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель.',
+            { count: results },
+          )}
+        </p>
+      ) : null}
       <div className="cr-form-act">
         <Link className="btn is-quiet" to={diaryPath}>
           {t('Открыть дневник')}
@@ -354,7 +362,7 @@ function GrowthBody({ data, reload }: { readonly data: GrowthData; readonly relo
     return (
       <>
         <GoalLead company={data.company} title={data.title} onSaved={reload} />
-        <DiarySide />
+        <DiarySide results={data.diaryResults ?? 0} />
       </>
     );
   return (

@@ -3069,6 +3069,7 @@
 "Справочник мест не загрузился. Обновите страницу.":["Couldn’t load the list of places. Refresh the page."],\
 "Цель на следующий шаг":["Goal for the next step"],\
 "Цель не сохранилась. Попробуйте ещё раз.":["Couldn’t save the goal. Try again."],\
+"{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель.":[["count","plural",{"one":["#"," entry about results from your weekly reviews."],"other":["#"," entries about results from your weekly reviews."]}]," We’ll turn them into talking points once you pick a goal."],\
 "{role} в «{company}»":[["role"]," at ",["company"]],\
 "В дневнике пока нет записанных результатов.":["There are no results in your journal yet."],\
 "Ваши результаты за год":["Your results this year"],\
