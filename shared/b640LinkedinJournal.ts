@@ -1,3 +1,5 @@
+import type { LinkedinPostAuthor } from './b640FeedComments';
+
 /**
  * B696: журнал LinkedIn кандидата — только собственные события платформы и отметки кандидата.
  * Ответы и реакции на LinkedIn не читаются (условия площадки, вердикт исследования 16.11).
@@ -16,6 +18,8 @@ export interface LinkedinJournalEvent {
   readonly url: string | null;
   /** Кто ответил: только у `replied`. */
   readonly contact: { readonly id: string; readonly name: string } | null;
+  /** B876: автор поста у опубликованного комментария. */
+  readonly author?: LinkedinPostAuthor | null;
 }
 
 export interface LinkedinJournalMonth {

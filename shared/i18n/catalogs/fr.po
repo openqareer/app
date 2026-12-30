@@ -12368,6 +12368,10 @@ msgid "Цель не сохранилась. Попробуйте ещё раз.
 msgstr "Impossible d’enregistrer l’objectif. Réessayez."
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель."
+msgstr "{count, plural, one {# note sur des résultats tirée de vos bilans hebdomadaires.} other {# notes sur des résultats tirées de vos bilans hebdomadaires.}} Nous en tirerons des arguments quand vous choisirez un objectif."
+
+#. js-lingui-explicit-id
 msgid "{role} в «{company}»"
 msgstr "{role} chez {company}"
 

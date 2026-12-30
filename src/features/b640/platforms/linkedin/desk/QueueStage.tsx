@@ -29,7 +29,11 @@ function QueueBody({ plan, state, reload, reloadPlan }: BodyProps) {
       {plan.waiting.map((item) => (
         <li className="b6-row" key={item.id}>
           <div className="b6-rt">
-            <b className="num">{queueWhen(item.scheduledAt, plan.rhythm.timezone, now)}</b>
+            <b className="num">
+              {[queueWhen(item.scheduledAt, plan.rhythm.timezone, now), item.author?.name]
+                .filter(Boolean)
+                .join(' · ')}
+            </b>
             <span className="s">{item.text}</span>
           </div>
           <RowMenu item={item} timezone={plan.rhythm.timezone} onChanged={reload} />

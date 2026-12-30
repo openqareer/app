@@ -12368,6 +12368,10 @@ msgid "Цель не сохранилась. Попробуйте ещё раз.
 msgstr "Não foi possível salvar a meta. Tente de novo."
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель."
+msgstr "{count, plural, one {# registro de resultados dos seus balanços semanais.} other {# registros de resultados dos seus balanços semanais.}} Com eles montaremos argumentos quando você escolher uma meta."
+
+#. js-lingui-explicit-id
 msgid "{role} в «{company}»"
 msgstr "{role} na {company}"
 

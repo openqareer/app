@@ -3089,6 +3089,7 @@
 "Справочник мест не загрузился. Обновите страницу.":["Impossible de charger la liste des lieux. Actualisez la page."],\
 "Цель на следующий шаг":["Objectif pour la prochaine étape"],\
 "Цель не сохранилась. Попробуйте ещё раз.":["Impossible d’enregistrer l’objectif. Réessayez."],\
+"{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель.":[["count","plural",{"one":["#"," note sur des résultats tirée de vos bilans hebdomadaires."],"other":["#"," notes sur des résultats tirées de vos bilans hebdomadaires."]}]," Nous en tirerons des arguments quand vous choisirez un objectif."],\
 "{role} в «{company}»":[["role"]," chez ",["company"]],\
 "В дневнике пока нет записанных результатов.":["Il n’y a pas encore de résultats dans votre journal."],\
 "Ваши результаты за год":["Vos résultats cette année"],\

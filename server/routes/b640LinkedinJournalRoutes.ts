@@ -9,6 +9,7 @@ import { buildLinkedinJournal, type JournalReply } from '../domain/b640LinkedinJ
 import { readJournalPublications } from '../linkedinQueue/linkedinJournalReader';
 import { contactSources } from './b640ContactRoutes';
 import { requireCabinetB640 } from './cabinetB640Flag';
+import { postAuthors } from './linkedinPostAuthors';
 import { connectionRepository } from './candidateConnectionRoutes';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
@@ -52,9 +53,11 @@ async function readJournal(
   const replied = replies(deps, stores, candidateId, request, reply);
   if (!replied) return reply;
   const zone = (await deps.authService.getUser?.(principal.userId))?.timezone;
+  const publications = readJournalPublications(stores.database, candidateId);
   const data = buildLinkedinJournal(
     {
-      publications: readJournalPublications(stores.database, candidateId),
+      publications,
+      authorOf: postAuthors(deps, candidateId, publications.map((row) => row.postUrl ?? null)),
       replies: replied,
       timezone: isValidTimezone(zone) ? (zone as string) : DEFAULT_ACCOUNT_TIMEZONE,
       now: new Date(),

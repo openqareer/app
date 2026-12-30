@@ -3089,6 +3089,7 @@
 "Справочник мест не загрузился. Обновите страницу.":["Não foi possível carregar a lista de locais. Atualize a página."],\
 "Цель на следующий шаг":["Meta para o próximo passo"],\
 "Цель не сохранилась. Попробуйте ещё раз.":["Não foi possível salvar a meta. Tente de novo."],\
+"{count, plural, one {# запись о результатах из итогов недели.} few {# записи о результатах из итогов недели.} many {# записей о результатах из итогов недели.} other {# записи о результатах из итогов недели.}} Из них соберём аргументы, когда выберете цель.":[["count","plural",{"one":["#"," registro de resultados dos seus balanços semanais."],"other":["#"," registros de resultados dos seus balanços semanais."]}]," Com eles montaremos argumentos quando você escolher uma meta."],\
 "{role} в «{company}»":[["role"]," na ",["company"]],\
 "В дневнике пока нет записанных результатов.":["Ainda não há resultados no seu diário."],\
 "Ваши результаты за год":["Seus resultados este ano"],\

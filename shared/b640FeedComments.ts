@@ -27,11 +27,19 @@ export interface FeedPostCreated {
   readonly comment: string;
 }
 
+/** B876: автор поста из своих связей кандидата; должность и компания бывают пустыми. */
+export interface LinkedinPostAuthor {
+  readonly name: string;
+  readonly roleTitle: string;
+  readonly companyName: string;
+}
+
 export interface FeedPostItem extends FeedPostCreated {
   readonly state: FeedPostState;
   readonly createdAt: string;
   /** Время слота очереди, когда `state` — `queued`. */
   readonly scheduledAt: string | null;
+  readonly author?: LinkedinPostAuthor | null;
 }
 export interface FeedPostPage {
   readonly items: readonly FeedPostItem[];
