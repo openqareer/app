@@ -1,6 +1,6 @@
-import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
+import { isPostingPage, platformCardHeaders, platformCardUrl } from './platforms/cardProbe';
 import { isPaycomRefusal } from './platforms/paycomRefusal';
-import { askPage, isPinpointPosting } from './closedRedirect';
+import { askPage, isPinpointPosting, redirectsOffBoard } from './closedRedirect';
 import { closedPagePlatform, hasClosedPageText, saysClosed, saysOpen } from './closedPageText';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
@@ -28,7 +28,13 @@ import { mapWithConcurrency } from './boundedConcurrency';
 export interface LinkProbeOutcome {
   readonly status?: number;
   readonly error?: string;
-  readonly pageSignal?: 'closed' | 'challenge' | 'different_posting' | 'feed_keeps' | 'no_posting';
+  readonly pageSignal?:
+    | 'closed'
+    | 'challenge'
+    | 'different_posting'
+    | 'feed_keeps'
+    | 'no_posting'
+    | 'unlisted';
   /** Страница отдала 200, а признаков вакансии на ней нет (сайт на скриптах). */
   readonly bare?: boolean;
   /** Куда отправляет ответ `3xx` (заголовок `Location`), если он есть. */
@@ -43,7 +49,7 @@ function redirectsToList(url: string, location: string): boolean {
   try {
     const from = new URL(url);
     const to = new URL(location, from);
-    if (to.host !== from.host) return false;
+    if (to.host !== from.host) return redirectsOffBoard(url, location);
     if (keepsPostingId(from, to)) return false;
     const target = to.pathname.replace(/\/+$/u, '');
     const origin = from.pathname.replace(/\/+$/u, '');
@@ -138,6 +144,9 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
   }
   if (outcome.pageSignal === 'feed_keeps') {
     return { verdict: 'unknown', reason: 'Страница не открывается, а лента вакансию не сняла' };
+  }
+  if (outcome.pageSignal === 'unlisted') {
+    return { verdict: 'unknown', reason: 'Площадка скрыла вакансию из списка' };
   }
   if (outcome.pageSignal === 'closed') {
     return goneByRedirect(SAID_CLOSED, url, outcome.location);
@@ -479,6 +488,22 @@ function noteOpenWithoutClosedText(url: string, outcome: LinkProbeOutcome): void
   if (platform) noteClosedTextAbsent(platform, url);
 }
 
+/** Карточка InHire отвечает 200 и на вакансию, убранную из списка. */
+async function isUnlistedCard(url: string, page: Response): Promise<boolean> {
+  if (!platformCardHeaders(url)['X-Tenant'] || !page.ok) return false;
+  return /"status"\s*:\s*"unlisted"/u.test(await pagePrefix(page));
+}
+
+async function htmlOf(url: string, page: Response): Promise<string | undefined> {
+  if (!page.ok || !page.headers.get('content-type')?.includes('text/html')) return undefined;
+  return pagePrefix(page, hasClosedPageText(url) ? LONG_PAGE_PREFIX_LIMIT : undefined);
+}
+
+const probeHeaders = (url: string): Record<string, string> => ({
+  'User-Agent': 'openqareer/1.0 (support@openqareer.com)',
+  ...platformCardHeaders(url),
+});
+
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
   // Адрес приходит из чужой ленты: имя и ответ DNS проверяются при соединении.
   const fetchImpl = guardWebFetch(options.fetchImpl ?? fetch);
@@ -491,7 +516,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       // следовать за ним — значит снова открыть тот же путь во внутреннюю сеть.
       // Сверяем адрес из Location без нового запроса.
       redirect: 'manual',
-      headers: { 'User-Agent': 'openqareer/1.0 (support@openqareer.com)' },
+      headers: probeHeaders(url),
       signal: AbortSignal.timeout(timeoutMs),
     });
   }
@@ -524,10 +549,8 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
         return againstFeed(url, outcomeOf(refused));
       const outcome = await againstFeed(url, outcomeOf(page));
       try {
-        const html =
-          page.ok && page.headers.get('content-type')?.includes('text/html')
-            ? await pagePrefix(page, hasClosedPageText(url) ? LONG_PAGE_PREFIX_LIMIT : undefined)
-            : undefined;
+        if (await isUnlistedCard(url, page)) return { ...outcome, pageSignal: 'unlisted' };
+        const html = await htmlOf(url, page);
         if (html === undefined) return outcome;
         const read = withPage(outcome, html, url);
         noteOpenWithoutClosedText(url, read);
