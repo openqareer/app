@@ -1,5 +1,6 @@
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { withRemainingSources } from './clusterExpiry';
+import { reportCardGrowth } from './cardGrowth';
 import type { ClusterMerge } from './vacancyPoolStore';
 import {
   absorbCluster,
@@ -27,6 +28,8 @@ export interface KeyedClusterStore {
   saveClusters(clusters: VacancyCluster[]): void;
   mergeClusters(merges: readonly ClusterMerge[]): void;
   deleteCluster(clusterId: string): void;
+  /** B996: что из партии сводится, пока есть карточки, закрытые для приёма. */
+  forIntake?(batch: readonly UnifiedVacancy[]): readonly UnifiedVacancy[];
 }
 
 export interface KeyedClusterResult {
@@ -50,8 +53,9 @@ export interface KeyedClusterResult {
  */
 export function clusterBatchByKeys(
   store: KeyedClusterStore,
-  batch: readonly UnifiedVacancy[],
+  incoming: readonly UnifiedVacancy[],
 ): KeyedClusterResult {
+  const batch = store.forIntake?.(incoming) ?? incoming;
   if (batch.length === 0) return { updated: 0, created: 0, candidates: 0 };
   const representatives = store.loadClusterRepresentatives(batch.map(vacancyClusterLookup));
   const session = new KeyedSession(store, representatives);
@@ -68,6 +72,8 @@ class KeyedSession {
   /** Ключи старых представителей: голый внешний id бывает у нескольких кластеров (B752, 1 063 на проде). */
   private readonly byLegacy = new Map<string, number[]>();
   private readonly loaded = new Map<number, VacancyCluster>();
+  /** Записей в карточке до этой партии: сигнал о росте (B996). */
+  private readonly sizeBefore = new Map<number, number>();
   private readonly updated = new Set<number>();
   private readonly created: VacancyCluster[] = [];
   /** Поглощённая позиция → кто её поглотил. */
@@ -153,6 +159,9 @@ class KeyedSession {
     ].filter((cluster) => !merged.has(cluster.id));
     if (affected.length > 0) this.store.saveClusters(affected);
     if (merges.length > 0) this.store.mergeClusters(merges);
+    for (const [position, cluster] of this.loaded) {
+      if (!gone.has(cluster.id)) reportCardGrowth(this.sizeBefore.get(position) ?? 0, cluster);
+    }
     return {
       updated: this.updated.size,
       created: this.created.length - Array.from(gone).filter((id) => createdIds.has(id)).length,
@@ -218,7 +227,10 @@ class KeyedSession {
     const cached = this.loaded.get(position);
     if (cached) return cached;
     const cluster = this.store.getCluster(this.clusterIds[position]!);
-    if (cluster) this.loaded.set(position, cluster);
+    if (cluster) {
+      this.loaded.set(position, cluster);
+      this.sizeBefore.set(position, cluster.sources.length);
+    }
     return cluster;
   }
 }

@@ -38,6 +38,8 @@ export interface IndexCoverageDeps {
   readonly database: DatabaseSync;
   readonly files: ReadonlyArray<{ readonly name: string; readonly urlCount: number }>;
   readonly telegram: OwnerTelegramConfig;
+  /** B976: набор, который сборка намеренно не считала: ни замера, ни тревоги. */
+  readonly skipKinds?: ReadonlyArray<'jobs' | 'listings'>;
   readonly log: { error(details: Record<string, unknown>, message: string): void };
   readonly now?: Date;
   readonly notify?: (config: OwnerTelegramConfig, text: string) => Promise<OwnerTelegramOutcome>;
@@ -99,7 +101,9 @@ export async function checkIndexCoverage(deps: IndexCoverageDeps): Promise<void>
   const now = deps.now ?? new Date();
   try {
     deps.database.exec(TABLE_SQL);
-    for (const kind of KINDS) await checkKind(deps, kind, now);
+    for (const kind of KINDS) {
+      if (!deps.skipKinds?.includes(kind.kind)) await checkKind(deps, kind, now);
+    }
     deps.database
       .prepare('DELETE FROM catalog_index_coverage WHERE day < ?')
       .run(isoDay(now.getTime() - KEEP_DAYS * DAY_MS));

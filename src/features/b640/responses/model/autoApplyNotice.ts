@@ -83,7 +83,7 @@ function commonStep({ code, company }: AutoApplyStop): Step | null {
     case 'quota_exhausted':
       return { text: t('Автоотклики этого месяца закончились'), action: 'plan' };
     case 'hh_resumes_not_read':
-      return { text: t('Выберите резюме hh.ru для автооткликов'), action: 'resumes' };
+      return { text: t('Подтвердите резюме на hh.ru для автооткликов'), action: 'resumes' };
     case HH_VPN_CHECK:
       return { text: hhVpnText(), action: 'hh_vpn' };
     case 'not_signed_in':

@@ -395,3 +395,27 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     expect(() => run('OPENQAREER_CARD_MERGE=yes\n', file)).toThrow(/unexpected shape/u);
   });
 });
+
+describe('openqareer-env-set: долгие чтения главной (B1000)', () => {
+  const emptyFile = (): string => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    return file;
+  };
+
+  it.each([
+    ['OPENQAREER_LANDING_WINDOWS', ['on', 'off'], ['ON', '0', 'count', '']],
+    ['OPENQAREER_POOL_COUNTS_READ', ['0', '1'], ['on', '2', '01', '']],
+  ])('%s принимает только свои значения', (key, accepted, refused) => {
+    const file = emptyFile();
+    for (const value of accepted) {
+      expect(run(`${key}=${value}\n`, file)).toContain(`${key} set`);
+      expect(readFileSync(file, 'utf8')).toBe(`${key}=${value}\n`);
+    }
+    const before = readFileSync(file, 'utf8');
+    for (const value of refused) {
+      expect(() => run(`${key}=${value}\n`, file)).toThrow(/unexpected shape/u);
+    }
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+});

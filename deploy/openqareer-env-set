@@ -43,11 +43,14 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ENGLISH_USERNAMES
   OPENQAREER_EXA_API_KEY
   OPENQAREER_EXPIRED_PURGE
+  OPENQAREER_FOREIGN_SALARY
   OPENQAREER_FOREIGN_SOURCES
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64
   OPENQAREER_HEAD_RECHECK
+  OPENQAREER_HH_WORK_FORMAT
   OPENQAREER_HIDE_NO_TEXT
   OPENQAREER_INDEXNOW_CARDS
+  OPENQAREER_LANDING_WINDOWS
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE
@@ -59,6 +62,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_MATCH_ROW_MOVE
   OPENQAREER_MCF_PARTS
   OPENQAREER_PAGE_CHECK_PER_TICK
+  OPENQAREER_PLACE_COUNTRY
   OPENQAREER_PLATFORM_EURES
   OPENQAREER_PLATFORM_EURES_MAX
   OPENQAREER_PLATFORM_JOBBANKCA
@@ -75,6 +79,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_PLATFORM_XING
   OPENQAREER_PLATFORM_XING_MAX
   OPENQAREER_POOL_COMPACT
+  OPENQAREER_POOL_COUNTS_READ
   OPENQAREER_POOL_REPACK
   OPENQAREER_POOL_REWRITE_UNCHANGED
   OPENQAREER_REREAD_SINCE
@@ -89,6 +94,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ROBOKASSA_TAX_SYSTEM
   OPENQAREER_ROBOKASSA_VAT
   OPENQAREER_SILENT_ARCHIVE
+  OPENQAREER_SITEMAP_CARDS
   OPENQAREER_SITE_PAGE_REMOVAL
   OPENQAREER_SMM_AUTOPOST
   OPENQAREER_SMM_CHAT_ID
@@ -137,8 +143,9 @@ readonly USERNAMES_MAX_LENGTH=2000
 # 1–1000 и предел расходов в долларах до 100 (допустима одна точка: 0.5).
 readonly LINK_REVIEW_FLAG_KEY='^OPENQAREER_LINK_REVIEW_AGENT_ON$'
 readonly LINK_REVIEW_FLAG_PATTERN='^[01]$'
-# Профиль долгих стоянок обслуживания (B761): 1 — включён, 0 — выключен.
-readonly STALL_PROFILE_KEY='^OPENQAREER_STALL_PROFILE$'
+# Профиль долгих стоянок обслуживания (B761) и чтение счётчиков пула вместо скана (B840):
+# 1 — включён, 0 — выключен.
+readonly STALL_PROFILE_KEY='^OPENQAREER_(STALL_PROFILE|POOL_COUNTS_READ)$'
 readonly STALL_PROFILE_PATTERN='^[01]$'
 readonly LINK_REVIEW_CALLS_KEY='^OPENQAREER_LINK_REVIEW_DAILY_CALLS$'
 readonly LINK_REVIEW_CALLS_PATTERN='^([1-9][0-9]{0,2}|1000)$'
@@ -193,6 +200,12 @@ readonly REREAD_PATTERN='^(off|20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01
 # Снятие вакансий сайтов компаний по ответу их страницы (B911).
 readonly SITE_REMOVAL_KEY='^OPENQAREER_SITE_PAGE_REMOVAL$'
 readonly SITE_REMOVAL_PATTERN='^(on|off)$'
+# B991: страна вакансии по строке места; off — прежнее чтение.
+readonly PLACE_COUNTRY_KEY='^OPENQAREER_PLACE_COUNTRY$'
+readonly PLACE_COUNTRY_PATTERN='^(on|off)$'
+# B954: запись формата работы hh; off останавливает перезаписи без отката выпуска.
+readonly HH_WORK_FORMAT_KEY='^OPENQAREER_HH_WORK_FORMAT$'
+readonly HH_WORK_FORMAT_PATTERN='^(on|off)$'
 # B911: сколько ссылок сайтов компаний спрашивать за такт 15 мин; 0 выключает обход.
 readonly PAGE_CHECK_KEY='^OPENQAREER_PAGE_CHECK_PER_TICK$'
 readonly PAGE_CHECK_PATTERN='^(0|[1-9][0-9]{0,2}|1000)$'
@@ -204,11 +217,15 @@ readonly BOARD_NAMES_PATTERN='^(off|count|on)$'
 readonly BOARD_NAMES_LIMIT_KEY='^OPENQAREER_BOARD_NAMES_LIMIT$'
 readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
 # Отклики без ответа дольше 30 дней — в архив у всех кандидатов (B942): on/off.
-readonly SILENT_ARCHIVE_KEY='^OPENQAREER_SILENT_ARCHIVE$'
+readonly SILENT_ARCHIVE_KEY='^OPENQAREER_(SILENT_ARCHIVE|FOREIGN_SALARY)$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
 # Карточки вакансий в IndexNow и Яндекс (B977): придержаны, пока не on.
-readonly INDEXNOW_CARDS_KEY='^OPENQAREER_INDEXNOW_CARDS$'
+# Отбор карточек для поисковиков (B976): off останавливает его без отката выпуска.
+readonly INDEXNOW_CARDS_KEY='^OPENQAREER_(INDEXNOW|SITEMAP)_CARDS$'
 readonly INDEXNOW_CARDS_PATTERN='^(on|off)$'
+# Числа главной окнами (B1000); off возвращает прежние запросы.
+readonly LANDING_WINDOWS_KEY='^OPENQAREER_LANDING_WINDOWS$'
+readonly LANDING_WINDOWS_PATTERN='^(on|off)$'
 # Площадки-источники (B886): выключатель и потолок карточек.
 readonly PLATFORM_KEY='^OPENQAREER_PLATFORM_[A-Z]+$'
 readonly PLATFORM_CAP_KEY='^OPENQAREER_PLATFORM_[A-Z]+_MAX$'
@@ -292,10 +309,16 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $BOARD_NAMES_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $BOARD_NAMES_KEY ]]; then
     [[ "$value" =~ $BOARD_NAMES_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $PLACE_COUNTRY_KEY ]]; then
+    [[ "$value" =~ $PLACE_COUNTRY_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SITE_REMOVAL_KEY ]]; then
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $HH_WORK_FORMAT_KEY ]]; then
+    [[ "$value" =~ $HH_WORK_FORMAT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
     [[ "$value" =~ $SILENT_ARCHIVE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $LANDING_WINDOWS_KEY ]]; then
+    [[ "$value" =~ $LANDING_WINDOWS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $INDEXNOW_CARDS_KEY ]]; then
     [[ "$value" =~ $INDEXNOW_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $REREAD_KEY ]]; then

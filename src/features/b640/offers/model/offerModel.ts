@@ -54,7 +54,7 @@ const SIGNS: Readonly<Record<string, string>> = {
 const FORMATS: Readonly<Record<string, string>> = {
   remote: t('Удалённо'),
   hybrid: t('Гибрид'),
-  office: t('Офис'),
+  office: t('На месте'),
 };
 
 /** Слова, которыми формат вписывают руками или берут из письма, → значение списка «Формат работы». */

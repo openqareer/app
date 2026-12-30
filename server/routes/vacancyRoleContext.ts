@@ -21,6 +21,8 @@ import { readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import { candidateHasLlmAccess } from './helpers';
 import { factsForNaming, withLeadershipRoles } from '../vacancies/roleReview';
+import { recallNamedRoles } from '../providers/roleNamer';
+import type { CareerRoleRef } from '../vacancies/campaign';
 
 /**
  * Роли и всё, что о них известно, — один расчёт на два маршрута.
@@ -38,6 +40,8 @@ export interface RoleContext {
   readonly language: RoleNameLanguage;
   readonly confirmedSkills: readonly string[];
   readonly constraints: StrategyConstraints;
+  /** B941: прежний ответ модели, пока роли «Карьеры» не копятся. */
+  readonly shownBefore?: readonly CareerRoleRef[];
 }
 
 /**
@@ -284,6 +288,42 @@ function roleConstraints(
   };
 }
 
+/**
+ * B941: что «Карьера» называла до пересмотра по фактам в новом порядке. Берётся сохранённый ответ
+ * модели на факты этого кандидата в прежнем порядке (по записи) и проходит те же проверки опоры.
+ */
+function rolesShownBefore(
+  deps: RouteDeps,
+  candidateId: string,
+  language: RoleNameLanguage,
+  matched: RoleContext['matched'],
+): CareerRoleRef[] {
+  if (deps.candidateStore.getCandidateWorkspace(candidateId)?.campaign?.careerRolesKept) return [];
+  const facts = (deps.candidateStore.getSnapshot(candidateId)?.memory ?? [])
+    .filter((memory) => memory.status !== 'corrected')
+    .map((memory) => ({ ref: `memory:${memory.id}`, statement: memory.statement }));
+  const recalled = recallNamedRoles(deps.roleNamer, facts, language);
+  if (recalled.length === 0) return [];
+  // Тот же путь, что строил прежний список: названные моделью и роли из должностей.
+  const named = dropOrganisationTitles(
+    namedWithPositionRoles(recalled, readCampaign(deps.candidateStore, candidateId), language),
+    candidateOrganisations(deps.candidateStore, candidateId),
+  );
+  return buildRoleProposals({
+    matched,
+    named,
+    candidateSkills: [],
+    workplaceRefs: workplaceMemoryRefs(deps.candidateStore, candidateId),
+  })
+    .filter((role) => role.origin === 'model')
+    .map((role) => ({
+      id: role.id,
+      title: role.title,
+      ...(role.titleRu ? { titleRu: role.titleRu } : {}),
+      evidenceRefs: [...role.evidenceRefs],
+    }));
+}
+
 export async function readRoleContext(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -332,6 +372,7 @@ export async function readRoleContext(
       completedCheckTitles(deps, candidateId),
     ),
     matched,
+    shownBefore: rolesShownBefore(deps, candidateId, language, matched),
     poolSize: matched.length,
     namedBy,
     language,

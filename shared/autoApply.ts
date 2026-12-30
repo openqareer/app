@@ -1,4 +1,4 @@
-import type { HhApplyOutcome } from './hhCandidateSession';
+import type { HhApplyOutcome, HhResumeSummary } from './hhCandidateSession';
 
 /** B922: лимит правила в день по карточке B452 — 20 по умолчанию, потолок 50. */
 export const AUTO_APPLY_DAY_LIMIT_MAX = 50;
@@ -11,9 +11,10 @@ export const AUTO_APPLY_PAUSE_DAYS = 7;
 
 /**
  * Версия обмена с приложением. Приложение ниже неё нажимает отправку без второй сверки и не
- * показывает кандидату вопросы LinkedIn: заданий ему не выдаём.
+ * показывает кандидату вопросы LinkedIn; ниже 3 (B982) в нём негде подтвердить резюме hh.ru и нечем его
+ * перечитать. Заданий такому не выдаём: оно просит обновиться.
  */
-export const AUTO_APPLY_PROTOCOL = 2;
+export const AUTO_APPLY_PROTOCOL = 3;
 export const AUTO_APPLY_OUTDATED = 'app_update_required';
 
 export interface HhAutoApplyTask {
@@ -66,6 +67,8 @@ export interface AutoApplyClaim {
   readonly claimId?: string;
   /** Когда спросить снова; `null` — сервер не знает, приложение спрашивает в своём темпе. */
   readonly nextCheckAt: string | null;
+  /** B982: резюме hh.ru прочитано давно: приложение читает его заново, и отклик идёт следующей выдачей. */
+  readonly staleHhResume?: HhResumeSummary;
 }
 
 export interface AutoApplyResult {

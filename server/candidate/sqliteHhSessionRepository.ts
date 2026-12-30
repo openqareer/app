@@ -183,6 +183,17 @@ export class SqliteHhSessionRepository {
     ).map(toAttempt);
   }
 
+  /** Резюме, которыми с этой карточки уже отправляли отклик, чем бы он ни закончился. */
+  attemptedResumeIds(candidateId: string, cardId: string): ReadonlySet<string> {
+    const rows = this.database
+      .prepare(
+        `SELECT DISTINCT a.resume_id FROM hh_apply_attempts a JOIN hh_apply_attempt_cards c ON c.attempt_id = a.id
+         WHERE a.candidate_id = ? AND c.card_id = ?`,
+      )
+      .all(candidateId, cardId) as unknown as { resume_id: string }[];
+    return new Set(rows.map((row) => row.resume_id));
+  }
+
   /** Вакансия hh.ru, на которую прямо сейчас уходит отклик с этой карточки. */
   vacancyInProgress(candidateId: string, cardId: string, now: Date): string | null {
     const row = this.database

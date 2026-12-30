@@ -16,7 +16,8 @@ import { nextTurn } from '../data/chunkedRows';
 import { readCatalogSources } from '../vacancies/catalogSources';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
 import { VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
-import { openYearWalk, type Accumulator } from './marketReportWalk';
+import type { ReportPause } from './marketReportPause';
+import { openYearWalk, type Accumulator, type YearWalk } from './marketReportWalk';
 import type { PublicPage } from '../../shared/publicPages';
 import {
   MARKET_REPORTS_ROOT,
@@ -118,6 +119,39 @@ function salaryGroups(acc: Accumulator): {
   return { groups, hidden: all.length - groups.length };
 }
 
+export interface MarketReportOptions {
+  readonly saveEveryBatches?: number;
+  /** B1000: ожидание между порциями; перед ним пишется позиция. */
+  readonly pause?: ReportPause;
+}
+
+/** Обход с сохранённой позиции до конца года; ожидание — только когда порция уже учтена. */
+async function walkYear(
+  walk: YearWalk,
+  readBatch: (cursor: string) => Row[],
+  { saveEveryBatches = SAVE_EVERY_BATCHES, pause }: MarketReportOptions,
+): Promise<void> {
+  let { cursor } = walk;
+  let unsaved = 0;
+  const save = () => {
+    if (unsaved > 0) walk.save(cursor);
+    unsaved = 0;
+  };
+  for (;;) {
+    await pause?.(save);
+    const rows = readBatch(cursor);
+    for (const row of rows) add(walk.acc, row);
+    cursor = rows.at(-1)?.cluster_id ?? cursor;
+    unsaved += 1;
+    if (rows.length < BATCH) break;
+    if (unsaved >= saveEveryBatches) save();
+    await nextTurn();
+  }
+  save();
+  // Дальше пауз нет: после `finish` готовый отчёт есть только в памяти до записи.
+  await pause?.();
+}
+
 /**
  * Reads the year in batches of BATCH rows; maintenance process only.
  * B761: between batches the loop takes other work — in one piece the walk held it for 3 minutes.
@@ -126,7 +160,7 @@ export async function computeMarketReport(
   database: DatabaseSync,
   year: string,
   now: Date,
-  options: { readonly saveEveryBatches?: number } = {},
+  options: MarketReportOptions = {},
 ): Promise<MarketReport> {
   database.exec(VACANCY_CLUSTERS_TABLE);
   const { from, to } = yearBounds(year);
@@ -139,18 +173,8 @@ export async function computeMarketReport(
   );
   const walk = openYearWalk(database, year, now);
   const { acc } = walk;
-  const saveEvery = options.saveEveryBatches ?? SAVE_EVERY_BATCHES;
-  if (!walk.resumed) await walk.roles.clear();
-  let { cursor } = walk;
-  for (let batch = 1; ; batch += 1) {
-    const rows = read.all(cursor, from, to) as unknown as Row[];
-    for (const row of rows) add(acc, row);
-    cursor = rows.at(-1)?.cluster_id ?? cursor;
-    if (rows.length < BATCH) break;
-    if (batch % saveEvery === 0) walk.save(cursor);
-    await nextTurn();
-  }
-  walk.save(cursor);
+  if (!walk.resumed) await walk.roles.clear(options.pause);
+  await walkYear(walk, (cursor) => read.all(cursor, from, to) as unknown as Row[], options);
   const topRoles = await walk.roles.top(MIN_REPORT_SAMPLE, TOP_ROLES);
   walk.finish();
   await walk.roles.clear();
@@ -230,7 +254,11 @@ export function marketReportPages(database: DatabaseSync): PublicPage[] {
  * the finished year is rebuilt once more so its last figures are closed. Old monthly rows
  * (the retired per-month pages) are dropped. Returns how many reports it wrote.
  */
-export async function refreshMarketReports(database: DatabaseSync, now: Date): Promise<number> {
+export async function refreshMarketReports(
+  database: DatabaseSync,
+  now: Date,
+  options: Pick<MarketReportOptions, 'pause'> = {},
+): Promise<number> {
   database.exec(MARKET_REPORTS_TABLE_SQL);
   database.exec(VACANCY_CLUSTERS_TABLE);
   database.exec('DELETE FROM market_reports WHERE length(month) <> 4');
@@ -244,7 +272,7 @@ export async function refreshMarketReports(database: DatabaseSync, now: Date): P
     )?.created_at;
   let written = 0;
   if (created(year) !== today) {
-    const report = await computeMarketReport(database, year, now);
+    const report = await computeMarketReport(database, year, now, options);
     if (report.vacancies >= MIN_REPORT_SAMPLE) {
       writeMarketReport(database, report);
       written += 1;
@@ -252,7 +280,7 @@ export async function refreshMarketReports(database: DatabaseSync, now: Date): P
   }
   // A closing rebuild already happened if the stored copy is dated in the new year.
   if (closing && !(created(closing) ?? '').startsWith(year) && created(closing) !== undefined) {
-    writeMarketReport(database, await computeMarketReport(database, closing, now));
+    writeMarketReport(database, await computeMarketReport(database, closing, now, options));
     written += 1;
   }
   return written;

@@ -4,7 +4,14 @@ import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLett
 import { settleByHand, takeFromAutoApply } from '../data/autoApplyApi';
 import type { QuestionnaireState } from '../FormStep';
 import { answerOf, type AnswerDraft } from '../model/formModel';
-import { closeAtsForm, readAtsAttempt, readAtsOutcome, releaseAtsAttempt } from './atsDesktop';
+import {
+  closeAtsForm,
+  readAtsAttempt,
+  readAtsOutcome,
+  releaseAtsAttempt,
+  showAtsForm,
+} from './atsDesktop';
+import { takesLetter } from './atsFieldPlan';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
 import { allFields, isOffTarget, type AtsManual, type AtsRunResult } from './atsRun';
 import {
@@ -59,10 +66,21 @@ export interface AtsApplyInput {
 export type Rejected = ReadonlyMap<string, string>;
 const NONE_REJECTED: Rejected = new Map();
 
+/** Есть ли в форме место для письма; `unknown` — форма не прочитана или впереди её страницы. */
+export type LetterPlace = 'found' | 'none' | 'unknown';
+
+function letterPlaceOf(session: AtsSession | null): LetterPlace {
+  if (!session) return 'unknown';
+  const { form } = session;
+  if (takesLetter(allFields(form))) return 'found';
+  return form.step === 'submit' || form.isLetterless ? 'none' : 'unknown';
+}
+
 export interface AtsApplyControls {
   readonly rejected: Rejected;
   readonly state: AtsApplyState;
   readonly host: string;
+  readonly letterPlace: LetterPlace;
   /** Вопросы, на которые кандидат ещё не ответил. */
   readonly missing: number;
   /** Вопросы формы и то, что в них встанет. */
@@ -147,8 +165,19 @@ function useCore(
     },
     [show],
   );
-  const dropSession = useCallback(() => setSession(null), []);
-  return { latest, alive, inFlight, held, repeat, session, show, takeForm, dropSession, reject, toManual };
+  return {
+    latest,
+    alive,
+    inFlight,
+    held,
+    repeat,
+    session,
+    show,
+    takeForm,
+    dropSession: useCallback(() => setSession(null), []),
+    reject,
+    toManual,
+  };
 }
 
 /** Открыть форму; прежнее нажатие показывает свой итог вместо неё. */
@@ -215,6 +244,10 @@ async function finish(core: Core, result: AtsRunResult, current: AtsSession): Pr
     );
     return undefined;
   }
+  if (result.kind === 'no_letter') {
+    const taken = await core.takeForm({ ...current, form: result.form });
+    return show({ kind: taken ? 'ready' : 'read_failed' });
+  }
   if (result.kind === 'sent') {
     const { host, path, pressedAtMs } = result.receipt;
     show({ kind: 'sent', receipt: { host, path, pressedAtMs } });
@@ -224,7 +257,14 @@ async function finish(core: Core, result: AtsRunResult, current: AtsSession): Pr
   if (result.kind === 'code' || result.kind === 'captcha' || result.kind === 'unconfirmed') {
     core.held.current = (await windowOutcome(latest.current.vacancyId)) !== null;
     const live = core.held.current;
-    if (result.kind !== 'code') return show({ ...result, live });
+    if (result.kind !== 'code') {
+      show({ ...result, live });
+      // Проверку проходит и отклик отправляет сам кандидат: заполненная форма сразу перед ним.
+      if (result.kind === 'captcha' && live && alive.current) {
+        await showAtsForm(latest.current.vacancyId).catch(() => false);
+      }
+      return undefined;
+    }
     return show(live ? { ...result, live } : { kind: 'unconfirmed', host: result.host, live });
   }
   // Страница уже видела нажатие или потеряна: следующая попытка открывает её заново.
@@ -234,7 +274,13 @@ async function finish(core: Core, result: AtsRunResult, current: AtsSession): Pr
 }
 
 /** Отклик точно не ушёл: ни одной кнопки отправки форма не приняла. */
-const NOT_SENT: ReadonlySet<AtsRunResult['kind']> = new Set(['ask', 'manual', 'refused', 'failed']);
+const NOT_SENT: ReadonlySet<AtsRunResult['kind']> = new Set([
+  'ask',
+  'no_letter',
+  'manual',
+  'refused',
+  'failed',
+]);
 
 async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   const { session: current, latest, show } = core;
@@ -316,6 +362,24 @@ async function dropCodeAttempt(
   });
 }
 
+/** Что видно о прочитанной форме до нажатия. */
+function useFormView(
+  session: AtsSession | null,
+  draft: AnswerDraft,
+  addressHost: string,
+): Pick<AtsApplyControls, 'host' | 'letterPlace' | 'missing' | 'items'> {
+  const host = session?.form.host ?? addressHost;
+  return useMemo(() => {
+    const fields = session ? allFields(session.form) : [];
+    return {
+      host,
+      letterPlace: letterPlaceOf(session),
+      missing: missingAnswers(fields, draft),
+      items: sentItems(fields, draft, host),
+    };
+  }, [session, draft, host]);
+}
+
 /** Форма с сайта работодателя: чтение, вопросы «Анкеты», одно нажатие и его итог (B787). */
 export function useAtsApply(input: AtsApplyInput): AtsApplyControls {
   const { address, wanted, questionnaire } = input;
@@ -324,7 +388,7 @@ export function useAtsApply(input: AtsApplyInput): AtsApplyControls {
   const core = useCore(input, setState, (ids) =>
     setRejected(new Map(ids.map((id) => [id, answerOf(questionnaire.draft, id)]))),
   );
-  const { session, inFlight, alive } = core;
+  const { inFlight, alive } = core;
   const open = useOpen(core);
   core.held.current = isLive(state);
   useAutoOpen(core, wanted && address !== null, open);
@@ -339,21 +403,10 @@ export function useAtsApply(input: AtsApplyInput): AtsApplyControls {
       if (!alive.current && !core.held.current) closeWindow();
     });
   };
-  const missing = useMemo(
-    () => (session ? missingAnswers(allFields(session.form), questionnaire.draft) : 0),
-    [session, questionnaire.draft],
-  );
-  const host = session?.form.host ?? address?.host ?? '';
-  const items = useMemo(
-    () => (session ? sentItems(allFields(session.form), questionnaire.draft, host) : []),
-    [session, questionnaire.draft, host],
-  );
   return {
     rejected,
     state,
-    host,
-    missing,
-    items,
+    ...useFormView(core.session, questionnaire.draft, address?.host ?? ''),
     send,
     retry: () => void open(),
     showForm,

@@ -52,3 +52,80 @@
     display: none;
   }
 }
+
+/* Состав резюме под вакансию (макет b930/o03s). */
+@layer b640.sections {
+  .b640 .cv-edits[open] > .cv-e-sum .ico:last-child {
+    transform: rotate(180deg);
+  }
+  .b640 .cv-c-body {
+    padding: 0 var(--career-space-3) var(--career-space-3);
+  }
+  .b640 .cv-c-h {
+    margin: var(--career-space-3) 0 0;
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+  }
+  .b640 .cv-c-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--career-text-sm);
+  }
+  .b640 .cv-c-list > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    border-block-end: var(--career-border-width) solid var(--career-line);
+  }
+  .b640 .cv-c-list > li:last-child {
+    border-block-end: 0;
+  }
+  .b640 .cv-c-list > li > span {
+    padding-block: var(--career-space-2);
+    overflow-wrap: anywhere;
+  }
+  .b640 .cv-c-list .cv-undo {
+    margin-inline-end: calc(-1 * var(--career-space-2));
+    color: var(--career-text);
+  }
+  .b640 .cv-c-more {
+    margin-inline-start: calc(-1 * var(--career-space-2));
+  }
+  .b640 .cv-c-why {
+    display: block;
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .cv-c-err,
+  .b640 .cv-c-names {
+    grid-column: 1 / -1;
+  }
+  .b640 .cv-c-err {
+    margin: 0;
+    padding-block-end: var(--career-space-2);
+    color: var(--career-danger);
+  }
+  .b640 .cv-c-names {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .b640 .cv-c-names label {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-2);
+    min-block-size: var(--career-target-min);
+    cursor: pointer;
+  }
+  .b640 .cv-c-names input {
+    flex: none;
+    inline-size: var(--career-space-4);
+    block-size: var(--career-space-4);
+    margin: 0;
+    accent-color: var(--career-accent);
+  }
+}

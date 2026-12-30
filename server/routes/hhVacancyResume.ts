@@ -4,7 +4,8 @@ import {
   type HhResumeCopy,
   type HhResumeSnapshot,
 } from '../../shared/hhCandidateSession';
-import { reviewHhResumes, type HhTitleRank } from '../domain/hhResumeReview';
+import type { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
+import { hiddenHhResumeIds, reviewHhResumes, type HhTitleRank } from '../domain/hhResumeReview';
 import { hhSpoiledCopyIds, hhWithoutSpoiled, withReplaced } from '../domain/hhSpoiledCopies';
 import { candidateRoleFunctionCodes } from '../vacancies/titleParse/candidateRoleFunctions';
 import { resolvePoolVacancyCluster } from '../vacancies/poolVacancyCluster';
@@ -153,25 +154,47 @@ function contentOf(snapshot: HhResumeSnapshot, resumeId: string): HhResumeConten
   return content ?? (title ? { id: resumeId, title, text: '' } : null);
 }
 
+/**
+ * B982: снимок для ручного отклика кандидата. Отклик уже отправляли этим резюме — оно остаётся,
+ * даже если скрыто: начатое не меняем.
+ */
+export function candidateResumesFor(
+  deps: Pick<RouteDeps, 'multiSourceEngine'>,
+  hh: Pick<SqliteHhSessionRepository, 'attemptedResumeIds'>,
+  candidateId: string,
+  snapshot: HhResumeSnapshot,
+  vacancyId: string,
+): HhResumeSnapshot {
+  const started = hh.attemptedResumeIds(candidateId, vacancyId);
+  const hidden = new Set([...hiddenHhResumeIds(snapshot)].filter((id) => !started.has(id)));
+  return resumesForVacancy(deps, snapshot, vacancyId, hidden);
+}
+
 /** Снимок, где `selected` — резюме этой вакансии. */
 export function resumesForVacancy(
   deps: Pick<RouteDeps, 'multiSourceEngine'>,
   read: HhResumeSnapshot,
   vacancyId: string,
+  /** B982: скрытое само не берётся; автоотклик выбирает из подтверждённых, там скрытое годится. */
+  hidden: ReadonlySet<string> = hiddenHhResumeIds(read),
 ): HhResumeSnapshot {
   const snapshot = hhWithoutSpoiled(read);
   const chosen = snapshot.choices?.[vacancyId];
   const listed = chosen && snapshot.resumes.some((item) => item.id === chosen) ? chosen : null;
   const cluster = listed ? undefined : resolvePoolVacancyCluster(deps.multiSourceEngine, vacancyId);
   const fitting = cluster
-    ? reviewHhResumes(withoutOtherCopies(snapshot, vacancyId), cluster.skills, titleRank(cluster.canonicalTitle)).recommendedId
+    ? reviewHhResumes(withoutOtherCopies(snapshot, vacancyId), cluster.skills, titleRank(cluster.canonicalTitle), hidden).recommendedId
     : null;
   // B868: общий выбор — копия, переписанная под другую вакансию: здесь берётся её исходное.
   const common = snapshot.selected?.id;
   const elsewhere = Object.entries(snapshot.copies ?? {}).find(
     ([other, copy]) => other !== vacancyId && copy.copyId === common,
   )?.[1].sourceId;
-  const id = listed ?? fitting ?? elsewhere ?? common;
+  // B982: скрытое уходит, только когда кандидат сам выбрал его под эту вакансию.
+  // Копия под другую вакансию не берётся и тогда, когда скрыто её исходное.
+  const usual = elsewhere ?? common;
+  const fallback = usual !== undefined && !hidden.has(usual) ? usual : undefined;
+  const id = listed ?? fitting ?? fallback;
   // Список — как на hh.ru: копии с двумя версиями в нём остаются, выбрать их нельзя.
   return { ...read, selected: id ? contentOf(snapshot, id) : null };
 }

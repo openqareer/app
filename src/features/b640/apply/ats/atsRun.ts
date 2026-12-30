@@ -6,9 +6,12 @@ import {
   categoryOf,
   clearedChoice,
   isCoverLetter,
+  isCoverLetterFile,
   isResumeFile,
   needsConsent,
+  acceptsPdf,
   planForm,
+  takesLetter,
   type AtsConsentRecord,
   type CandidateFacts,
 } from './atsFieldPlan';
@@ -18,6 +21,7 @@ import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
 import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
+import { withKnownOptions } from './atsKnownOptions';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -37,6 +41,8 @@ export interface AtsForm {
   readonly consents: readonly AtsConsentRecord[];
   /** Принятое поручение называет политику конфиденциальности работодателя. */
   readonly hasPolicyMandate?: boolean;
+  /** Кандидат знает, что поля для письма в форме нет. */
+  readonly isLetterless?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
   readonly recorded: readonly string[];
 }
@@ -54,7 +60,8 @@ export interface AtsManual {
 }
 
 /** Что форма не взяла; `button` — кнопка отправки не нашлась или не нажимается. */
-export type AtsObstacle = 'resume' | 'letter' | 'button';
+/** `letter` — письмо не встало в поле, `letter_refused` — сайт отклонил его после нажатия. */
+export type AtsObstacle = 'resume' | 'letter' | 'letter_refused' | 'button';
 
 export type AtsRunResult =
   | { readonly kind: 'sent'; readonly receipt: AtsReceipt }
@@ -70,6 +77,8 @@ export type AtsRunResult =
       /** Поля, ответ на которые форма не взяла. */
       readonly rejected?: readonly string[];
     }
+  /** Все страницы пройдены, поля для письма нет: без письма отклик уходит новым нажатием. */
+  | { readonly kind: 'no_letter'; readonly form: AtsForm }
   /** Форма отказала своим полям: ничего не ушло. */
   | { readonly kind: 'refused'; readonly host: string }
   /** До нажатия не дошло: можно повторить. */
@@ -116,6 +125,7 @@ export function formOf(
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
     ...(hasPolicyMandate ? { hasPolicyMandate } : {}),
+    ...(before?.isLetterless ? { isLetterless: true as const } : {}),
     recorded: before?.recorded ?? [],
   };
   if (!isBeyondForm(allFields(form))) return form;
@@ -141,6 +151,8 @@ export interface AtsRunInput {
   readonly letter: string;
   readonly facts: IdentityFacts;
   readonly resume: AtsFile | null;
+  /** Письмо файлом; `null` — форме он не нужен. */
+  readonly letterFile?: AtsFile | null;
   readonly draft: AnswerDraft;
   /** B922: отклик по правилам кандидата, без его нажатия. */
   readonly automatic?: true;
@@ -164,14 +176,20 @@ function candidateFacts(input: AtsRunInput, fields: readonly AtsField[]): Candid
     ...input.facts,
     ...(input.resume ? { resume: input.resume } : {}),
     coverLetter: input.letter,
+    ...(input.letterFile ? { letterFile: input.letterFile } : {}),
     answers: fieldAnswers(fields, input.draft),
   };
 }
 
 /** Значения с экрана: стёртое кандидатом из профиля снова не подставляется. */
 function shownFacts(facts: CandidateFacts): CandidateFacts {
-  const { resume, coverLetter, answers } = facts;
-  return { ...(resume ? { resume } : {}), coverLetter, answers };
+  const { resume, coverLetter, letterFile, answers } = facts;
+  return {
+    ...(resume ? { resume } : {}),
+    ...(letterFile ? { letterFile } : {}),
+    coverLetter,
+    answers,
+  };
 }
 
 interface Filled {
@@ -256,7 +274,8 @@ async function withOptions(
 ): Promise<AtsForm | AtsRunResult> {
   // Подготовленное резюме или письмо форма не взяла: без него отклик не уходит.
   if (failed.some(isResumeFile)) return { kind: 'failed', rejected: 'resume' };
-  if (failed.some(isCoverLetter)) return { kind: 'failed', rejected: 'letter' };
+  if (failed.some((field) => isCoverLetter(field) || isCoverLetterFile(field)))
+    return { kind: 'failed', rejected: 'letter' };
   const { answers } = candidateFacts(input, form.page);
   const read = new Map<string, AtsField>();
   for (const field of failed) {
@@ -286,6 +305,15 @@ const withRead = (form: AtsForm, read: ReadonlyMap<string, AtsField>): AtsForm =
   page: form.page.map((field) => read.get(field.key) ?? field),
 });
 
+const withOldOptions = (next: AtsForm, before: AtsForm): AtsForm => ({
+  ...next,
+  page: next.page.map((field) => {
+    const old = before.page.find(({ key }) => key === field.key);
+    const isLost = field.kind === 'combobox' && field.options.length === 0 && old;
+    return isLost ? { ...field, options: old.options } : field;
+  }),
+});
+
 /** Ответ открыл на странице новые вопросы: страница читается заново. */
 async function reread(
   input: AtsRunInput,
@@ -297,7 +325,9 @@ async function reread(
   if (Object.keys(values).every((key) => known.has(key))) return form;
   const report = await deps.desktop.readAtsForm(input.vacancyId);
   if (!report) return manual('other', form.host);
-  return formOf(report, form.host, input.employer, form);
+  const next = formOf(report, form.host, input.employer, form);
+  // Прочитанные варианты города остаются: заново страница их не отдаёт.
+  return 'kind' in next ? next : withOldOptions(next, form);
 }
 
 type Page =
@@ -314,6 +344,12 @@ function hasNewQuestion(before: AtsForm, now: AtsForm, draft: AnswerDraft): bool
   return askedFields(now.page).some(({ key }) => !known.has(key) && !(key in answers));
 }
 
+/** Поле-файл этой страницы, которому нужно письмо; текстом или раньше оно второй раз не уходит. */
+function letterFilePlace({ page, passed }: AtsForm): AtsField | undefined {
+  const isGiven = page.some(isCoverLetter) || takesLetter(passed);
+  return page.find((field) => isCoverLetterFile(field) && (field.required || !isGiven));
+}
+
 async function fillPage(
   input: AtsRunInput,
   deps: AtsRunDeps,
@@ -326,7 +362,11 @@ async function fillPage(
     now: input.now(),
     automatic: input.automatic,
   };
-  const facts = shownFacts(candidateFacts(input, form.page));
+  const place = letterFilePlace(form);
+  if (place && input.letter.trim() && !(input.letterFile && acceptsPdf(place)))
+    return { kind: 'failed', rejected: 'letter' };
+  const letterFile = place ? input.letterFile : null;
+  const facts = shownFacts(candidateFacts({ ...input, letterFile }, form.page));
   const plan = planForm(form.page, facts, context);
   if (missingAnswers(form.page, input.draft) > 0) {
     // Без кандидата согласие не вопрос анкеты: причина остановки называется прямо.
@@ -420,6 +460,11 @@ async function press(
   );
   if (result.kind === 'unknown') return { kind: 'unconfirmed', host: form.host };
   if (result.kind === 'consent_unrecorded') return { kind: 'failed' };
+  const { outcome, invalidKeys } = result.receipt;
+  const isLetter = ({ key }: AtsField) => invalidKeys.includes(key);
+  const letters = form.page.filter((field) => isCoverLetter(field) || isCoverLetterFile(field));
+  if (!input.automatic && outcome === 'rejected' && letters.some(isLetter))
+    return { kind: 'failed', rejected: 'letter_refused' };
   return resultOfReceipt(result.receipt, form.host);
 }
 
@@ -432,6 +477,14 @@ const withContacts = (input: AtsRunInput, form: AtsForm): AtsRunInput =>
 /** Форма прошла все страницы и нигде не попросила резюме: без нажатия такой отклик не уходит. */
 const lacksResume = (input: AtsRunInput, form: AtsForm): boolean =>
   Boolean(input.automatic) && form.passed.length > 0 && !allFields(form).some(isResumeFile);
+
+/** Форма в несколько страниц так и не спросила письмо, а кандидат об этом ещё не знает. */
+const lacksLetter = (input: AtsRunInput, form: AtsForm): boolean =>
+  !input.automatic &&
+  !form.isLetterless &&
+  form.passed.length > 0 &&
+  Boolean(input.letter.trim()) &&
+  !takesLetter(allFields(form));
 
 /** До кнопки отправки не дошло: записанные согласия остаются, отклик по ним не ушёл. */
 async function stopped(
@@ -458,6 +511,10 @@ export async function runAtsForm(
     for (let pages = 0; pages < MAX_PAGES; pages += 1) {
       const page = await fillPage(withContacts(input, form), deps, form);
       if (page.kind !== 'filled') return stopped(deps, form, page);
+      if (form.step === 'submit' && lacksLetter(input, page.form)) {
+        const next = { ...form, isLetterless: true as const };
+        return stopped(deps, form, { kind: 'no_letter', form: next });
+      }
       form = page.form;
       if (form.step === 'submit') {
         return lacksResume(input, form)
@@ -469,7 +526,9 @@ export async function runAtsForm(
       form = { ...form, consents: [], recorded: [...form.recorded, ...ids] };
       const next = await turnPage(input, deps, form, page.values);
       if ('kind' in next) return stopped(deps, form, next);
-      form = next;
+      const read = (key: string, query: string) =>
+        deps.desktop.readAtsOptions(input.vacancyId, key, query);
+      form = await withKnownOptions(next, input.facts, read);
     }
   } catch (reason) {
     await settle(deps.journal, form.recorded, 'failed');

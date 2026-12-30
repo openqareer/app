@@ -283,6 +283,19 @@ describe('B753: сокращение и роли по-русски', () => {
     expect(await post()).not.toMatch(/ваканси/iu);
   });
 
+  it('B981: чужой род и «ты» отклоняются до следующей модели, концовка правится; город кандидата не пишется', async () => {
+    const moscow = { canonicalTitle: 'Директор по данным', canonicalCompany: 'Альфа', canonicalLocation: 'Москва' };
+    const { calls, post } = await harness(
+      ['Анна, здравствуйте! Живу в Москве. Интересует вакансия в Альфа. Буду рада обсудить.'], undefined, undefined, moscow,
+    );
+    const text = await post();
+    expect(text).toContain('Буду рад обсудить');
+    expect(text).not.toMatch(/москв/iu);
+    expect(calls[0]?.gender).toBe('male');
+    expect(calls[0]?.review?.('Анна, здравствуйте! Я руководила аналитикой. Подскажете, кто нанимает?')).toEqual(['ru_gender']);
+    expect(calls[0]?.review?.('Анна, привет! Не подскажешь, кто нанимает?')).toEqual(['ru_address']);
+  });
+
   it('язык: английская вакансия — английский черновик, русская — русский', async () => {
     const en = await harness(['Hello Anna! Happy to discuss.'], 'CTO', 'CTO', {
       canonicalTitle: 'Senior Lead AI Engineer', canonicalCompany: 'Capital One',

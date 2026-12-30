@@ -16,6 +16,7 @@ import { namesCurrency } from '../../shared/landingFeedMoney';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import { readCatalogTextMarks } from '../vacancies/catalogTextHidden';
 import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
+import { createClosedClusterCheck } from '../vacancies/clusterOpenRecord';
 import { companyMatchName } from '../vacancies/vacancyDeduplicator';
 import { type FeedPlaceRow, landingFeedMeta } from './landingReach';
 
@@ -98,7 +99,10 @@ function candidates(
     database,
     rows.flatMap((row) => (row.cluster_id ? [row.cluster_id] : [])),
   );
-  const shown = rows.filter((row) => !textless.has(row.cluster_id ?? ''));
+  const closed = createClosedClusterCheck(database);
+  const shown = rows.filter(
+    (row) => !textless.has(row.cluster_id ?? '') && !(row.cluster_id && closed(row.cluster_id)),
+  );
   const day = nowMs - DAY_MS;
   const week = nowMs - FRESH_WITHIN_MS;
   return {

@@ -33,6 +33,8 @@ export interface WindowedReadOptions {
   readonly pause?: () => void;
   readonly targetMs?: number;
   readonly firstRows?: number;
+  /** Время окна и зазора перед ним: для журнала. */
+  readonly onWindow?: (ms: number, gapMs: number) => void;
 }
 
 export interface WindowedQuery {
@@ -93,12 +95,16 @@ export function readInWindows<T>(
   let after = 0;
   let windows = 0;
   while (after < top) {
+    const gapAt = performance.now();
     if (windows > 0) pause();
+    const gapMs = performance.now() - gapAt;
     guard();
     const upTo = Math.min(top, after + rows);
     const startedAt = performance.now();
     const found = statement.all(after, upTo, ...(query.params ?? [])) as unknown as T[];
-    rows = nextWindowRows(rows, performance.now() - startedAt, targetMs);
+    const ms = performance.now() - startedAt;
+    options.onWindow?.(ms, gapMs);
+    rows = nextWindowRows(rows, ms, targetMs);
     onRows(found);
     after = upTo;
     windows += 1;
