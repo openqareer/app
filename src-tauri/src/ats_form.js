@@ -483,13 +483,24 @@
       ? type
       : 'text';
   }
+  // Ashby names a question by its block when the field itself has no name.
+  function pathKey(node) {
+    var block = blockOf(node);
+    var path = block && block.getAttribute('data-field-path');
+    return path ? 'path:' + path : '';
+  }
+  // The block names a nameless field only while it is the block's one field.
+  function soleKey(node) {
+    var block = blockOf(node);
+    var fields = block && block.querySelectorAll('input:not([type="hidden"]), select, textarea');
+    return fields && fields.length === 1 ? pathKey(node) : '';
+  }
   function keyOf(node, kind) {
     if (kind === 'checkbox_group' && profile().named) {
       return groupName(node) && 'name:' + groupName(node);
     }
     if (yesNoOf(node) || (kind === 'checkbox_group' && profile().groupChecks)) {
-      var path = blockOf(node).getAttribute('data-field-path');
-      return path ? 'path:' + path : '';
+      return pathKey(node);
     }
     var name = nameOf(node);
     if ((kind === 'radio' || kind === 'checkbox_group') && name) return 'name:' + name;
@@ -497,7 +508,7 @@
     if (name && (profile().byName || /radix|^:|:$/.test(node.id))) return 'name:' + name;
     if (!name && GENERATED_ID.test(node.id)) return 'label:' + ownLabel(node).slice(0, 120);
     if (node.id) return 'id:' + node.id;
-    return name ? 'name:' + name : '';
+    return name ? 'name:' + name : soleKey(node);
   }
   function isRequired(node, label) {
     var group = groupOf(node);
@@ -540,13 +551,13 @@
     window.__oqAtsPast[node.id] = true;
     return false;
   }
-  function controls(form) {
+  // Every control the form asks for, whether or not the candidate can see it.
+  function wanted(form) {
     return findAll(form, CONTROLS).filter(function (node) {
       var type = (node.getAttribute('type') || '').toLowerCase();
       return (
         (SKIPPED_TYPES.indexOf(type) < 0 ||
           (node.tagName === 'BUTTON' && Boolean(profile().menuButtons))) &&
-        node.getAttribute('aria-hidden') !== 'true' &&
         !node.disabled &&
         !node.matches(CODE_INPUTS) &&
         !(profile().skip && up(node, profile().skip)) &&
@@ -554,10 +565,40 @@
         !(node.tagName === 'DIV' && node.querySelector('input')) &&
         !(kindOf(node) === 'combobox' && CALLING_CODE.test(ownLabel(node))) &&
         !LEAVE_BLANK.test(ownLabel(node)) &&
-        !leftOut(node) &&
-        reachable(node, type)
+        !leftOut(node)
       );
     });
+  }
+  function controls(form) {
+    return wanted(form).filter(isOffered);
+  }
+  function isOffered(node) {
+    var type = (node.getAttribute('type') || '').toLowerCase();
+    if (node.getAttribute('aria-hidden') === 'true' && !isBoxed(node, type)) return false;
+    return reachable(node, type);
+  }
+  // Workable hides the radio from readers: the box around it is the control.
+  function isBoxed(node, type) {
+    if (type !== 'radio' && type !== 'checkbox') return false;
+    var box = node.closest('[role="radio"], [role="checkbox"]');
+    return Boolean(box && box.getAttribute('aria-hidden') !== 'true' && shown(box));
+  }
+  // Required questions that were not read and nothing explains. A hidden field
+  // under the name of one that was read is its double.
+  function droppedKeys(form, read) {
+    var taken = controls(form).map(nameOf).filter(Boolean);
+    return wanted(form)
+      .filter(function (node) {
+        return (
+          !isOffered(node) && taken.indexOf(nameOf(node)) < 0 && isRequired(node, ownLabel(node))
+        );
+      })
+      .map(function (node) {
+        return keyOf(node, fieldKind(form, node));
+      })
+      .filter(function (key, index, keys) {
+        return key && !read[key] && keys.indexOf(key) === index;
+      });
   }
   // A styled file, radio or checkbox may itself be unpainted inside a painted question.
   function reachable(node, type) {
@@ -879,7 +920,7 @@
         question: questionNumber(form, node, asked),
       });
     });
-    return { fields: fields, unkeyed: unkeyed };
+    return { fields: fields, unkeyed: unkeyed + droppedKeys(form, seen).length };
   }
   // BambooHR shows the form only after this press; the button sends nothing.
   function openForm() {
