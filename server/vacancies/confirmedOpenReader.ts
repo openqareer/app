@@ -44,10 +44,24 @@ export function closeConfirmedOpenReaders(): void {
   for (const path of [...readers.keys()]) dropReader(path);
 }
 
-/** Записи пула всех участников: ключ участника — это и есть номер записи. */
-function recordIds(cluster: VacancyCluster): string[] {
-  const members = cluster.sources.flatMap((source) => sourceMemberKey(source) ?? []);
-  return [...new Set([textRecordIdOf(cluster), ...members])];
+/**
+ * Сколько номеров записей уходит в один запрос. Запрос идёт в главном потоке сайта, а у
+ * склеек бывают десятки тысяч участников (30.12, прод: 54 873 участника читались 9,7 с).
+ * У большой склейки подтверждение может не найтись — тогда остаётся дата карточки.
+ */
+export const CONFIRMED_IDS_LIMIT = 50;
+
+/**
+ * Своя запись карточки и участники с конца списка (добавленные последними). Дальше предела
+ * список не читается: ключ участника — это и есть номер записи.
+ */
+export function confirmedRecordIds(cluster: VacancyCluster): readonly string[] {
+  const ids = new Set([textRecordIdOf(cluster)]);
+  for (let i = cluster.sources.length - 1; i >= 0 && ids.size < CONFIRMED_IDS_LIMIT; i -= 1) {
+    const member = sourceMemberKey(cluster.sources[i]!);
+    if (member) ids.add(member);
+  }
+  return [...ids];
 }
 
 export function readConfirmedOpenMs(
@@ -56,7 +70,7 @@ export function readConfirmedOpenMs(
 ): number | undefined {
   if (databasePath === ':memory:') return undefined;
   try {
-    const ids = JSON.stringify(recordIds(cluster));
+    const ids = JSON.stringify(confirmedRecordIds(cluster));
     const row = reader(databasePath).statement.get(ids) as { ms: number | null } | undefined;
     return row?.ms ?? undefined;
   } catch (error: unknown) {

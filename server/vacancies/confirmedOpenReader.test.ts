@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
-import { closeConfirmedOpenReaders, readConfirmedOpenMs } from './confirmedOpenReader';
+import {
+  CONFIRMED_IDS_LIMIT,
+  closeConfirmedOpenReaders,
+  confirmedRecordIds,
+  readConfirmedOpenMs,
+} from './confirmedOpenReader';
+import { buildVacancyDetail } from './vacancyCatalogPage';
 
 const dirs: string[] = [];
 
@@ -63,5 +69,62 @@ describe('чтение подтверждения открытой ваканс�
     new DatabaseSync(empty).close();
     expect(readConfirmedOpenMs(empty, cluster(['a:1']))).toBeUndefined();
     expect(readConfirmedOpenMs(':memory:', cluster(['a:1']))).toBeUndefined();
+  });
+});
+
+describe('огромная склейка (B962)', () => {
+  const ids = Array.from({ length: 5000 }, (_, index) => `s:${index}`);
+  const big = (textRecordId: string) =>
+    ({ ...cluster(ids), textRecordId }) as unknown as VacancyCluster;
+
+  it('в запрос уходит не больше предела, своя запись среди них', () => {
+    const asked = confirmedRecordIds(big('s:2500'));
+    expect(asked.length).toBeLessThanOrEqual(50);
+    expect(CONFIRMED_IDS_LIMIT).toBe(50);
+    expect(asked[0]).toBe('s:2500');
+    expect(new Set(asked).size).toBe(asked.length);
+    // Остальные берутся с конца списка: там добавленные последними.
+    expect(asked).toContain('s:4999');
+    expect(asked).not.toContain('s:0');
+  });
+
+  it('участников за пределом не читает вовсе', () => {
+    const read = new Set<number>();
+    const sources = ids.map((_, index) => ({
+      get sourceId() {
+        read.add(index);
+        return 's';
+      },
+      externalId: String(index),
+    }));
+    confirmedRecordIds({ ...big('s:1'), sources } as unknown as VacancyCluster);
+    expect(read.size).toBeLessThanOrEqual(CONFIRMED_IDS_LIMIT);
+  });
+
+  it('подтверждена своя запись — разметка есть', () => {
+    const now = new Date('2026-09-06T12:00:00.000Z');
+    const day = 86_400_000;
+    const old = new Date(now.getTime() - 40 * day).toISOString();
+    const path = databaseWith([['s:0', 0, now.getTime() - day]]);
+    const card = {
+      ...big('s:0'),
+      id: 'cluster-s:0',
+      canonicalTitle: 'Director, Privacy Legal',
+      canonicalCompany: 'Reddit',
+      canonicalLocation: 'San Francisco, USA',
+      descriptionSummary: 'Мы ищем директора по правовым вопросам приватности. '.repeat(5),
+      skills: ['Privacy'],
+      primaryUrl: 'https://boards.greenhouse.io/reddit/jobs/1',
+      salary: { from: 200000, to: 300000, currency: 'RUB' },
+      publishedAt: old,
+      firstObservedAt: old,
+      lastSeenAt: old,
+      status: 'active',
+    } as unknown as VacancyCluster;
+    const detail = buildVacancyDetail(card, undefined, undefined, now, undefined, undefined, (c) =>
+      readConfirmedOpenMs(path, c),
+    )!;
+    expect(detail.indexable).toBe(true);
+    expect(JSON.stringify(detail.jsonLd)).toContain('validThrough');
   });
 });
