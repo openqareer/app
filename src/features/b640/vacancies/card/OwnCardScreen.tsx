@@ -13,6 +13,7 @@ import { OwnRequirements, OwnTextBody } from '../list/OwnDetailParts';
 import { getOwnVacancy } from '../ownVacancyApi';
 import { useDesktopWidth } from '../../account/useDesktopWidth';
 import './card.css';
+import { OwnApply } from './OwnApply';
 import { DesktopOwnCard } from './desktop/DesktopOwnCard';
 
 /** «Руководитель группы» длиннее этого набирается мельче, как в шапке обычной карточки. */
@@ -36,6 +37,12 @@ function Actions({ detail }: { readonly detail: OwnVacancyDetail }) {
           </a>
         </div>
       ) : null}
+      <OwnApply
+        vacancy={detail}
+        className="btn"
+        mainClassName={url ? undefined : 'v4-act-main'}
+        short
+      />
       <button className="btn v4-text" type="button" onClick={() => setText(true)}>
         <Icon name="file" />
         {t('Текст вакансии')}
