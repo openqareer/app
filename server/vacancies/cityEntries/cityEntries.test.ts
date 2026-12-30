@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { countCatalogListingsInWindows } from '../catalogListingWindows';
@@ -185,7 +185,7 @@ describe('B978: карточка в разделе каждого своего �
 
   it('число в списке разделов равно числу карточек раздела', async () => {
     fillAll();
-    const read = async <T>(sql: string, params: readonly (string | number | null)[]) =>
+    const read = async <T>(sql: string, params: readonly SQLInputValue[]) =>
       database.prepare(sql).all(...params) as unknown as T[];
     const { listings, total } = await countCatalogListingsInWindows(read, 1, true);
     expect(total).toBe(7);
@@ -202,7 +202,7 @@ describe('B978: карточка в разделе каждого своего �
     database.exec(`INSERT INTO catalog_text_hidden (cluster_id)
       SELECT cluster_id FROM catalog_entries WHERE source_url LIKE '%/6-%'`);
     expect(page({ limit: 50, place: 'kazan' })).toEqual([7, 4, 3, 2, 1]);
-    const read = async <T>(sql: string, params: readonly (string | number | null)[]) =>
+    const read = async <T>(sql: string, params: readonly SQLInputValue[]) =>
       database.prepare(sql).all(...params) as unknown as T[];
     const { listings } = await countCatalogListingsInWindows(read, 100, true);
     expect(listings.find((row) => row.place_slug === 'kazan' && !row.role_slug)?.count).toBe(5);
