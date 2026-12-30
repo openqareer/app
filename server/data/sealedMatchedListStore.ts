@@ -120,7 +120,7 @@ export class SealedMatchedListStore {
         .run(candidateId, candidateId, SEALED_LISTS_PER_CANDIDATE);
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
     return { heldMs: roundMs(performance.now() - lockedAt), lockWaitMs: roundMs(lockedAt - startedAt) };
