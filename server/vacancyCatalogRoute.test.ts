@@ -1,4 +1,9 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
+import { closeConfirmedOpenReaders } from './vacancies/confirmedOpenReader';
 import { parseTestDocument } from './testHtmlDocument';
 import { createApp, config, noSessions, successProvider } from './appTestHarness';
 import { buildApp } from './app';
@@ -56,7 +61,7 @@ function vacancy(index: number, overrides: Partial<UnifiedVacancy> = {}): Unifie
  * публикации. Чтобы проверялась не только ветка отказа, приложение поднимается
  * с движком, чей пул уже наполнен.
  */
-async function appWithPool(vacancies: readonly UnifiedVacancy[]) {
+async function appWithPool(vacancies: readonly UnifiedVacancy[], databasePath?: string) {
   const pool = new MemoryVacancyPoolStore();
   for (const sourceId of new Set(vacancies.map((v) => v.provenance.sourceId))) {
     pool.replaceSourceSlice(
@@ -71,7 +76,7 @@ async function appWithPool(vacancies: readonly UnifiedVacancy[]) {
     encryptionKey: config.dataEncryptionKey,
   });
   return buildApp({
-    config,
+    config: databasePath ? { ...config, databasePath } : config,
     coachProvider: successProvider,
     candidateStore,
     authService: noSessions,
@@ -727,5 +732,53 @@ describe('B912: the sitemap for Yandex alone', () => {
     const index = await app.inject({ method: 'GET', url: '/sitemap.xml' });
     expect(index.body).toContain('listings-1.xml');
     expect(index.body).not.toContain('yandex-1.xml');
+  });
+});
+
+describe('B962: подтверждение площадки возвращает старой карточке разметку', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    closeConfirmedOpenReaders();
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  async function cardPage(confirmedDaysAgo: number | null): Promise<string> {
+    const day = 86_400_000;
+    const old = new Date(Date.now() - 40 * day).toISOString();
+    const base = vacancy(0, { id: 'src-remoteok:v0', publishedAt: old });
+    const stale = {
+      ...base,
+      provenance: { ...base.provenance, externalId: 'v0', observedAt: old },
+    };
+    const dir = mkdtempSync(join(tmpdir(), 'oq-confirmed-route-'));
+    dirs.push(dir);
+    const path = join(dir, 'db.sqlite');
+    const db = new DatabaseSync(path);
+    db.exec(
+      'CREATE TABLE vacancy_pool_index (id TEXT PRIMARY KEY, expired INTEGER NOT NULL, observed_ms INTEGER)',
+    );
+    if (confirmedDaysAgo !== null)
+      db.prepare('INSERT INTO vacancy_pool_index VALUES (?, 0, ?)').run(
+        stale.id,
+        Date.now() - confirmedDaysAgo * day,
+      );
+    db.close();
+    const app = await appWithPool([stale], path);
+    const list = await app.inject({ method: 'GET', url: '/vacancies' });
+    const url = /href="(\/vacancies\/job\/[^"]+)"/u.exec(list.body)![1]!;
+    return (await app.inject({ method: 'GET', url })).body;
+  }
+
+  const JOB_POSTING = 'itemtype="https://schema.org/JobPosting"';
+
+  it('подтверждена вчера — JobPosting на странице, noindex нет', async () => {
+    const body = await cardPage(1);
+    expect(body).toContain(JOB_POSTING);
+    expect(body).not.toContain('noindex');
+  });
+
+  // Страница от возраста noindex не получает (решение 11.11): она лишь без разметки.
+  it('без подтверждения — без JobPosting', async () => {
+    expect(await cardPage(null)).not.toContain(JOB_POSTING);
   });
 });
