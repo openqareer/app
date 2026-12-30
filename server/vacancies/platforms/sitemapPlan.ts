@@ -2,7 +2,7 @@ import { gunzipSync } from 'node:zlib';
 import { noteLargeResponse, RESPONSE_LIMIT_BYTES } from '../vacancyResponse';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { readSitemap } from '../freehire/sitemapJsonLdFeed';
-import type { FeedClient } from '../freehire/feedClient';
+import { FeedHttpError, type FeedClient } from '../freehire/feedClient';
 import { fromIso } from '../jsonVacancyRecord';
 import { platformVacancy, silenceGuard, worthDetail, type PlatformRecord } from './build';
 import type { BuildEnv, PlatformPlan } from './partitionReader';
@@ -85,6 +85,13 @@ async function open(
   try {
     row = await spec.read(env.client, entry, env.context.observedAt);
   } catch (error) {
+    // `410` — ответ «этой вакансии нет», а не молчание площадки: карта держит снятые, и пять таких
+    // подряд роняли весь опрос (XING, 30.12).
+    if (error instanceof FeedHttpError && error.statusCode === 410) {
+      memo.guard.answered();
+      memo.nothing.add(entry.id);
+      return undefined;
+    }
     // Отказ площадки не маскируется под «вакансии нет»: опрос падает и повторит эту страницу.
     return memo.guard.failed(error, env.detailFailed);
   }
