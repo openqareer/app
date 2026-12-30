@@ -21,7 +21,7 @@ import { StartRanks } from './startRanks';
 import { detailTextSourceFor, type BoardPace, type DetailTextSource } from './detailTextSources';
 import { logGoneEvidence } from './goneEvidence';
 import { siteTextKnown } from './companySitePage';
-import { HostSilence, loadUntried } from './hostSilence';
+import { HostSilence, isOurFailure, loadUntried } from './hostSilence';
 import type { TextBackfillOptions, WorkdayDescriptionPool } from './textFillOptions';
 import {
   familyOf,
@@ -134,6 +134,7 @@ export class WorkdayDescriptionBackfill {
   private readonly bulkQueue = new BulkQueue();
   /** Доски с карточкой, которую только что открыл человек: она идёт одна, серию не ждёт. */
   private opened: ReadonlySet<string> = new Set();
+  private prioritized: ReadonlySet<string> = new Set();
   private readonly noTextStreak = new NoTextStreak();
   private readonly gateChanges = new GateChanges();
   private readonly network = new NetworkBackoff();
@@ -239,6 +240,7 @@ export class WorkdayDescriptionBackfill {
   /** Площадки открытых людьми карточек; только что открытые снимают паузу после сбоя сети. */
   private takePriority(nowMs: number): ReadonlySet<string> {
     const priority = new Set(this.pool.sourcesWithPriority?.() ?? []);
+    this.prioritized = priority;
     this.opened =
       priority.size === 0
         ? priority
@@ -397,11 +399,8 @@ export class WorkdayDescriptionBackfill {
     const host = pace && this.hostOf(sourceId, pace);
     if (host) this.hostPace.wait(host, this.now() + interval);
     // Решается один раз: карточку могут открыть, пока читается очередь.
-    const inSeries =
-      this.fetchSeries !== undefined &&
-      takesSeries(source) &&
-      this.paceOf(sourceId) !== undefined &&
-      !this.opened.has(sourceId);
+    const alone = this.paceOf(sourceId) === undefined || this.opened.has(sourceId);
+    const inSeries = !alone && takesSeries(this.fetchSeries, source);
     const peeked = this.siteSeats.of(sourceId)?.vacancy;
     const batch = peeked ? [peeked] : await this.nextBatch(sourceId, source, inSeries);
     const confirms = this.confirms(source);
@@ -594,7 +593,7 @@ export class WorkdayDescriptionBackfill {
 
   /**
    * Очередь без отложенных. Карточка, не дождавшаяся хоста, уступает другой: так молчание сайта
-   * отличается от одной плохой страницы. Открытую человеком и последнюю оставшуюся берут снова.
+   * отличается от одной плохой страницы. Запрошенную человеком и последнюю оставшуюся берут снова.
    */
   private async loadCards(sourceId: string, limit: number): Promise<readonly UnifiedVacancy[]> {
     const held = [
@@ -602,7 +601,7 @@ export class WorkdayDescriptionBackfill {
       ...this.bulkQueue.awaiting(sourceId),
       ...this.network.deferred(sourceId, this.now()),
     ];
-    const tried = this.opened.has(sourceId) ? [] : this.silence.tried(sourceId);
+    const tried = this.prioritized.has(sourceId) ? [] : this.silence.tried(sourceId);
     return loadUntried(
       (excludeIds) => this.pool.loadVacanciesWithoutFullText(sourceId, limit, excludeIds),
       held,
@@ -845,7 +844,8 @@ export class WorkdayDescriptionBackfill {
   ): Outcome | { readonly text: string } {
     if ('error' in answer) {
       const reason = reasonForError(answer.error);
-      if (NETWORK_REASONS.has(reason)) this.noteSilence(sourceId, url, vacancy.id);
+      if (NETWORK_REASONS.has(reason) && !isOurFailure(answer.error))
+        this.noteSilence(sourceId, url, vacancy.id);
       return this.fail(failures, vacancy.id, sourceId, reason);
     }
     const { response, text, gone } = answer;

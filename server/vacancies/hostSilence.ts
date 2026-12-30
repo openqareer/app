@@ -77,3 +77,8 @@ export async function loadUntried<T>(
   const fresh = await load([...held, ...tried]);
   return fresh.length > 0 || tried.length === 0 ? fresh : load(held);
 }
+
+/** Упал наш поток чтения (`WorkerExited` и подобные): хост тут ни при чём. */
+export function isOurFailure(error: unknown): boolean {
+  return error instanceof Error && error.name.startsWith('Worker');
+}

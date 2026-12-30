@@ -102,8 +102,12 @@ export async function readSeries(
 }
 
 /** Площадка со своей паузой и без списочного запроса: иначе за место приходил бы один текст. */
-export function takesSeries(source: DetailTextSource | undefined): boolean {
-  return source?.intervalMs !== undefined && !source.bulk && !source.anySite;
+export function takesSeries(
+  fetchSeries: SeriesFetch | undefined,
+  source: DetailTextSource | undefined,
+): boolean {
+  if (fetchSeries === undefined || source?.intervalMs === undefined) return false;
+  return !source.bulk && !source.anySite;
 }
 
 export async function askSeries(
