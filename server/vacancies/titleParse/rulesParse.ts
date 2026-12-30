@@ -569,9 +569,16 @@ function withFreehireFallback(title: string, functions: FunctionCode[]): Functio
  * общего «engineer» в том же названии. При равной длине сохраняется порядок
  * словаря — не больше двух функций на строку (B267 §2).
  */
+/**
+ * B941: «Senior Director» называет ступень, а не функцию. Рядом с функцией («Sr. Director of
+ * Infrastructure») он не в счёт: два слова якоря перевешивали одно слово функции.
+ */
+const SENIORITY_ANCHORS: ReadonlySet<string> = new Set(['senior director', 'sr. director']);
+
 function pickTopFunctions(hits: readonly AnchorHit[]): FunctionCode[] {
+  const named = hits.filter((hit) => !SENIORITY_ANCHORS.has(hit.anchor));
   const bestByCode = new Map<FunctionCode, number>();
-  for (const hit of hits) {
+  for (const hit of named.length > 0 ? named : hits) {
     const specificity = CJK_SCRIPT.test(hit.anchor)
       ? hit.anchor.length
       : hit.anchor.split(' ').length;
