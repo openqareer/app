@@ -15,6 +15,7 @@ import {
   tailorResumeSlice,
   withDecision,
 } from '../domain/resumeVacancyEdits';
+import { compositionState, decideComposition, projectIdOf } from '../domain/resumeComposition';
 import { documentLang, isTranslated, translateDocument } from '../domain/resumeTranslation';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { appliesOnHh } from '../vacancies/applyOnHh';
@@ -27,7 +28,7 @@ import {
   sendError,
   withDeps,
 } from './helpers';
-import { letterResumeKind, targetedSliceFor } from './letterApprovalResume';
+import { hasAttachableResume, letterResumeKind, shownResume, targetedSliceFor, vacancyRelevance, vacancySheetFit, vacancyTranslator } from './letterApprovalResume';
 import { currentMaster } from './resumeMaster';
 import { TRANSLATION_BUDGET_MS, vacancyLang, withVacancyLang } from './resumeDefaultLang';
 
@@ -40,6 +41,11 @@ const isRefusal = (value: ResumeEditChoices | Refusal): value is Refusal => Arra
 const INVALID = (): Refusal => [400, 'invalid_resume_edit', t('Правка не прошла проверку.')];
 const STALE = (): Refusal => [409, 'resume_edit_stale', t('Резюме изменилось. Откройте его снова.')];
 const NUMBERS = (): Refusal => [422, 'resume_edit_numbers', t('Этого числа нет в профиле.')];
+const FULL = (): Refusal => [
+  422,
+  'resume_full',
+  t('Не помещается на две страницы. Сначала уберите другой пункт.'),
+];
 const UNTRANSLATED = (): Refusal => [503, 'resume_not_translated', t('Перевод не собрался. Повторите.')];
 const nowIso = () => new Date().toISOString();
 
@@ -71,7 +77,8 @@ type Found = NonNullable<Awaited<ReturnType<typeof context>>>;
 /** Общее резюме (Free) под вакансию не меняется, на hh.ru уходит резюме hh.ru: правок у них нет. */
 async function sliceOf(deps: RouteDeps, { candidateId, cluster, onHh }: Found) {
   if (onHh || (await letterResumeKind(deps, candidateId)) === 'master') return null;
-  return targetedSliceFor(currentMaster(deps, candidateId), cluster);
+  const master = currentMaster(deps, candidateId);
+  return { ...targetedSliceFor(master, cluster), master };
 }
 
 type Slice = NonNullable<Awaited<ReturnType<typeof sliceOf>>>;
@@ -80,7 +87,7 @@ function stateOf(
   deps: RouteDeps,
   slice: Slice | null,
   stored: ResumeEditChoices,
-  cluster: VacancyCluster,
+  { candidateId, cluster }: Found,
 ): ResumeEditsState {
   const template = stored.template ?? DEFAULT_RESUME_TEMPLATE;
   if (!slice) return { edits: [], lang: null, template };
@@ -90,7 +97,12 @@ function stateOf(
     choices.lang && isTranslated(document, choices.lang, choices.translations ?? {})
       ? choices.lang
       : documentLang(document);
-  return { edits: resumeVacancyEdits(slice, choices), lang: shown, template };
+  const state = { edits: resumeVacancyEdits(slice, choices), lang: shown, template };
+  if (!hasAttachableResume(document)) return state;
+  const sheet = shownResume(deps, candidateId, slice.master, cluster, choices);
+  if (sheet.sent) return state;
+  const composition = compositionState(document, sheet.document, shown, stored.composition, stored.projectNames);
+  return { ...state, composition };
 }
 
 async function handleRead(deps: ResumeEditDeps, request: FastifyRequest, reply: FastifyReply) {
@@ -99,10 +111,46 @@ async function handleRead(deps: ResumeEditDeps, request: FastifyRequest, reply: 
   const slice = await sliceOf(deps, found);
   const choices = deps.resumeEdits.read(found.candidateId, found.cluster.id);
   reply.header('cache-control', 'private, no-store');
-  return { data: stateOf(deps, slice, choices, found.cluster), meta: { requestId: request.id } };
+  return { data: stateOf(deps, slice, choices, found), meta: { requestId: request.id } };
 }
 
-type SliceDecision = Exclude<ResumeEditDecision, { action: 'template' }>;
+type CompositionDecision = Extract<
+  ResumeEditDecision,
+  { action: 'remove' | 'return' | 'projectName' | 'reset' }
+>;
+type SliceDecision = Exclude<ResumeEditDecision, CompositionDecision | { action: 'template' }>;
+
+const isComposition = (decision: ResumeEditDecision): decision is CompositionDecision =>
+  ['remove', 'return', 'projectName', 'reset'].includes(decision.action);
+
+/** Решение о составе ложится на лист, который кандидат видит; профиль не меняется. */
+function composed(
+  deps: RouteDeps,
+  slice: Slice,
+  stored: ResumeEditChoices,
+  decision: CompositionDecision,
+  { candidateId, cluster }: Found,
+): ResumeEditChoices | Refusal {
+  const choices = withVacancyLang(deps, stored, slice, cluster);
+  const shown = shownResume(deps, candidateId, slice.master, cluster, choices);
+  if (shown.sent) return STALE();
+  const composedAt = nowIso();
+  if (decision.action === 'reset') {
+    return { ...stored, composition: undefined, projectNames: undefined, composedAt };
+  }
+  const { document } = tailorResumeSlice(slice, stored);
+  if (decision.action === 'projectName') {
+    const id = projectIdOf(decision.id);
+    if (!document.projects?.some((project) => project.id === id)) return STALE();
+    return { ...stored, projectNames: { ...stored.projectNames, [id]: decision.name }, composedAt };
+  }
+  const relevance = vacancyRelevance(deps, candidateId, cluster);
+  const onSheet = vacancySheetFit(candidateId, vacancyTranslator(deps, candidateId, slice.master, choices), document);
+  const composition = decideComposition(document, shown.document, stored.composition, decision, relevance, onSheet.all);
+  if (composition === 'stale') return STALE();
+  if (composition === 'full') return FULL();
+  return { ...stored, composition, composedAt };
+}
 
 /** Что кандидат решил; отказ — код и слова ответа. */
 function decided(
@@ -162,9 +210,15 @@ async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply
     // Шаблон есть и у общего резюме; одобрения он не снимает.
     const choices = { ...read(), template: decision.template };
     deps.resumeEdits.save(candidateId, cluster.id, choices, nowIso());
-    return { data: stateOf(deps, slice, choices, cluster), meta: { requestId: request.id } };
+    return { data: stateOf(deps, slice, choices, found), meta: { requestId: request.id } };
   }
   if (!slice) return refuse(STALE());
+  if (isComposition(decision)) {
+    const choices = composed(deps, slice, read(), decision, found);
+    if (isRefusal(choices)) return refuse(choices);
+    deps.resumeEdits.save(candidateId, cluster.id, choices, nowIso());
+    return { data: stateOf(deps, slice, choices, found), meta: { requestId: request.id } };
+  }
   const wanted = decided(deps, slice, read(), decision, cluster);
   if (isRefusal(wanted)) return refuse(wanted);
   // Языка по умолчанию кандидат не просил: сбой его перевода правку не держит.
@@ -177,7 +231,7 @@ async function handleDecide(deps: ResumeEditDeps, request: FastifyRequest, reply
   const translations = { ...latest.translations, ...ready.translations };
   const choices = Object.keys(translations).length > 0 ? { ...latest, translations } : latest;
   deps.resumeEdits.save(candidateId, cluster.id, choices, nowIso());
-  return { data: stateOf(deps, slice, choices, cluster), meta: { requestId: request.id } };
+  return { data: stateOf(deps, slice, choices, found), meta: { requestId: request.id } };
 }
 
 /** B785, o03: правки резюме под вакансию — список и решения кандидата. */

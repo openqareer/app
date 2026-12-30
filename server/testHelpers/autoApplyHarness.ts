@@ -25,6 +25,13 @@ const SNAPSHOT = {
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
 
+/** Резюме hh.ru кандидат подтвердил. */
+const CONFIRMED_HH: Pick<AutoApplyPorts, 'confirmedResumes' | 'resumeFor' | 'isResumeFresh'> = {
+  confirmedResumes: () => new Set(['resume-1']),
+  resumeFor: (snapshot) => snapshot,
+  isResumeFresh: () => true,
+};
+
 export function setup(platforms: readonly AutoApplyPlatform[] = BOTH, overrides: Partial<AutoApplyPorts> = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), 'auto-apply-'));
   const databasePath = path.join(directory, 'app.sqlite');
@@ -64,7 +71,7 @@ export function setup(platforms: readonly AutoApplyPlatform[] = BOTH, overrides:
     applications: () => [],
     alreadySent: () => false,
     isOpenVacancy: () => true,
-    resumeFor: (snapshot) => snapshot,
+    ...CONFIRMED_HH,
     ownResume: () => RESUME,
     siteForm: ({ payload }) => `${payload.targetUrl}/apply`,
     markApplied: (_candidateId, { applicationId }) => void applied.push(applicationId!),

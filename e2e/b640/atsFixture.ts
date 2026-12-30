@@ -26,9 +26,19 @@ const FIELDS = [
   { ...text('id:gdpr', 'I consent to the processing of my personal data'), kind: 'checkbox' },
 ];
 
+/** Форма Greenhouse: письмо файлом, город — список, который открывается на набранный текст. */
+const LETTER_FIELDS = [
+  ...FIELDS,
+  { ...text('id:cover_letter', 'Cover Letter'), kind: 'file', accept: '.pdf', required: false },
+  { ...text('id:candidate-location', 'Location (City)'), kind: 'combobox' },
+];
+export const CITIES = ['Berlin, Germany', 'Berlin, New Hampshire, United States'];
+
 export interface Scenario {
+  /** Форма с полем для письма и списком городов. */
+  readonly letterForm?: boolean;
   readonly inApp?: boolean;
-  readonly outcome?: 'confirmed' | 'unconfirmed' | 'code';
+  readonly outcome?: 'confirmed' | 'unconfirmed' | 'code' | 'captcha';
   readonly formState?: 'ready' | 'captcha';
   readonly mandate?: boolean;
   readonly channel?: 'lever' | 'site';
@@ -40,7 +50,7 @@ export interface Scenario {
 async function installApp(page: Page, scenario: Scenario): Promise<void> {
   await page.addInitScript(installDesktopApiTestBridge);
   await page.addInitScript(
-    ({ fields, host, scenario: { outcome = 'confirmed', formState = 'ready' } }) => {
+    ({ fields, cities, host, scenario: { outcome = 'confirmed', formState = 'ready' } }) => {
       localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
       const state = window as unknown as {
         __ats: { command: string; args: unknown }[];
@@ -65,6 +75,7 @@ async function installApp(page: Page, scenario: Scenario): Promise<void> {
             request.entries.map(({ key, value, file }) => [key, file?.name ?? value]),
           ),
         }),
+        ats_form_options: () => cities.map((city) => ({ value: city, label: city })),
         ats_form_outcome: () => receipt(outcome),
         ats_form_submit: () => receipt(outcome),
         ats_form_code: ({ request }: { request: { code: string } }) =>
@@ -88,7 +99,12 @@ async function installApp(page: Page, scenario: Scenario): Promise<void> {
         },
       };
     },
-    { fields: FIELDS, host: HOST, scenario },
+    {
+      fields: scenario.letterForm ? LETTER_FIELDS : FIELDS,
+      cities: CITIES,
+      host: HOST,
+      scenario,
+    },
   );
 }
 
@@ -150,11 +166,21 @@ async function mockVacancy(page: Page, { channel = 'lever' }: Scenario): Promise
   await page.route('**/api/v1/candidate/documents/cv-1/download', (route) =>
     route.fulfill({ contentType: 'application/pdf', body: Buffer.from('%PDF-1.4 e2e') }),
   );
+  await page.route('**/api/v1/candidate/applications/a-ats/letter-file', (route) =>
+    route.fulfill(json({ type: 'application/pdf', base64: 'JVBERi0xLjQ=' })),
+  );
   await page.route('**/api/v1/candidate/resume', (route) =>
     route.fulfill(
       json({
         projection: {
-          master: { contact: { fullName: 'Марина Соколова', email: 'm@example.com', links: [] } },
+          master: {
+            contact: {
+              fullName: 'Марина Соколова',
+              email: 'm@example.com',
+              location: 'Berlin, DE',
+              links: [],
+            },
+          },
         },
       }),
     ),

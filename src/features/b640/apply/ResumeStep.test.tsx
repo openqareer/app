@@ -184,3 +184,66 @@ describe('B975: шаблон отклика', () => {
     expect(select().value).toBe('compact');
   });
 });
+
+describe('состав резюме под вакансию', () => {
+  const item1 = {
+    id: 'experience:a',
+    section: 'experience',
+    place: { id: 'e', name: 'Финтех Лаб' },
+    text: 'Первая строка',
+  };
+  const item2 = { ...item1, id: 'experience:b', text: 'Вторая строка' };
+  const state = (included: object[], left: object[], changed: boolean) => ({
+    edits: [],
+    lang: 'ru',
+    template: 'strict',
+    composition: { included, left, changed },
+  });
+
+  it.each([
+    ['одобренное просит новую сверку', true],
+    ['неодобренное собирается на месте', false],
+  ])('вытесненная строка раскрывает «Не вошло»; %s', async (_name, isApproved) => {
+    preview.loadLetterResumePreview.mockResolvedValue({
+      kind: 'targeted',
+      title: 'Резюме под вакансию',
+      text: '',
+      document: sheet('Руководитель группы'),
+      choice: { versionId: 'v-1' },
+    });
+    const after = state([item1], [{ ...item2, displaced: true }], true);
+    api.getResumeEdits.mockResolvedValue(after);
+    api.getResumeEdits.mockResolvedValueOnce(state([item1, item2], [], false));
+    api.decideResumeEdit.mockResolvedValue(after);
+    const onComposed = vi.fn();
+    const approved = {
+      kind: 'targeted',
+      versionId: 'v-1',
+      documentId: 'd',
+      snapshotAt: '',
+    } as const;
+    view = mount(
+      <ResumeStep
+        vacancyId="v"
+        approved={isApproved ? approved : null}
+        confirmed={isApproved}
+        onConfirm={async () => undefined}
+        dock={null}
+        onDocument={() => undefined}
+        onShown={() => undefined}
+        onComposed={onComposed}
+      />,
+    );
+    await flush();
+    click(view.container.querySelector('button[aria-label="Убрать: Первая строка"]'));
+    await flush();
+    const lists = [...view.container.querySelectorAll('details')];
+    expect(lists.map(({ open }) => open)).toEqual([false, true]);
+    expect(lists[1]?.textContent).toContain('Убрано, чтобы хватило места');
+    expect(api.decideResumeEdit).toHaveBeenCalledWith('v', {
+      action: 'remove',
+      id: 'experience:a',
+    });
+    expect(onComposed).toHaveBeenCalledTimes(isApproved ? 1 : 0);
+  });
+});

@@ -552,7 +552,7 @@ function readNonNegativeInteger(value: string | undefined, fallback: number): nu
 }
 
 /** B759: фоновые задания по расписанию — после SIGTERM новые не начинаются. */
-const stopJobs: Array<() => void> = [];
+const stopJobs: Array<() => unknown> = [];
 let stopSalaryMarketSnapshots: (() => void) | undefined;
 let stopCatalogRuSummaries: (() => void) | undefined;
 let stopOpenRouterBalance: (() => void) | undefined;
@@ -565,12 +565,13 @@ function shutdown(signal: string): Promise<void> {
   shuttingDown = true;
   return shutdownMaintenance(signal, {
     stopTimers: () => {
-      for (const stop of stopJobs.splice(0)) stop();
+      const stopped = Promise.all(stopJobs.splice(0).map((stop) => stop()));
       stopSalaryMarketSnapshots?.();
       stopCatalogRuSummaries?.();
       stopOpenRouterBalance?.();
       stopCatalogSearchEvidence?.();
       stopLinkedinOrgResolver?.();
+      return stopped;
     },
     abortCollection: () => {
       collection.abort();

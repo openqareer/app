@@ -39,9 +39,11 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_FOREIGN_SOURCES: 'count',
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64: B64,
   OPENQAREER_HEAD_RECHECK: 'count',
+  OPENQAREER_HH_WORK_FORMAT: 'off',
   OPENQAREER_HIDE_NO_TEXT: 'count',
   OPENQAREER_PAGE_CHECK_PER_TICK: '300',
   OPENQAREER_INDEXNOW_CARDS: 'off',
+  OPENQAREER_LANDING_WINDOWS: 'off',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ACCOUNT_ID: 'account-1',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_ENABLED: 'true',
   OPENQAREER_LINKEDIN_POOL_EXECUTOR_MODE: 'manual',
@@ -53,9 +55,12 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_MATCH_ROW_MOVE: 'off',
   OPENQAREER_MCF_PARTS: 'off',
   OPENQAREER_SILENT_ARCHIVE: 'off',
+  OPENQAREER_SITEMAP_CARDS: 'off',
+  OPENQAREER_FOREIGN_SALARY: 'on',
   OPENQAREER_SITE_PAGE_REMOVAL: 'off',
   OPENQAREER_BOARD_NAMES: 'count',
   OPENQAREER_BOARD_NAMES_LIMIT: '50',
+  OPENQAREER_PLACE_COUNTRY: 'off',
   OPENQAREER_PLATFORM_EURES: 'on',
   OPENQAREER_PLATFORM_EURES_MAX: '4000',
   OPENQAREER_PLATFORM_JOBBANKCA: 'on',
@@ -72,6 +77,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_PLATFORM_XING: 'on',
   OPENQAREER_PLATFORM_XING_MAX: '2000',
   OPENQAREER_POOL_COMPACT: 'count',
+  OPENQAREER_POOL_COUNTS_READ: '1',
   OPENQAREER_POOL_REPACK: 'count',
   OPENQAREER_POOL_REWRITE_UNCHANGED: 'on',
   OPENQAREER_REREAD_SINCE: 'off',
@@ -198,6 +204,32 @@ describe('openqareer-env-set: молчащие отклики в архив (B94
   });
 });
 
+describe('openqareer-env-set: зарплаты GB, ES, FR (B921)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_FOREIGN_SALARY=${value}\n`, envFile())).toContain(
+        'OPENQAREER_FOREIGN_SALARY set',
+      );
+    }
+  });
+});
+
+describe('openqareer-env-set: отбор карточек для поисковиков (B976)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_SITEMAP_CARDS=${value}\n`, envFile())).toContain(
+        'OPENQAREER_SITEMAP_CARDS set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '0', 'count', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_SITEMAP_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
 describe('openqareer-env-set: карточки вакансий в IndexNow (B977)', () => {
   it('принимает on и off', () => {
     for (const value of ['on', 'off']) {
@@ -210,6 +242,22 @@ describe('openqareer-env-set: карточки вакансий в IndexNow (B97
   it.each(['ON', 'true', '1', 'yes', ''])('не принимает %j и файл не меняет', (value) => {
     const file = envFile();
     expect(() => run(`OPENQAREER_INDEXNOW_CARDS=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: запись формата работы hh (B954)', () => {
+  it('принимает on и off', () => {
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_HH_WORK_FORMAT=${value}\n`, envFile())).toContain(
+        'OPENQAREER_HH_WORK_FORMAT set',
+      );
+    }
+  });
+
+  it.each(['ON', 'true', '0', 'count', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_HH_WORK_FORMAT=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

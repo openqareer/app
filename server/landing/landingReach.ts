@@ -15,6 +15,7 @@ import { isNamedEmployer } from '../../shared/employerLabel';
 import type { LandingReach } from '../../shared/landingStats';
 import { publicEmployerName } from '../../shared/privateEmployer';
 import { PUBLIC_CATALOG_ENTRY } from '../vacancies/publicCatalogEntry';
+import { readInWindows, type WindowedReadOptions } from '../data/windowedRead';
 import { hideNoTextMode, type HideNoTextMode } from '../vacancies/catalogTextHidden';
 
 const DAY_MS = 86_400_000;
@@ -65,7 +66,7 @@ function remoteArea(location: string | null): string {
   return REMOTE_COUNTRIES[firstPart(location).toLowerCase()] ?? '';
 }
 
-/** «Удалённо · США · GitLab», «Офис · Москва · Сбер»; unknown parts are left out. */
+/** «Удалённо · США · GitLab», «Москва · Сбер»; unknown parts are left out. */
 export function landingFeedMeta(row: FeedPlaceRow): string {
   const remote = row.is_remote === 1;
   const area = remote
@@ -73,7 +74,8 @@ export function landingFeedMeta(row: FeedPlaceRow): string {
     : (row.place_label ?? firstPart(row.location ?? ''));
   const company =
     row.company && isNamedEmployer(row.company) ? publicEmployerName(row.company) : '';
-  return [remote ? 'Удалённо' : 'Офис', area, company]
+  // B954: у неудалённой карточки ленты формат неизвестен — не пишем никакого.
+  return [remote ? 'Удалённо' : '', area, company]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(' · ');
@@ -96,6 +98,23 @@ function countSources(database: DatabaseSync): number {
     .prepare('SELECT count(*) AS n FROM vacancy_source_state WHERE items_active_total > 0')
     .get() as { n: number };
   return Number(row.n);
+}
+
+/** B1000: то же окнами: на проде один запрос не уложился в 10 с, индекса по числу открытых нет. */
+function countSourcesInWindows(database: DatabaseSync, windows: WindowedReadOptions): number {
+  if (!tableExists(database, 'vacancy_source_state')) return 0;
+  let sources = 0;
+  readInWindows<{ n: number }>(
+    database,
+    {
+      table: 'vacancy_source_state',
+      sql: `SELECT count(*) AS n FROM vacancy_source_state NOT INDEXED
+             WHERE rowid > ? AND rowid <= ? AND items_active_total > 0`,
+    },
+    (rows) => rows.forEach((row) => (sources += Number(row.n))),
+    windows,
+  );
+  return sources;
 }
 
 export interface VacancyCounts {
@@ -146,6 +165,42 @@ function countCatalog(database: DatabaseSync, mode: HideNoTextMode): CatalogCoun
     .get() as unknown as CatalogCounts;
 }
 
+/**
+ * B1000: те же три числа окнами по rowid. Компании складываются в множество: на 342 тыс. имён
+ * (прод 28.12) это около 30 МБ кучи.
+ */
+function countCatalogInWindows(
+  database: DatabaseSync,
+  mode: HideNoTextMode,
+  windows: WindowedReadOptions,
+): CatalogCounts {
+  const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
+  const join = hide ? 'LEFT JOIN catalog_text_hidden h ON h.cluster_id = e.cluster_id' : '';
+  const visible = hide ? 'AND h.cluster_id IS NULL' : '';
+  const companies = new Set<string>();
+  let open = 0;
+  let remote = 0;
+  readInWindows<{ company: string | null; open: number; remote: number }>(
+    database,
+    {
+      table: 'catalog_entries',
+      sql: `SELECT e.company, count(*) AS open, coalesce(sum(e.is_remote = 1), 0) AS remote
+              FROM catalog_entries e NOT INDEXED ${join}
+             WHERE e.rowid > ? AND e.rowid <= ? AND ${PUBLIC_CATALOG_ENTRY} ${visible}
+             GROUP BY e.company`,
+    },
+    (rows) => {
+      for (const row of rows) {
+        open += Number(row.open);
+        remote += Number(row.remote);
+        if (row.company !== null) companies.add(row.company);
+      }
+    },
+    windows,
+  );
+  return { open, remote, companies: companies.size };
+}
+
 /** B927: one number of `readVacancyCounts`, cheap enough to be read on its own. */
 export function readNewToday(
   database: DatabaseSync,
@@ -157,21 +212,27 @@ export function readNewToday(
   return countNew(database, now.getTime(), hide);
 }
 
-/** Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is projected. */
+/**
+ * Open vacancies, remote ones, companies, sources and new cards; absent until the catalog is
+ * projected. With `windows` the long counts read in short windows (B1000), without it in one statement.
+ */
 export function readVacancyCounts(
   database: DatabaseSync,
   now: Date,
   mode: HideNoTextMode = hideNoTextMode(process.env.OPENQAREER_HIDE_NO_TEXT),
+  windows?: WindowedReadOptions,
 ): VacancyCounts | undefined {
   if (!tableExists(database, 'catalog_entries')) return undefined;
-  const catalog = countCatalog(database, mode);
+  const catalog = windows
+    ? countCatalogInWindows(database, mode, windows)
+    : countCatalog(database, mode);
   const hide = mode === 'on' && tableExists(database, 'catalog_text_hidden');
   return {
     open: Number(catalog.open),
     remote: Number(catalog.remote),
     reach: {
       companies: Number(catalog.companies),
-      sources: countSources(database),
+      sources: windows ? countSourcesInWindows(database, windows) : countSources(database),
       newToday: countNew(database, now.getTime(), hide),
     },
   };

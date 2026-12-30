@@ -1,6 +1,7 @@
 import type { ResumeLang } from '../../shared/resumeVacancyEdits';
 import type { LetterFactTranslator } from './letterFactTranslation';
-import { latinEmployerNames, transliterate, withLatinEmployerNames } from './letterLatinEmployers';
+import { transliterate } from '../../shared/transliterate';
+import { latinEmployerNames, withLatinEmployerNames } from './letterLatinEmployers';
 import { textLanguage } from './profileLanguage';
 import { withProjectEmployers } from './resumeProjectEmployer';
 import type { ResumeDocument, ResumeExperience, ResumeProject } from './resumeStudioTypes';

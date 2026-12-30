@@ -82,6 +82,14 @@ function Done({ text, path }: { readonly text: string; readonly path: string }) 
   );
 }
 
+function Reading() {
+  return (
+    <p className="ls-state" role="status">
+      {t('Загружаем анкету…')}
+    </p>
+  );
+}
+
 function ReadFailed({ onRetry }: { readonly onRetry: () => void }) {
   return (
     <StatusLine
@@ -100,9 +108,15 @@ function failedText(rejected: AtsObstacle | undefined, host: string): string {
   if (!rejected) return t('Отклик не отправлен. Повторите.');
   if (rejected === 'button')
     return t('Отклик не отправлен: кнопка отправки на {host} не сработала. Повторите.', { host });
+  if (rejected === 'letter') return t('Письмо не приложилось, отклик не отправлен. Повторите.');
   return rejected === 'resume'
     ? t('{host} не принял резюме. Повторите.', { host })
     : t('{host} не принял письмо. Повторите.', { host });
+}
+
+function captchaText({ host, live }: { readonly host: string; readonly live: boolean }): string {
+  if (!live) return t('Проверка на {host}', { host });
+  return t('Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.');
 }
 
 function Outcome({
@@ -118,11 +132,7 @@ function Outcome({
 }) {
   switch (state.kind) {
     case 'reading':
-      return (
-        <p className="ls-state" role="status">
-          {t('Загружаем анкету…')}
-        </p>
-      );
+      return <Reading />;
     case 'read_failed':
       return <ReadFailed onRetry={onRetry} />;
     case 'sending':
@@ -132,7 +142,7 @@ function Outcome({
     case 'code':
       return state.sending ? <StatusLine state="wait" text={t('Ждём ответа {host}', { host: state.host })} /> : null;
     case 'captcha':
-      return <StatusLine state="wait" text={t('Проверка на {host}', { host: state.host })} />;
+      return <StatusLine state="wait" text={captchaText(state)} />;
     case 'unconfirmed':
       return (
         <StatusLine
@@ -296,6 +306,35 @@ function titleOf({ state, missing }: AtsApplyControls): string {
   return missing > 0 ? t('Отправьте отклик') : t('Всё одобрено — можно отправлять');
 }
 
+/** Письмо «готово», только когда в форме есть поле для него. */
+function LetterPart({
+  props: { apply, approvedLabel, letterText, onStep },
+  done,
+}: {
+  readonly props: AtsSendStepProps;
+  readonly done: boolean;
+}) {
+  const { host, letterPlace } = apply;
+  return (
+    <>
+      <Part
+        title={t('Письмо · {approvedLabel}', { approvedLabel })}
+        text={letterText}
+        ready={letterPlace === 'found'}
+        onOpen={() => onStep('letter')}
+      />
+      {letterPlace === 'none' && !done ? (
+        <li className="row">
+          <StatusLine
+            state="err"
+            text={t('На {host} нет поля для письма, отклик уйдёт без него', { host })}
+          />
+        </li>
+      ) : null}
+    </>
+  );
+}
+
 /** Шаг «Отправка» в приложении: форма сайта работодателя уходит одним нажатием (B787). */
 export function AtsSendStep(props: AtsSendStepProps) {
   const { apply, onStep, answered } = props;
@@ -306,7 +345,7 @@ export function AtsSendStep(props: AtsSendStepProps) {
   const done = marked || state.kind === 'sent';
   return (
     <section className="lead" aria-labelledby="w-title">
-      <h2 className="lead-title is-long" id="w-title">
+      <h2 className="lead-title is-long" id="w-title" tabIndex={-1}>
         {done ? t('Отклик отправлен') : titleOf(apply)}
       </h2>
       <ul className="rows exp-rows ap-parts" aria-label={t('Что уйдёт в отклике')}>
@@ -316,12 +355,7 @@ export function AtsSendStep(props: AtsSendStepProps) {
             {props.employer ? <p className="ap-lines">{apply.host}</p> : null}
           </div>
         </li>
-        <Part
-          title={t('Письмо · {approvedLabel}', { approvedLabel: props.approvedLabel })}
-          text={props.letterText}
-          ready
-          onOpen={() => onStep('letter')}
-        />
+        <LetterPart props={props} done={done} />
         <Part title={t('Резюме')} ready={props.hasResume} onOpen={() => onStep('resume')} />
         {answered > 0 ? (
           <Part

@@ -4,6 +4,8 @@
  * Gracefully degrades when running in pure web mode.
  */
 
+import { trackCommand, trackRequest } from './restartGuard';
+
 export interface PlatformProbeResult {
   platform: string;
   target_url: string;
@@ -75,7 +77,7 @@ async function invokeTauri<T>(cmd: string, args?: Record<string, unknown>): Prom
   if (!isTauriEnvironment()) return null;
   try {
     const { invoke } = await import('@tauri-apps/api/core');
-    return await invoke<T>(cmd, args);
+    return await trackCommand(cmd, invoke<T>(cmd, args));
   } catch {
     return null;
   }
@@ -91,7 +93,7 @@ export async function invokeDesktopCommand<T>(
 ): Promise<T | null> {
   if (!isTauriEnvironment()) return null;
   const { invoke } = await import('@tauri-apps/api/core');
-  return invoke<T>(cmd, args);
+  return trackCommand(cmd, invoke<T>(cmd, args));
 }
 
 /**
@@ -179,5 +181,8 @@ export interface DesktopNativeHttpResponse {
 export async function desktopNativeFetch(
   req: DesktopNativeHttpRequest,
 ): Promise<DesktopNativeHttpResponse | null> {
-  return invokeTauri<DesktopNativeHttpResponse>('desktop_native_fetch', { request: req });
+  return trackRequest(
+    req,
+    invokeTauri<DesktopNativeHttpResponse>('desktop_native_fetch', { request: req }),
+  );
 }

@@ -1,4 +1,5 @@
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
+import { installHhWindow } from './hhApplyFixture';
 import { expect, test, type Page, type Route } from '../fixtures/test';
 import { expectGates } from './gates';
 import { mockResponses, siteDraft } from './responsesFixture';
@@ -134,6 +135,98 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     await expect(list).toContainText('Платформа на Kubernetes');
     await expect(page.getByRole('button', { name: 'Одобрить резюме' })).toBeEnabled();
     expect(sent).toHaveLength(3);
+  });
+
+  test('состав: убрать, вернуть, вытесненное видно сразу, нет места, вернуть как было', async ({
+    page,
+  }, info) => {
+    const bullet = (id: string, text: string) => ({
+      id: `experience:${id}`,
+      section: 'experience',
+      place: { id: 'e1', name: 'Финтех Лаб' },
+      text,
+    });
+    const skill = (text: string) => ({ id: `skills:${text}`, section: 'skills', text });
+    const project = {
+      id: 'projects:p',
+      section: 'projects',
+      text: 'Запуск учебного центра',
+      names: {
+        profile: 'Учебный центр крупного банка',
+        place: 'Академия «Сфера Платежи»',
+        chosen: 'place',
+      },
+    };
+    const team = bullet('team', 'Команда из 9 человек, 6 из них наняла сама');
+    const release = bullet('release', 'Релиз раз в 3 дня вместо 2 недель');
+    const checks = bullet('checks', 'Настроила автоматические проверки перед выпуском');
+    const skills = ['Terraform', 'Kafka', 'Helm', 'Redis', 'Bash', 'Istio', 'Vault'].map(skill);
+    const start = {
+      changed: false,
+      included: [team, release, project, skill('Go')],
+      left: [checks, ...skills],
+    };
+    let composition: object = start;
+    const sent: Array<{ action: string; id?: string; name?: string }> = [];
+    await open(page, FULL, (route) => {
+      if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON();
+        sent.push(body);
+        if (body.action === 'return' && body.id === 'skills:Kafka')
+          return route.fulfill({
+            status: 422,
+            json: {
+              error: {
+                code: 'resume_full',
+                message: 'Не помещается на две страницы. Сначала уберите другой пункт.',
+              },
+            },
+          });
+        if (body.action === 'reset') composition = start;
+        if (body.action === 'return')
+          composition = {
+            changed: true,
+            included: [
+              team,
+              checks,
+              { ...project, names: { ...project.names, chosen: 'profile' } },
+              skill('Go'),
+            ],
+            left: [{ ...release, displaced: true }, ...skills],
+          };
+      }
+      return route.fulfill({ json: { data: { edits: [], lang: 'ru', composition } } });
+    });
+    const included = page.locator('.cv-c').first();
+    const left = page.locator('.cv-c').nth(1);
+    await expect(included).not.toHaveAttribute('open');
+    await page.getByText('Состав резюме').click();
+    await expect(included.getByRole('button', { name: 'Вернуть как было' })).toHaveCount(0);
+    await included.getByRole('radio', { name: 'Учебный центр крупного банка' }).click();
+    await expect
+      .poll(() => sent.at(-1))
+      .toEqual({ action: 'projectName', id: 'projects:p', name: 'profile' });
+    await page.getByText('Не вошло · 8').click();
+    await expect(left.getByRole('listitem')).toHaveCount(5);
+    await left.getByRole('button', { name: 'Ещё 3' }).click();
+    await expect(left.getByRole('listitem')).toHaveCount(8);
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('sostav.png'), fullPage: true });
+    await left.getByRole('button', { name: 'Вернуть: Kafka' }).click();
+    await expect(left.getByRole('alert')).toHaveText(
+      'Не помещается на две страницы. Сначала уберите другой пункт.',
+    );
+    await page.screenshot({ path: info.outputPath('net-mesta.png'), fullPage: true });
+    await left.getByRole('button', { name: `Вернуть: ${checks.text}` }).click();
+    await expect(left).toHaveAttribute('open');
+    await expect(left.getByRole('listitem').first()).toContainText('Убрано, чтобы хватило места');
+    await expect(left.getByRole('alert')).toHaveCount(0);
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('ushlo.png'), fullPage: true });
+    await included.getByRole('button', { name: 'Вернуть как было' }).click();
+    await expect(included.getByRole('button', { name: 'Вернуть как было' })).toHaveCount(0);
+    await expect(included).toContainText(release.text);
+    expect(sent.at(-1)).toEqual({ action: 'reset' });
   });
 
   test('RU/EN: сбой оставляет язык, успех показывает английский лист', async ({ page }) => {
@@ -294,6 +387,49 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     await expect(page.getByLabel('Резюме hh.ru')).toHaveCount(0);
     expect(prepared).toEqual([]);
     await expectGates(page);
+  });
+
+  // B982: ни одно не подставлено — человек выбирает сам; тупика нет ни на сайте, ни в приложении.
+  const allHidden = resumes.map((item) => ({ ...item, hidden: true }));
+  const hiddenOnly = { resumes: allHidden, selected: null, readAt: 'x' };
+
+  test('B982: все резюме скрыты на hh.ru — выбор на сайте', async ({ page }, info) => {
+    await openHh(page, hiddenOnly);
+    const select = page.getByLabel('Резюме hh.ru');
+    await expect(select).toHaveValue('', { timeout: 15_000 });
+    await expect(select.locator('option')).toHaveText([
+      'Не выбрано',
+      'Руководитель разработки · Скрыто на hh.ru',
+      'CTO · Скрыто на hh.ru',
+    ]);
+    const approve = page.getByRole('button', { name: 'Одобрить резюме' });
+    await expect(approve).toBeDisabled();
+    // 390: заголовок листа стоит один раз.
+    await expect(
+      page.getByRole('heading', { name: 'Резюме под эту вакансию', exact: true }),
+    ).toHaveCount(1);
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-site.png') });
+    await select.selectOption('c');
+    await expect(approve).toBeEnabled();
+  });
+
+  test('B982: все резюме скрыты на hh.ru — выбор в приложении', async ({ page }, info) => {
+    await installHhWindow(page, true, 2);
+    await page.route('**/api/v1/candidate/hh/resumes', (route) =>
+      route.fulfill({ json: { data: hiddenOnly } }),
+    );
+    await openHh(page, hiddenOnly);
+    const pick = page.getByRole('button', { name: 'Выбрать резюме hh.ru' }).first();
+    await expect(pick).toBeVisible({ timeout: 15_000 });
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-app.png') });
+    await pick.click();
+    const sheet = page.getByRole('dialog', { name: 'Каким резюме откликаться' });
+    await expect(sheet.getByText('Скрыто на hh.ru')).toHaveCount(2, { timeout: 15_000 });
+    await expect(sheet.getByRole('button', { name: 'Продолжить' })).toBeDisabled();
+    await expectGates(page);
+    await page.screenshot({ path: info.outputPath('b982-app-list.png') });
   });
 
   for (const [name, copy, expected] of [

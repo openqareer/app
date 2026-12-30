@@ -48,6 +48,11 @@ export interface VacancyProvenance {
   externalId?: string;
   channelName?: string;
   observedAt: string;
+  /**
+   * B954: «гибрид» или «офис» по отдельному полю площадки в этой записи (hh `workFormats`).
+   * Живёт у записи: уходит, когда поле исчезло или запись ушла из склейки.
+   */
+  statedWorkFormat?: import('../../shared/workFormat').StatedWorkFormat;
 }
 
 export interface UnifiedVacancy {

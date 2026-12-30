@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { takeStepTimes, watchSteps } from '../maintenance/stallSteps';
 import { createWalPressure, resetWalPressureForTest } from '../maintenance/walPressure';
 import { createPoolCompact, densePages, poolCompactMode } from './poolCompact';
 import { BACKUP_CGROUP, schedulePoolCompact } from './poolCompactSchedule';
@@ -141,7 +142,7 @@ describe('уплотнение vacancy_pool (B878)', () => {
     expect(content(again)).toBe(before);
     expect(number(again, 'SELECT count(*) FROM vacancy_pool WHERE rowid < 0')).toBe(0);
     const compact = createPoolCompact(again, 'on');
-    expect(compact.state().rows).toBe(200);
+    expect(compact.state()).toMatchObject({ rows: 200, running: true });
     expect(compact.step(100).state.rows).toBe(300);
     expect(runToEnd(compact).rows).toBe(number(again, 'SELECT count(*) FROM vacancy_pool'));
     expect(content(again)).toBe(before);
@@ -251,6 +252,20 @@ describe('расписание уплотнения (B878)', () => {
     db.close();
   });
 
+  it('порции идут под своим именем в разборе стоянок', async () => {
+    const unwatch = watchSteps();
+    const { db, stop } = setup('on', () => undefined);
+    let clock = 0;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 5));
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    const names = takeStepTimes().map((step) => step.name);
+    now.mockRestore();
+    unwatch();
+    await stop();
+    db.close();
+    expect(names).toContain('runPoolCompact');
+  });
+
   it('несовпавшая порция останавливает уплотнение до разбора', async () => {
     const { db, log, stop } = setup('on', () => undefined);
     db.exec(`CREATE TEMP TRIGGER spoil AFTER UPDATE ON main.vacancy_pool
@@ -322,6 +337,56 @@ describe('расписание уплотнения (B878)', () => {
       expect.objectContaining({ done: true }),
       'pool-compact-done',
     );
+    db.close();
+  });
+
+  it('после падения службы стоит до запуска с off, затем продолжает с места (B995)', async () => {
+    vi.useFakeTimers();
+    const { db } = loosePool();
+    // Порция записана, а службу никто не остановил: так выглядит падение.
+    const { after } = createPoolCompact(db, 'on').step(100).state;
+    const log = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const start = (mode: 'off' | 'on') => schedulePoolCompact(db, mode, log, free);
+    for (const times of [1, 2]) {
+      const stop = start('on');
+      await vi.advanceTimersByTimeAsync(20 * 60_000);
+      stop();
+      expect(log.error).toHaveBeenCalledTimes(times);
+      expect(log.error).toHaveBeenLastCalledWith(
+        { mode: 'on', reason: 'crash', after, saved: true },
+        'pool-compact-stopped',
+      );
+    }
+    expect(createPoolCompact(db, 'on').state()).toMatchObject({ after, rows: 100 });
+    start('off');
+    start('on');
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        done: true,
+        rows: number(db, 'SELECT count(*) FROM vacancy_pool'),
+      }),
+      'pool-compact-done',
+    );
+    expect(log.error).toHaveBeenCalledTimes(2);
+    db.close();
+  });
+
+  it('обычная остановка службы посреди прохода — следующий запуск продолжает сам (B995)', async () => {
+    const { db, log, stop } = setup('on', () => undefined);
+    await vi.advanceTimersByTimeAsync(3 * 60_000 + 2_000);
+    const { rows, done } = createPoolCompact(db, 'on').state();
+    expect(rows).toBeGreaterThan(0);
+    expect(done).toBe(false);
+    await stop();
+    expect(createPoolCompact(db, 'on').state()).not.toHaveProperty('running');
+    schedulePoolCompact(db, 'on', log, free);
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(log.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ done: true }),
+      'pool-compact-done',
+    );
+    expect(log.error).not.toHaveBeenCalled();
     db.close();
   });
 
