@@ -48,7 +48,7 @@ mod replay;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hh_jsdom_harness::run;
+    use crate::hh_jsdom_harness::{run, run_on};
     use serde_json::json;
 
     /// Reduced from a public Greenhouse board page (25.11.2026): same ids,
@@ -964,6 +964,31 @@ mod tests {
             return;
         };
         assert_eq!(parsed(&out, 0)["unkeyed"], 0);
+    }
+
+    #[test]
+    fn zoho_s_form_is_opened_by_its_button_and_its_skills_become_tags() {
+        let url = "https://acme.zohorecruit.com/jobs/Careers/1";
+        let button = r#"<button type="button">I'm interested</button>"#;
+        let at = json!({ "hosts": ["acme.zohorecruit.com"], "path": "/jobs/Careers/1" });
+        let Some(out) = run_on(button, url, "", &[op("read", at)]) else {
+            return;
+        };
+        assert_eq!(out["clicks"].as_array().unwrap().len(), 1);
+
+        // The waits between the tags pass at once.
+        let board = "window.setTimeout = run => queueMicrotask(run); document.querySelector('#addSkills').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const li = document.createElement('li'); li.className = 'skl-selected-skill-li'; li.innerHTML = '<span></span>'; li.firstChild.textContent = e.target.value; document.querySelector('.skl-selected-skill').prepend(li); e.target.value = ''; });";
+        let skills = "key:form_810857000000063576";
+        let entries = json!({ "entries": [{ "key": skills, "value": "Sales, Audit" }] });
+        let scripts = [
+            op("fill", entries),
+            op("job", json!(null)),
+            op("snapshot", json!(null)),
+        ];
+        let html = include_str!("ats_fixtures/zoho.html");
+        let out = run_on(html, url, board, &scripts).unwrap();
+        assert_eq!(parsed(&out, 1)["results"][skills], "set");
+        assert_eq!(parsed(&out, 2)["values"][skills], "Audit, Sales");
     }
 
     #[test]

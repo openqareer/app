@@ -45,6 +45,11 @@ describe('адрес формы работодателя', () => {
     expect(knownAtsAddress(`https://${host}/job/2732827`)?.host).toBe(host);
   });
 
+  it.each(['com', 'eu', 'in', 'com.au'])('Zoho Recruit (.%s) — известная площадка', (zone) => {
+    const host = `acme.zohorecruit.${zone}`;
+    expect(knownAtsAddress(`https://${host}/jobs/Careers/1`)?.host).toBe(host);
+  });
+
   it.each([
     'site',
     'teamtailor',

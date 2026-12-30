@@ -12,6 +12,16 @@
   function requiredWords(node, kind, label) {
     return label.replace(/\s*\*\s*\([^)]*\)\s*$/, ' *');
   }
+  function zohoScope(root) {
+    return root && root.closest('form');
+  }
+  // A row is named by its number; the list of skills takes no typed text.
+  function zohoKey(node) {
+    if (node.name && !node.closest('rec-skills-component')) return 'name:' + node.name;
+    var row = node.closest('[class*="crc-rec-form_"].crc-form-row');
+    var number = row && /crc-rec-(form_\d+)/.exec(row.className);
+    return number ? 'key:' + number[1] : '';
+  }
   // Manatal asks a salary as three fields under one question.
   function salaryPart(node, kind, label) {
     var clean = label.replace(/\s*:\s*(\*?)\s*$/, '$1');
@@ -108,6 +118,25 @@
       names: { 'field-first_name': 'First name *', 'field-last_name': 'Last name *' },
       full: requiredWords,
       // Turnstile guards the button: the candidate presses it.
+      byHand: true,
+    },
+    {
+      // Zoho Recruit: lists of its own, no field tied to its label.
+      root: 'rec-form-component[cx-prop-zcqa="manual"]',
+      scope: zohoScope,
+      block: '.crc-form-row[class*="crc-rec-form_"], .crc-form-row.Attachment',
+      title: 'label.crm-from-label',
+      mark: '.crc-form-mandatory',
+      keyed: zohoKey,
+      ownFileLabel: true,
+      hint: /^-None-$/,
+      // The salutation and the calling code stand inside another question's row.
+      skip: 'lyte-drop-box, .cnl-firstname-row lyte-dropdown, .crux-country-droplist lyte-dropdown',
+      // Skills become tags on Enter.
+      tags: 'input#addSkills',
+      tagNames: '.skl-selected-skill-li > span',
+      submit: '#cw-submit-btn',
+      // A picture captcha stands before the button: the candidate types it.
       byHand: true,
     },
     {
@@ -228,6 +257,7 @@
   var SUGGESTED_TRIES = 40;
   var GENERATED_ID = /^Fabric\w*-\d+$/;
   var HELD_WAIT_MS = 300;
+  var TAG_WAIT_MS = 900;
   var HELD_LIMIT_MS = 20000;
   var DATE_MASK = /^(mm|dd|yyyy|\d{2})([./-])(mm|dd|yyyy|\d{2})\2(yyyy|dd|\d{2,4})$/i;
   var HELD_LEVELS = 8;
@@ -557,6 +587,7 @@
     return fields && fields.length === 1 ? pathKey(node) : '';
   }
   function keyOf(node, kind) {
+    if (profile().keyed) return profile().keyed(node);
     if (kind === 'checkbox_group' && profile().named) {
       return groupName(node) && 'name:' + groupName(node);
     }
@@ -993,15 +1024,25 @@
     found = null;
     return { fields: fields, unkeyed: unkeyed + lost.length };
   }
-  // BambooHR shows the form only after this press; the button sends nothing.
+  // The press that only shows the form: BambooHR and Zoho Recruit keep it back.
+  function openerWords() {
+    var path = location.pathname;
+    if (/(^|\.)zohorecruit\.[a-z.]+$/.test(location.hostname) && /^\/jobs\/[^/]+\/\d+/.test(path)) {
+      return /^i.m interested$/i;
+    }
+    var bamboo = /^\/careers\/\d+\/?$/.test(path);
+    return bamboo && document.querySelector('[data-fabric-component]')
+      ? /^apply for this job$/i
+      : null;
+  }
   function openForm() {
-    if (!inPlace()) return;
-    if (window.__oqAtsOpened || !/^\/careers\/\d+\/?$/.test(location.pathname)) return;
-    if (!document.querySelector('[data-fabric-component]')) return;
+    if (!inPlace() || window.__oqAtsOpened) return;
+    var opener = openerWords();
+    if (!opener) return;
     var openers = Array.prototype.slice
-      .call(document.querySelectorAll('button'))
+      .call(document.querySelectorAll('button, a, [role="button"]'))
       .filter(function (button) {
-        return shown(button) && /^apply for this job$/i.test(text(button));
+        return shown(button) && opener.test(text(button));
       });
     // The page repeats the same button at its top and bottom.
     if (openers.length === 0) return;
@@ -1184,13 +1225,14 @@
         if (profile().named && kindOf(candidate) === 'checkbox' && blockOf(candidate)) {
           if (groupName(candidate) === name) return true;
         }
-        if (key.indexOf('label:') === 0) return keyOf(candidate, kindOf(candidate)) === key;
+        if (/^(label|key):/.test(key)) return keyOf(candidate, kindOf(candidate)) === key;
         return nameOf(candidate) === name;
       })[0] || null
     );
   }
   function valueOf(form, node) {
     var kind = fieldKind(form, node);
+    if (isTagInput(node)) return tagsOf(node).join(', ');
     if (kind === 'checkbox_group') return picked(choices(checksOf(form, node))).join('\n');
     if (kind === 'radio' && yesNoOf(node)) {
       return yesNoButtons(node)
@@ -1545,10 +1587,46 @@
     if (button.getAttribute('aria-pressed') !== 'true') button.click();
     return 'set';
   }
+  function isTagInput(node) {
+    return Boolean(profile().tags && node.matches(profile().tags));
+  }
+  function tagsOf(node) {
+    var row = blockOf(node);
+    var tags = row ? row.querySelectorAll(profile().tagNames) : [];
+    return Array.prototype.slice.call(tags).map(text);
+  }
+  // One tag for one word of the answer, typed and confirmed with Enter.
+  async function setTags(node, value) {
+    var words = value.split(/[,;\n]/);
+    var wanted = words.map(trimmed).filter(Boolean);
+    for (var i = 0; i < wanted.length; i += 1) {
+      if (tagsOf(node).indexOf(wanted[i]) >= 0) continue;
+      focusOn(node);
+      typeInto(node, wanted[i]);
+      // The list takes Enter only a moment after the typing.
+      await wait(TAG_WAIT_MS);
+      ['keydown', 'keyup'].forEach(function (type) {
+        node.dispatchEvent(
+          new KeyboardEvent(type, { key: 'Enter', keyCode: 13, which: 13, bubbles: true }),
+        );
+      });
+      await wait(TAG_WAIT_MS);
+    }
+    var added = tagsOf(node);
+    return wanted.every(function (name) {
+      return added.indexOf(name) >= 0;
+    })
+      ? 'set'
+      : 'option_missing';
+  }
+  function trimmed(words) {
+    return words.trim();
+  }
   async function setOne(form, entry) {
     var node = nodeFor(form, entry.key);
     if (!node) return 'field_missing';
     var kind = fieldKind(form, node);
+    if (isTagInput(node)) return setTags(node, entry.value);
     if (kind === 'checkbox_group') return setChecks(form, node, entry.value);
     if (kind === 'radio' && yesNoOf(node)) return setYesNo(node, entry.value);
     if (kind === 'file' && entry.file && profile().uploaded) {

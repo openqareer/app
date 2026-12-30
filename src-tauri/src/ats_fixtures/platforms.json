@@ -58,5 +58,18 @@
     "required": 8,
     "send": "Submit Application",
     "sends": "candidate"
+  },
+  {
+    "adapter": "zoho",
+    "sample": "zoho.html",
+    "fields": 20,
+    "required": 17,
+    "send": "Submit Application",
+    "sends": "candidate",
+    "live": [
+      "key:form_810857000000063574",
+      "key:form_810857000000063576",
+      "key:form_810857000000063578"
+    ]
   }
 ]
