@@ -11268,12 +11268,12 @@ msgid "Не удалось открыть ваше резюме на hh.ru"
 msgstr "Não foi possível abrir seu currículo no hh.ru"
 
 #. js-lingui-explicit-id
-msgid "Открыть приложение"
-msgstr "Abrir o app"
-
-#. js-lingui-explicit-id
 msgid "Правки к резюме hh.ru готовит приложение OpenQareer"
 msgstr "O aplicativo OpenQareer prepara as edições do seu currículo do hh.ru"
+
+#. js-lingui-explicit-id
+msgid "Скачать приложение"
+msgstr "Baixar o aplicativo"
 
 #. js-lingui-explicit-id
 msgid "Выбрано"
@@ -24550,6 +24550,10 @@ msgstr "Você já pode voltar ao app."
 #. js-lingui-explicit-id
 msgid "Не удалось войти. Начните вход в приложении заново."
 msgstr "Não foi possível entrar. Recomece a entrada pelo app."
+
+#. js-lingui-explicit-id
+msgid "Открыть приложение"
+msgstr "Abrir o app"
 
 #. js-lingui-explicit-id
 msgid "Показать пароль"

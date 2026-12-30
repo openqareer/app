@@ -2814,8 +2814,8 @@
 "Да":["Yes"],\
 "Нет":["No"],\
 "Не удалось открыть ваше резюме на hh.ru":["Couldn\'t open your resume on hh.ru"],\
-"Открыть приложение":["Open the app"],\
 "Правки к резюме hh.ru готовит приложение OpenQareer":["The OpenQareer app prepares edits to your hh.ru resume"],\
+"Скачать приложение":["Download the app"],\
 "Выбрано":["Selected"],\
 "Выбрать":["Choose"],\
 "Оптимизировать":["Tailor it"],\
@@ -6135,6 +6135,7 @@
 "Вход в приложение":["App sign-in"],\
 "Можно вернуться в приложение.":["You can go back to the app."],\
 "Не удалось войти. Начните вход в приложении заново.":["We couldn’t sign you in. Start signing in from the app again."],\
+"Открыть приложение":["Open the app"],\
 "Показать пароль":["Show password"],\
 "Скрыть пароль":["Hide password"],\
 ", в том числе на передачу данных за границу.":[", including transfer of my data abroad."],\

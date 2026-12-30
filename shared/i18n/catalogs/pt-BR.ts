@@ -2814,8 +2814,8 @@
 "Да":["Sim"],\
 "Нет":["Não"],\
 "Не удалось открыть ваше резюме на hh.ru":["Não foi possível abrir seu currículo no hh.ru"],\
-"Открыть приложение":["Abrir o app"],\
 "Правки к резюме hh.ru готовит приложение OpenQareer":["O aplicativo OpenQareer prepara as edições do seu currículo do hh.ru"],\
+"Скачать приложение":["Baixar o aplicativo"],\
 "Выбрано":["Selecionado"],\
 "Выбрать":["Escolher"],\
 "Оптимизировать":["Adaptar"],\
@@ -6135,6 +6135,7 @@
 "Вход в приложение":["Entrada no app"],\
 "Можно вернуться в приложение.":["Você já pode voltar ao app."],\
 "Не удалось войти. Начните вход в приложении заново.":["Não foi possível entrar. Recomece a entrada pelo app."],\
+"Открыть приложение":["Abrir o app"],\
 "Показать пароль":["Mostrar senha"],\
 "Скрыть пароль":["Ocultar senha"],\
 ", в том числе на передачу данных за границу.":[", inclusive para a transferência dos meus dados para o exterior."],\

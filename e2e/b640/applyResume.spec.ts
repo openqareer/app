@@ -410,7 +410,7 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
         timeout: 15_000,
       },
     );
-    await expect(page.getByRole('link', { name: 'Открыть приложение' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Скачать приложение' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Одобрить резюме' })).toBeEnabled();
     await expectGates(page);
     await page.screenshot({ path: info.outputPath('b982-site.png') });

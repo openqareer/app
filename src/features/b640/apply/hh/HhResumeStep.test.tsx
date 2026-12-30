@@ -452,7 +452,7 @@ describe('B982: правки по старой копии резюме не пр
     expect(api.getHhResumeEdits).not.toHaveBeenCalled();
     expect(text).not.toContain(WAS);
     expect(text).toContain('Правки к резюме hh.ru готовит приложение OpenQareer');
-    const link = [...document.querySelectorAll('a')].find((item) => item.textContent === 'Открыть приложение');
+    const link = [...document.querySelectorAll('a')].find((item) => item.textContent === 'Скачать приложение');
     expect(link?.getAttribute('href')).toBe('/downloads/openqareer-macos.dmg');
     expect(document.querySelector('.re-line.is-err')).toBeNull();
     click(button('Одобрить резюме'));

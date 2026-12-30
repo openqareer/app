@@ -10,7 +10,7 @@ function AppLine() {
     <p className="re-line" role="status">
       <span>{t('Правки к резюме hh.ru готовит приложение OpenQareer')}</span>
       <a className="btn is-sm" href={href} download>
-        {t('Открыть приложение')}
+        {t('Скачать приложение')}
       </a>
     </p>
   );
