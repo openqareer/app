@@ -14125,7 +14125,7 @@ async function fetchPagedJsonApi(
   if (plan.dailyPass) {
     const readPage = async (page: PagedRequest, isFirst: boolean) => {
       const pause = () => sleep(plan.delayMs * 4);
-      const { payload, observedAt } = await fetchFirstPageOnce(page, isFirst, pause, fetchStealth);
+      const { payload, observedAt } = await fetchFirstPageOnce(page, isFirst, pause);
       const context = { observedAt, sourceName: source.name, sourceUrl: page.url };
       return { payload, vacancies: normalizeJsonSource(source.id, payload, context) };
     };
