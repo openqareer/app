@@ -1,3 +1,4 @@
+import { isBigAggregator } from './bigAggregator';
 import { mcfPartsEnabled, MYCAREERSFUTURE_SOURCE_ID } from './freehire/myCareersFutureFeed';
 import { sharedWalkStore } from './freehire/walkStore';
 import { PLATFORM_IDS } from './platforms/flags';
@@ -14,8 +15,6 @@ export const SIDE_LANE_SOURCE_IDS: ReadonlySet<string> = new Set([
   'src-himalayas-api',
   'src-trudvsem',
   'src-fh-mycareersfuture',
-  // Indeed в общей волне стоял за тысячами площадок и не читался с 19.12.
-  'src-indeed',
 ]);
 
 /** Столько чтений полосы идёт одновременно и начинается за такт: записи у них крупные. */
@@ -28,6 +27,9 @@ export const SIDE_LANE_WIDTH = 2;
  */
 export const sideLaneEnabled = (env: NodeJS.ProcessEnv = process.env): boolean =>
   env.OPENQAREER_PLATFORM_LANE?.trim() !== 'off';
+
+export const onSideLane = (source: VacancySourceConfig): boolean =>
+  SIDE_LANE_SOURCE_IDS.has(source.id) || isBigAggregator(source);
 
 const lastMs = (source: VacancySourceConfig): number => Date.parse(source.lastSyncAt ?? '') || 0;
 const dueMs = (source: VacancySourceConfig): number =>
@@ -51,8 +53,11 @@ export function pickSideLane(
   running: Iterable<string>,
 ): VacancySourceConfig[] {
   const busyIds = new Set(running);
-  const busy = [...busyIds].filter((id) => SIDE_LANE_SOURCE_IDS.has(id) && !ownSeat(id)).length;
-  const side = ready.filter(({ id }) => SIDE_LANE_SOURCE_IDS.has(id));
+  const big = new Set(ready.filter(isBigAggregator).map(({ id }) => id));
+  const busy = [...busyIds].filter(
+    (id) => (SIDE_LANE_SOURCE_IDS.has(id) || big.has(id)) && !ownSeat(id),
+  ).length;
+  const side = ready.filter(onSideLane);
   const own = side.filter(({ id }) => ownSeat(id) && !busyIds.has(id));
   const shared = side
     .filter(({ id }) => !ownSeat(id))
@@ -77,8 +82,8 @@ export function splitLanes(
   aside: boolean = sideLaneEnabled(),
 ) {
   const hhSearch = ready.filter((source) => source.type === 'hh_search');
-  const beside = ({ id }: VacancySourceConfig): boolean =>
-    SIDE_LANE_SOURCE_IDS.has(id) && (aside || ownSeat(id));
+  const beside = (source: VacancySourceConfig): boolean =>
+    onSideLane(source) && (aside || ownSeat(source.id));
   const side = pickSideLane(ready.filter(beside), running);
   const queued = ready.filter((source) => source.type !== 'hh_search' && !beside(source));
   return { hhSearch, side, queued };

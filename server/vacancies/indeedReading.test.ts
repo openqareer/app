@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { emptySourceObservations } from './sourceHealthVerdict';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 
 const NOW = Date.parse('2026-12-31T06:00:00.000Z');
@@ -35,48 +37,60 @@ const vacancy = (id: string, publishedMs: number): UnifiedVacancy => ({
   status: 'active',
 });
 
-describe('Indeed читается по своему часу (19.12–30.12 не читался ни разу)', () => {
+describe('крупный агрегатор читается по своему расписанию (Indeed стоял с 19.12)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
   });
   afterEach(() => vi.useRealTimers());
 
-  it('не ждёт очереди за площадками, которые не читали дольше', async () => {
+  /** Состояние из базы 30.12: 129 004 открытых, в последнем улове три старых. */
+  function engineWith(id: string) {
     const read: string[] = [];
+    const pool = new MemoryVacancyPoolStore();
+    const last = new Date(NOW - 2 * HOUR).toISOString();
+    pool.saveSourceState({
+      sourceId: id,
+      lastSyncAt: last,
+      lastStatus: 'healthy',
+      itemsFoundTotal: 129_004,
+      itemsActiveTotal: 129_004,
+      observations: {
+        ...emptySourceObservations(),
+        firstReadingAt: last,
+        lastReadingAt: last,
+        lastReadingSucceeded: true,
+        lastNonEmptyReadingAt: last,
+        census: {
+          total: 3,
+          fresherThan30Days: 0,
+          fresherThan90Days: 0,
+          fresherThan180Days: 0,
+          withEmployer: 3,
+          withLink: 3,
+          withDate: 3,
+        },
+      },
+    });
     const engine = new MultiSourceVacancyEngine({
-      sources: [source('src-indeed'), ...Array.from({ length: 40 }, (_, i) => source(`src-b${i}`))],
+      pool,
+      sources: [source(id), ...Array.from({ length: 40 }, (_, i) => source(`src-b${i}`))],
       fetcher: async (from) => {
         read.push(from.id);
-        return [vacancy(`${from.id}-${read.length}`, Date.now())];
+        return [1, 2, 3].map((i) => vacancy(`${from.id}-old${i}`, NOW - 200 * DAY));
       },
     });
-    await engine.syncSource('src-indeed', undefined, NOW);
-    read.length = 0;
+    return { engine, read };
+  }
 
-    vi.setSystemTime(NOW + 2 * HOUR);
-    await engine.syncDue(Date.now());
-    await engine.sideReads();
-
-    expect(read).toContain('src-indeed');
-  });
-
-  it('не приостанавливается по выдаче из одних старых вакансий', async () => {
-    let calls = 0;
-    const engine = new MultiSourceVacancyEngine({
-      sources: [source('src-indeed')],
-      fetcher: async () => {
-        calls += 1;
-        return [vacancy(`old${calls}`, NOW - 200 * DAY)];
-      },
-    });
-    await engine.syncSource('src-indeed', undefined, NOW);
-    expect(engine.getSourceHealth('src-indeed', NOW)?.liveness.pausedBecause).toBeNull();
-
-    vi.setSystemTime(NOW + 2 * HOUR);
-    await engine.syncDue(Date.now());
-    await engine.sideReads();
-
-    expect(calls).toBe(2);
-  });
+  it.each(['src-indeed', 'src-arbeitnow'])(
+    '%s не ждёт очереди и не встаёт из-за трёх старых записей в выдаче',
+    async (id) => {
+      const { engine, read } = engineWith(id);
+      expect(engine.getSourceHealth(id, NOW)?.liveness.pausedBecause).toBeNull();
+      await engine.syncDue(NOW);
+      await engine.sideReads();
+      expect(read).toContain(id);
+    },
+  );
 });

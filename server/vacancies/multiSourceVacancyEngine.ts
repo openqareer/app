@@ -173,8 +173,9 @@ import {
   pickWave,
   type ChannelTier,
 } from './syncWave';
+import { capNewRecords, outlivesItsCatch } from './bigAggregator';
 import { TIER_INTERVAL_FACTOR } from '../domain/readingOverdue';
-import { minutesSinceRead, restsAfterWalk, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
+import { minutesSinceRead, onSideLane, restsAfterWalk, splitLanes } from './sideLane';
 import {
   AGED_BOARD_INTERVAL_MINUTES,
   AgedBoardPortion,
@@ -640,8 +641,6 @@ function sourceHost(source: VacancySourceConfig): string {
     return source.id;
   }
 }
-
-const INDEED_SOURCE_ID = 'src-indeed';
 
 function tierOf(source: VacancySourceConfig): 1 | 2 | 3 {
   return source.channelTier ?? 3;
@@ -1411,9 +1410,29 @@ export class MultiSourceVacancyEngine {
       nowMs,
       this.sourceQueue ? 'known_dates' : 'any_date',
     );
-    return sourceId === INDEED_SOURCE_ID
+    return this.keptByPool(sourceId)
       ? { ...health, liveness: { ...health.liveness, pausedBecause: null } }
       : health;
+  }
+
+  private keptByPool(sourceId: string): boolean {
+    const source = this.sources.get(sourceId);
+    return source !== undefined && outlivesItsCatch(source);
+  }
+
+  /** Indeed после простоя: новые под суточным пределом, известные проходят все. */
+  private withinDailyNew(
+    sourceId: string,
+    reading: UnifiedVacancy[] | { readonly vacancies: UnifiedVacancy[] },
+    nowMs: number,
+  ): UnifiedVacancy[] {
+    const fetched = Array.isArray(reading) ? reading : reading.vacancies;
+    if (sourceId !== 'src-indeed') return fetched;
+    const seen = this.observations.get(sourceId) ?? emptySourceObservations();
+    const known = (id: string): boolean => this.pool.hasVacancy(id);
+    const { kept, newToday } = capNewRecords(fetched, known, seen.newToday, nowMs);
+    this.observations.set(sourceId, { ...seen, newToday });
+    return kept;
   }
 
   /** Провал чтения: сбой сети и 5xx отличаются от 404 самой доски (B878). */
@@ -2791,7 +2810,7 @@ export class MultiSourceVacancyEngine {
     if (!Array.isArray(reading) && reading.parts) {
       return this.readInParts(source, reading.parts, nowMs);
     }
-    const fetched: UnifiedVacancy[] = Array.isArray(reading) ? reading : reading.vacancies;
+    const fetched = this.withinDailyNew(source.id, reading, nowMs);
     const partial = Array.isArray(reading) ? false : reading.partial;
     const dropObservedBefore = Array.isArray(reading) ? undefined : reading.dropObservedBefore;
     const commit = Array.isArray(reading) ? undefined : reading.commit;
@@ -2901,7 +2920,8 @@ export class MultiSourceVacancyEngine {
   }
 
   private oneSideWriteAtATime<T>(sourceId: string, write: () => Promise<T>): Promise<T> {
-    if (!SIDE_LANE_SOURCE_IDS.has(sourceId)) return write();
+    const source = this.sources.get(sourceId);
+    if (!source || !onSideLane(source)) return write();
     const next = this.sideWrites.then(write, write);
     this.sideWrites = next.catch(() => undefined);
     return next;
@@ -4433,8 +4453,7 @@ export class MultiSourceVacancyEngine {
 
   /** Полный отчёт о здоровье дорог: он считается только у приостановленных. */
   private measureVerdict(sourceId: string, nowMs: number): SourceVerdict {
-    // Чтение Indeed — окно веера, а не площадка: по нему не видно, жива ли она.
-    if (sourceId === INDEED_SOURCE_ID) return 'live';
+    if (this.keptByPool(sourceId)) return 'live';
     this.ensureClusters({ hydrateDisk: false });
     const seen = this.observations.get(sourceId) ?? emptySourceObservations();
     const rule = this.sourceQueue ? 'known_dates' : 'any_date';
