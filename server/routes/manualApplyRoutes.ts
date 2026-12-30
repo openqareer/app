@@ -33,6 +33,7 @@ import { archiveClosedCards } from './closedVacancyCard';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 import { latestLetterApproval } from './letterApprovalRead';
+import { goneBeforeApply, recheckQueue, withoutClosed } from './manualQueueLiveness';
 import type { QueueLetterReader } from './queueLetter';
 import { appliesOnHh } from '../vacancies/applyOnHh';
 import { prepareVacancyLang } from './resumeDefaultLang';
@@ -198,6 +199,12 @@ async function prepare(
   item: StoredManualApply,
 ): Promise<void> {
   const { vacancyId } = item;
+  // B909: снятой вакансии письмо и резюме не готовим, единицу квоты возвращаем.
+  if (await goneBeforeApply(deps, request.log, vacancyId)) {
+    if (!item.letter) releaseTariffQuota(deps, candidateId, 'applications', vacancyId, request);
+    deps.queue.markPrepared(candidateId, vacancyId);
+    return;
+  }
   await prepareQuestions(deps, candidateId, item);
   await prepareResume(deps, request, candidateId, vacancyId);
   const source = factSource(deps, candidateId);
@@ -300,7 +307,8 @@ function toItem(
 const listQueue: Handler = async (deps, request, reply) => {
   const who = await signed(deps, request, reply);
   if (!who) return reply;
-  const open = deps.queue.listOpen(who.candidateId);
+  const open = withoutClosed(deps, who.candidateId, deps.queue.listOpen(who.candidateId));
+  recheckQueue(deps, request.log, who.candidateId, open);
   const letterOf = await deps.letters.reader(who.candidateId);
   return {
     data: open.map((item) => toItem(deps, who, item, letterOf)),

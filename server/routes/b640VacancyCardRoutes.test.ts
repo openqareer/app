@@ -16,14 +16,14 @@ afterEach(async () => {
   for (const close of closers.splice(0)) await close();
 });
 
-async function setup() {
+async function setup(openedVacancyGone: () => Promise<boolean> = async () => true) {
   // Движок прода: сохранённого кластера нет, подборка собирает его из живой записи пула на запросе.
   const harness = await createB640Harness({
     pool: () => [poolItem({ id: 'cluster-a', title: 'Роль a', company: 'К' })],
     engine: {
       getVacancy: (id: string) => (id === LIVE.id ? LIVE : undefined),
       getActiveCluster: () => undefined,
-      openedVacancyGone: async () => true,
+      openedVacancyGone,
       detachedRowGone: (id: string) => id === 'cluster-src-hh-search:44444444',
       goneSince: () => '2026-11-29T08:00:00.000Z',
       isKnownVacancyGone: (id: string) => /:4444444[45]$/u.test(id),
@@ -57,6 +57,13 @@ describe('B715: GET b640/vacancies/:id — карточка вакансии в�
     expect(gone.statusCode).toBe(410);
     expect(gone.json().error.details).toEqual({ closedAt: '2026-11-29T08:00:00.000Z' });
   });
+  it('B909: площадка молчит — ответ через 4,5 с, карточка не закрыта', async () => {
+    const h = await setup(() => new Promise<boolean>(() => undefined));
+    const path = `${BASE}/${encodeURIComponent('cluster-src-hh-search:139180469')}/liveness`;
+    const startedAt = Date.now();
+    expect((await h.post(path, {}, 'flagged.test')).json().data).toEqual({ closed: false });
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(4_400);
+  }, 20_000);
   it('B797: сверка отвечает отдельно от карточки; неизвестная запись — 404', async () => {
     const h = await setup();
     const path = `${BASE}/${encodeURIComponent('cluster-src-hh-search:139180469')}`;

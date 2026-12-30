@@ -134,6 +134,55 @@ describe('B922: вакансии в России', () => {
   });
 });
 
+describe('B922: страна в названии удалённой вакансии', () => {
+  const titled = (title: string, isRemote = true) => ({
+    title, location: isRemote ? 'Remote' : 'Москва', isRemote, remoteScope: isRemote ? 'global' : undefined, description: 'Lead the team.',
+  });
+
+  it.each([
+    'AI Solutions Director - Canada',
+    'Practice Director, Data & AI - Remote US Only',
+    'Head of Engineering (US)',
+    'Head of Engineering, United Kingdom',
+    'Senior Director of Engineering (AI-First) Remote — Full-time Remote US',
+    'Head of AI | USA/Canada',
+    'Head of Support US only',
+    'Head of Data (Remote, Germany)',
+    'VP of Sales – United Arab Emirates or Saudi Arabia',
+    'Технический директор (удалённо, Казахстан)',
+  ])('держит без права там работать: %s', (title) => {
+    expect(workRightProblem(titled(title), facts(['Россия']))).toBe('unknown');
+  });
+
+  it.each([
+    'Head of Engineering',
+    'Head of Customer Support CIS',
+    'Head of Customer Success, Global',
+    'Технический директор (Россия)',
+    'Head of Engineering (UpNext)',
+    'Director, Business Development – South Korea and ASEAN Government & Defence',
+    'VP, US Market Expansion',
+    'Менеджер по ВЭД (Китай)',
+    'Менеджер по продажам - Казахстан',
+    'Director, Customer Success - Europe',
+  ])('не держит гражданина России: %s', (title) => {
+    expect(workRightProblem(titled(title), facts(['Россия']))).toBeNull();
+  });
+
+  it('право в названной стране указано — отклик уходит', () => {
+    expect(workRightProblem(titled('AI Solutions Director - Canada'), facts([], ['CA']))).toBeNull();
+    expect(workRightProblem(titled('AI Solutions Director - Canada'), facts([], [], ['CA']))).toBe('missing');
+  });
+
+  it('в названии нужно гражданство: права на работу мало', () => {
+    expect(workRightProblem(titled('Engineer - US citizens only'), facts(['Россия'], ['US']))).toBe('missing');
+  });
+
+  it('у работы на месте страна в названии — рынок, решает место', () => {
+    expect(workRightProblem(titled('Директор по развитию (Казахстан)', false), NONE)).toBeNull();
+  });
+});
+
 describe('B922: указал ли кандидат, где может работать', () => {
   it('считается только то, что он назвал сам', () => {
     expect(hasWorkRightFacts(null)).toBe(false);

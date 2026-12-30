@@ -32,7 +32,7 @@ export function boardFormRef(value: string | undefined): BoardFormRef | null {
   return { board, host: url.hostname, job };
 }
 
-const addressOf = ({ board, host, job }: BoardFormRef): string =>
+export const boardFormAddress = ({ board, host, job }: BoardFormRef): string =>
   board === 'recruitee'
     ? `https://${host}/api/offers/${job}`
     : `https://${host}/jobs/${job}/applications/new`;
@@ -44,7 +44,7 @@ async function fetchQuestions(
   try {
     return await withRequestTimeout(READ_TIMEOUT_MS, async (signal) => {
       const accept = ref.board === 'recruitee' ? 'application/json' : 'text/html';
-      const response = await fetchImpl(addressOf(ref), {
+      const response = await fetchImpl(boardFormAddress(ref), {
         signal,
         redirect: 'error',
         headers: { accept },
@@ -74,7 +74,7 @@ export async function readBoardFormQuestions(
   ref: BoardFormRef,
   fetchImpl: typeof fetch = fetch,
 ): Promise<readonly QuestionnaireQuestion[] | null> {
-  const key = addressOf(ref);
+  const key = boardFormAddress(ref);
   if ((failedUntil.get(key) ?? 0) > Date.now()) return null;
   const running = inFlight.get(key);
   if (running) return running;

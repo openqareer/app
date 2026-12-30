@@ -22,15 +22,16 @@ import { candidateGenderOf } from '../domain/candidateGenderOf';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { russianTextProblems } from '../domain/russianText';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
-import { STANDARD_QUESTION_PREFIX } from '../domain/manualApplyQuestions';
 import { rowIds } from '../domain/sentApplication';
 import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { isSiteFormPaused, readSiteForm, type SiteFormReader } from '../vacancies/siteFormReader';
 import type { CandidateAutomationRules } from '../domain/candidateAutomation';
 import { ensureSavedApplication } from './automationSavedApplication';
 import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
 import { cardRowIds, closedRecords, createPlaceCheck, isRecordAt, isTargetRole, rowIdOf, suitableRecords } from './autoApplyRecord';
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
+import { siteFormVerdict } from './autoApplySiteForm';
 import { createWorkRightFilter } from './autoApplyWorkRight';
 import { readCampaign } from './campaignContext';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
@@ -191,28 +192,6 @@ function goesAlone(deps: RouteDeps, candidateId: string, clusterId: string, text
   return !hasLetterContacts(text) && !hasForeignSite(deps, candidateId, clusterId, text);
 }
 
-/**
- * Обязательный вопрос работодателя: такую анкету отправляет кандидат, даже если ответ подставился из
- * прежних. Контактов среди вопросов нет, типовые вопросы не в счёт.
- */
-function hasRequiredQuestions(forms: SqliteQuestionnaireRepository, candidateId: string, vacancyId: string): boolean {
-  const questions = forms.get(candidateId, vacancyId)?.questions ?? [];
-  return questions.some(({ id, required }) => required && !id.startsWith(STANDARD_QUESTION_PREFIX));
-}
-
-/** Форма больше не узнаётся или спрашивает то, на что отвечает только кандидат. */
-async function siteAsks(
-  deps: ResumeEditDeps,
-  forms: SqliteQuestionnaireRepository,
-  candidateId: string,
-  clusterId: string,
-  url: string,
-): Promise<boolean> {
-  if (!siteFormOf(deps, clusterId)) return true;
-  await prepareFormAnswers(deps, forms, candidateId, { vacancyId: clusterId, url });
-  return hasRequiredQuestions(forms, candidateId, clusterId);
-}
-
 /** Площадка не ждёт шага кандидата и не выключена, а приложению есть что приложить к отклику. */
 function isPlatformReady({ deps, hh }: { deps: RouteDeps; hh: SqliteHhSessionRepository }, candidateId: string, platform: AutoApplyPlatform): boolean {
   const actions = deps.candidateActionRepository;
@@ -320,6 +299,7 @@ export function createAutoApplyFillPorts(
   deps: ResumeEditDeps,
   { repository, hh, forms }: FillStores,
   writeLetter: AutoApplyLetterWriter,
+  readForm: SiteFormReader = readSiteForm,
 ): AutoApplyFillPorts {
   const retries = new LetterRetries();
   return {
@@ -332,16 +312,25 @@ export function createAutoApplyFillPorts(
     applications: (candidateId) => deps.candidateStore.listApplications(candidateId),
     isTaken: (candidateId, vacancy) => retries.waits(candidateId, vacancy.clusterId) || isAnswered({ deps, hh }, candidateId, vacancy),
     saveCard: (candidateId, vacancy) => saveCard(app, deps, candidateId, vacancy),
+    isGone: (clusterId) => goneBeforeLetter(app, deps, clusterId),
     writeLetter: async (candidateId, clusterId) => {
       const letter = await safeLetter(app, deps, writeLetter, candidateId, clusterId);
       if (!letter) retries.postpone(candidateId, clusterId);
       return letter;
     },
     letterWaits: (candidateId, { clusterId }, letter) => hasRussianProblems(deps, candidateId, clusterId, letter),
-    asksCandidate: async (candidateId, { platform, clusterId, targetUrl }) => {
-      const asks = platform === 'site' && (await siteAsks(deps, forms, candidateId, clusterId, targetUrl));
-      if (asks) retries.postpone(candidateId, clusterId);
-      return asks;
+    isFormPaused: ({ clusterId }) => {
+      const form = siteFormOf(deps, clusterId);
+      return form !== null && isSiteFormPaused(form.url);
+    },
+    asksCandidate: async (candidateId, { platform, clusterId }) => {
+      if (platform !== 'site') return false;
+      const verdict = await siteFormVerdict(deps, forms, readForm, candidateId, clusterId, (problem) =>
+        app.log.warn({ clusterId, ...problem }, 'auto-apply-form-unread'),
+      );
+      // Сбой чтения не откладывает вакансию: форма читается снова в следующий проход.
+      if (verdict === 'candidate') retries.postpone(candidateId, clusterId);
+      return verdict !== 'goes';
     },
     prepareForm: async (candidateId, { platform, clusterId, targetUrl }) => {
       if (platform === 'hh') return;
@@ -349,6 +338,19 @@ export function createAutoApplyFillPorts(
       await prepareAutoApplyResume(deps, candidateId, clusterId);
     },
   };
+}
+
+/** B909: та же проверка, что у открытой карточки. Сбой сверки подготовку не останавливает. */
+async function goneBeforeLetter(app: Pick<FastifyInstance, 'log'>, deps: RouteDeps, clusterId: string): Promise<boolean> {
+  if (deps.config.livenessBeforeApply !== true) return false;
+  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
+  if (!cluster) return false;
+  try {
+    return (await deps.multiSourceEngine.openedVacancyGone?.(cluster, true)) ?? false;
+  } catch (error: unknown) {
+    app.log.warn({ errorName: errorName(error) }, 'auto-apply-liveness-failed');
+    return false;
+  }
 }
 
 async function flaggedCandidates(deps: RouteDeps, ids: readonly string[]): Promise<readonly string[]> {
