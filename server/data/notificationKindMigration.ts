@@ -66,7 +66,7 @@ export function widenNotificationKinds(database: DatabaseSync): boolean {
       database.exec('COMMIT');
       return rebuilt;
     } catch (error) {
-      database.exec('ROLLBACK');
+      if (database.isTransaction) database.exec('ROLLBACK');
       throw error;
     }
   } finally {

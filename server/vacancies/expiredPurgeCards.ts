@@ -66,6 +66,8 @@ export interface IntakeRefusal {
   readonly noRoom: ReadonlySet<string>;
   /** B910: новые, что уже открыты под другой доской того же узла Oracle; в улове они считаются. */
   readonly elsewhere: ReadonlySet<string>;
+  /** B973: записи других досок, под которыми открыты `elsewhere`: их пора отметить виденными. */
+  readonly holders: readonly string[];
 }
 
 /** Что из улова не писать и почему. */
@@ -112,9 +114,11 @@ export function refusedIntake(
   const closed = new Set(stillClosed.map((row) => row.id));
   const fresh = unknown.filter((row) => !closed.has(row.id)).map((row) => row.id);
   const sourceId = vacancies[0]?.provenance.sourceId ?? '';
+  const held = openOnOtherOracleBoard(database, sourceId, fresh, now);
   return {
     closed,
     noRoom: new Set(diskCritical ? fresh : []),
-    elsewhere: openOnOtherOracleBoard(database, sourceId, fresh),
+    elsewhere: held.skipped,
+    holders: held.unmarkedHolders,
   };
 }

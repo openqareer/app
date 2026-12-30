@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runTracked, type SyncRecord, newSyncRecord } from './syncStages';
 import {
   PACED_IN_FLIGHT_LIMIT,
-  admitPaced,
+  pacedAdmission,
   createPlatformPacer,
   pacedPlatformOf,
 } from './pacedPlatforms';
@@ -67,7 +67,7 @@ describe('B761 paced platforms', () => {
     const pandape = (i: number) => `https://t${i}.pandape.infojobs.com.br/`;
     const running = Array.from({ length: PACED_IN_FLIGHT_LIMIT - 2 }, (_, i) => pandape(i));
     const ready = [pandape(100), pandape(101), pandape(102), 'https://boards.example.com/a'];
-    expect(admitPaced(ready, running, (url) => url)).toEqual([
+    expect(ready.filter(pacedAdmission(running, (url) => url))).toEqual([
       pandape(100),
       pandape(101),
       'https://boards.example.com/a',

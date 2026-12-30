@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS vacancy_catalog_redirects (
   step_id TEXT NOT NULL,
   created_at INTEGER NOT NULL
 ) STRICT;
+CREATE INDEX IF NOT EXISTS vacancy_catalog_redirects_target
+  ON vacancy_catalog_redirects(new_cluster_id);
 CREATE TABLE IF NOT EXISTS cluster_split_pages (
   old_key TEXT PRIMARY KEY,
   old_path TEXT NOT NULL,

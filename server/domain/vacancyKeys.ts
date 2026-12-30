@@ -3,6 +3,7 @@ import { knownAtsAddress } from '../../shared/atsForm';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { wasSent } from '../../shared/applicationSent';
 import { linkedinJobId } from '../../shared/linkedinJobId';
+import { NAMED_FORMS, RUSSIAN_LEGAL_FORMS, splitLegalForm } from './legalForms';
 import { rowIds } from './sentApplication';
 
 /** Вакансия так, как её видит отклик: у каждой карточки и площадки свои номер и адрес. */
@@ -50,6 +51,37 @@ function urlKey(raw: string | null | undefined): string | null {
   return linkedin ? `linkedin:${linkedin}` : formKey(raw);
 }
 
+/** По такому ключу отклик только ищут: за вакансией он не закрепляется. */
+const SEARCH_ONLY = '?';
+export const isStoredKey = (key: string): boolean => !key.startsWith(SEARCH_ONLY);
+
+const RUSSIAN: ReadonlySet<string> = new Set(RUSSIAN_LEGAL_FORMS);
+/** Первым стоит обычное написание: «ООО Ромашка», «Acme Inc». */
+const withForm = (name: string, form: string): readonly string[] =>
+  RUSSIAN.has(form) ? [`${form} ${name}`, `${name} ${form}`] : [`${name} ${form}`];
+
+/**
+ * B986: «ООО Ромашка» и «Ромашка» — одна компания, «ООО Вектор» и «АО Вектор» — разные. Поэтому имя с
+ * формой закрепляется только с ней, а без формы его лишь ищут; имя без формы ищут со всеми формами.
+ */
+function jobKeys(company: string | null | undefined, title: string | null | undefined): readonly string[] {
+  const name = words(company);
+  const job = words(title);
+  if (!company || !name || !job) return [];
+  const legal = splitLegalForm(company);
+  const [usual, ...spellings] = legal ? withForm(words(legal.bare), legal.form) : [name];
+  const searched = legal
+    ? [...spellings, words(legal.bare)]
+    : NAMED_FORMS.flatMap((form) => withForm(name, form));
+  const stored = [name, usual ?? name];
+  return [
+    ...stored.map((found) => `job:${found}|${job}`),
+    ...searched
+      .filter((found) => !stored.includes(found))
+      .map((found) => `${SEARCH_ONLY}job:${found}|${job}`),
+  ];
+}
+
 /**
  * B922: по этим ключам узнаётся та же вакансия под другой карточкой, адресом или площадкой. Одна
  * компания с тем же названием — тоже одна вакансия: лучше не отправить второй, чем повторить.
@@ -61,12 +93,14 @@ export function vacancyKeys({
   company,
   urls = [],
 }: VacancyFacts): readonly string[] {
-  const job = words(company) && words(title) ? `job:${words(company)}|${words(title)}` : null;
   const cards = [clusterId, ...cardIds].flatMap((id) => (id ? [`card:${rowIds(id)[0]}`] : []));
-  return [...new Set([...cards, job, ...urls.map(urlKey)].flatMap((key) => key ?? []))];
+  return [...new Set([...cards, ...jobKeys(company, title), ...urls.map(urlKey)].flatMap((key) => key ?? []))];
 }
 
-/** Ключи всех вакансий, куда отклик уже отправлен: рукой или сам, в том числе старых. */
+/**
+ * Ключи всех вакансий, куда отклик уже отправлен: рукой или сам, в том числе старых. Закреплённый ключ
+ * стоит в обоих видах, чтобы его нашёл и такой же, и ключ для поиска.
+ */
 export function sentVacancyKeys(
   applications: readonly (Parameters<typeof wasSent>[0] & {
     readonly clusterId?: string | null;
@@ -76,11 +110,14 @@ export function sentVacancyKeys(
   return new Set(
     applications
       .filter(wasSent)
-      .flatMap(({ clusterId, vacancy }) => vacancyKeys({ clusterId, ...vacancy, urls: [vacancy?.url] })),
+      .flatMap(({ clusterId, vacancy }) => vacancyKeys({ clusterId, ...vacancy, urls: [vacancy?.url] }))
+      .filter(isStoredKey)
+      .flatMap((key) => [key, `${SEARCH_ONLY}${key}`]),
   );
 }
 
 /** В базе лежит отпечаток: названия компаний кандидата там открыто не хранятся. */
 export function vacancyKeyHash(candidateId: string, key: string): string {
-  return createHash('sha256').update(`${candidateId}\n${key}`).digest('hex');
+  const stored = isStoredKey(key) ? key : key.slice(SEARCH_ONLY.length);
+  return createHash('sha256').update(`${candidateId}\n${stored}`).digest('hex');
 }

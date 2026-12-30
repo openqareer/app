@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { rollbackSavepoint } from './rollbackSavepoint';
 import { postingKey, rowIds, type SentLookup } from '../domain/sentApplication';
 import type { VacancyApplicationSnapshot } from '../../shared/vacancyApplication';
 import type { SealedText } from './sealedText';
@@ -96,7 +97,7 @@ export class SentPostingIndex {
     try {
       write();
     } catch (error) {
-      this.database.exec('ROLLBACK TO sent_postings; RELEASE sent_postings');
+      rollbackSavepoint(this.database, 'sent_postings');
       throw error;
     }
     this.database.exec('RELEASE sent_postings');

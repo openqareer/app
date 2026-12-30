@@ -9,7 +9,9 @@ import type { CatalogEntryRow } from './vacancyCatalogProjection';
 function setup() {
   const db = new DatabaseSync(':memory:');
   db.exec(VACANCY_CATALOG_ENTRIES_TABLE);
-  db.exec(`CREATE TABLE IF NOT EXISTS vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT)`);
+  db.exec(
+    `CREATE TABLE IF NOT EXISTS vacancy_catalog_redirects (old_key TEXT, old_path TEXT, new_cluster_id TEXT, step_id TEXT)`,
+  );
   const statements = prepareCatalogProjectionStatements(db);
   const write = (company: string, path: string, board = '1'): string => {
     const entry: CatalogEntryRow = {
@@ -35,12 +37,15 @@ function setup() {
 }
 
 describe('card address after a board number got a name (B969)', () => {
-  it.each(['21843', '21ed60f6-1c2b-4d3e-9f10-0a1b2c3d4e5f'])('keeps «%s» in the address', (code) => {
-    const { write } = setup();
-    const published = `/vacancies/job/cook-at-${code}-k1`;
-    write(code, published, code);
-    expect(write('Winona PR', '/vacancies/job/cook-at-winona-pr-k1', code)).toBe(published);
-  });
+  it.each(['21843', '21ed60f6-1c2b-4d3e-9f10-0a1b2c3d4e5f'])(
+    'keeps «%s» in the address',
+    (code) => {
+      const { write } = setup();
+      const published = `/vacancies/job/cook-at-${code}-k1`;
+      write(code, published, code);
+      expect(write('Winona PR', '/vacancies/job/cook-at-winona-pr-k1', code)).toBe(published);
+    },
+  );
 
   it('moves the address of a company whose digits are its name, not its board', () => {
     const { write } = setup();

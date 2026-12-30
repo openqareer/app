@@ -38,7 +38,7 @@ function dropInterfaceLanguageCheck(database: DatabaseSync): void {
     }
     database.exec('COMMIT');
   } catch (error) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
 }
@@ -57,7 +57,7 @@ export function migrateAccountSchema(database: DatabaseSync): void {
         .run(new Date().toISOString());
       database.exec('COMMIT');
     } catch (error) {
-      database.exec('ROLLBACK');
+      if (database.isTransaction) database.exec('ROLLBACK');
       throw error;
     }
   }

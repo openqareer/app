@@ -1,3 +1,4 @@
+import type { OpenAgeAdmission } from './atsOpenAge';
 import type { DatabaseSync } from 'node:sqlite';
 import type { SelectionPlaces } from './selectionLiveness';
 import type { ClusterSibling } from './clusterSiblingsQuery';
@@ -44,6 +45,8 @@ export interface CatalogTotalsRow {
   readonly updatedAt: string;
   readonly computedAt: string;
 }
+
+export type SourceStateStamp = Pick<StoredSourceState, 'sourceId' | 'lastSyncAt' | 'lastStatus'>;
 
 /** What a source's last reading recorded, kept apart from the source's config. */
 export interface StoredSourceState {
@@ -145,6 +148,10 @@ export interface VacancyPoolStore {
   /** Свежие записи обхода hh по подстроке — рыночный срез консультанта (29.10). */
   queryStoredHhSampleAsync?(text: string, limit: number, nowMs?: number): Promise<UnifiedVacancy[]>;
   loadSourceLinks(sourceId: string): VacancyLink[];
+  /** B994: тот же список в потоке чтения — у большой площадки это десятки тысяч строк. */
+  loadSourceLinksAsync?(sourceId: string): Promise<VacancyLink[]>;
+  /** B994: какие из этих вакансий источника сейчас живы. */
+  liveAmong?(sourceId: string, vacancyIds: readonly string[]): ReadonlySet<string>;
   /**
    * Подвыборка записей для подбора кандидату (B221 срез 2).
    * Отбирает компактные проекции сразу из хранилища по целевым ролям, навыкам
@@ -203,6 +210,8 @@ export interface VacancyPoolStore {
   readUnclusteredPoolPage?(chunk?: number, maxUnclustered?: number): UnclusteredPoolPage;
   /** Without ids — every stored state (start-up); with ids — only those (B736 admin page). */
   loadSourceStates(sourceIds?: readonly string[]): StoredSourceState[];
+  /** B970: отметки последнего опроса по возрастанию id, без тяжёлых наблюдений. */
+  loadSourceStateStamps?(afterId: string, limit: number): SourceStateStamp[];
   /** Only sources with a pending manual request: the 5 s worker poll (B641). */
   loadRequestedSourceSyncs?(): readonly {
     sourceId: string;
@@ -242,6 +251,12 @@ export interface VacancyPoolStore {
   markSeen?(vacancyIds: readonly string[], nowMs: number, seenBeforeMs?: number): number;
   /** B886: сколько показанных площадкой вакансий у нас открыто, закрыто и вычищено. */
   countListed?(vacancyIds: readonly string[]): ListedCounts;
+  /** B886: кого из старых с неполной доски брать: лежащих и новых в пределах суточной порции. */
+  admitOpenAge?(
+    ids: readonly string[],
+    portion: number,
+    takeable?: ReadonlySet<string>,
+  ): OpenAgeAdmission;
   /** B954: улов с форматом из пула, пока запись формата hh выключена. */
   holdWorkFormats?(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[];
   /** Drops rows of sources the registry no longer knows and rows not seen on a read board. */
@@ -328,6 +343,8 @@ export interface VacancyPoolStore {
   settleRelisting?(answers: RelistAnswers): number;
   /** B878: что из улова не пишут: вычищенные, а на полном диске и новые. */
   refusedIntake?(vacancies: readonly UnifiedVacancy[]): IntakeRefusal;
+  /** B973: вакансии этих записей показала другая доска того же узла (`markHoldersSeen`). */
+  markHoldersSeen?(holderIds: readonly string[], seenMs: number): number;
   /** Точечный поиск сохранённого кластера по ключу `member` (B247 S5). */
   clusterIdForMemberKey?(key: string): string | undefined;
   /** B879: участники склеек записей `seeds` и сами записи `own` — одним чтением. */
@@ -401,6 +418,8 @@ export interface VacancyPoolStore {
   hasRoomForTextBackfill?(): boolean;
   /** B886: описания нет на самой площадке: из очереди до изменения записи или на 14 дней. */
   markTextAbsent?(vacancies: readonly UnifiedVacancy[]): void;
+  /** B974: прочитанная страница оказалась списком; `true` — запись надо закрыть. */
+  noteListPage?(page: { readonly id: string; readonly url: string }): boolean;
   /** B886: площадки, у которых есть записи в очереди на текст. */
   sourcesNeedingText?(): Promise<ReadonlySet<string>>;
   /** B901: есть ли у площадки записи в очереди на текст. */

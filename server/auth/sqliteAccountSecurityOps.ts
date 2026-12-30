@@ -19,7 +19,7 @@ export function inTransaction<T>(database: DatabaseSync, body: () => T): T {
     return result;
   } catch (error) {
     try {
-      database.exec('ROLLBACK');
+      if (database.isTransaction) database.exec('ROLLBACK');
     } catch {
       // SQLite уже откатил сам; причина важнее.
     }

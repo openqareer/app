@@ -63,8 +63,13 @@ import { CLOSED_CARDS_SCHEMA, replaceSlowClosedTrigger } from '../data/closedCar
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import { closedCardIntake } from './closedCardIntake';
 import { closedCardIds, movedCardIds, notClosed } from './closedCards';
+import {
+  prepareAbsorbRedirects,
+  type AbsorbRedirectOptions,
+} from './absorbRedirects/absorbRedirects';
 import { candidateReferencedClusters } from './clusterSplit';
 import { createPassCursor, type PassCursor } from '../maintenance/passCursor';
+import { admitOpenAge, type OpenAgeAdmission } from './atsOpenAge';
 import {
   prunePoolInBatches,
   prunePoolInBatchesAsync,
@@ -75,6 +80,7 @@ import {
   type PruneReport,
 } from './poolPruneBatches';
 import { refusedIntake, type IntakeRefusal } from './expiredPurgeCards';
+import { markHoldersSeen } from './holderSeen';
 import { readDiskCapacity } from './diskCapacity';
 import {
   CATALOG_TEXT_HIDDEN_TABLE_SQL,
@@ -123,6 +129,8 @@ import {
   SELECTION_LIVENESS_TABLE,
 } from './selectionLiveness';
 import { markTextAbsent } from './textAbsent';
+import { logGoneEvidence } from './goneEvidence';
+import { listPageMode, noteListPage } from './listPageStore';
 import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } from './absentCards';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
@@ -234,6 +242,7 @@ import type {
   MergeSliceResult,
   SliceWriteOptions,
   StoredSourceState,
+  SourceStateStamp,
   ListedCounts,
   VacancyLink,
   VacancyPoolStore,
@@ -384,6 +393,7 @@ const ALIVE = 'i.expired = 0';
 /** B761: срез до этого числа записей считается без потока чтения. */
 export const SYNC_SLICE_LIMIT = 24;
 const FRESH = `${ALIVE} AND i.published_ms BETWEEN ? AND ?`;
+const SOURCE_LINKS = `SELECT i.id, i.url FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE}`;
 /** Запись целиком по живой строке индекса. */
 const PAYLOAD_OF = `SELECT ${poolPayload('p')} AS payload FROM vacancy_pool_index i JOIN vacancy_pool p ON p.id = i.id`;
 
@@ -513,6 +523,8 @@ export interface SqliteVacancyPoolStoreOptions {
   readonly writeBudgetMs?: number;
   /** Ожидание между транзакциями записи кластеров; нужно только фоновому писателю. */
   readonly clusterWritePause?: () => void;
+  /** B959: переход с адреса карточки, поглощённой сведением; по умолчанию выключено. */
+  readonly absorbRedirects?: AbsorbRedirectOptions;
   /** Свидетель каждой транзакции записи и итога замены среза — для журнала обслуживателя. */
   readonly onWrite?: (event: PoolWriteEvent) => void;
   /** Подбор по смыслу вместо LIKE по описанию (B267 S3); по умолчанию старое поведение. */
@@ -562,6 +574,9 @@ const SOURCE_SYNC_REQUESTED_INDEX = `CREATE INDEX IF NOT EXISTS vacancy_source_s
   ON vacancy_source_state (source_id, sync_requested_at, sync_started_at)
   WHERE sync_requested_at IS NOT NULL`;
 
+export const SOURCE_STATE_STAMPS_SQL = `SELECT source_id, last_sync_at, last_status
+  FROM vacancy_source_state WHERE source_id > ? ORDER BY source_id LIMIT ?`;
+
 export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly database: DatabaseSync;
   private readonly databasePath: string;
@@ -580,6 +595,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly writeChunkSize: number;
   private readonly writeBudgetMs: number;
   private readonly clusterWritePause: (() => void) | undefined;
+  private readonly absorbRedirects: AbsorbRedirectOptions | undefined;
   private readonly onWrite?: (event: PoolWriteEvent) => void;
   /** Окно rowid для снятия кластеров со снятых строк hh (B641). */
   private expiredHhClusterCursor = 0;
@@ -629,6 +645,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.writeChunkSize = Math.max(1, Math.floor(writeChunkSize));
     this.writeBudgetMs = Math.max(0, writeBudgetMs ?? DEFAULT_POOL_WRITE_BUDGET_MS);
     this.clusterWritePause = options.clusterWritePause;
+    this.absorbRedirects = options.absorbRedirects;
     this.onWrite = options.onWrite;
     this.matchMode = options.matchMode ?? 'legacy';
     this.bucketSizeCap = Math.max(1, Math.floor(options.bucketSizeCap ?? BUCKET_SIZE_CAP));
@@ -654,8 +671,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
     this.database.exec(VACANCY_POOL_GONE_TABLE);
-    this.database.exec(ABSENT_QUEUE_TABLE);
-    this.database.exec(FEED_RELISTED_TABLE);
+    this.database.exec(ABSENT_QUEUE_TABLE + FEED_RELISTED_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
     this.database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
@@ -901,6 +917,15 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   /** B878: что из улова не писать (`refusedIntake`). */
   refusedIntake(vacancies: readonly UnifiedVacancy[]): IntakeRefusal {
     return refusedIntake(this.database, vacancies, this.diskCritical(), this.clock());
+  }
+
+  markHoldersSeen(holderIds: readonly string[], seenMs: number): number {
+    if (holderIds.length === 0) return 0;
+    let marked = 0;
+    this.inTransaction(() => {
+      marked = markHoldersSeen(this.database, holderIds, seenMs);
+    });
+    return marked;
   }
 
   expiredAmong(vacancyIds: readonly string[]): ReadonlySet<string> {
@@ -1382,9 +1407,22 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   loadSourceLinks(sourceId: string): VacancyLink[] {
-    return this.database
-      .prepare(`SELECT i.id, i.url FROM vacancy_pool_index i WHERE i.source_id = ? AND ${ALIVE}`)
-      .all(sourceId) as unknown as VacancyLink[];
+    return this.database.prepare(SOURCE_LINKS).all(sourceId) as unknown as VacancyLink[];
+  }
+
+  loadSourceLinksAsync(sourceId: string): Promise<VacancyLink[]> {
+    return readInWorker<VacancyLink>(this.database, SOURCE_LINKS, [sourceId]);
+  }
+
+  liveAmong(sourceId: string, vacancyIds: readonly string[]): ReadonlySet<string> {
+    // `+` держит поиск по первичному ключу: по индексу источника пришлось бы обойти весь срез.
+    const rows = this.database
+      .prepare(
+        `SELECT i.id AS id FROM json_each(?) k CROSS JOIN vacancy_pool_index i ON i.id = k.value
+          WHERE ${ALIVE} AND +i.source_id = ?`,
+      )
+      .all(JSON.stringify(vacancyIds), sourceId) as { id: string }[];
+    return new Set(rows.map((row) => row.id));
   }
 
   /**
@@ -1401,6 +1439,18 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           ORDER BY i.observed_ms LIMIT ?`,
       )
       .all(JSON.stringify(sourceIds), beforeMs, limit) as unknown as VacancyLink[];
+  }
+
+  admitOpenAge(
+    ids: readonly string[],
+    portion: number,
+    takeable?: ReadonlySet<string>,
+  ): OpenAgeAdmission {
+    return admitOpenAge(this.database, ids, {
+      portion,
+      nowMs: this.clock(),
+      ...(takeable ? { takeable } : {}),
+    });
   }
 
   holdWorkFormats(vacancies: readonly UnifiedVacancy[]): UnifiedVacancy[] {
@@ -1508,6 +1558,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       sourceId: row.source_id,
       syncRequestedAt: row.sync_requested_at,
       ...(row.sync_started_at ? { syncStartedAt: row.sync_started_at } : {}),
+    }));
+  }
+
+  loadSourceStateStamps(afterId: string, limit: number): SourceStateStamp[] {
+    const rows = this.database.prepare(SOURCE_STATE_STAMPS_SQL).all(afterId, limit) as unknown as {
+      source_id: string;
+      last_sync_at: string | null;
+      last_status: string | null;
+    }[];
+    return rows.map((row) => ({
+      sourceId: row.source_id,
+      ...(row.last_sync_at ? { lastSyncAt: row.last_sync_at } : {}),
+      ...(row.last_status && SOURCE_STATUSES.has(row.last_status)
+        ? { lastStatus: row.last_status as StoredSourceState['lastStatus'] }
+        : {}),
     }));
   }
 
@@ -3080,6 +3145,26 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     settleDetailTextPriority(this.database, vacancyIds, nowMs);
   }
 
+  /** B974: страница-список; новая при `on` закрывается (`true`). Занятая база чтение не роняет. */
+  noteListPage(page: { readonly id: string; readonly url: string }): boolean {
+    const mode = listPageMode(process.env.OPENQAREER_LIST_PAGE);
+    if (mode !== 'count' && mode !== 'on') return false;
+    let retire = false;
+    try {
+      this.inTransaction(() => {
+        retire = noteListPage(this.database, page, mode, Date.now());
+      });
+      if (retire) this.markExpired([page.id], new Date().toISOString());
+    } catch (error: unknown) {
+      console.warn(
+        JSON.stringify({ event: 'list_page_write_failed', id: page.id, error: `${error}` }),
+      );
+      return false;
+    }
+    if (retire) logGoneEvidence('list_page', { id: page.id, url: page.url, status: 200 });
+    return retire;
+  }
+
   markTextAbsent(vacancies: readonly UnifiedVacancy[]): void {
     this.inTransaction(() => markTextAbsent(this.database, vacancies, Date.now()));
   }
@@ -3253,17 +3338,23 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // Слияния идут сразу за записью партии: зазор нужен и между этими двумя вызовами.
     this.clusterWritePause?.();
     const writer = this.clusterWriter();
+    const { mode = 'off', onAbsorb } = this.absorbRedirects ?? {};
+    const redirects =
+      mode === 'count' || mode === 'on' ? prepareAbsorbRedirects(this.database, mode) : undefined;
     this.writeInPortions(
       merges,
       ({ kept, goneIds }) => ({ kept: writer.prepare(kept), goneIds }),
       ({ kept, goneIds }) => {
-        writer.write(kept);
+        const writeKept = () => writer.write(kept);
+        if (redirects) redirects.follow(goneIds, kept.cluster, writeKept);
+        else writeKept();
         for (const id of goneIds) {
           this.deleteClusterRows(id);
           writer.touched(id);
         }
       },
     );
+    if (redirects) onAbsorb?.(redirects.tally());
   }
 
   /**

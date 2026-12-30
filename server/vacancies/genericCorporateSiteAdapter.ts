@@ -6,7 +6,6 @@ import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
 // SSRF: адреса досок берутся со страницы сайта, поэтому каждый fetch модуля проверяемый.
 import { publicFetch as fetch } from '../connectors/publicFetch';
-import { fetchWithStealthFallback } from './jobspyAdapters';
 import {
   IGNORE_TITLE_REGEX,
   cleanDescription,
@@ -38,11 +37,12 @@ const CORPORATE_FETCH_TIMEOUT_MS = 15_000;
 /** B761: срок на запрос вместе с телом; крупная доска или страница читается дольше заголовков. */
 const CORPORATE_READ_TIMEOUT_MS = 45_000;
 
-/** JSON доски под одним сроком на запрос и тело; `null` — доска ответила отказом. */
+/** JSON доски под одним сроком на запрос и тело; отказ доски — ошибка, а не пустой список. */
 function fetchAtsJson(url: string, init?: RequestInit): ReturnType<Response['json']> {
   return withRequestTimeout(CORPORATE_READ_TIMEOUT_MS, async (signal) => {
     const res = await fetch(url, { ...init, signal });
-    return res.ok ? res.json() : null;
+    if (!res.ok) throw new Error(`vacancy_source_unreachable: ${res.status}`);
+    return res.json();
   });
 }
 
@@ -681,11 +681,10 @@ async function readCareerSubpage(
   source: VacancySourceConfig,
   observedAt: string,
   fetchHtml: ((url: string) => Promise<string>) | undefined,
-  fetchStealth: typeof fetchWithStealthFallback | undefined,
   renderPage: RenderScriptPage | undefined,
   feeds: FeedReads,
 ): Promise<readonly UnifiedVacancy[]> {
-  const pageHtml = fetchHtml ? await fetchHtml(careerUrl) : await readCorporateHtml(careerUrl, fetchStealth);
+  const pageHtml = fetchHtml ? await fetchHtml(careerUrl) : await readCorporateHtml(careerUrl);
   if (!pageHtml) return [];
   const careerSource = { ...source, targetUrl: careerUrl };
   const jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt, feeds);
@@ -727,10 +726,9 @@ export function mapRawJobsToUnified(
  */
 export async function fetchGenericCorporateVacancies(
   source: VacancySourceConfig,
-  fetchStealth?: typeof fetchWithStealthFallback,
   renderPage?: RenderScriptPage,
 ): Promise<UnifiedVacancy[]> {
-  const read = await readGenericCorporateVacancies(source, fetchStealth, renderPage);
+  const read = await readGenericCorporateVacancies(source, renderPage);
   const verdict = gateCorporateVacancies(read, [source.targetUrl], source.name);
   if (!verdict.passed) throw corporateQualityError(verdict);
   return [...verdict.kept];
@@ -745,7 +743,7 @@ export async function checkGenericCorporateSite(
   fetchHtml: (url: string) => Promise<string>,
 ): Promise<{ vacancies: UnifiedVacancy[]; quality: CorporateQualityVerdict; scriptPage: boolean }> {
   let page = '';
-  const read = await readGenericCorporateVacancies(source, undefined, undefined, async (url) => {
+  const read = await readGenericCorporateVacancies(source, undefined, async (url) => {
     page = await fetchHtml(url);
     return page;
   });
@@ -763,33 +761,47 @@ async function readDirectAts(
 ): Promise<UnifiedVacancy[]> {
   const direct = detectEmbeddedAts(source.targetUrl);
   if (!direct || direct.provider === 'dou') return [];
-  return fetchFromAtsProvider(direct, source, observedAt).catch(() => []);
+  return fetchFromAtsProvider(direct, source, observedAt);
+}
+
+/** Страница списка; не прочитана — ошибка (B985: прежде выходил пустой список). */
+async function readListPage(
+  source: VacancySourceConfig,
+  fetchHtml?: (url: string) => Promise<string>,
+): Promise<string> {
+  const { id, targetUrl } = source;
+  const html = fetchHtml
+    ? await fetchHtml(targetUrl)
+    : id.startsWith('src-admin-')
+      ? await fetchAdminAddress(targetUrl)
+      : await readCorporateHtml(targetUrl);
+  if (!html) throw new Error('company_site_page_unreadable: gone');
+  return html;
 }
 
 async function readGenericCorporateVacancies(
   source: VacancySourceConfig,
-  fetchStealth?: typeof fetchWithStealthFallback,
   renderPage?: RenderScriptPage,
   fetchHtml?: (url: string) => Promise<string>,
 ): Promise<UnifiedVacancy[]> {
   const targetUrl = source.targetUrl;
   const observedAt = new Date().toISOString();
 
-  const atsJobs = await readDirectAts(source, observedAt);
+  // B985: отказ доски не теряется: без единой вакансии из других мест чтение — ошибка.
+  const failures: unknown[] = [];
+  const atsJobs = await readDirectAts(source, observedAt).catch((error: unknown) => {
+    failures.push(error);
+    return [];
+  });
   if (atsJobs.length > 0) return atsJobs;
 
-  const html = fetchHtml
-    ? await fetchHtml(targetUrl)
-    : source.id.startsWith('src-admin-')
-      ? await fetchAdminAddress(targetUrl)
-      : await fetchCorporateHtml(targetUrl, fetchStealth);
-  if (!html) return [];
+  const html = await readListPage(source, fetchHtml);
 
   let discoveredHtml = html;
   let missedPage = false;
   const feeds: FeedReads = new Map();
   const discovered = new Map<string, UnifiedVacancy>();
-  for (const job of await readVacanciesFromHtml(html, source, observedAt, feeds)) {
+  for (const job of await readVacanciesFromHtml(html, source, observedAt, feeds, failures)) {
     discovered.set(job.id, job);
   }
   if (discovered.size === 0 && renderPage && hasScriptPageSigns(html)) {
@@ -798,7 +810,7 @@ async function readGenericCorporateVacancies(
     missedPage = !rendered;
     if (rendered) {
       discoveredHtml = rendered;
-      for (const job of await readVacanciesFromHtml(rendered, source, observedAt, feeds)) {
+      for (const job of await readVacanciesFromHtml(rendered, source, observedAt, feeds, failures)) {
         discovered.set(job.id, job);
       }
     }
@@ -809,7 +821,7 @@ async function readGenericCorporateVacancies(
     const read = [...feeds].filter(([, feed]) => feed).map(([url]) => url);
     if (coveredByFeed(careerUrl, read)) continue;
     // A failed subpage is skipped: it never discards vacancies already found.
-    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, fetchStealth, renderPage, feeds).catch(
+    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, renderPage, feeds).catch(
       () => {
         missedPage = true;
         return [] as UnifiedVacancy[];
@@ -818,6 +830,7 @@ async function readGenericCorporateVacancies(
     for (const job of jobs) discovered.set(job.id, job);
   }
   const vacancies = [...discovered.values()];
+  if (vacancies.length === 0 && failures.length > 0) throw failures[0];
   // B886: вакансии непрочитанной страницы не сняты — чтение только дополняет срез.
   if (missedPage) markPartialReading(vacancies);
   return vacancies;
@@ -828,6 +841,7 @@ async function readVacanciesFromHtml(
   source: VacancySourceConfig,
   observedAt: string,
   feeds: FeedReads,
+  failures: unknown[] = [],
 ): Promise<readonly UnifiedVacancy[]> {
   const targetUrl = source.targetUrl;
   const embeddedAts = detectEmbeddedAts(targetUrl + '\n' + html);
@@ -835,8 +849,9 @@ async function readVacanciesFromHtml(
     try {
       const atsJobs = await fetchFromAtsProvider(embeddedAts, source, observedAt, html);
       if (atsJobs.length > 0) return atsJobs;
-    } catch {
+    } catch (error: unknown) {
       // Переходим к следующим стратегиям разбора HTML
+      failures.push(error);
     }
   }
 

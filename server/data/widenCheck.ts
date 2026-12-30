@@ -64,7 +64,7 @@ function rebuild(database: DatabaseSync, { table, from, to }: CheckChange): void
     }
     database.exec('COMMIT');
   } catch (error) {
-    database.exec('ROLLBACK');
+    if (database.isTransaction) database.exec('ROLLBACK');
     throw error;
   }
 }

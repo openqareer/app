@@ -90,7 +90,7 @@ async function readBoard(
   reads: Map<number, AbortController>,
   post: (reply: BoardReply) => void,
 ): Promise<void> {
-  const record = newSyncRecord(providerOfSource(source.id, source.type));
+  const record = newSyncRecord(providerOfSource(source.id, source.type), source.id);
   reads.set(id, record.abort);
   try {
     const reading = await runTracked(record, () => fetcher(source, query ? { query } : undefined));

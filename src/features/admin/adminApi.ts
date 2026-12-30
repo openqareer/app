@@ -522,43 +522,48 @@ export async function getAdminVacancy(
   return readData<AdminVacancy>(response);
 }
 
-interface AdminVacancySourcePage {
-  items: AdminVacancySource[];
-  total: number;
-  offset: number;
-  nextOffset: number | null;
+export interface AdminVacancySourceQuery {
+  readonly q: string;
+  readonly status: 'all' | 'healthy' | 'attention' | 'unmeasured';
+  readonly sort: 'name' | 'active' | 'recent';
+  readonly direction: 'asc' | 'desc';
 }
 
-type AdminVacancySourcesProgress = (sources: readonly AdminVacancySource[]) => void;
+export const DEFAULT_SOURCE_QUERY: AdminVacancySourceQuery = {
+  q: '',
+  status: 'all',
+  sort: 'name',
+  direction: 'asc',
+};
+
+export interface AdminVacancySourcePage {
+  readonly items: readonly AdminVacancySource[];
+  /** Сколько площадок подходит под поиск и фильтр во всём реестре. */
+  readonly total: number;
+  readonly nextOffset: number | null;
+  readonly registryTotal: number;
+  readonly hasHh: boolean;
+}
 
 /**
- * Реестр со здоровьем площадок весит около 30 КБ, а прод рвёт тело ответа на
- * 20 220 байтах (INC-032). Экран собирает список страницами, пока маршрут не
- * скажет, что выборка кончилась: остановиться на первой странице значило бы
- * молча потерять две трети площадок.
+ * B970: одна страница за один запрос. Следующую берут только по действию человека:
+ * реестр в сотни тысяч площадок нельзя перебирать целиком, пока экран открыт.
+ * Поиск, фильтр и порядок считает сервер по всему списку.
  */
-export async function listAdminVacancySources(
+export async function getAdminVacancySources(
+  query: AdminVacancySourceQuery = DEFAULT_SOURCE_QUERY,
+  offset = 0,
   signal?: AbortSignal,
-  onPage?: AdminVacancySourcesProgress,
-): Promise<AdminVacancySource[]> {
-  const collected: AdminVacancySource[] = [];
-  let offset: number | null = 0;
-
-  while (offset !== null) {
-    const response = await apiFetch(`/api/v1/admin/vacancy-sources?offset=${offset}`, {
-      ...(signal ? { signal } : {}),
-    });
-    const page: AdminVacancySourcePage = await readData<AdminVacancySourcePage>(response);
-    collected.push(...page.items);
-    // The registry is deliberately byte-paginated. Publish each successful
-    // page immediately so the admin sees the first sources while the rest of
-    // the large registry continues loading (B235).
-    onPage?.([...collected]);
-    // Страница, не сдвинувшая смещение, вернула бы нас сюда навсегда.
-    offset = page.nextOffset !== null && page.nextOffset > offset ? page.nextOffset : null;
+): Promise<AdminVacancySourcePage> {
+  const params = new URLSearchParams({ offset: String(offset) });
+  for (const key of ['q', 'status', 'sort', 'direction'] as const) {
+    const value = query[key].trim();
+    if (value !== DEFAULT_SOURCE_QUERY[key]) params.set(key, value);
   }
-
-  return collected;
+  const response = await apiFetch(`/api/v1/admin/vacancy-sources?${params.toString()}`, {
+    ...(signal ? { signal } : {}),
+  });
+  return readData<AdminVacancySourcePage>(response);
 }
 
 export async function syncAllAdminVacancySources(): Promise<{

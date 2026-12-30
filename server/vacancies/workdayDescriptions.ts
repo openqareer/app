@@ -862,6 +862,7 @@ export class WorkdayDescriptionBackfill {
     if (response.status !== 200)
       return this.fail(failures, vacancy.id, sourceId, reasonForStatus(response.status));
     if (text) this.evidence.opened(sourceId, vacancy.id, this.now());
+    if (response.listPage && this.pool.listPage?.({ id: vacancy.id, url })) return 'gone';
     return { text };
   }
 

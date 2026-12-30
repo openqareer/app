@@ -11,6 +11,10 @@ export const PLATFORM_IDS = [
   'shine',
   'xing',
   'jobsch',
+  'cbop',
+  'saramin',
+  'catho',
+  'jobkorea',
 ] as const;
 export type PlatformId = (typeof PLATFORM_IDS)[number];
 
@@ -24,6 +28,10 @@ export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = [
   'shine',
   'xing',
   'jobsch',
+  'cbop',
+  'saramin',
+  'catho',
+  'jobkorea',
 ];
 
 /**
@@ -31,11 +39,17 @@ export const CONFIRMING_PLATFORM_IDS: readonly PlatformId[] = [
  * запас на снятые, ещё не подтверждённые карточкой.
  */
 const DEFAULT_CAPS: Partial<Record<PlatformId, number>> = {
+  // Первая порция до 03.01 (архитектура, 30.12); дальше — переменной `_MAX`, без выпуска.
+  // Потолок считает и взятые раньше: на 30.12 их 18 087, новых до 10 000.
+  trudvsem: 28_000,
   jobtech: 52_000,
   eures: 2_000,
   shine: 2_000,
   xing: 2_000,
   jobsch: 2_000,
+  saramin: 500,
+  catho: 500,
+  jobkorea: 500,
 };
 /** Потолок площадки, включаемой вручную. */
 const MANUAL_CAP = 100_000;

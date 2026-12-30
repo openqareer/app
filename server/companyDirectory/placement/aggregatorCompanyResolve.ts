@@ -4,6 +4,7 @@ import { isGenericEmployerName, type LinkHow } from './aggregatorLinkage';
 import { PLACEMENT_TABLES } from './placementSchema';
 import { recordCompanyPlacements } from './placementWriter';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../../shared/privateEmployer';
+import { LATIN_LEGAL_FORMS, RUSSIAN_LEGAL_FORMS } from '../../domain/legalForms';
 import { transliterateToLatin } from '../../outreach/recruiterIntelligenceService';
 
 export interface AggregatorCompanyCandidate {
@@ -31,20 +32,53 @@ interface FreehireCardEvidence {
   boards?: readonly { provider: string; slug: string }[];
 }
 
-const LEGAL_FORM = /(?:^|[^a-z0-9а-яё])(inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ооо|оао|зао|пао|ао)(?:\.|\b|$|[^a-z0-9а-яё])/gi;
+const LEGAL_FORMS = [...LATIN_LEGAL_FORMS, ...RUSSIAN_LEGAL_FORMS].join('|');
+const LEGAL_FORM = new RegExp(`(?:^|[^a-z0-9а-яё])(${LEGAL_FORMS})(?:\\.|\\b|$|[^a-z0-9а-яё])`, 'gi');
+
+/** Letters that Unicode does not split into a base letter and an accent. */
+const WHOLE_LETTERS: Readonly<Record<string, string>> = {
+  æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', ß: 'ss', ı: 'i', đ: 'd', ð: 'd', þ: 'th',
+};
+
+function foldLatin(word: string): string {
+  return word.toLowerCase().replace(/\p{Script=Latin}\p{M}*/gu, (letter) =>
+    [...letter.normalize('NFKD').replace(/\p{M}/gu, '')].map((char) => WHOLE_LETTERS[char] ?? char).join(''));
+}
+
+/**
+ * Runs `clean` with every accented word hidden behind a plain token, then puts the folded words back.
+ * `clean` would drop the accented letters, and folding first would turn «Sá» and «Ås» into legal forms.
+ */
+function withAccentedWords(name: string, clean: (plain: string) => string): string {
+  const words: string[] = [];
+  const plain = name.normalize('NFC').replace(/[\p{L}\p{M}\p{N}]+/gu, (word) => {
+    const folded = foldLatin(word);
+    return folded === word.toLowerCase() ? word : `zq${words.push(transliterateToLatin(folded)) - 1}zq`;
+  });
+  return clean(plain).replace(/zq(\d+)zq/g, (token, index: string) => words[Number(index)] ?? token);
+}
 
 export function companyKeyFromName(name: string): string {
+  return withAccentedWords(name, keyWithLostLetters);
+}
+
+/** The key as it was made before: «SLC Agrícola» → `slc-agrcola`. Companies created then still carry it. */
+function keyWithLostLetters(name: string): string {
   const withoutLegal = name.replace(LEGAL_FORM, ' ').trim();
   const latin = transliterateToLatin(withoutLegal);
   const slug = nameKey(latin);
   return slug || nameKey(name);
 }
 
-const LEGAL_TAIL = /(?: (?:inc|llc|ltd|limited|gmbh|ag|sa|sas|bv|corp|corporation|co|plc|oy|ab|as|srl|spa|pty|ooo|oao|zao|pao|ao))+$/;
+const LEGAL_TAIL = new RegExp(`(?: (?:${LATIN_LEGAL_FORMS.join('|')}|ooo|oao|zao|pao|ao))+$`);
 const RUSSIAN_LEGAL_HEAD = /^(?:ooo|oao|zao|pao|ao) (?=.)/;
 
 /** The whole name without its legal form: «SA Recycling» and «Alchemy Group» keep every word. */
 function wholeName(name: string): string {
+  return withAccentedWords(name, plainWholeName);
+}
+
+function plainWholeName(name: string): string {
   return transliterateToLatin(name.toLowerCase())
     .toLowerCase()
     .normalize('NFKD')
@@ -111,6 +145,22 @@ function linkedEarlier(database: DatabaseSync, vacancyId: string | null | undefi
   return row?.how;
 }
 
+/**
+ * The key to write to; `null` when the key belongs to a company with another name. A key without
+ * accented letters works as before. An accented name takes only a company with the same whole name,
+ * also one still written under its older key.
+ */
+function settledKey(database: DatabaseSync, name: string, companyKey: string, oldKey: string): string | null {
+  if (companyKey === oldKey) return companyKey;
+  const select = database.prepare('SELECT company_name AS name FROM company_directory WHERE company_key = ?');
+  const nameAt = (key: string) => (select.get(key) as { name: string } | undefined)?.name;
+  const same = [companyKey, nameKey(name), oldKey].find((key) => {
+    const found = key.length < 2 ? undefined : nameAt(key);
+    return found !== undefined && wholeName(found) === wholeName(name);
+  });
+  return same ?? (nameAt(companyKey) === undefined ? companyKey : null);
+}
+
 function upsertCompanyDirectory(
   database: DatabaseSync,
   key: string,
@@ -158,9 +208,14 @@ export function resolveCompanyFromAggregator(
   if (companyKey.length < 2) return null;
 
   database.exec(PLACEMENT_TABLES);
+  // Vacancies of a company created with the lost letter stay with it until such pairs are merged.
+  const oldKey = keyWithLostLetters(name);
+  const keptOld = oldKey === companyKey ? undefined : linkedEarlier(database, candidate.sampleVacancyId, oldKey);
+  if (keptOld) return { companyKey: oldKey, how: keptOld, keptLink: true };
   const { cleanSite, extraBoards } = resolveSiteAndBoards(database, companyKey, name, candidate.site);
   const employerIdStr = candidate.employerId === null || candidate.employerId === undefined ? undefined : String(candidate.employerId).trim();
-  if (!cleanSite && (!employerIdStr || employerIdStr.length === 0)) {
+  const resolvedKey = settledKey(database, name, companyKey, oldKey);
+  if (resolvedKey === null || (!cleanSite && (!employerIdStr || employerIdStr.length === 0))) {
     const kept = linkedEarlier(database, candidate.sampleVacancyId, companyKey);
     if (kept) return { companyKey, how: kept, keptLink: true };
     recordUnlinkedInQueue(database, companyKey, name, candidate.sampleVacancyId ?? null, nowMs);
@@ -168,9 +223,6 @@ export function resolveCompanyFromAggregator(
   }
 
   const stamp = new Date(nowMs).toISOString();
-  const existing = database.prepare('SELECT company_key, website_url FROM company_directory WHERE company_key = ?').get(companyKey) as
-    { company_key: string; website_url: string | null } | undefined;
-  const resolvedKey = existing ? existing.company_key : companyKey;
   const sourceType = cleanSite ? 'corporate_portal' : 'aggregator';
   const evidenceObj = {
     placement: { value: candidate.sourceId, how: 'B643 aggregator vacancy auto-resolve' },

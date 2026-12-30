@@ -1,9 +1,10 @@
 import { gunzipSync } from 'node:zlib';
+import { noteLargeResponse, RESPONSE_LIMIT_BYTES } from '../vacancyResponse';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { readSitemap } from '../freehire/sitemapJsonLdFeed';
 import type { FeedClient } from '../freehire/feedClient';
 import { fromIso } from '../jsonVacancyRecord';
-import { isCancelled, platformVacancy, worthDetail, type PlatformRecord } from './build';
+import { platformVacancy, silenceGuard, worthDetail, type PlatformRecord } from './build';
 import type { BuildEnv, PlatformPlan } from './partitionReader';
 
 /**
@@ -27,7 +28,11 @@ export interface SitemapSpec {
   readonly datedEntries?: boolean;
   /** Файл перечисляет вакансии со старых, часто уже закрытых: читать с больших номеров. */
   readonly newestFirst?: boolean;
+  /** Заголовок `Accept` для sitemap, когда без него площадка отвечает не XML. */
+  readonly accept?: string;
   readonly pageDelayMs: number;
+  /** Приём берёт только недавние: старую страницу помнить и не открывать. */
+  readonly skipOld?: boolean;
   /** Разбор страницы вакансии; `undefined` — вакансии на странице нет или срок вышел. */
   read(
     client: FeedClient,
@@ -36,15 +41,21 @@ export interface SitemapSpec {
   ): Promise<PlatformRecord | undefined>;
 }
 
+interface Memo {
+  readonly nothing: Set<string>;
+  readonly guard: ReturnType<typeof silenceGuard>;
+}
+
 const PAGE = 100;
 /** Больше файлов вакансий в индексе — не та площадка, что мерили (Shine 19, XING 10). */
 const MAX_FILES = 100;
-const BLOCKED = /\b(403|429)\b/;
 
-const unzip = (bytes: Buffer): string =>
-  bytes[0] === 0x1f && bytes[1] === 0x8b
-    ? gunzipSync(bytes, { maxOutputLength: 64 << 20 }).toString('utf8')
-    : bytes.toString('utf8');
+const unzip = (bytes: Buffer, url: string): string => {
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.toString('utf8');
+  const unpacked = gunzipSync(bytes, { maxOutputLength: RESPONSE_LIMIT_BYTES });
+  noteLargeResponse(url, unpacked.byteLength, true);
+  return unpacked.toString('utf8');
+};
 
 /** Из индекса берутся только свои файлы: тот же https-адрес площадки, без повторов. */
 function jobFiles(locs: readonly string[], file: RegExp, root: string): string[] {
@@ -67,21 +78,27 @@ async function open(
   spec: SitemapSpec,
   entry: SitemapEntry,
   env: BuildEnv,
+  memo: Memo,
 ): Promise<UnifiedVacancy | undefined> {
   await env.client.pause(spec.pageDelayMs);
+  let row: PlatformRecord | undefined;
   try {
-    const row = await spec.read(env.client, entry, env.context.observedAt);
-    return row ? platformVacancy(env, row) : undefined;
+    row = await spec.read(env.client, entry, env.context.observedAt);
   } catch (error) {
     // Отказ площадки не маскируется под «вакансии нет»: опрос падает и повторит эту страницу.
-    if (isCancelled(error) || BLOCKED.test(String(error))) throw error;
-    env.detailFailed();
-    return undefined;
+    return memo.guard.failed(error, env.detailFailed);
   }
+  memo.guard.answered();
+  // Без полного текста вакансия не берётся: страница прочитана, заново не открывается.
+  const vacancy = row?.full ? platformVacancy(env, row) : undefined;
+  const old = spec.skipOld && (!vacancy || !worthDetail(vacancy.publishedAt));
+  if (old || (row && !row.full)) memo.nothing.add(entry.id);
+  return vacancy;
 }
 
 export function sitemapPlan(spec: SitemapSpec): PlatformPlan<string, SitemapEntry> {
   let cache: { url: string; items: SitemapEntry[] } | undefined;
+  const memo: Memo = { nothing: new Set<string>(), guard: silenceGuard() };
   return {
     roots: () => [...spec.roots].reverse(),
     // Закрытая вакансия остаётся в sitemap, поэтому обход по списку не снимает и не продлевает:
@@ -92,8 +109,9 @@ export function sitemapPlan(spec: SitemapSpec): PlatformPlan<string, SitemapEntr
     pageDelayMs: spec.pageDelayMs,
     async readPage(client, url, page) {
       if (cache?.url !== url || page === 0) {
-        const bytes = Buffer.from(await client.getBytes(url));
-        const body = unzip(bytes);
+        const body = spec.accept
+          ? await client.getText(url, { headers: { Accept: spec.accept } })
+          : unzip(Buffer.from(await client.getBytes(url)), url);
         const index = readSitemap(body);
         if (index.isIndex) {
           // Индекс внутри индекса не читается: иначе обход не имеет конца.
@@ -117,11 +135,13 @@ export function sitemapPlan(spec: SitemapSpec): PlatformPlan<string, SitemapEntr
       return { items, more: (page + 1) * PAGE < cache.items.length };
     },
     async build(entry, env) {
-      if (env.known(entry.id)?.fullDescription) return undefined;
+      const known = env.known(entry.id);
+      if (known?.fullDescription) return undefined;
+      if (memo.nothing.has(entry.id)) return undefined;
       if (spec.datedEntries && entry.lastmod && !worthDetail(fromIso(entry.lastmod)))
         return undefined;
       if (!env.takeDetail()) return 'defer';
-      return open(spec, entry, env);
+      return open(spec, entry, env, memo);
     },
   };
 }

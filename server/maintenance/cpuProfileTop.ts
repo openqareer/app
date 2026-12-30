@@ -11,6 +11,10 @@ import { fileURLToPath } from 'node:url';
  * основной поток занят) и выводим в журнал верх функций по собственному
  * времени. Бандл сжат и без карты, поэтому рядом с местом — кусок его кода:
  * SQL и строки в нём узнаются без исходников.
+ *
+ * B878: пока профиль идёт, busy_timeout SQLite не работает. Выборки снимаются сигналом, он обрывает
+ * сон, которым SQLite ждёт занятую базу: из 5 с ожидания остаётся около 0,1 с (при шаге 5 мс — 0,35 с),
+ * дальше «database is locked». Поэтому профиль по умолчанию выключен и включается на время разбора.
  */
 
 interface CallFrame {
@@ -186,13 +190,16 @@ async function profileOnce(durationMs: number, signal: AbortSignal): Promise<Cpu
   }
 }
 
-/** Минута профиля через `firstDelayMs`, дальше раз в `everyMs`. Откат: OPENQAREER_CPU_PROFILE_OFF=1. */
+/**
+ * Минута профиля через `firstDelayMs`, дальше раз в `everyMs`; с `atStart` ещё и первая минута.
+ * Включение: OPENQAREER_CPU_PROFILE=1.
+ */
 export function startCpuProfileLog(
   log: ProfileLog,
   options: CpuProfileLogOptions = {},
 ): () => void {
   const env = options.env ?? process.env;
-  if (env.OPENQAREER_CPU_PROFILE_OFF?.trim() === '1') return () => undefined;
+  if (env.OPENQAREER_CPU_PROFILE?.trim() !== '1') return () => undefined;
   const durationMs = options.durationMs ?? 60_000;
   const source = bundleSource();
   const stopping = new AbortController();

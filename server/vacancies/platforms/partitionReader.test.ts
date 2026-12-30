@@ -213,7 +213,8 @@ describe('чтение площадки порциями', () => {
 
   it('полное свежее окно не останавливает основной обход', async () => {
     const p = plan({ fresh: 40, a: 4 }, { roots: () => [{ name: 'a' }] });
-    const read = reader({ ...p, preamble: () => [{ name: 'fresh' }] }, { maxItems: 8 });
+    const fresh = { part: () => ({ name: 'fresh' }), changedAt: () => undefined };
+    const read = reader({ ...p, fresh }, { maxItems: 8 });
     expect(ids(await read())).toEqual(expect.arrayContaining(['a0', 'a1', 'a2', 'a3']));
   });
 

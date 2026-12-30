@@ -1,5 +1,4 @@
 import { readBoundedText } from '../connectors/readBoundedJson';
-import type { fetchWithStealthFallback } from './jobspyAdapters';
 import { fetchPublicHops, isPublicTarget } from './publicSiteFetch';
 import { withRequestTimeout } from './requestTimeout';
 
@@ -18,38 +17,22 @@ const BROWSER_HEADERS: Record<string, string> = {
 const PAGE_GONE_STATUSES: ReadonlySet<number> = new Set([404, 410]);
 
 /** Страница сайта: пустая строка, если её больше нет; отказ и обрыв — ошибка, а не пустая страница. */
-export async function readCorporateHtml(
-  targetUrl: string,
-  fetchStealth?: typeof fetchWithStealthFallback,
-): Promise<string> {
+export async function readCorporateHtml(targetUrl: string): Promise<string> {
   // Имя не нашлось или ведёт во внутреннюю сеть: страница не прочитана, запроса нет.
   if (!(await isPublicTarget(targetUrl))) throw new Error('company_site_host_not_public');
-  let failure: unknown;
-  try {
-    // Тело читается под тем же сроком: после снятия таймера оборвать его нечем.
-    const page = await withRequestTimeout(PAGE_READ_TIMEOUT_MS, async (signal) => {
-      const res = await fetchPublicHops(targetUrl, { headers: BROWSER_HEADERS, signal });
-      return res.ok
-        ? { html: await readBoundedText(res, MAX_CORPORATE_HTML_BYTES) }
-        : { status: res.status };
-    });
-    if (page.html !== undefined) return page.html;
-    failure = new Error(`company_site_page_unreadable: ${page.status}`);
-    if (PAGE_GONE_STATUSES.has(page.status) && !fetchStealth) return '';
-  } catch (error: unknown) {
-    failure = error;
-  }
-  if (!fetchStealth) throw failure;
-  const second = await fetchStealth(targetUrl, { headers: BROWSER_HEADERS });
-  if (second.status >= 200 && second.status < 300) return second.body;
-  if (PAGE_GONE_STATUSES.has(second.status)) return '';
-  throw failure;
+  // Тело читается под тем же сроком: после снятия таймера оборвать его нечем.
+  const page = await withRequestTimeout(PAGE_READ_TIMEOUT_MS, async (signal) => {
+    const res = await fetchPublicHops(targetUrl, { headers: BROWSER_HEADERS, signal });
+    return res.ok
+      ? { html: await readBoundedText(res, MAX_CORPORATE_HTML_BYTES) }
+      : { status: res.status };
+  });
+  if (page.html !== undefined) return page.html;
+  if (PAGE_GONE_STATUSES.has(page.status)) return '';
+  throw new Error(`company_site_page_unreadable: ${page.status}`);
 }
 
 /** То же чтение там, где отказ страницы и её отсутствие ведут к одному и тому же. */
-export function fetchCorporateHtml(
-  targetUrl: string,
-  fetchStealth?: typeof fetchWithStealthFallback,
-): Promise<string> {
-  return readCorporateHtml(targetUrl, fetchStealth).catch(() => '');
+export function fetchCorporateHtml(targetUrl: string): Promise<string> {
+  return readCorporateHtml(targetUrl).catch(() => '');
 }

@@ -277,7 +277,7 @@ export class SqliteCandidateAutomationRepository {
       else if (input.mode !== 'automatic') this.returnApprovedItemsToReview(candidateId, now, { only: 'automatic_consent' });
       this.database.exec('COMMIT');
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
     return this.getSettings(candidateId);
@@ -352,7 +352,7 @@ export class SqliteCandidateAutomationRepository {
       this.database.exec('COMMIT');
       return result.changes > 0;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -628,7 +628,7 @@ export class SqliteCandidateAutomationRepository {
       this.database.exec('COMMIT');
       return result.changes === 1 ? this.getQueueItem(candidateId, id) : null;
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
@@ -672,7 +672,7 @@ export class SqliteCandidateAutomationRepository {
       this.database.exec('COMMIT');
       return this.getQueueItem(input.candidateId, current.id);
     } catch (error) {
-      this.database.exec('ROLLBACK');
+      if (this.database.isTransaction) this.database.exec('ROLLBACK');
       throw error;
     }
   }
