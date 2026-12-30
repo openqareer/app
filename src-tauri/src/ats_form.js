@@ -8,6 +8,18 @@
   var DAYFORCE_AGREE = '[test-id="client-privacy-policy-modal-agree-checkbox"]';
   // One board family per entry, known by its own markup. `block` is one question,
   // `title` its label, `mark` a required sign that is not an attribute.
+  // «Email* (required)», in any language of the page, is a marked «Email».
+  function requiredWords(node, kind, label) {
+    return label.replace(/\s*\*\s*\([^)]*\)\s*$/, ' *');
+  }
+  // Manatal asks a salary as three fields under one question.
+  function salaryPart(node, kind, label) {
+    var clean = label.replace(/\s*:\s*(\*?)\s*$/, '$1');
+    var part = '';
+    if (/_currency$/.test(node.id)) part = ' — currency';
+    if (/_frequency$/.test(node.id)) part = ' — period';
+    return clean.replace(/(\*?)$/, part + '$1');
+  }
   var PROFILES = [
     {
       root: '.ashby-application-form-container',
@@ -60,6 +72,42 @@
       skip: '.apply-field-extra, [aria-hidden="true"]',
       byName: true,
       submit: '.navigation-buttons button',
+      byHand: true,
+    },
+    {
+      root: 'form#form_submit_new_resume',
+      submit: '#resumator-submit-resume',
+      // The resume field stays hidden until this link is pressed; it sends nothing.
+      reveal: '#resumator-choose-upload',
+      byName: true,
+      // The parts of the address are named by placeholders alone.
+      names: {
+        'resumator-city-value': 'City',
+        'resumator-state-value': 'State/Province',
+        'resumator-postal-value': 'Postal',
+      },
+      // A label here holds the list itself; its options are not the question.
+      drop: 'select',
+      // The resume pasted as text, and a box the board fills itself.
+      skip: '#resumator-resume-paste-wrapper, #resumator-xml-value',
+      // A reCAPTCHA box stands above the button: the candidate ticks it and presses.
+      byHand: true,
+    },
+    {
+      // Manatal ties no label to its field: the question is the box around it.
+      root: 'form input[name="terms_and_condition"] + span a[href*="terms-and-conditions"]',
+      scope: formScope,
+      titled: true,
+      title: 'label',
+      names: { terms_and_condition: 'I agree to the terms and conditions & privacy policy *' },
+      full: salaryPart,
+    },
+    {
+      root: 'form[class*="DynamicForm_formContainer"]',
+      // The two parts of the name share one question and one mark.
+      names: { 'field-first_name': 'First name *', 'field-last_name': 'Last name *' },
+      full: requiredWords,
+      // Turnstile guards the button: the candidate presses it.
       byHand: true,
     },
     {
@@ -381,7 +429,20 @@
   }
   function blockOf(node) {
     var known = profile();
+    if (known.titled) return titledBox(node);
     return known.block ? node.closest(known.block) : null;
+  }
+  // The nearest box that opens with a label of its own; a lone checkbox has it behind.
+  function titledBox(node) {
+    var behind = node.nextElementSibling;
+    if (node.type === 'checkbox' && behind && behind.tagName === 'LABEL') return node.parentElement;
+    for (var box = node.parentElement; box && box.tagName !== 'FORM'; box = box.parentElement) {
+      var first = box.firstElementChild;
+      if (first && first.tagName === 'LABEL' && !first.querySelector('input, select, textarea')) {
+        return box;
+      }
+    }
+    return null;
   }
   function plain(node) {
     var known = profile();
@@ -569,8 +630,10 @@
       );
     });
   }
+  // While a form is being read its fields are found once, for every question.
+  var found = null;
   function controls(form) {
-    return wanted(form).filter(isOffered);
+    return found || wanted(form).filter(isOffered);
   }
   function isOffered(node) {
     var type = (node.getAttribute('type') || '').toLowerCase();
@@ -891,6 +954,7 @@
     // Finding the controls is the slow part of a long form: once for both uses.
     var all = wanted(form);
     var offered = all.filter(isOffered);
+    found = offered;
     offered.forEach(function (node) {
       var kind = fieldKind(form, node);
       var key = keyOf(node, kind);
@@ -925,7 +989,9 @@
         question: questionNumber(form, node, asked),
       });
     });
-    return { fields: fields, unkeyed: unkeyed + droppedKeys(form, all, offered, seen).length };
+    var lost = droppedKeys(form, all, offered, seen);
+    found = null;
+    return { fields: fields, unkeyed: unkeyed + lost.length };
   }
   // BambooHR shows the form only after this press; the button sends nothing.
   function openForm() {
@@ -1043,7 +1109,14 @@
     if (document.querySelector('input[type="password"]')) return 'account_required';
     return vacancyClosed() ? 'vacancy_closed' : 'form_missing';
   }
+  // A field the page keeps folded until its own link is pressed.
+  function reveal() {
+    var link = profile().reveal && document.querySelector(profile().reveal);
+    var file = link && document.querySelector('input[type="file"]');
+    if (file && !shown(file.parentElement)) link.click();
+  }
   function read() {
+    reveal();
     var offered = declineOffer();
     var form = findForm();
     var base = {

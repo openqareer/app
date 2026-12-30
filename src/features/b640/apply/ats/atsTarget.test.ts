@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApplyTarget } from '../../../../../shared/applyTarget';
+import { knownAtsAddress } from '../../../../../shared/atsForm';
 import { atsAddressOf, ownSiteReason } from './atsTarget';
 
 const target = (channel: ApplyTarget['channel'], formUrl: string, more = {}): ApplyTarget => ({
@@ -27,6 +28,21 @@ describe('адрес формы работодателя', () => {
     'https://jobs.dayforcehcm.com/en-US/acme/candidateportal/jobs/3268/apply',
   ])('%s', (url) => {
     expect(atsAddressOf(target('site', url), null)?.url).toBe(url);
+  });
+
+  it('JazzHR — известная площадка, а не чужой сайт', () => {
+    const url = 'https://acme.applytojob.com/apply/AbCdEf/Engineer';
+    expect(knownAtsAddress(url)?.host).toBe('acme.applytojob.com');
+  });
+
+  it('Manatal — известная площадка', () => {
+    const url = 'https://www.careers-page.com/acme-hr/job/63698R9W/apply';
+    expect(knownAtsAddress(url)?.host).toBe('www.careers-page.com');
+  });
+
+  it.each(['de', 'com'])('Personio (.%s) — известная площадка', (zone) => {
+    const host = `acme.jobs.personio.${zone}`;
+    expect(knownAtsAddress(`https://${host}/job/2732827`)?.host).toBe(host);
   });
 
   it.each([
