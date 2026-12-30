@@ -30,8 +30,10 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import {
+  DOWNLOAD_STALL_MS,
   checkForUpdate,
   downloadAndInstall,
+  logUpdate,
   relaunch,
   SignatureVerificationError,
 } from './appUpdate/appUpdateBridge';
@@ -110,6 +112,48 @@ describe('appUpdateBridge', () => {
       SignatureVerificationError,
     );
     expect(mocks.invoke.mock.calls.some(([command]) => command === 'plugin:process|restart')).toBe(false);
+  });
+
+  it('B987: загрузка без единого байта прерывается, и следующая проверка скачивает заново', async () => {
+    vi.useFakeTimers();
+    try {
+      let hang: (value: unknown) => void = () => undefined;
+      let downloads = 0;
+      mocks.invoke.mockImplementation(async (command: string) => {
+        if (command === 'plugin:updater|check') return updateMetadata;
+        if (command !== 'plugin:updater|download_and_install') return undefined;
+        downloads += 1;
+        return downloads === 1 ? new Promise((resolve) => (hang = resolve)) : undefined;
+      });
+      const progress = vi.fn();
+      await checkForUpdate();
+      const stuck = downloadAndInstall(progress);
+      const failed = expect(stuck).rejects.toThrow('download_stalled');
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS - 1_000);
+      mocks.channels[0]?.onmessage?.({ event: 'Progress', data: { chunkLength: 40 } });
+      await vi.advanceTimersByTimeAsync(DOWNLOAD_STALL_MS - 1_000);
+      expect(progress).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2_000);
+      await failed;
+      await checkForUpdate();
+      hang(undefined);
+      mocks.channels[0]?.onmessage?.({ event: 'Progress', data: { chunkLength: 40 } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(progress).toHaveBeenCalledTimes(1);
+      await expect(downloadAndInstall(progress)).resolves.toEqual({ status: 'installed' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('B987: в журнал уходит код сбоя без текста и адресов', async () => {
+    mocks.invoke.mockResolvedValue(undefined);
+    logUpdate('check-failed', new Error('error sending request for url (https://openqareer.com)'));
+    logUpdate('download-failed', new SignatureVerificationError());
+    expect(mocks.invoke.mock.calls).toEqual([
+      ['log_connector_diagnostic', { scope: 'updater', event: 'check-failed', detail: 'network' }],
+      ['log_connector_diagnostic', { scope: 'updater', event: 'download-failed', detail: 'signature' }],
+    ]);
   });
 
   it('surfaces network errors from update checks', async () => {

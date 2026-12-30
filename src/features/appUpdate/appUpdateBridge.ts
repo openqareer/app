@@ -46,6 +46,11 @@ export class SignatureVerificationError extends Error {
   }
 }
 
+/** B987: столько загрузка может стоять без единого байта; потом она сорвана и не держит следующую. */
+export const DOWNLOAD_STALL_MS = 5 * 60 * 1000;
+/** Проверка новой версии — один короткий запрос, без ответа она не ждёт. */
+const CHECK_TIMEOUT_MS = 30_000;
+
 let pendingUpdate: UpdateMetadata | null = null;
 let pendingResource: Resource | null = null;
 
@@ -84,7 +89,9 @@ async function closePendingUpdate(): Promise<void> {
 export async function checkForUpdate(): Promise<UpdateCheckResult> {
   if (!isTauriEnvironment()) return { status: 'unavailable_in_web' };
   await closePendingUpdate();
-  const update = await invoke<UpdateMetadata | null>('plugin:updater|check', {});
+  const update = await invoke<UpdateMetadata | null>('plugin:updater|check', {
+    timeout: CHECK_TIMEOUT_MS,
+  });
   if (!update) return { status: 'up_to_date' };
   pendingUpdate = update;
   pendingResource = new Resource(update.rid);
@@ -108,6 +115,26 @@ function messageOf(error: unknown): string {
   return '';
 }
 
+/** Следит только за загрузкой: установка после неё может ждать пароль человека. */
+function watchStall() {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let isStalled = false;
+  let fail: (error: Error) => void = () => undefined;
+  const stalled = new Promise<never>((_resolve, reject) => {
+    fail = reject;
+  });
+  const stop = () => clearTimeout(timer);
+  const restart = () => {
+    stop();
+    timer = setTimeout(() => {
+      isStalled = true;
+      fail(new Error('download_stalled'));
+    }, DOWNLOAD_STALL_MS);
+  };
+  restart();
+  return { stalled, restart, stop, isStalled: () => isStalled };
+}
+
 export async function downloadAndInstall(
   onProgress: (progress: UpdateProgress) => void,
 ): Promise<UpdateActionResult> {
@@ -118,8 +145,12 @@ export async function downloadAndInstall(
 
   let downloadedBytes = 0;
   let totalBytes: number | null = null;
+  const watch = watchStall();
   const onEvent = new Channel<DownloadEvent>();
   onEvent.onmessage = (event) => {
+    if (watch.isStalled()) return;
+    if (event.event === 'Finished') watch.stop();
+    else watch.restart();
     if (event.event === 'Started') totalBytes = event.data.contentLength ?? null;
     if (event.event === 'Progress') downloadedBytes += event.data.chunkLength;
     if (event.event === 'Finished' && totalBytes !== null) downloadedBytes = totalBytes;
@@ -132,10 +163,16 @@ export async function downloadAndInstall(
 
   try {
     if (installClosesApp()) {
-      const bytesRid = await invoke<number>('plugin:updater|download', { rid: update.rid, onEvent });
+      const bytesRid = await Promise.race([
+        invoke<number>('plugin:updater|download', { rid: update.rid, onEvent }),
+        watch.stalled,
+      ]);
       await keepDownloaded({ updateRid: update.rid, bytesRid });
     } else {
-      await invoke<void>('plugin:updater|download_and_install', { rid: update.rid, onEvent });
+      await Promise.race([
+        invoke<void>('plugin:updater|download_and_install', { rid: update.rid, onEvent }),
+        watch.stalled,
+      ]);
     }
     pendingUpdate = null;
     pendingResource = null;
@@ -146,7 +183,30 @@ export async function downloadAndInstall(
     await resource?.close().catch(() => undefined);
     if (/signature|public key/iu.test(messageOf(error))) throw new SignatureVerificationError();
     throw error;
+  } finally {
+    watch.stop();
   }
+}
+
+export type UpdateLogEvent = 'check-failed' | 'download-failed' | 'replace-failed';
+
+function failureCode(error: unknown): string {
+  if (error instanceof SignatureVerificationError) return 'signature';
+  const text = messageOf(error);
+  if (text === 'download_stalled') return 'stalled';
+  if (/request|network|connect|timed? ?out|dns/iu.test(text)) return 'network';
+  if (/permission|denied|read-only|os error/iu.test(text)) return 'disk';
+  return 'other';
+}
+
+/** B987: журнал на компьютере кандидата (`diagnostics/connector.log`): только коды, без текста. */
+export function logUpdate(event: UpdateLogEvent, error: unknown): void {
+  if (!isTauriEnvironment()) return;
+  void invoke<void>('log_connector_diagnostic', {
+    scope: 'updater',
+    event,
+    detail: failureCode(error),
+  }).catch(() => undefined);
 }
 
 /** B771: the version the installed app really runs (the release sets it, not package.json). */

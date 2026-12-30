@@ -4,15 +4,20 @@ import {
   SignatureVerificationError,
   checkForUpdate,
   downloadAndInstall,
+  logUpdate,
   relaunch,
   type UpdateProgress,
 } from './appUpdateBridge';
 import { cancelRestart, isWorkRunning, prepareRestart } from '../../services/desktop/restartGuard';
 import type { AppUpdateActions, AppUpdateReleaseInfo, AppUpdateStatusData } from './appUpdateTypes';
 
-/** B359: a background check shortly after launch, then every six hours. */
+/** B987: первая проверка вскоре после запуска, дальше раз в час и при показе окна. */
 export const UPDATE_CHECK_DELAY_MS = 15_000;
-export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+/** Час считается по часам компьютера: после сна проверка идёт в первую же минуту. */
+const CLOCK_TICK_MS = 60_000;
+/** Окно показывают часто: чаще этого показ новой проверки не запускает. */
+const SHOWN_CHECK_GAP_MS = 5 * 60 * 1000;
 const MEGABYTE = 1024 * 1024;
 
 const EMPTY_INFO: AppUpdateReleaseInfo = {
@@ -96,13 +101,28 @@ function createActions(patch: Patch, install: () => Promise<void>, restart: () =
   };
 }
 
-/** B359: a background check shortly after launch, then every six hours; returns the stop. */
+/** B987: проверки по часам и при показе окна; возвращает остановку. */
 function scheduleChecks(check: () => Promise<unknown>): () => void {
-  const first = window.setTimeout(() => void check(), UPDATE_CHECK_DELAY_MS);
-  const repeat = window.setInterval(() => void check(), UPDATE_CHECK_INTERVAL_MS);
+  let checkedAt: number | null = null;
+  const run = () => {
+    checkedAt = Date.now();
+    void check();
+  };
+  const runIfOlder = (age: number) => {
+    if (checkedAt !== null && Date.now() - checkedAt >= age) run();
+  };
+  const onShown = () => {
+    if (document.visibilityState === 'visible') runIfOlder(SHOWN_CHECK_GAP_MS);
+  };
+  const first = window.setTimeout(run, UPDATE_CHECK_DELAY_MS);
+  const clock = window.setInterval(() => runIfOlder(UPDATE_CHECK_INTERVAL_MS), CLOCK_TICK_MS);
+  document.addEventListener('visibilitychange', onShown);
+  window.addEventListener('focus', onShown);
   return () => {
     window.clearTimeout(first);
-    window.clearInterval(repeat);
+    window.clearInterval(clock);
+    document.removeEventListener('visibilitychange', onShown);
+    window.removeEventListener('focus', onShown);
   };
 }
 
@@ -120,8 +140,9 @@ function createDownloads(getStatus: GetStatus, patch: Patch) {
       if (result.status !== 'available' || result.version === getStatus().info.version) return;
       await downloadAndInstall(() => undefined);
       patch({}, foundInfo(result));
-    } catch {
+    } catch (error: unknown) {
       // Прежняя скачанная версия остаётся и ставится перезапуском; следующая проверка повторит.
+      logUpdate('replace-failed', error);
     } finally {
       replacing = false;
     }
@@ -137,6 +158,7 @@ function createDownloads(getStatus: GetStatus, patch: Patch) {
       patch({ state: 'ready', modal: 'none' });
       return true;
     } catch (error: unknown) {
+      logUpdate('download-failed', error);
       patch({ state: 'error', modal: 'none', errorMessage: errorText(error) });
       return false;
     }
@@ -193,23 +215,34 @@ export function createDesktopUpdater(): DesktopUpdater {
   const { download, install, replaceReady } = createDownloads(getStatus, patch);
   const restart = createRestart(getStatus, patch);
 
-  const check = async (isBackground: boolean): Promise<CheckOutcome> => {
-    if (status.state === 'ready' && autoInstall) await replaceReady();
-    if (status.state !== 'idle') return 'busy';
+  const search = async (isBackground: boolean): Promise<CheckOutcome> => {
     try {
       const result = await checkForUpdate();
       if (result.status !== 'available') return 'latest';
-      patch({ state: 'available', modal: 'none' }, foundInfo(result));
+      patch({ state: 'available', modal: 'none', errorMessage: undefined }, foundInfo(result));
       if (!autoInstall) return 'available';
       const isDownloaded = await download();
       // Скачивали сами и не вышло: молчим и пробуем при следующей проверке.
       if (!isDownloaded && isBackground) patch({ state: 'idle', errorMessage: undefined });
       return 'available';
-    } catch {
+    } catch (error: unknown) {
       // Offline or the feed is unreachable: the background check stays quiet and
       // retries; a check the candidate started says so in place.
+      logUpdate('check-failed', error);
       return 'failed';
     }
+  };
+
+  let searching: Promise<CheckOutcome> | null = null;
+  const check = async (isBackground: boolean): Promise<CheckOutcome> => {
+    if (status.state === 'ready' && autoInstall) await replaceReady();
+    // B987: прошлый сбой не держит фоновую проверку, она находит версию заново.
+    const isFree = status.state === 'idle' || (isBackground && status.state === 'error');
+    if (!isFree) return 'busy';
+    searching ??= search(isBackground).finally(() => {
+      searching = null;
+    });
+    return searching;
   };
 
   return {

@@ -7,6 +7,7 @@ const bridge = vi.hoisted(() => ({
   checkForUpdate: vi.fn(),
   downloadAndInstall: vi.fn(),
   relaunch: vi.fn(),
+  logUpdate: vi.fn(),
 }));
 
 vi.mock('./appUpdateBridge', async (original) => ({
@@ -23,10 +24,18 @@ import {
   watchEditedText,
 } from '../../services/desktop/restartGuard';
 import { SignatureVerificationError } from './appUpdateBridge';
-import { UPDATE_CHECK_DELAY_MS, UPDATE_CHECK_INTERVAL_MS, createDesktopUpdater, useDesktopUpdater } from './useDesktopUpdater';
+import {
+  UPDATE_CHECK_DELAY_MS,
+  UPDATE_CHECK_INTERVAL_MS,
+  createDesktopUpdater,
+  useDesktopUpdater,
+} from './useDesktopUpdater';
 
+let stops: ReadonlyArray<() => void> = [];
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
+  for (const stop of stops) stop();
+  stops = [];
   vi.useRealTimers();
   vi.clearAllMocks();
 });
@@ -37,7 +46,7 @@ async function launched(autoInstall = false) {
   const result = { current: null as unknown as ReturnType<typeof useDesktopUpdater> };
   const updater = createDesktopUpdater();
   updater.setAutoInstall(autoInstall);
-  updater.start();
+  stops = [...stops, updater.start()];
   function Probe() {
     result.current = useDesktopUpdater(updater);
     return null;
@@ -231,5 +240,79 @@ describe('useDesktopUpdater', () => {
     bridge.checkForUpdate.mockRejectedValue(new Error('network'));
     const { result } = await launched();
     expect(result.current.status.state).toBe('idle');
+  });
+});
+
+describe('B987: обновление находится без перезапуска приложения', () => {
+  const MINUTE = 60_000;
+  const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const show = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+
+  async function running(autoInstall = true) {
+    const updater = createDesktopUpdater();
+    updater.setAutoInstall(autoInstall);
+    stops = [...stops, updater.start()];
+    await later(UPDATE_CHECK_DELAY_MS);
+    return updater;
+  }
+
+  it('проверяет не реже раза в час', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'up_to_date' });
+    await running();
+    await later(61 * MINUTE);
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it('проверяет, когда окно показали, но не на каждое переключение', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'up_to_date' });
+    await running();
+    await show();
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(1);
+    await later(10 * MINUTE);
+    await show();
+    await act(async () => void window.dispatchEvent(new Event('focus')));
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it('после сна компьютера проверяет в первую же минуту', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'up_to_date' });
+    await running();
+    vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
+    await later(MINUTE);
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  it('сбой прошлой загрузки не мешает следующей проверке', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
+    bridge.downloadAndInstall.mockRejectedValue(new Error('network'));
+    const updater = await running();
+    await updater.check();
+    expect(updater.getStatus().state).toBe('error');
+    bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
+    await later(61 * MINUTE);
+    expect(updater.getStatus()).toMatchObject({ state: 'ready', errorMessage: undefined });
+  });
+
+  it('две проверки сразу — один запрос', async () => {
+    bridge.checkForUpdate.mockResolvedValue({ status: 'up_to_date' });
+    const updater = createDesktopUpdater();
+    await expect(Promise.all([updater.check(), updater.check()])).resolves.toEqual(['latest', 'latest']);
+    expect(bridge.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('сбой фоновой проверки, загрузки и замены виден в журнале приложения', async () => {
+    bridge.checkForUpdate.mockRejectedValueOnce(new Error('offline'));
+    const updater = await running();
+    expect(bridge.logUpdate).toHaveBeenLastCalledWith('check-failed', expect.any(Error));
+    bridge.checkForUpdate.mockResolvedValue({ status: 'available', version: '1.0.2', currentVersion: '1.0.1' });
+    bridge.downloadAndInstall.mockRejectedValueOnce(new Error('network'));
+    await later(61 * MINUTE);
+    expect(bridge.logUpdate).toHaveBeenLastCalledWith('download-failed', expect.any(Error));
+    bridge.downloadAndInstall.mockResolvedValue({ status: 'installed' });
+    await later(61 * MINUTE);
+    expect(updater.getStatus().state).toBe('ready');
+    bridge.checkForUpdate.mockRejectedValueOnce(new Error('offline'));
+    await later(61 * MINUTE);
+    expect(bridge.logUpdate).toHaveBeenLastCalledWith('replace-failed', expect.any(Error));
   });
 });
