@@ -33,6 +33,13 @@ export class SqliteApplicationMaterialsRepository {
     return { role, documentId, linkedAt: now };
   }
 
+  /** Отклик принадлежит кандидату: для проверки сам отклик не расшифровывается. */
+  isOwnApplication(candidateId: string, applicationId: string): boolean {
+    return Boolean(
+      this.database.prepare('SELECT 1 FROM applications WHERE candidate_id = ? AND id = ?').get(candidateId, applicationId),
+    );
+  }
+
   list(applicationId: string): StoredApplicationMaterial[] {
     const rows = this.database
       .prepare('SELECT role, document_id, linked_at FROM application_materials WHERE application_id = ?')

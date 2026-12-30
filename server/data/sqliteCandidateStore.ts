@@ -598,6 +598,10 @@ export class SqliteCandidateStore implements CandidateStore {
     return this.resumeVersionRepository.get(candidateId, versionId);
   }
 
+  resumeVersionRevision(candidateId: string, versionId: string): number | null {
+    return this.resumeVersionRepository.revision(candidateId, versionId);
+  }
+
   listResumeVersions(
     candidateId: string,
     options: { readonly limit: number; readonly cursor: ResumeVersionCursor | null },

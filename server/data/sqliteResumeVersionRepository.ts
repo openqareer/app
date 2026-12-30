@@ -85,6 +85,14 @@ export class SqliteResumeVersionRepository {
     return row ? this.open(row) : null;
   }
 
+  /** Номер правки версии; сама версия не расшифровывается. */
+  revision(candidateId: string, versionId: string): number | null {
+    const row = this.database
+      .prepare('SELECT revision FROM candidate_resume_versions WHERE candidate_id = ? AND version_id = ?')
+      .get(candidateId, versionId) as { revision: number } | undefined;
+    return row?.revision ?? null;
+  }
+
   list(
     candidateId: string,
     options: { readonly limit: number; readonly cursor: ResumeVersionCursor | null },

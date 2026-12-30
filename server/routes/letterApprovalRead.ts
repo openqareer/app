@@ -20,7 +20,8 @@ import { attachedGeneral, attachedVersion, resumeForApp } from './letterApproval
 import { letterVacancyTexts, type LetterDraftDeps } from './letterDraftRoutes';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 import { isComposedAfter } from './resumeComposed';
-import { isResumeOutdated, resumeOutdatedCheck, type ResumeTexts } from './resumeOutdated';
+import { LastRead } from './letterMarksMemo';
+import { isResumeOutdated, rememberedOutdatedCheck, type ResumeTexts } from './resumeOutdated';
 
 /** Имя файла снимка одобренного письма: `approved-letter-<approvalId>.json`. */
 export const APPROVED_LETTER_PREFIX = 'approved-letter-';
@@ -259,6 +260,23 @@ export function approvedLetterApplicationIds(deps: RouteDeps, candidateId: strin
   return [...ids];
 }
 
+/** Что списку нужно от одобрения; само письмо в памяти не остаётся. */
+type ApprovalMark = Pick<z.infer<typeof storedSnapshotSchema>, 'vacancyId' | 'applicationId' | 'resume'>;
+const approvalMarks = new LastRead<ApprovalMark | null>();
+
+/** Отметки последних одобрений: содержимое снимка не меняется, прочитанный раз не расшифровывается. */
+function recentApprovalMarks(deps: RouteDeps, candidateId: string): ApprovalMark[] {
+  const last = approvalMarks.open(deps.candidateStore, candidateId);
+  const marks = recentApprovalDocuments(deps, candidateId).map((document) =>
+    last.read(document.id, () => {
+      const snapshot = readSnapshot(deps, candidateId, document);
+      return snapshot && { vacancyId: snapshot.vacancyId, applicationId: snapshot.applicationId, resume: snapshot.resume };
+    }),
+  );
+  last.keep();
+  return marks.filter((mark) => mark !== null);
+}
+
 /**
  * Отметки списка «Откликов»: где письмо одобрено и где одобренное резюме разошлось с профилем (B955).
  * Одобрения и отклики читаются один раз на весь список. Ничего не пишет.
@@ -269,21 +287,21 @@ export function letterMarks(
   applications: readonly ApplicationView[],
 ): { readonly approvedLetterIds: string[]; readonly outdatedResumeIds: string[] } {
   const byId = new Map(applications.map((application) => [application.id, application]));
-  const approvals = recentApprovalDocuments(deps, candidateId).flatMap((document) => {
-    const snapshot = readSnapshot(deps, candidateId, document);
-    const application = snapshot && byId.get(snapshot.applicationId);
-    return application ? [{ ...snapshot, application }] : [];
+  const approvals = recentApprovalMarks(deps, candidateId).flatMap((mark) => {
+    const application = byId.get(mark.applicationId);
+    return application ? [{ ...mark, application }] : [];
   });
   // Экран отклика показывает последнее одобрение вакансии: список сверяет его же.
   const newest = new Map([...approvals].reverse().map((approval) => [approval.vacancyId, approval]));
-  const isOutdated = resumeOutdatedCheck(deps, candidateId);
+  const check = rememberedOutdatedCheck(deps, candidateId);
   const outdated = [...newest.values()].filter(({ vacancyId, application, resume }) => {
     if (application.stage !== 'saved' || wasSent(application)) return false;
     // На hh.ru уходит резюме hh.ru, а без вакансии новое не собрать: одобрять нечего.
     const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
     if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster, applications)) return false;
-    return isOutdated(shownResume(deps, candidateId, application.id, resume, application));
+    return check.isOutdated(shownResume(deps, candidateId, application.id, resume, application));
   });
+  check.keep();
   return {
     approvedLetterIds: [...new Set(approvals.map(({ applicationId }) => applicationId))],
     outdatedResumeIds: outdated.map(({ applicationId }) => applicationId),
