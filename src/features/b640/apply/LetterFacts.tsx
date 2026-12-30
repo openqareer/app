@@ -7,28 +7,35 @@ import { changeMemory, type CandidateMemory } from '../../coach/coachApi';
 import { PROFILE_CHANGED } from '../profile/profileChanged';
 import { useAsync } from '../responses/data/useAsync';
 import { Button, Icon } from '../kit';
+import { readFactTranslations } from './factTranslationsApi';
 
 interface LetterFactsProps {
   /** Факты, на которых построено письмо. */
   readonly ids: readonly string[];
+  /** Язык письма: факты на другом языке показываются в переводе. */
+  readonly language?: 'ru' | 'en';
   /** Пересобрать письмо после исправленного факта; `null` — письмо уже одобрено. */
   readonly onRebuild: (() => void) | null;
 }
 
 interface FactProps {
   readonly fact: CandidateMemory;
+  /** Текст факта на языке письма. */
+  readonly shown: string;
   /** `false` — не сохранилось: набранный текст остаётся на месте. */
   readonly onChange: (statement: string | null) => Promise<boolean>;
 }
 
 /** Правка факта на месте: новый текст сохраняется в профиле. */
-function FactEditor({ fact, busy, onSave, onCancel }: {
-  readonly fact: CandidateMemory;
+function FactEditor({ initial, busy, onSave, onCancel }: {
+  readonly initial: string;
   readonly busy: boolean;
   readonly onSave: (statement: string) => void;
   readonly onCancel: () => void;
 }) {
-  const [text, setText] = useState(fact.statement);
+  // Текст на момент открытия: без правки сохранять нечего, иначе перевод лёг бы поверх факта.
+  const [start] = useState(initial);
+  const [text, setText] = useState(start);
   return (
     <span className="ap-fact-t">
       <textarea
@@ -38,7 +45,7 @@ function FactEditor({ fact, busy, onSave, onCancel }: {
         onChange={(event) => setText(event.currentTarget.value)}
       />
       <span className="ap-fact-acts">
-        <Button size="sm" busy={busy} disabled={!text.trim()} onClick={() => onSave(text.trim())}>
+        <Button size="sm" busy={busy} disabled={!text.trim()} onClick={() => (text.trim() === start.trim() ? onCancel() : onSave(text.trim()))}>
           {t('Сохранить')}
         </Button>
         <Button size="sm" variant="quiet" onClick={onCancel}>
@@ -49,7 +56,7 @@ function FactEditor({ fact, busy, onSave, onCancel }: {
   );
 }
 
-function Fact({ fact, onChange }: FactProps) {
+function Fact({ fact, shown, onChange }: FactProps) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const save = async (statement: string | null) => {
@@ -64,14 +71,14 @@ function Fact({ fact, onChange }: FactProps) {
       <Icon name={confirmed ? 'checkc' : 'question'} />
       {editing ? (
         <FactEditor
-          fact={fact}
+          initial={shown}
           busy={busy}
           onCancel={() => setEditing(false)}
           onSave={(statement) => void save(statement)}
         />
       ) : (
         <span className="ap-fact-t">
-          {fact.statement}
+          {shown}
           {confirmed ? (
             // Слово видно в карточке сайта компании (g06s); в ячейках его заменяет значок.
             <span className="ap-fact-ok">
@@ -131,8 +138,24 @@ function useFactChange(reload: () => void) {
   return { error, corrected, change };
 }
 
+const NO_TRANSLATIONS: Readonly<Record<string, string>> = {};
+
+/** Перевод не пришёл — факт виден как записан. */
+function useTranslations(facts: readonly CandidateMemory[], language: 'ru' | 'en' | undefined) {
+  const key = facts.map((fact) => `${fact.id}\n${fact.statement}`).join('\n');
+  const load = useCallback(
+    async (signal: AbortSignal) =>
+      language && key
+        ? readFactTranslations(facts.map((fact) => fact.id), language, signal).catch(() => NO_TRANSLATIONS)
+        : NO_TRANSLATIONS,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `facts` новый на каждый рендер, их меняет `key`.
+    [key, language],
+  );
+  return useAsync(load, '').state.data ?? NO_TRANSLATIONS;
+}
+
 /** «Проверьте факты»: на чём построено письмо; непроверенное подтверждают или правят здесь же. */
-export function LetterFacts({ ids, onRebuild }: LetterFactsProps) {
+export function LetterFacts({ ids, language, onRebuild }: LetterFactsProps) {
   const load = useCallback(() => getCandidate(), []);
   const { state, reload } = useAsync(load, t('Факты не загрузились.'));
   const { error, corrected, change } = useFactChange(reload);
@@ -141,6 +164,7 @@ export function LetterFacts({ ids, onRebuild }: LetterFactsProps) {
   const facts = ids
     .flatMap((id) => memory.filter((item) => item.id === id))
     .filter((item) => !isStructuredRecordStatement(item.statement));
+  const translations = useTranslations(facts, language);
   if (state.status === 'error' && ids.length > 0 && facts.length === 0) {
     return <LoadFailed text={state.error} onRetry={reload} />;
   }
@@ -152,7 +176,12 @@ export function LetterFacts({ ids, onRebuild }: LetterFactsProps) {
       </h2>
       <ul className="ap-list">
         {facts.map((fact) => (
-          <Fact key={fact.id} fact={fact} onChange={(statement) => change(fact.id, statement)} />
+          <Fact
+            key={fact.id}
+            fact={fact}
+            shown={translations[fact.id] ?? fact.statement}
+            onChange={(statement) => change(fact.id, statement)}
+          />
         ))}
       </ul>
       {error ? (

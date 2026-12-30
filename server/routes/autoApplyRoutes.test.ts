@@ -1,3 +1,4 @@
+import { HH_DELIVERY_RECEIPT, markApplicationApplied } from '../candidate/candidateActionExecutor';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AUTO_APPLY_PROTOCOL } from '../../shared/autoApply';
@@ -453,6 +454,14 @@ describe('автоотклики приложению', () => {
     await h.post(`${TAKEN}/result`, { vacancyId: 'c1', sent: true }, 'flagged.test');
     const sent = await h.post(TAKEN, { vacancyId: 'c1', repeat: true }, 'flagged.test');
     expect([sent.statusCode, sent.json().error.code]).toEqual([409, 'auto_apply_sent']);
+  });
+
+  // P1 30.12: очередь не отправляет вакансию, по которой отклик уже отмечен отправленным.
+  it('отправленный вручную отклик из очереди приложению не выдаётся', async () => {
+    const h = await setup();
+    h.approve();
+    markApplicationApplied(h.candidates, h.candidateId, h.card.id, new Date().toISOString(), HH_DELIVERY_RECEIPT);
+    expect((await h.claim()).task ?? null).toBeNull();
   });
 
   it('чужое задание и лишние поля не принимаются', async () => {

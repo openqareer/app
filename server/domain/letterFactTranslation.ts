@@ -40,17 +40,25 @@ export interface LetterFactTranslator {
 const CACHE_LIMIT = 500;
 const cache = new Map<string, string>();
 
-/** Новая редакция переводчика не отдаёт переводов старой. */
-function cacheKey(statement: string): string {
-  return `${BULLET_TRANSLATION_PROMPT_REVISION}:${statement}`;
+/** Куда переводим: пункт письма или, с `line`, факт целиком для показа кандидату. */
+export interface LetterFactTarget {
+  readonly language: 'en' | 'ru';
+  readonly line?: 'text';
 }
 
-function remember(statement: string, text: string): void {
+const LETTER_POINT: LetterFactTarget = { language: 'en' };
+
+/** Новая редакция переводчика не отдаёт переводов старой. */
+function cacheKey(statement: string, { language, line }: LetterFactTarget): string {
+  return `${BULLET_TRANSLATION_PROMPT_REVISION}:${language}:${line ?? ''}:${statement}`;
+}
+
+function remember(key: string, text: string): void {
   if (cache.size >= CACHE_LIMIT) {
     const oldest = cache.keys().next().value;
     if (oldest !== undefined) cache.delete(oldest);
   }
-  cache.set(cacheKey(statement), text);
+  cache.set(key, text);
 }
 
 function expiresIn(budgetMs: number): { promise: Promise<null>; cancel: () => void } {
@@ -61,15 +69,16 @@ function expiresIn(budgetMs: number): { promise: Promise<null>; cancel: () => vo
   return { promise, cancel: () => clearTimeout(timer) };
 }
 
-/** id факта → английский текст; только прошедшие проверку переводы. */
+/** id факта → текст на языке цели; только прошедшие проверку переводы. */
 export async function translateLetterFacts(
   translator: LetterFactTranslator | undefined,
   facts: readonly LetterResultFact[],
   budgetMs: number,
+  target: LetterFactTarget = LETTER_POINT,
 ): Promise<ReadonlyMap<string, string>> {
   const known = new Map(
     facts.flatMap((fact) => {
-      const text = cache.get(cacheKey(fact.statement));
+      const text = cache.get(cacheKey(fact.statement, target));
       return text ? [[fact.id, text] as const] : [];
     }),
   );
@@ -81,7 +90,7 @@ export async function translateLetterFacts(
   // 30 in parallel, gave 29-30 of 30 within 5 s; batches of 2 gave 20-24, of 3 gave 15.
   const arrived = new Map<string, string>();
   const batches = chunks(missing, TRANSLATION_BATCH).map((batch) =>
-    translateBatch(translate, batch).then((translated) => {
+    translateBatch(translate, batch, target).then((translated) => {
       for (const [id, text] of translated) arrived.set(id, text);
     }),
   );
@@ -102,32 +111,34 @@ function chunks<T>(items: readonly T[], size: number): T[][] {
 function translateBatch(
   translate: NonNullable<LetterFactTranslator['translate']>,
   facts: readonly LetterResultFact[],
+  target: LetterFactTarget,
 ): Promise<Map<string, string>> {
   const request: BulletTranslationRequest = {
     bullets: facts.map((fact) => ({
       key: fact.id,
-      language: 'en',
+      ...target,
       text: fact.statement,
       facts: [fact.statement],
     })),
   };
   return translate(request)
-    .then((output) => checkedTranslations(facts, output))
+    .then((output) => checkedTranslations(facts, output, target))
     .catch(() => new Map<string, string>());
 }
 
 function checkedTranslations(
   facts: readonly LetterResultFact[],
   output: BulletTranslationOutput | null,
+  target: LetterFactTarget,
 ): Map<string, string> {
   const answers = new Map((output?.bullets ?? []).map((bullet) => [bullet.key, bullet.text]));
   return new Map(
     facts.flatMap((fact) => {
       const text = answers.get(fact.id);
       if (!text) return [];
-      const checked = checkedBullet({ text, sourceFactIds: ['0'] }, new Map([['0', fact.statement]]), 'en');
+      const checked = checkedBullet({ text, sourceFactIds: ['0'] }, new Map([['0', fact.statement]]), target.language);
       if (!checked || addsPersonalAction(fact.statement, checked.text)) return [];
-      remember(fact.statement, checked.text);
+      remember(cacheKey(fact.statement, target), checked.text);
       return [[fact.id, checked.text] as const];
     }),
   );
