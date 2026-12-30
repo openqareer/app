@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { hasOtherSchedule } from './titleSchedule';
 
 describe('смена и занятость в названии', () => {
+  it('длинное повторение чисел разбирается сразу', () => {
+    const startedAt = performance.now();
+    for (const part of ['1 и ', '1 - ', '1st / ', 'первая и ', '1 я и '])
+      hasOtherSchedule(part.repeat(2_000), 'Welder 2nd Shift');
+    expect(performance.now() - startedAt).toBeLessThan(500);
+  });
+
   it.each([
     ['Packer 1st Shift M-F', 'Packer 2nd Shift M-F'],
     ['Production Supervisor- 3rd Shift', 'Production Supervisor - 2nd Shift'],
