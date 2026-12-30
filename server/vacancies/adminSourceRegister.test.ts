@@ -38,6 +38,7 @@ function fakeHost() {
     loadStamps,
     refresh,
     now: () => clock.now,
+    pause: async () => {},
   };
   return { host, sources, clock, listSources, loadStamps, refresh };
 }
@@ -94,13 +95,61 @@ describe('AdminSourceRegister', () => {
     await register.query(DEFAULT_REGISTER_QUERY);
     expect(loadStamps).not.toHaveBeenCalled();
 
-    clock.now += 120_000;
-    await register.query(DEFAULT_REGISTER_QUERY);
+    clock.now += 11 * 60_000;
+    await register.query({ ...DEFAULT_REGISTER_QUERY, status: 'attention' });
     await register.settled();
     expect(refresh).toHaveBeenCalledWith(['src-000003']);
 
     const failing = await register.query({ ...DEFAULT_REGISTER_QUERY, status: 'attention' });
     expect(failing.matched.map((item) => item.id).sort()).toEqual(['src-000003', 'src-000007']);
+  });
+
+  it('обычный список и поиск по названию фоновой проход не запускают', async () => {
+    const { host, clock, loadStamps } = fakeHost();
+    const register = new AdminSourceRegister(host);
+    clock.now += 60 * 60_000;
+    await register.query(DEFAULT_REGISTER_QUERY);
+    await register.query({ ...DEFAULT_REGISTER_QUERY, q: 'company', direction: 'desc' });
+    await register.settled();
+    expect(loadStamps).not.toHaveBeenCalled();
+  });
+
+  it('проход идёт порциями по 100 и 10 с паузой 25 мс перед каждой', async () => {
+    const { host, clock, sources } = fakeHost();
+    const ids = [...sources.keys()].slice(0, 100);
+    const loadStamps = vi.fn((after: string) =>
+      after === '' ? ids.map((sourceId) => ({ sourceId, lastStatus: 'degraded' as const })) : [],
+    );
+    const refresh = vi.fn();
+    const pause = vi.fn(async (_ms: number) => {});
+    const register = new AdminSourceRegister({ ...host, loadStamps, refresh, pause });
+    clock.now += 11 * 60_000;
+    await register.query({ ...DEFAULT_REGISTER_QUERY, sort: 'recent' });
+    await register.settled();
+
+    expect(loadStamps).toHaveBeenCalledWith('', 100);
+    expect(refresh.mock.calls.map(([chunk]) => chunk.length)).toEqual(Array(10).fill(10));
+    expect(pause.mock.calls).toEqual(Array(12).fill([25]));
+  });
+
+  it('без запросов дольше двух минут встаёт и продолжает с того же места', async () => {
+    const { host, clock } = fakeHost();
+    const page = (from: number) =>
+      Array.from({ length: 100 }, (_, i) => ({ sourceId: source(from + i).id }));
+    const loadStamps = vi.fn((after: string) => (after === '' ? page(0) : []));
+    const pause = vi.fn(async () => {
+      clock.now += 3 * 60_000;
+    });
+    const register = new AdminSourceRegister({ ...host, loadStamps, refresh: vi.fn(), pause });
+    const failing = { ...DEFAULT_REGISTER_QUERY, status: 'attention' as const };
+    clock.now += 11 * 60_000;
+    await register.query(failing);
+    await register.settled();
+    expect(loadStamps).toHaveBeenCalledTimes(1);
+
+    await register.query(failing);
+    await register.settled();
+    expect(loadStamps).toHaveBeenNthCalledWith(2, source(99).id, 100);
   });
 
   it('движок отдаёт хозяину реестра ревизию и отметки состояний', () => {

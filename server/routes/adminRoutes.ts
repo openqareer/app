@@ -364,7 +364,12 @@ async function handleListSources(deps: RouteDeps, request: FastifyRequest, reply
   // маршрут уже рвался на 20 220 байтах (INC-032).
   // Весь реестр со здоровьем — 29 788 байт, а прод рвёт тело на 20 220
   // (INC-032). Экран забирает список страницами внутри доказанного бюджета.
-  const { offset, ...query } = registerQuerySchema.parse(request.query);
+  const parsed = registerQuerySchema.safeParse(request.query);
+  if (!parsed.success) {
+    const message = 'Некорректные параметры списка источников.';
+    return sendError(reply, request, 400, 'bad_request', message, false);
+  }
+  const { offset, ...query } = parsed.data;
   const register = await adminSourceRegisterOf(deps.multiSourceEngine).query(query);
   const sources = register.matched;
   // B736: only this page's sources are re-read; all 76 000 stored states took ~3.4 s.

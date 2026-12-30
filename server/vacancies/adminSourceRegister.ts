@@ -5,14 +5,20 @@
  */
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import type { RegisterQuery } from './adminSourceRegisterQuery';
-import { filterCooperatively, sortCooperatively, yieldTurn } from './cooperativeList';
+import { filterCooperatively, sortCooperatively } from './cooperativeList';
 import type { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import type { SourceStateStamp } from './vacancyPoolStore';
 
-/** Как часто фоновой проход заново сверяет состояния площадок с базой. */
-const STATE_TTL_MS = 60_000;
-const STAMP_PAGE = 500;
-const REFRESH_CHUNK = 100;
+/**
+ * Как часто фоновой проход заново сверяет состояния площадок с базой. Холодный проход по
+ * всему реестру — десятки секунд чтения с диска, поэтому редко и мелкими порциями.
+ */
+const STATE_TTL_MS = 10 * 60_000;
+const STAMP_PAGE = 100;
+const REFRESH_CHUNK = 10;
+const PASS_PAUSE_MS = 25;
+/** Реестр никто не спрашивал столько — проход встаёт и ждёт следующего запроса. */
+const PASS_IDLE_MS = 2 * 60_000;
 
 export interface RegisterHost {
   revision(): number;
@@ -22,6 +28,7 @@ export interface RegisterHost {
   loadStamps(afterId: string, limit: number): readonly SourceStateStamp[];
   refresh(ids: readonly string[]): void;
   now?(): number;
+  pause?(ms: number): Promise<void>;
 }
 
 export interface RegisterResult {
@@ -67,6 +74,10 @@ export class AdminSourceRegister {
   private revision = -1;
   private stateVersion = 0;
   private checkedAt: number;
+  private askedAt = 0;
+  /** Место прерванного прохода; `undefined` — прохода нет. */
+  private cursor?: string;
+  private changed = 0;
   private readonly orders = new Map<string, Promise<Sources>>();
   private filtered?: { key: string; result: Promise<Sources> };
   private refreshing?: Promise<void>;
@@ -78,7 +89,9 @@ export class AdminSourceRegister {
 
   async query(query: RegisterQuery): Promise<RegisterResult> {
     this.dropOutdated();
-    this.startRefresh();
+    this.askedAt = this.now();
+    // Обычному списку и поиску по названию состояния не нужны: страница освежает свои сама.
+    if (query.sort !== 'name' || query.status !== 'all') this.startRefresh();
     const all = await this.order({ ...query, sort: 'name', direction: 'asc' });
     const matched = await this.filter(query);
     return { matched, registryTotal: all.length, hasHh: this.host.getSource('hh') !== undefined };
@@ -145,36 +158,52 @@ export class AdminSourceRegister {
   }
 
   private startRefresh(): void {
-    if (this.refreshing || this.now() - this.checkedAt < STATE_TTL_MS) return;
+    if (this.refreshing) return;
+    if (this.cursor === undefined && this.now() - this.checkedAt < STATE_TTL_MS) return;
     this.refreshing = this.refreshChanged()
       .catch((error: unknown) => {
         const errorName = error instanceof Error ? error.name : 'UnknownError';
         console.warn('admin-source-register-refresh-failed', { errorName });
+        this.cursor = undefined;
+        this.checkedAt = this.now();
       })
       .finally(() => {
-        this.checkedAt = this.now();
+        this.publishChanges();
         this.refreshing = undefined;
       });
   }
 
+  /** Идёт от сохранённого места; без запросов к реестру останавливается, не дойдя до конца. */
   private async refreshChanged(): Promise<void> {
-    let after = '';
-    let changed = 0;
-    for (;;) {
-      await yieldTurn();
-      const stamps = this.host.loadStamps(after, STAMP_PAGE);
+    this.cursor ??= '';
+    while (this.now() - this.askedAt < PASS_IDLE_MS) {
+      await this.pause();
+      const stamps = this.host.loadStamps(this.cursor, STAMP_PAGE);
       const ids = stamps.filter((stamp) => this.isChanged(stamp)).map((stamp) => stamp.sourceId);
       for (let start = 0; start < ids.length; start += REFRESH_CHUNK) {
-        await yieldTurn();
+        await this.pause();
         this.host.refresh(ids.slice(start, start + REFRESH_CHUNK));
       }
-      changed += ids.length;
-      if (stamps.length < STAMP_PAGE) break;
-      after = stamps[stamps.length - 1]!.sourceId;
+      this.changed += ids.length;
+      if (stamps.length < STAMP_PAGE) {
+        this.cursor = undefined;
+        this.checkedAt = this.now();
+        return;
+      }
+      this.cursor = stamps[stamps.length - 1]!.sourceId;
     }
-    // Страницы освежают свои строки сами, поэтому выборку по состоянию пересчитываем всегда.
+  }
+
+  private pause(): Promise<void> {
+    if (this.host.pause) return this.host.pause(PASS_PAUSE_MS);
+    return new Promise((resolve) => setTimeout(resolve, PASS_PAUSE_MS).unref());
+  }
+
+  // Страницы освежают свои строки сами, поэтому выборку по состоянию пересчитываем всегда.
+  private publishChanges(): void {
     this.filtered = undefined;
-    if (changed > 0) this.stateVersion += 1;
+    if (this.changed > 0) this.stateVersion += 1;
+    this.changed = 0;
   }
 
   private isChanged(stamp: SourceStateStamp): boolean {
