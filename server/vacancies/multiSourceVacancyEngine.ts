@@ -52,6 +52,9 @@ import {
   sharedGoneStore,
   sharedUnansweredStore,
 } from './platforms/goneStore';
+import { guardWebFetch } from '../connectors/publicFetch';
+import { sfLimit, sfMode, SuccessFactorsCheck, type SfReport } from './successFactorsCheck';
+import { pendingClosed, SF_TABLES } from './successFactorsStore';
 import {
   checkUnseenLinks,
   linkCheckSourceIds,
@@ -822,6 +825,7 @@ export class MultiSourceVacancyEngine {
   private unparsedLogged = 0;
   /** B911: сбрасывается при любой смене набора источников. */
   private oracleBoards?: ReadonlyMap<string, readonly string[]>;
+  private successFactors?: SuccessFactorsCheck;
   private restoredCards?: RestoreRemoved;
   /** Список возврата (B911), приехавший с кодом; тест подставляет свой. */
   restoreList: string = ORACLE_REMOVED;
@@ -3622,6 +3626,8 @@ export class MultiSourceVacancyEngine {
         this.unseenWalk,
         nowMs,
         this.pageEvidence,
+        undefined,
+        this.awaitingSecondClosed(),
       ),
     );
     if (!checked) return empty;
@@ -3651,6 +3657,41 @@ export class MultiSourceVacancyEngine {
       },
       stopped: () => stopped() || Boolean(this.signal?.aborted),
     });
+  }
+
+  /** B911: такт проверки страниц SuccessFactors; ключ `OPENQAREER_SF_CLOSED`, по умолчанию off. */
+  public async runSuccessFactorsCheck(
+    stopped: () => boolean = () => false,
+  ): Promise<SfReport | undefined> {
+    const database = this.pool.transactionDatabase?.();
+    const paced = this.sitePages?.pace?.fetch;
+    if (!database || !paced || sfMode(process.env.OPENQAREER_SF_CLOSED) === 'off') {
+      return undefined;
+    }
+    this.successFactors ??= new SuccessFactorsCheck({
+      database,
+      sources: () =>
+        linkCheckSourceIds(this.sources.values()).filter((id) => id.includes('successfactors')),
+      unseen: (sourceId, beforeMs, limit) =>
+        this.pool.loadUnseenLinks?.([sourceId], beforeMs, limit) ?? [],
+      // Адреса приходят из чужих лент: только публичные хосты (SSRF).
+      fetch: guardWebFetch(paced),
+      mode: () => sfMode(process.env.OPENQAREER_SF_CLOSED),
+      limit: () => sfLimit(process.env.OPENQAREER_SF_CLOSED_LIMIT),
+      expiredAt: (id) => this.pool.expiredAtOf?.(id),
+      expire: (ids, atIso) => this.pool.markExpired(ids, atIso),
+      detach: (links) => this.detachExpired(links),
+      reinstate: (ids) => this.reinstateVacancies(ids),
+    });
+    return this.successFactors.step(() => stopped() || Boolean(this.signal?.aborted));
+  }
+
+  /** Ждущую второго «закрыта» проверка по HEAD виденной не отмечает; только в `on`. */
+  private awaitingSecondClosed(): ((id: string) => boolean) | undefined {
+    const database = this.pool.transactionDatabase?.();
+    if (!database || process.env.OPENQAREER_SF_CLOSED !== 'on') return undefined;
+    database.exec(SF_TABLES);
+    return (id) => pendingClosed(database, id);
   }
 
   private handleExpiredVacancies(goneVacancyIds: readonly string[]): void {

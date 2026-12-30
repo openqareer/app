@@ -95,6 +95,8 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ROBOKASSA_RECURRING_APPROVED
   OPENQAREER_ROBOKASSA_TAX_SYSTEM
   OPENQAREER_ROBOKASSA_VAT
+  OPENQAREER_SF_CLOSED
+  OPENQAREER_SF_CLOSED_LIMIT
   OPENQAREER_SILENT_ARCHIVE
   OPENQAREER_SITEMAP_CARDS
   OPENQAREER_SITE_PAGE_REMOVAL
@@ -221,6 +223,12 @@ readonly BOARD_NAMES_LIMIT_PATTERN='^(all|[1-9][0-9]{0,4})$'
 # Порция новых вакансий JazzHR и Paycom в сутки (B911): целое от 0; 0 — новые не берутся.
 readonly NEW_CARDS_KEY='^OPENQAREER_(JAZZHR|PAYCOM)_NEW_CARDS_PER_DAY$'
 readonly NEW_CARDS_PATTERN='^(0|[1-9][0-9]{0,5})$'
+# Закрытые страницы SuccessFactors (B911): пусто — выключено; count только пишет в журнал.
+readonly SF_CLOSED_KEY='^OPENQAREER_SF_CLOSED$'
+readonly SF_CLOSED_PATTERN='^(off|count|on|undo)?$'
+# Снятий за сутки; пусто — 50.
+readonly SF_CLOSED_LIMIT_KEY='^OPENQAREER_SF_CLOSED_LIMIT$'
+readonly SF_CLOSED_LIMIT_PATTERN='^[0-9]{0,6}$'
 # Отклики без ответа дольше 30 дней — в архив у всех кандидатов (B942): on/off.
 readonly SILENT_ARCHIVE_KEY='^OPENQAREER_(SILENT_ARCHIVE|FOREIGN_SALARY)$'
 readonly SILENT_ARCHIVE_PATTERN='^(on|off)$'
@@ -322,6 +330,10 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $SITE_REMOVAL_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $HH_WORK_FORMAT_KEY ]]; then
     [[ "$value" =~ $HH_WORK_FORMAT_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $SF_CLOSED_KEY ]]; then
+    [[ "$value" =~ $SF_CLOSED_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $SF_CLOSED_LIMIT_KEY ]]; then
+    [[ "$value" =~ $SF_CLOSED_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
     [[ "$value" =~ $SILENT_ARCHIVE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $LANDING_WINDOWS_KEY ]]; then

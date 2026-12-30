@@ -252,6 +252,12 @@ function settleMarks(walk: UnseenLinkWalk, open: readonly string[], gone: readon
   walk.missed.settle([...open, ...gone]);
 }
 
+/** Забытые отметки не копятся: дольше срока повтора они ни на что не влияют. */
+function rememberAsked(walk: UnseenLinkWalk, due: readonly VacancyLink[], nowMs: number): void {
+  for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
+  due.forEach((link) => walk.askedAt.set(link.id, nowMs));
+}
+
 export async function checkUnseenLinks(
   pool: VacancyPoolStore,
   probe: LinkProbe,
@@ -260,13 +266,12 @@ export async function checkUnseenLinks(
   nowMs: number,
   evidence: PageEvidence = TRUST_EVERY_PAGE,
   mcfCard: LinkProbe = createMyCareersFutureCardProbe(),
+  keepUnseen: (id: string) => boolean = () => false,
 ): Promise<UnseenLinkResult> {
   if (!pool.loadUnseenLinks || !pool.markSeen) return EMPTY;
   const { links: due, sourceOf } = nextDue(pool, sourceIds, walk, nowMs);
   if (due.length === 0) return EMPTY;
-  // Забытые отметки не копятся: дольше срока повтора они ни на что не влияют.
-  for (const [id, at] of walk.askedAt) if (nowMs - at >= UNSEEN_REPROBE_MS) walk.askedAt.delete(id);
-  due.forEach((link) => walk.askedAt.set(link.id, nowMs));
+  rememberAsked(walk, due, nowMs);
   const ask = askByKind(due, sourceOf, probe, mcfCard);
   const saidGone = new Set<string>();
   const { census, goneVacancyIds, openVacancyIds } = await probeVacancyLinks(due, ask, {
@@ -290,7 +295,11 @@ export async function checkUnseenLinks(
     .filter((id) => closesByPageOnly(sourceOf.get(id)!))
     .forEach((id) => walk.askedAt.set(id, nowMs + PAGE_OPEN_REPROBE_MS));
   if (goneVacancyIds.length > 0) pool.markExpired(goneVacancyIds, census.checkedAt);
-  pool.markSeen(openVacancyIds, nowMs);
+  // B911: ждущая второго «закрыта» по странице виденной не считается.
+  pool.markSeen(
+    openVacancyIds.filter((id) => !keepUnseen(id)),
+    nowMs,
+  );
   const goneSet = new Set(goneVacancyIds);
   tallyCareerSites(due, sourceOf, goneSet);
   return {
