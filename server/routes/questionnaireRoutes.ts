@@ -38,6 +38,7 @@ import { salaryGeography } from '../salaryMarket/salaryMarketGeography';
 import { boardFormRef, readBoardFormQuestions } from '../vacancies/boardFormReader';
 import { greenhouseJobRef, readGreenhouseQuestions } from '../vacancies/greenhouseQuestions';
 import { createAutoApplyFormMark, type AutoApplyFormMark } from './autoApplyQuestionnaire';
+import { recalledAnswers } from '../domain/recalledAnswers';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
@@ -371,7 +372,10 @@ const getQuestionnaire: Handler = async (deps, request, reply) => {
   const fromWindow = known?.questions.some(({ id }) => id.startsWith('ats-'));
   if (known && (fromWindow || isQuestionnaireFresh(known, Date.now()))) {
     return {
-      data: deps.markAutoApply(who.candidateId, questionnaireView(deps, who, known, { state: 'ready', formUrl: null })),
+      data: deps.markAutoApply(
+        who.candidateId,
+        questionnaireView(deps, who, known, { state: 'ready', formUrl: null }),
+      ),
       meta: { requestId: request.id },
     };
   }
@@ -448,7 +452,14 @@ const putAnswers: Handler = async (deps, request, reply) => {
   }
   const stored = deps.forms.get(who.candidateId, who.vacancyId);
   if (!stored) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'questionnaire_not_found',
+      t('Анкета не найдена.'),
+      false,
+    );
   }
   const shown = questionnaireView(deps, who, stored, { state: 'ready', formUrl: null });
   const sent = answersToStore(stored.questions, parsed.data.answers);
@@ -519,7 +530,10 @@ const putAtsForm: Handler = async (deps, request, reply) => {
     readAt: new Date().toISOString(),
   });
   const carried = carryAnswers(known?.questions ?? [], questions, known?.answers ?? []);
-  const answers = withKnownAnswers(carried, parsed.data.questions);
+  const named = withKnownAnswers(carried, parsed.data.questions);
+  // Уже отвеченное у другой вакансии второй раз не спрашивается.
+  const earlier = deps.forms.exportAll(candidateId).filter((form) => form.vacancyId !== vacancyId);
+  const answers = [...named, ...recalledAnswers(questions, earlier, named)];
   deps.forms.saveAnswers(candidateId, vacancyId, answers);
   const stored = deps.forms.get(candidateId, vacancyId);
   return {
@@ -542,7 +556,14 @@ const postSubmitted: Handler = async (deps, request, reply) => {
     }
   }
   if (!deps.forms.markSubmitted(who.candidateId, who.vacancyId, at)) {
-    return sendError(reply, request, 404, 'questionnaire_not_found', t('Анкета не найдена.'), false);
+    return sendError(
+      reply,
+      request,
+      404,
+      'questionnaire_not_found',
+      t('Анкета не найдена.'),
+      false,
+    );
   }
   return { data: { submittedAt: at }, meta: { requestId: request.id } };
 };
