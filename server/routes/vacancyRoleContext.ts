@@ -17,6 +17,7 @@ import { deriveCandidateTargetLevel } from '../vacancies/candidateLevel';
 import { inferSeniorityLevel } from '../vacancies/levelMatcher';
 import { ontologyRoleLevel } from '../vacancies/ontologyRoleLevel';
 import { readMatchProfile, readMatchedSnapshot } from '../vacancies/matchedPoolContext';
+import type { MatchedPoolReadOptions } from '../vacancies/matchedPoolSnapshot';
 import { readCampaign } from './campaignContext';
 import type { RouteDeps } from './deps';
 import { candidateHasLlmAccess } from './helpers';
@@ -328,6 +329,7 @@ export async function readRoleContext(
   deps: RouteDeps,
   request: FastifyRequest,
   candidateId: string,
+  options: MatchedPoolReadOptions = {},
 ): Promise<RoleContext | null> {
   const { candidateStore, multiSourceEngine } = deps;
   const { confirmedSkills } = readMatchProfile(candidateStore, candidateId);
@@ -346,15 +348,11 @@ export async function readRoleContext(
     targetRoles,
     targetLevel,
     matchGeographyOf(campaign.careerGeography),
+    options,
   );
 
-  const { language, named, namedBy } = await nameCandidateRoles(
-    deps,
-    request,
-    candidateId,
-    targetRoles,
-    roleLanguageRegions(campaign),
-  );
+  const regions = roleLanguageRegions(campaign);
+  const { language, named, namedBy } = await nameCandidateRoles(deps, request, candidateId, targetRoles, regions);
 
   const preferences = currentWorkPreferences(candidateStore, candidateId);
   const proposing = { named, campaign, language, level: targetLevel };

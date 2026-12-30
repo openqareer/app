@@ -30,7 +30,8 @@ import { confirmChosenTitle } from '../vacancies/roleHypotheses';
 import { registerCampaignRoutes } from './campaignRoutes';
 import { readRoleContext, type RoleContext } from './vacancyRoleContext';
 import { persistCareerRoles } from './careerRoleSync';
-import { readCareerRoleContext } from './careerRolesRead';
+import { buildingResponse } from './b640CompanyPeople';
+import { readCareerRolesOrBuilding } from './careerRolesRead';
 import { vacancySourceRegistryView } from '../vacancies/vacancySourceRegistry';
 import { registerRecruiterIntelligenceRoutes } from './recruiterIntelligenceRoutes';
 import { registerApplicationRoutes } from './applicationRoutes';
@@ -112,7 +113,8 @@ const handleRoleHypotheses: Handler = async (deps, request, reply) => {
   );
   if (!candidate) return undefined;
 
-  const read = await readCareerRoleContext(deps, request, candidate.id);
+  const read = await readCareerRolesOrBuilding(deps, request, candidate.id);
+  if (read === 'building') return buildingResponse(request);
   if (!read) {
     return {
       data: [],
