@@ -7,7 +7,7 @@ export function WorkCountriesLine({ onLeave }: { readonly onLeave: () => void })
   return (
     <StatusLine
       state="err"
-      text={t('Укажите страны, где вы можете работать')}
+      text={t('Укажите страны, где у вас есть право на работу')}
       action={
         <Link className="btn is-sm" to={conditionsPath('work-countries')} onClick={onLeave}>
           {t('Указать')}

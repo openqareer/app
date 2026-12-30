@@ -5080,10 +5080,6 @@ msgid "Хранилище занято обновлением вакансий. 
 msgstr "Les offres sont en cours de mise à jour. Réessayez dans quelques secondes."
 
 #. js-lingui-explicit-id
-msgid "Не получилось сохранить. Попробуйте ещё раз через несколько минут."
-msgstr "L’enregistrement a échoué. Réessayez dans quelques minutes."
-
-#. js-lingui-explicit-id
 msgid "Список вакансий не распознан."
 msgstr "Impossible de lire la liste des offres."
 
@@ -5190,6 +5186,10 @@ msgstr "Les chiffres du résultat doivent correspondre au fait confirmé que vou
 #. js-lingui-explicit-id
 msgid "Выберите один из ответов: «Верно», «Нет» или «Не сейчас»."
 msgstr "Choisissez l’une des réponses : Oui, Non ou Pas maintenant."
+
+#. js-lingui-explicit-id
+msgid "Не получилось сохранить. Попробуйте ещё раз через несколько минут."
+msgstr "L’enregistrement a échoué. Réessayez dans quelques minutes."
 
 #. js-lingui-explicit-id
 msgid "В профиле не нашлось ни одного факта для резюме."
@@ -13156,8 +13156,8 @@ msgid "Факты из ответов"
 msgstr "Faits tirés de vos réponses"
 
 #. js-lingui-explicit-id
-msgid "Где вы можете работать без визы"
-msgstr "Où vous pouvez travailler sans visa"
+msgid "Где у вас есть право на работу"
+msgstr "Où vous avez le droit de travailler"
 
 #. js-lingui-explicit-id
 msgid "Больше вакансий"
@@ -20568,8 +20568,8 @@ msgid "Отмечено: не подходит"
 msgstr "Enregistré : pas pour moi"
 
 #. js-lingui-explicit-id
-msgid "Укажите страны, где вы можете работать"
-msgstr "Indiquez les pays où vous pouvez travailler"
+msgid "Укажите страны, где у вас есть право на работу"
+msgstr "Indiquez les pays où vous avez le droit de travailler"
 
 #. js-lingui-explicit-id
 msgid "Заметки не загрузились."
@@ -20978,6 +20978,10 @@ msgstr "La relance est prête"
 #. js-lingui-explicit-id
 msgid "Подготовка готова"
 msgstr "La préparation de l’entretien est prête"
+
+#. js-lingui-explicit-id
+msgid "Право на работу в этой стране не указано, отклик не отправлен"
+msgstr "Votre droit de travailler dans ce pays n’est pas indiqué, la candidature n’a pas été envoyée"
 
 #. js-lingui-explicit-id
 msgid "приглашение"

@@ -1267,7 +1267,6 @@
 "Проверьте формат и длину переданных данных.":["Prüfen Sie Format und Länge Ihrer Eingaben."],\
 "Сервис не завершил запрос. Повторите попытку позже.":["Die Anfrage konnte nicht abgeschlossen werden. Versuchen Sie es später erneut."],\
 "Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["Die Stellenangebote werden gerade aktualisiert. Versuchen Sie es in einigen Sekunden erneut."],\
-"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["Das Speichern hat nicht geklappt. Versuchen Sie es in einigen Minuten erneut."],\
 "Список вакансий не распознан.":["Die Liste der Stellen konnte nicht gelesen werden."],\
 "Введите 6 цифр из письма.":["Geben Sie die 6 Ziffern aus der E-Mail ein."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["Die Dokumente wurden aktualisiert, während die Seite geöffnet war. Laden Sie die Seite neu und akzeptieren Sie die aktuelle Fassung."],\
@@ -1295,6 +1294,7 @@
 "История уже изменилась. Обновите список.":["Diese Story wurde bereits geändert. Aktualisieren Sie die Liste."],\
 "Числа в результате должны совпадать с выбранным подтверждённым фактом.":["Die Zahlen im Ergebnis müssen mit dem gewählten bestätigten Fakt übereinstimmen."],\
 "Выберите один из ответов: «Верно», «Нет» или «Не сейчас».":["Wählen Sie eine der Antworten: Ja, Nein oder Jetzt nicht."],\
+"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["Das Speichern hat nicht geklappt. Versuchen Sie es in einigen Minuten erneut."],\
 "В профиле не нашлось ни одного факта для резюме.":["Im Profil haben wir nichts für einen Lebenslauf gefunden."],\
 "Слишком много откликов за сутки. Попробуйте завтра.":["Zu viele Bewerbungen an einem Tag. Versuchen Sie es morgen erneut."],\
 "Не удалось подготовить другой вариант. Попробуйте ещё раз.":["Eine weitere Variante konnte nicht erstellt werden. Versuchen Sie es erneut."],\
@@ -3286,7 +3286,7 @@
 "Не удалось собрать факты из ответов":["Fakten aus Ihren Antworten konnten nicht erfasst werden"],\
 "Перейти к кейсам":["Zu den Fällen"],\
 "Факты из ответов":["Fakten aus Ihren Antworten"],\
-"Где вы можете работать без визы":["Wo Sie ohne Visum arbeiten können"],\
+"Где у вас есть право на работу":["Wo Sie arbeiten dürfen"],\
 "Больше вакансий":["Mehr Stellen"],\
 "Выше зарплата":["Höheres Gehalt"],\
 "{salary} на руки":[["salary"]," netto"],\
@@ -5139,7 +5139,7 @@
 "Не подходит":["Passt nicht"],\
 "Отмечено: готово":["Gespeichert: erledigt"],\
 "Отмечено: не подходит":["Gespeichert: passt nicht"],\
-"Укажите страны, где вы можете работать":["Geben Sie die Länder an, in denen Sie arbeiten können"],\
+"Укажите страны, где у вас есть право на работу":["Geben Sie die Länder an, in denen Sie arbeiten dürfen"],\
 "Заметки не загрузились.":["Die Notizen wurden nicht geladen."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru hat die Bewerbung nicht bestätigt, prüfen Sie sie auf hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru hat die Bewerbung ohne Anschreiben angenommen, prüfen Sie sie auf hh.ru"],\
@@ -5242,6 +5242,7 @@
 "письмо одобрено":["Anschreiben freigegeben"],\
 "Письмо-напоминание готово":["Erinnerung ist fertig"],\
 "Подготовка готова":["Vorbereitung ist fertig"],\
+"Право на работу в этой стране не указано, отклик не отправлен":["Ihre Arbeitserlaubnis für dieses Land ist nicht angegeben, die Bewerbung wurde nicht gesendet"],\
 "приглашение":["Einladung"],\
 "причина не указана":["Grund nicht angegeben"],\
 "Проверьте и отправьте":["Prüfen und senden"],\

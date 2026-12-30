@@ -32,7 +32,7 @@ async function open(needsWorkCountries?: boolean) {
 describe('B922: автоотклики не знают, где кандидат вправе работать', () => {
   it('в настройках одна строка, и она ведёт к полю стран', async () => {
     const root = await open(true);
-    expect(root.textContent).toContain('Укажите страны, где вы можете работать');
+    expect(root.textContent).toContain('Укажите страны, где у вас есть право на работу');
     expect([...root.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toContain('/app/career?view=conditions&field=work-countries');
   });
 

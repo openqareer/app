@@ -135,15 +135,17 @@ describe('B935: новая сумма пишется с выбранной ва�
   });
 });
 
-describe('B922: «Где вы можете работать без визы»', () => {
+describe('B922: «Где у вас есть право на работу»', () => {
   it('страны из профиля отмечены, найденная добавляется, снятая не сохраняется', async () => {
     const onSave = vi.fn();
     view = mount(
       <ConditionsForm value={{ ...VALUE, workCountries: ['RS'] }} busy={false} failed={false} saved={false} onSave={onSave} onUndo={vi.fn()} />,
     );
     const group = view.container.querySelector<HTMLElement>('[data-field="work-countries"]')!;
-    expect(group.textContent).toContain('Где вы можете работать без визы');
+    expect(group.textContent).toContain('Где у вас есть право на работу');
     expect(button(group, 'Сербия').getAttribute('aria-pressed')).toBe('true');
+    // Утверждённые блоки не сдвигаются: группа стоит последней.
+    expect(group.nextElementSibling?.matches('.cc-cancel, .cr-form-act')).toBe(true);
     click(button(group, 'Страна'));
     await act(async () => {
       const input = group.querySelector<HTMLInputElement>('input[type="search"]')!;

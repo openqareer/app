@@ -89,7 +89,7 @@ function CountriesField({ value, onChange }: WorkCountriesProps) {
   return (
     <div className="cc-where" data-field={FIELD} ref={box}>
       <span className="cc-wp-l" id={id}>
-        {t('Где вы можете работать без визы')}
+        {t('Где у вас есть право на работу')}
       </span>
       <div className="chips" role="group" aria-labelledby={id}>
         {known.map((code) => (

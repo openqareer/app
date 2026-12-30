@@ -239,7 +239,6 @@ function Fields(props: {
         </p>
       )}
       <ConditionsWhere where={draft.where} facets={facets} onChange={draft.setWhere} />
-      {props.workCountries}
       <SalaryField
         salary={draft.salary}
         unit={draft.unit}
@@ -249,6 +248,7 @@ function Fields(props: {
         onWithout={draft.setWithoutSalary}
       />
       <FormatField format={draft.format} onChange={draft.setFormat} />
+      {props.workCountries}
     </>
   );
 }

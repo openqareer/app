@@ -34,11 +34,11 @@ test('B922: из настроек автооткликов кандидат на
   await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Настроить' }).first().click({ timeout: 15_000 });
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('Укажите страны, где вы можете работать')).toBeVisible();
+  await expect(dialog.getByText('Укажите страны, где у вас есть право на работу')).toBeVisible();
   await shoot(page, '1-nastroiki');
 
   await dialog.getByRole('link', { name: 'Указать', exact: true }).click();
-  const field = page.getByRole('group', { name: 'Где вы можете работать без визы' });
+  const field = page.getByRole('group', { name: 'Где у вас есть право на работу' });
   await expect(field).toBeInViewport({ timeout: 15_000 });
   await field.getByRole('button', { name: 'Страна' }).click();
   await page.getByRole('searchbox', { name: 'Найти: страна' }).fill('серб');

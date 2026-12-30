@@ -5080,10 +5080,6 @@ msgid "Хранилище занято обновлением вакансий. 
 msgstr "We’re updating job listings right now. Try again in a few seconds."
 
 #. js-lingui-explicit-id
-msgid "Не получилось сохранить. Попробуйте ещё раз через несколько минут."
-msgstr "We couldn’t save that. Please try again in a few minutes."
-
-#. js-lingui-explicit-id
 msgid "Список вакансий не распознан."
 msgstr "Couldn’t read the list of jobs."
 
@@ -5190,6 +5186,10 @@ msgstr "The numbers in the result must match the confirmed fact you chose."
 #. js-lingui-explicit-id
 msgid "Выберите один из ответов: «Верно», «Нет» или «Не сейчас»."
 msgstr "Choose one of the answers: Yes, No or Not now."
+
+#. js-lingui-explicit-id
+msgid "Не получилось сохранить. Попробуйте ещё раз через несколько минут."
+msgstr "We couldn’t save that. Please try again in a few minutes."
 
 #. js-lingui-explicit-id
 msgid "В профиле не нашлось ни одного факта для резюме."
@@ -13156,8 +13156,8 @@ msgid "Факты из ответов"
 msgstr "Facts from your answers"
 
 #. js-lingui-explicit-id
-msgid "Где вы можете работать без визы"
-msgstr "Where you can work without a visa"
+msgid "Где у вас есть право на работу"
+msgstr "Where you have the right to work"
 
 #. js-lingui-explicit-id
 msgid "Больше вакансий"
@@ -20568,8 +20568,8 @@ msgid "Отмечено: не подходит"
 msgstr "Saved: not for me"
 
 #. js-lingui-explicit-id
-msgid "Укажите страны, где вы можете работать"
-msgstr "Add the countries where you can work"
+msgid "Укажите страны, где у вас есть право на работу"
+msgstr "Add the countries where you have the right to work"
 
 #. js-lingui-explicit-id
 msgid "Заметки не загрузились."
@@ -20978,6 +20978,10 @@ msgstr "Follow-up message is ready"
 #. js-lingui-explicit-id
 msgid "Подготовка готова"
 msgstr "Interview prep is ready"
+
+#. js-lingui-explicit-id
+msgid "Право на работу в этой стране не указано, отклик не отправлен"
+msgstr "Your right to work in this country isn’t specified, so the application wasn’t sent"
 
 #. js-lingui-explicit-id
 msgid "приглашение"

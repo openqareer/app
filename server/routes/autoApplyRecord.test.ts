@@ -219,6 +219,14 @@ describe('B922: сверка записи перед отправкой', () => 
     expect(at({ workRights: [{ country: 'AE', status: 'authorized' }] })).toBeNull();
   });
 
+  it('B922: страну сняли в условиях поиска — отсев видит это сразу', () => {
+    const workRights = [{ country: 'AE', status: 'authorized' }];
+    const deps = depsOf([hh('102', { location: 'Дубай, ОАЭ' })], [], undefined, [], { workRights });
+    expect(queuedRecordProblem(deps, own, [TITLE])).toBeNull();
+    workRights.length = 0;
+    expect(queuedRecordProblem(deps, own, [TITLE])).toBe('work_right');
+  });
+
   it('B922: ссылка отклика не совпала с записью — страна сверяется по записи карточки', () => {
     const at = (location: string) =>
       queuedRecordProblem(depsOf([hh('102', { location })], []), queued('cluster-src-hh-search:102', 'https://example.com/job'), [TITLE]);

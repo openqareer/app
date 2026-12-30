@@ -1267,7 +1267,6 @@
 "Проверьте формат и длину переданных данных.":["Check the format and length of what you entered."],\
 "Сервис не завершил запрос. Повторите попытку позже.":["We couldn’t complete your request. Try again later."],\
 "Хранилище занято обновлением вакансий. Повторите через несколько секунд.":["We’re updating job listings right now. Try again in a few seconds."],\
-"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["We couldn’t save that. Please try again in a few minutes."],\
 "Список вакансий не распознан.":["Couldn’t read the list of jobs."],\
 "Введите 6 цифр из письма.":["Enter the 6 digits from the email."],\
 "Документы обновились, пока была открыта страница. Обновите страницу и примите действующую редакцию.":["The documents were updated while this page was open. Reload the page and accept the current version."],\
@@ -1295,6 +1294,7 @@
 "История уже изменилась. Обновите список.":["This story has already changed. Refresh the list."],\
 "Числа в результате должны совпадать с выбранным подтверждённым фактом.":["The numbers in the result must match the confirmed fact you chose."],\
 "Выберите один из ответов: «Верно», «Нет» или «Не сейчас».":["Choose one of the answers: Yes, No or Not now."],\
+"Не получилось сохранить. Попробуйте ещё раз через несколько минут.":["We couldn’t save that. Please try again in a few minutes."],\
 "В профиле не нашлось ни одного факта для резюме.":["We found nothing in the profile to use in a resume."],\
 "Слишком много откликов за сутки. Попробуйте завтра.":["Too many applications in one day. Try again tomorrow."],\
 "Не удалось подготовить другой вариант. Попробуйте ещё раз.":["We couldn’t prepare another version. Try again."],\
@@ -3286,7 +3286,7 @@
 "Не удалось собрать факты из ответов":["Couldn’t collect facts from your answers"],\
 "Перейти к кейсам":["Go to the cases"],\
 "Факты из ответов":["Facts from your answers"],\
-"Где вы можете работать без визы":["Where you can work without a visa"],\
+"Где у вас есть право на работу":["Where you have the right to work"],\
 "Больше вакансий":["More jobs"],\
 "Выше зарплата":["Higher pay"],\
 "{salary} на руки":[["salary"]," after tax"],\
@@ -5139,7 +5139,7 @@
 "Не подходит":["Not a fit"],\
 "Отмечено: готово":["Saved: done"],\
 "Отмечено: не подходит":["Saved: not for me"],\
-"Укажите страны, где вы можете работать":["Add the countries where you can work"],\
+"Укажите страны, где у вас есть право на работу":["Add the countries where you have the right to work"],\
 "Заметки не загрузились.":["Notes didn’t load."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru didn’t confirm your application, check it on hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru accepted the application without a letter, check it on hh.ru"],\
@@ -5242,6 +5242,7 @@
 "письмо одобрено":["letter approved"],\
 "Письмо-напоминание готово":["Follow-up message is ready"],\
 "Подготовка готова":["Interview prep is ready"],\
+"Право на работу в этой стране не указано, отклик не отправлен":["Your right to work in this country isn’t specified, so the application wasn’t sent"],\
 "приглашение":["invitation"],\
 "причина не указана":["reason not given"],\
 "Проверьте и отправьте":["Check and send"],\
