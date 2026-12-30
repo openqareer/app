@@ -27,14 +27,27 @@ export class WalLimitError extends Error {
   }
 }
 
+/** Одно прочитанное окно: сколько длилось и где лежит, чтобы журнал назвал дорогой участок. */
+export interface WindowRead {
+  readonly ms: number;
+  /** Зазор перед окном. */
+  readonly gapMs: number;
+  readonly startedAtMs: number;
+  readonly table: string;
+  /** Окно читает rowid больше `after` и не больше `after + rows`. */
+  readonly after: number;
+  readonly rows: number;
+}
+
 export interface WindowedReadOptions {
   /** Бросает, когда чтение надо прервать; по умолчанию — WAL больше `WAL_LIMIT_MB`. */
   readonly guard?: () => void;
   readonly pause?: () => void;
   readonly targetMs?: number;
   readonly firstRows?: number;
-  /** Время окна и зазора перед ним: для журнала. */
-  readonly onWindow?: (ms: number, gapMs: number) => void;
+  /** Предел порции, когда строки дорогие и разросшееся окно не успевает сжаться. */
+  readonly maxRows?: number;
+  readonly onWindow?: (window: WindowRead) => void;
 }
 
 export interface WindowedQuery {
@@ -66,9 +79,14 @@ function sleepGap(): void {
 }
 
 /** Следующий размер окна: держит одно окно около `targetMs`. */
-export function nextWindowRows(rows: number, ms: number, targetMs: number): number {
+export function nextWindowRows(
+  rows: number,
+  ms: number,
+  targetMs: number,
+  maxRows = MAX_WINDOW_ROWS,
+): number {
   if (ms > targetMs) return Math.max(MIN_WINDOW_ROWS, Math.floor(rows / 2));
-  if (ms < targetMs / 4) return Math.min(MAX_WINDOW_ROWS, rows * 2);
+  if (ms < targetMs / 4) return Math.min(maxRows, rows * 2);
   return rows;
 }
 
@@ -91,7 +109,9 @@ export function readInWindows<T>(
   const targetMs = options.targetMs ?? TARGET_WINDOW_MS;
   const statement = database.prepare(query.sql);
   const top = maxRowid(database, query.table);
-  let rows = options.firstRows ?? FIRST_WINDOW_ROWS;
+  const maxRows = options.maxRows ?? MAX_WINDOW_ROWS;
+  const firstRows = options.firstRows ?? FIRST_WINDOW_ROWS;
+  let rows = options.maxRows ? Math.min(options.maxRows, firstRows) : firstRows;
   let after = 0;
   let windows = 0;
   while (after < top) {
@@ -100,11 +120,12 @@ export function readInWindows<T>(
     const gapMs = performance.now() - gapAt;
     guard();
     const upTo = Math.min(top, after + rows);
+    const startedAtMs = Date.now();
     const startedAt = performance.now();
     const found = statement.all(after, upTo, ...(query.params ?? [])) as unknown as T[];
     const ms = performance.now() - startedAt;
-    options.onWindow?.(ms, gapMs);
-    rows = nextWindowRows(rows, ms, targetMs);
+    options.onWindow?.({ ms, gapMs, startedAtMs, table: query.table, after, rows: upTo - after });
+    rows = nextWindowRows(rows, ms, targetMs, maxRows);
     onRows(found);
     after = upTo;
     windows += 1;
