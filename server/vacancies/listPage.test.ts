@@ -7,6 +7,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import type { WorkdayDetailResponse } from './detailFetch';
 import { isListPage } from './listPage';
 import { takeRetiredListPages } from './listPageStore';
+import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { WorkdayDescriptionBackfill } from './workdayDescriptions';
 
@@ -171,5 +172,26 @@ describe('B974: правило страниц-списков при чтении
 
     expect(expired()).toEqual([]);
     expect(takeRetiredListPages(database, 100)).toEqual([]);
+  });
+
+  it('undo в движке: такт текстов возвращает закрытые правилом', async () => {
+    vi.stubEnv('OPENQAREER_LIST_PAGE', 'on');
+    const { store, expired } = open();
+    store.noteListPage({ id: 'first-on', url: 'https://acme.example/' });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    store.mergeSourceSlice(SOURCE, [listed(4)]);
+    await readPage(store);
+    expect(expired()).toEqual([`${SOURCE}:4`]);
+
+    vi.stubEnv('OPENQAREER_LIST_PAGE', 'undo');
+    const engine = new MultiSourceVacancyEngine({
+      pool: store,
+      sources: [],
+      recluster: { mode: 'keyed' },
+    });
+    await engine.runWorkdayDescriptionStep();
+
+    expect(expired()).toEqual([]);
+    expect(engine.getVacancy(`${SOURCE}:4`)?.status).toBe('active');
   });
 });
