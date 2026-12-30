@@ -1,4 +1,5 @@
 import { t } from '../../shared/i18n/t';
+import { isRecordLost } from '../vacancies/recordLost';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -520,7 +521,7 @@ async function buildQueueItem(
   if (deps.automationRepository.getQueueItemByCluster(candidateId, input.clusterId)) return { item: null };
   if (deps.automationRepository.countOpenQueue(candidateId) >= MAX_OPEN_CANDIDATE_AUTOMATION_ITEMS) return { item: null };
   const cluster = deps.multiSourceEngine.getActiveCluster(input.clusterId);
-  if (!cluster) return { item: null };
+  if (!cluster || isRecordLost(deps.multiSourceEngine, input.clusterId)) return { item: null };
   const platform = platformForTarget(cluster.primaryUrl);
   if (!platform) return { item: null };
   const explanation = matchCandidateWithVacancy({ candidateId, targetRoles: [...rules.roles], confirmedSkills: skills, confirmedFacts: skills }, cluster);

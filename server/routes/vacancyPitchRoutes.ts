@@ -16,7 +16,7 @@ import { placesAwaitReview } from '../domain/resumeImportReview';
 import { letterFactsToTranslate, withTranslatedStatements } from '../domain/letterResults';
 import type { RouteDeps } from './deps';
 import { snapshotWithDescription } from './applicationVacancyText';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { isRecordLost, resolveSendableCluster } from '../vacancies/recordLost';
 import { releaseTariffQuota, requireTariffQuota } from './tariffQuotaGuard';
 import {
   attachApprovedResume,
@@ -131,7 +131,7 @@ function vacancyNotFoundResponse(
   multiSourceEngine: RouteDeps['multiSourceEngine'],
   vacancyId: string,
 ) {
-  if (multiSourceEngine.isKnownVacancyGone(vacancyId)) {
+  if (multiSourceEngine.isKnownVacancyGone(vacancyId) || isRecordLost(multiSourceEngine, vacancyId)) {
     return sendError(
       reply,
       request,
@@ -378,7 +378,7 @@ async function reservePitchVacancy(
 ) {
   const { multiSourceEngine } = deps;
   const vacancyId = (request.params as { id: string }).id;
-  const cluster = multiSourceEngine.getActiveCluster(vacancyId);
+  const cluster = isRecordLost(multiSourceEngine, vacancyId) ? undefined : multiSourceEngine.getActiveCluster(vacancyId);
   const poolVacancy = loaded.vacancy ?? multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId));
   const vacancy = resolvePitchVacancy(access.body, vacancyId, cluster, poolVacancy);
   if (!vacancy.title) {
@@ -473,7 +473,7 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
   const ready = readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), check) as ReturnType<typeof pitchData> | null;
   if (ready) return { text: finishedLetterText(ready) ?? '', pitch: ready };
   const loaded = await deps.multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
-  const cluster = deps.multiSourceEngine.getActiveCluster(vacancyId);
+  const cluster = isRecordLost(deps.multiSourceEngine, vacancyId) ? undefined : deps.multiSourceEngine.getActiveCluster(vacancyId);
   const poolVacancy = loaded.vacancy ?? deps.multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId));
   const vacancy = resolvePitchVacancy({}, vacancyId, cluster, poolVacancy);
   if (!vacancy.title) return null;
@@ -628,7 +628,7 @@ const handleAttachLetterResume = async (deps: LetterDeps, request: FastifyReques
   const vacancyId = (request.params as { id: string }).id;
   const parsed = shownResumeSchema.safeParse(request.body);
   if (!parsed.success) return invalidLetterSnapshot(reply, request);
-  const cluster = resolveRowVacancyCluster(multiSourceEngine, vacancyId);
+  const cluster = resolveSendableCluster(multiSourceEngine, vacancyId);
   if (!cluster) return vacancyNotFoundResponse(reply, request, multiSourceEngine, vacancyId);
   if (refuseWhenSent(deps, request, reply, candidate.id, vacancyId)) return undefined;
   if ('versionId' in parsed.data) {
@@ -657,7 +657,7 @@ const handlePrepareLetterResume = async (deps: ResumeEditDeps, request: FastifyR
   const candidate = await authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const vacancyId = (request.params as { id: string }).id;
-  const cluster = resolveRowVacancyCluster(multiSourceEngine, vacancyId);
+  const cluster = resolveSendableCluster(multiSourceEngine, vacancyId);
   if (!cluster) return vacancyNotFoundResponse(reply, request, multiSourceEngine, vacancyId);
   try {
     if (appliesOnHh(deps, candidate.id, vacancyId, cluster)) {
@@ -683,7 +683,7 @@ const handleApproveVacancyLetter = async (deps: LetterDeps, request: FastifyRequ
   const vacancyId = (request.params as { id: string }).id;
   const parsed = approvedLetterSnapshotSchema.safeParse(request.body);
   if (!parsed.success) return invalidLetterSnapshot(reply, request);
-  const cluster = resolveRowVacancyCluster(multiSourceEngine, vacancyId);
+  const cluster = resolveSendableCluster(multiSourceEngine, vacancyId);
   if (!cluster) return vacancyNotFoundResponse(reply, request, multiSourceEngine, vacancyId);
   if (!parsed.data.recipient && refuseWhenSent(deps, request, reply, candidate.id, vacancyId)) return undefined;
   const profile = candidateStore.getSnapshot(candidate.id);

@@ -1,4 +1,5 @@
 import { isShownPlace } from '../domain/applyTarget/sameVacancy';
+import { isRecordLost } from '../vacancies/recordLost';
 import { z } from 'zod';
 import { namedEmployerOrNone } from '../../shared/privateEmployer';
 import type { CandidateLetterSource, LetterSource } from '../domain/letterBasis';
@@ -125,7 +126,7 @@ function currentSource(
   const vacancy = resolvePitchVacancy(
     body,
     vacancyId,
-    deps.multiSourceEngine.getActiveCluster(vacancyId),
+    isRecordLost(deps.multiSourceEngine, vacancyId) ? undefined : deps.multiSourceEngine.getActiveCluster(vacancyId),
     deps.multiSourceEngine.getVacancy?.(sourceId),
   );
   return letterSource(candidate, vacancy);

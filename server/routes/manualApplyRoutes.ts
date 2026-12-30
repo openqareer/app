@@ -23,7 +23,7 @@ import { profileWorkplaces } from '../candidate/profileWorkplaces';
 import { letterFactSource, type LetterFactSource } from '../domain/letterFreshness';
 import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveSendableCluster } from '../vacancies/recordLost';
 import { snapshotWithDescription } from './applicationVacancyText';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { ApplicationView } from '../domain/applicationDerivedFields';
@@ -153,7 +153,7 @@ export async function prepareFormAnswers(
 ): Promise<void> {
   if (forms.get(candidateId, vacancyId)) return;
   const source = await poolReader(deps)(vacancyId);
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  const cluster = resolveSendableCluster(deps.multiSourceEngine, vacancyId);
   const skills = cluster?.skills ?? [];
   const questions =
     source?.questions ??
@@ -177,7 +177,7 @@ async function prepareResume(
   candidateId: string,
   vacancyId: string,
 ): Promise<void> {
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  const cluster = resolveSendableCluster(deps.multiSourceEngine, vacancyId);
   if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster)) return;
   try {
     const choices = await prepareVacancyLang(deps, candidateId, cluster);
@@ -407,7 +407,7 @@ async function enqueueVacancy(
   const { candidateId } = who;
   // Тариф читаем до проверок: от `refuseWhenSent` и предела MAX_OPEN до `enqueue` `await` нет.
   const quota = await prepareTariffQuota(deps, candidateId);
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  const cluster = resolveSendableCluster(deps.multiSourceEngine, vacancyId);
   if (!cluster)
     return sendError(reply, request, 404, 'vacancy_not_found', t('Вакансия не найдена.'), false);
   if (refuseWhenSent(deps, request, reply, candidateId, vacancyId)) return reply;

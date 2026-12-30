@@ -25,7 +25,7 @@ import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { STANDARD_QUESTION_PREFIX } from '../domain/manualApplyQuestions';
 import { rowIds } from '../domain/sentApplication';
 import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveSendableCluster } from '../vacancies/recordLost';
 import type { CandidateAutomationRules } from '../domain/candidateAutomation';
 import { ensureSavedApplication } from './automationSavedApplication';
 import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
@@ -253,7 +253,7 @@ function saveCard(
   { clusterId, platform, targetUrl }: AutoApplyVacancy,
 ): string | null {
   // Карточка отклика — та запись, на которую он уходит, а не главный город склейки.
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, clusterId);
+  const cluster = resolveSendableCluster(deps.multiSourceEngine, clusterId);
   return cluster ? ensureSavedApplication(deps, app.log, candidateId, { cluster, source: SOURCES[platform], url: targetUrl }) : null;
 }
 

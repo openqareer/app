@@ -1,4 +1,5 @@
 import { t } from '../../shared/i18n/t';
+import { isRecordLost } from '../vacancies/recordLost';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -236,7 +237,7 @@ async function writeLetterVariant(
   const candidateId = subject.candidateId;
   const { multiSourceEngine } = deps;
   const loaded = await multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
-  const cluster = multiSourceEngine.getActiveCluster(vacancyId);
+  const cluster = isRecordLost(multiSourceEngine, vacancyId) ? undefined : multiSourceEngine.getActiveCluster(vacancyId);
   const poolVacancy = loaded.vacancy ?? multiSourceEngine.getVacancy?.(pitchSourceId(vacancyId));
   const vacancy = resolvePitchVacancy(letter, vacancyId, cluster, poolVacancy);
   if ((!cluster && !poolVacancy) || !vacancy.title) {
