@@ -105,9 +105,7 @@ describe.each(['off', 'on'] as const)('карточку отклика погл�
     expect(engine.getActiveCluster(GONE)).toBeUndefined();
   });
 
-  // Известная ошибка, от переходов не зависит: по адресу удалённой записи `clusterOfRecord` отдаёт
-  // карточку целиком, и у сохранённой стоят зарплата и место другой работы. Правка в B992.
-  it.fails('запись удалена: и по адресу сохранённой чужая работа не показана', async () => {
+  it('запись удалена: и по адресу сохранённой чужая работа не показана', async () => {
     const engine = absorbed(mode, otherJob);
     await pool!.replaceSourceSliceAsync('src-b', [], { absent: 'remove' });
     const ref = { clusterId: GONE, url: otherJob.url };
