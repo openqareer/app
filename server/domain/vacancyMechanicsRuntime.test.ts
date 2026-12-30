@@ -495,7 +495,10 @@ describe('background vacancy mechanics with real SQLite', () => {
     expect(complete).toHaveBeenCalledTimes(3);
     const requirementId = runtime.view(source).requirements[0].id;
     complete.mockResolvedValue({ content: JSON.stringify({ assessments: [{ requirementId, status: 'unknown', evidence: [] }] }) });
+    // B999: само чтение ждёт паузу, «Повторить» на карточке — нет.
     runtime.enqueue(source);
+    expect(runtime.view(source).state).toBe('failed');
+    runtime.enqueue(source, { explicit: true });
     expect(runtime.view(source).state).toBe('processing');
     await runtime.runNext(client);
     expect(complete).toHaveBeenCalledTimes(4);
