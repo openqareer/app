@@ -109,10 +109,11 @@ export interface DetailTextSource {
 
 const SMARTRECRUITERS_PREFIX = 'ats-smartrecruiters-';
 
-function httpsUrl(raw: string, host: string): URL | undefined {
+function httpsUrl(raw: string, host?: string): URL | undefined {
   try {
     const url = new URL(raw);
-    return url.protocol === 'https:' && url.hostname === host ? url : undefined;
+    const sameHost = host === undefined || url.hostname === host;
+    return url.protocol === 'https:' && sameHost ? url : undefined;
   } catch {
     return undefined;
   }
@@ -281,6 +282,8 @@ function publicCard(
     readonly intervalMs: number;
     /** Чтение самой страницы: разметки нет или она несёт не всё. */
     readonly page?: CardPage;
+    /** Лента называет страницу на домене работодателя; тот же путь открыт на хосте доски. */
+    readonly anyListedHost?: boolean;
   },
 ): DetailTextSource {
   return {
@@ -288,9 +291,11 @@ function publicCard(
     detailUrl: (sourceId, vacancy) => {
       const board = sourceId.slice(prefix.length);
       if (!/^[a-z0-9][a-z0-9-]*$/i.test(board)) return undefined;
-      const url = httpsUrl(vacancy.url, options.host(board.toLowerCase()));
+      const host = options.host(board.toLowerCase());
+      // Запрос всегда уходит на хост своей доски, какой бы домен ни назвала лента.
+      const url = httpsUrl(vacancy.url, options.anyListedHost ? undefined : host);
       return url && options.path(board).test(url.pathname)
-        ? `${url.origin}${url.pathname}`
+        ? `https://${host}${url.pathname}`
         : undefined;
     },
     readText: (payload) => {
@@ -312,6 +317,7 @@ const PUBLIC_CARDS: Readonly<Record<string, DetailTextSource>> = {
   'ats-coveto-': publicCard('ats-coveto-', {
     host: (board) => `${board}.coveto.de`,
     path: () => /^\/job-[^/]+-\d+\.html$/,
+    anyListedHost: true,
     family: { id: 'ats-coveto', perTick: 2 },
     intervalMs: 3_000,
   }),

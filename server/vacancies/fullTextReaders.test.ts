@@ -151,7 +151,9 @@ describe('B886: полный текст из ответа площадки', () 
     const source = detailTextSourceFor(card.sourceId)!;
     expect(source.detailUrl(card.sourceId, { url: card.url })).toBe(card.url);
     const foreign = card.url.replace(/^https:\/\/[^/]+/, 'https://evil.com');
-    expect(source.detailUrl(card.sourceId, { url: foreign })).toBeUndefined();
+    // Coveto называет страницу на домене работодателя: запрос всё равно уходит на хост доски.
+    const asked = card.sourceId.startsWith('ats-coveto-') ? card.url : undefined;
+    expect(source.detailUrl(card.sourceId, { url: foreign })).toBe(asked);
     expect(source.detailUrl(card.sourceId, { url: new URL(card.url).origin })).toBeUndefined();
     const body = source.readText(fixture(card.file));
     const places = card.parts.map((part) => body.indexOf(part));

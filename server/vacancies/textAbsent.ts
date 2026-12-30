@@ -33,6 +33,8 @@ function markOf(vacancy: UnifiedVacancy): string {
     vacancy.location,
     vacancy.description,
     vacancy.url,
+    // B911: у Coveto отметки ставил фильтр адреса, не спросив страницу; прежние не действуют.
+    ...(vacancy.provenance.sourceId.startsWith('ats-coveto-') ? ['coveto-board-host'] : []),
   ];
   return createHash('sha1')
     .update(JSON.stringify([MARK_VERSION, ...parts]))
