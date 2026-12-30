@@ -154,7 +154,7 @@ async function openedClusterGone(
   try {
     const dayOld = deps.config.livenessBeforeApply === true;
     const check = deps.multiSourceEngine.openedVacancyGone?.(cluster, dayOld);
-    return check ? await withinAnswerTime(check, request) : false;
+    return check === undefined ? false : await withinAnswerTime(check, request);
   } catch (error: unknown) {
     // Сбой сверки карточку не закрывает: следующее открытие спросит снова.
     const errorName = error instanceof Error ? error.name : 'UnknownError';
