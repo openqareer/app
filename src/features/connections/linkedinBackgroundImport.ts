@@ -216,12 +216,17 @@ function touching<T>(
   });
 }
 
+/** A run that is over touches neither the window nor the screen again. */
+function stopIfAbandoned(progress: RunProgress): void {
+  if (progress.abandoned) throw new Error('linkedin_import_abandoned');
+}
+
 async function inspectAndRemember(
   dependencies: LinkedInBackgroundImportDependencies,
   progress: RunProgress,
 ): Promise<SessionInspectionResult> {
   const page = await touching(dependencies, progress, dependencies.inspectCurrentPage());
-  if (progress.abandoned) throw new Error('linkedin_import_abandoned');
+  stopIfAbandoned(progress);
   progress.lastUrl = page.url || progress.lastUrl;
   progress.answered ||=
     PERSON_STAGES.has(sessionWaitingStage(page)) || (page.ready && isAllowedLinkedInUrl(page.url));
@@ -234,12 +239,18 @@ function createBackgroundFlow(
 ) {
   return createLinkedInSessionImportFlow({
     inspectCurrentPage: () => inspectAndRemember(dependencies, progress),
-    readSessionPage: (url) => touching(dependencies, progress, dependencies.readSessionPage(url)),
+    readSessionPage: async (url) => {
+      stopIfAbandoned(progress);
+      const read = await touching(dependencies, progress, dependencies.readSessionPage(url));
+      stopIfAbandoned(progress);
+      return read;
+    },
     onDetailProgress: dependencies.onDetailProgress,
     detailReadThrottle: dependencies.detailReadThrottle,
     pauseBetweenDetailReads: dependencies.pauseBetweenDetailReads,
     waitBeforeRetry: dependencies.waitBeforeRetry,
     onAuthenticated: async () => {
+      stopIfAbandoned(progress);
       progress.signedIn = true;
       if (progress.needsPerson) {
         progress.needsPerson = false;
@@ -247,7 +258,10 @@ function createBackgroundFlow(
       }
       dependencies.onState({ phase: 'reading' });
     },
-    onProviderDataCaptured: () => dependencies.close().catch(() => undefined),
+    onProviderDataCaptured: async () => {
+      stopIfAbandoned(progress);
+      await dependencies.close().catch(() => undefined);
+    },
     onReady: () => undefined,
   });
 }
@@ -319,12 +333,13 @@ async function pollPages(
       // it, one failed capture ends the attempt (B157).
       if (progress.signedIn) return { phase: 'failed', message: messages().captureFailed };
     }
+    // The section walk swallows read errors: a late one may still end 'ready'.
+    if (progress.abandoned) break;
     if (result?.status === 'ready') {
       progress.saving = true;
       return save(dependencies, result);
     }
     const waited = now() - started;
-    if (progress.abandoned) break;
     if (result) {
       unrecognised = result.stage === 'unrecognised' ? unrecognised + 1 : 0;
       progress.needsPerson ||= needsPerson(result.stage, unrecognised, waited);
