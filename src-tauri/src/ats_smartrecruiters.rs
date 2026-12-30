@@ -2,6 +2,7 @@
 //! The public posting API of the board names the uuid; nothing about the
 //! candidate is sent.
 
+use crate::ats_opening::{ask, NOT_OPENED};
 use serde_json::Value;
 use std::time::Duration;
 use tauri::Url;
@@ -49,26 +50,20 @@ fn form_of(company: &str, id: &str, answer: &Value) -> Option<String> {
     ))
 }
 
-async fn read_posting(company: &str, id: &str) -> Option<Value> {
-    let client = reqwest::Client::builder()
-        .timeout(WAIT)
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .ok()?;
-    let mut answer = client
-        .get(format!("{API}/{company}/postings/{id}"))
-        .send()
-        .await
-        .ok()
-        .filter(|answer| answer.status().is_success())?;
+/// `None` — the board answered, but not with a posting.
+async fn read_posting(company: &str, id: &str) -> Result<Option<Value>, String> {
+    let mut answer = ask(&format!("{API}/{company}/postings/{id}"), WAIT).await?;
+    if !answer.status().is_success() {
+        return Ok(None);
+    }
     let mut body = Vec::new();
-    while let Some(chunk) = answer.chunk().await.ok()? {
+    while let Some(chunk) = answer.chunk().await.map_err(|_| NOT_OPENED)? {
         body.extend_from_slice(&chunk);
         if body.len() > MAX_BYTES {
-            return None;
+            return Ok(None);
         }
     }
-    serde_json::from_slice(&body).ok()
+    Ok(serde_json::from_slice(&body).ok())
 }
 
 /// The form address of a posting; any other address comes back as it is.
@@ -78,7 +73,7 @@ pub async fn form_address(url: &str) -> Result<String, String> {
         return Ok(url.to_string());
     };
     read_posting(&company, &id)
-        .await
+        .await?
         .and_then(|answer| form_of(&company, &id, &answer))
         .ok_or_else(|| "ats_posting_unavailable".to_string())
 }
