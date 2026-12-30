@@ -42,17 +42,18 @@ describe('InHire: снятие видно только по карточке API
   });
 });
 
+// B985: пока действует придержка CareerPlug, переход пишется в журнал и вакансию не снимает.
 describe('CareerPlug: переезд доски на партнёрский домен (B886)', () => {
-  it('переход с вакансии на корень партнёрского домена той же доски — снята', async () => {
+  it('переход с вакансии на корень партнёрского домена той же доски — придержана', async () => {
     const result = await judge(CAREERPLUG, redirect('https://jimmys-tavern.r365hire.com/'));
 
-    expect(result.verdict).toBe('gone');
+    expect(result.verdict).toBe('unknown');
   });
 
   it.each(['https://app.careerplug.com/jobs', 'https://jimmys-tavern.sfagentjobs.com/'])(
-    'переход на %s — снята',
+    'переход на %s — придержана',
     async (location) => {
-      expect((await judge(CAREERPLUG, redirect(location))).verdict).toBe('gone');
+      expect((await judge(CAREERPLUG, redirect(location))).verdict).toBe('unknown');
     },
   );
 
