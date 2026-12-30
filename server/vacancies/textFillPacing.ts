@@ -31,3 +31,8 @@ export const NO_TEXT_PAUSE_MS = 6 * 60 * 60_000;
 export const JUST_OPENED_MS = 60_000;
 /** Стоянка цикла от этого порога обрывает запросы по таймауту: массовый такт пропускается. */
 export const LOOP_STALL_SKIP_MS = 3_000;
+
+/** Пауза пустой площадки с разбросом: `random` — число от 0 до 1. */
+export function idlePauseMs(random: number): number {
+  return Math.round(IDLE_PAUSE_MS * (1 + IDLE_PAUSE_JITTER * (2 * random - 1)));
+}

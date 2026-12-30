@@ -1,5 +1,5 @@
 import type { WorkdayDetailFetch, WorkdayDetailResponse } from './detailFetch';
-import { detailTextSourceFor, type DetailFormat } from './detailTextSources';
+import { detailTextSourceFor, type DetailFormat, type DetailTextSource } from './detailTextSources';
 import { NETWORK_REASONS, reasonForError } from './textFillFailures';
 
 /**
@@ -99,4 +99,33 @@ export async function readSeries(
     if (stopsSeries(answer)) break;
   }
   return answers;
+}
+
+/** Площадка со своей паузой и без списочного запроса: иначе за место приходил бы один текст. */
+export function takesSeries(source: DetailTextSource | undefined): boolean {
+  return source?.intervalMs !== undefined && !source.bulk && !source.anySite;
+}
+
+export async function askSeries(
+  fetchSeries: SeriesFetch,
+  sourceId: string,
+  { format, intervalMs = 0, intervalJitterMs = 0 }: DetailTextSource,
+  urls: readonly string[],
+): Promise<readonly SeriesAnswer[]> {
+  if (urls.length === 0) return [];
+  const series = { sourceId, urls, format, intervalMs, jitterMs: intervalJitterMs };
+  // Поток упал: отказ сети на одну карточку, остальные ждут следующей серии.
+  return fetchSeries(series).catch((error: unknown) => [{ error }]);
+}
+
+/** Сколько карточек доски берётся за один ход. */
+export function batchSize(
+  source: DetailTextSource | undefined,
+  inSeries: boolean,
+  bulkSize: number,
+  perSource: number,
+): number {
+  if (source?.bulk && bulkSize > 1) return Math.min(bulkSize, source.bulk.size);
+  if (inSeries) return SERIES_CARDS;
+  return source?.intervalMs === undefined ? perSource : 1;
 }
