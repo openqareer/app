@@ -2,7 +2,12 @@ import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { readJsonLdPostings } from './freehire/jsonLdPosting';
 import { elementInnerHtml } from './htmlElement';
-import { syncAbortSignal } from './syncStages';
+import {
+  readCardBoard,
+  type CardBoardInput,
+  type CardBoardReading,
+  type CardSource,
+} from './cardBoard';
 import { returnNewCards, takeNewCards } from './newCardPortion';
 
 /**
@@ -11,43 +16,13 @@ import { returnNewCards, takeNewCards } from './newCardPortion';
  */
 export const JAZZHR_CARDS_BUDGET_MS = 60_000;
 export const JAZZHR_NEW_CARDS_LIMIT = 200;
-const CARD_WORKERS = 2;
 /**
  * Порция на сутки по всем доскам: раньше неполные доски не принимали старые вакансии, разом это
  * десятки тысяч строк (оценка 27.12: 33–140 тыс.) при 14 ГБ свободного диска.
  * `OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY` меняет порцию; счёт переживает перезапуск.
  */
 export const JAZZHR_NEW_CARDS_PER_DAY = 2_000;
-/**
- * Даты изменения ни список, ни карточка не отдают: чтобы изменившийся текст обновлялся, каждое
- * чтение перечитывает около четверти известных, долю выбирают номер вакансии и день.
- */
-const REFRESH_SHARE = 4;
-const DAY_MS = 86_400_000;
-
-/** Новые доски берут порцию разом; не вошедшие не открываются. */
-function grantNew(
-  links: readonly JazzhrLink[],
-  isNew: (link: JazzhrLink) => boolean,
-  nowMs: number,
-): { readonly queued: JazzhrLink[]; readonly granted: number } {
-  const env = 'OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY';
-  const wanted = links.filter(isNew).length;
-  const granted = takeNewCards('jazzhr', env, JAZZHR_NEW_CARDS_PER_DAY, wanted, nowMs);
-  let left = granted;
-  return { queued: links.filter((link) => !isNew(link) || left-- > 0), granted };
-}
-
-function refreshDue(id: string, day: number): boolean {
-  let hash = 2_166_136_261;
-  for (const char of `${id}:${day}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16_777_619);
-  return (hash >>> 0) % REFRESH_SHARE === 0;
-}
-
-export interface JazzhrLink {
-  readonly id: string;
-  readonly url: string;
-}
+const JAZZHR_PORTION_ENV = 'OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY';
 
 export interface JazzhrListed {
   readonly title: string;
@@ -117,32 +92,8 @@ function samePlace(known: UnifiedVacancy, listed: string): boolean {
   );
 }
 
-/** Открытая у нас запись как она есть: непрочитанная карточка из списка не выпадает. */
-function kept(
-  known: UnifiedVacancy,
-  link: JazzhrLink,
-  sourceName: string,
-): Record<string, unknown> {
-  return {
-    externalId: link.id,
-    url: link.url,
-    title: known.title,
-    company: known.company || sourceName,
-    description: knownText(known),
-    location: known.location,
-    remote: known.isRemote,
-    datePosted: known.publishedAt,
-  };
-}
-
-const knownText = (known: UnifiedVacancy): string =>
-  known.fullDescription || (known.description !== known.title ? known.description : '');
-
 const unchanged = (known: UnifiedVacancy, listed: JazzhrListed | undefined): boolean =>
-  listed !== undefined &&
-  knownText(known) !== '' &&
-  same(known.title, listed.title) &&
-  samePlace(known, listed.location);
+  listed !== undefined && same(known.title, listed.title) && samePlace(known, listed.location);
 
 const TEXT_BLOCK =
   /<([a-z][a-z0-9]*)\b[^<>]{0,2000}\bid\s*=\s*["']job-description["'][^<>]{0,2000}>/i;
@@ -154,16 +105,12 @@ function blockText(html: string): string {
   return inner && htmlToFeedText(inner).trim() ? inner : '';
 }
 
-interface CardSource {
-  readonly link: JazzhrLink;
-  readonly listed: JazzhrListed | undefined;
-  readonly known: UnifiedVacancy | undefined;
-  readonly sourceName: string;
-}
-
 /** Запись по странице вакансии; без разметки и без текста — ничего. */
-function cardRecord(html: string, card: CardSource): Record<string, unknown> | undefined {
-  const { link, listed, known, sourceName } = card;
+function cardRecord(
+  html: string,
+  { link, known, sourceName }: CardSource,
+  listed: JazzhrListed | undefined,
+): Record<string, unknown> | undefined {
   const remote = listed !== undefined && listedRemote(listed.location);
   const base = { externalId: link.id, url: link.url };
   const posting = readJsonLdPostings(html)[0];
@@ -193,95 +140,21 @@ function cardRecord(html: string, card: CardSource): Record<string, unknown> | u
   };
 }
 
-/**
- * Снимают по списку номеров, поэтому он должен быть прочитан весь: пустой или оборванный
- * ответ ничего не снимает.
- */
-export function wholeListing(html: string, links: number): boolean {
-  return links > 0 && /<\/html>\s*$/i.test(html);
-}
-
-export interface JazzhrCardsInput {
-  readonly sourceId: string;
-  readonly sourceName: string;
-  readonly links: readonly JazzhrLink[];
+export interface JazzhrCardsInput extends CardBoardInput {
   readonly listingHtml: string;
-  readonly getKnown?: (id: string) => UnifiedVacancy | undefined;
-  readonly fetchCard: (url: string) => Promise<string>;
-  readonly now: () => number;
 }
 
-export interface JazzhrCards {
-  readonly records: Record<string, unknown>[];
-  /** Новые карточки, которые это чтение не открыло: их возьмёт следующее. */
-  readonly unread: number;
-  readonly failed: boolean;
-}
-
-/** Случайный порядок: карточка, которая не читается, не держит остальные за пределом. */
-function shuffled<T>(items: readonly T[]): T[] {
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(Math.random() * (index + 1));
-    [result[index], result[swap]] = [result[swap]!, result[index]!];
-  }
-  return result;
-}
-
-interface Plan {
-  /** Открытые у нас записи как есть: прочитанная карточка заменяет свою. */
-  readonly records: Map<string, Record<string, unknown>>;
-  readonly cards: Map<string, CardSource>;
-  /** Новые и изменившиеся в списке. */
-  readonly unknown: JazzhrLink[];
-  readonly refresh: JazzhrLink[];
-}
-
-function planCards(input: JazzhrCardsInput): Plan {
+export function readJazzhrCards(input: JazzhrCardsInput): Promise<CardBoardReading> {
   const listed = jazzhrListed(input.listingHtml);
-  const day = Math.floor(input.now() / DAY_MS);
-  const plan: Plan = { records: new Map(), cards: new Map(), unknown: [], refresh: [] };
-  for (const link of input.links) {
-    const known = input.getKnown?.(`${input.sourceId}:${link.id}`);
-    const shown = listed.get(link.id);
-    plan.cards.set(link.id, { link, listed: shown, known, sourceName: input.sourceName });
-    if (known) plan.records.set(link.id, kept(known, link, input.sourceName));
-    if (!known || !unchanged(known, shown)) plan.unknown.push(link);
-    else if (refreshDue(link.id, day)) plan.refresh.push(link);
-  }
-  return plan;
-}
-
-export async function readJazzhrCards(input: JazzhrCardsInput): Promise<JazzhrCards> {
-  const { records, cards, unknown, refresh } = planCards(input);
-  const isNew = (link: JazzhrLink) => !cards.get(link.id)!.known;
-  const takenAt = input.now();
-  const batch = shuffled(unknown).slice(0, JAZZHR_NEW_CARDS_LIMIT);
-  const { queued: fresh, granted } = grantNew(batch, isNew, takenAt);
-  // Новые впереди: перечитывание известных занимает только остаток времени.
-  const queue = [...fresh, ...shuffled(refresh)];
-  const deadline = input.now() + JAZZHR_CARDS_BUDGET_MS;
-  const signal = syncAbortSignal();
-  let cursor = 0;
-  let failed = false;
-  let opened = 0;
-  let openedNew = 0;
-  const worker = async (): Promise<void> => {
-    while (cursor < queue.length && input.now() < deadline && !signal?.aborted) {
-      const index = cursor++;
-      const link = queue[index]!;
-      if (index < fresh.length) opened += 1;
-      if (isNew(link)) openedNew += 1;
-      const record = await input
-        .fetchCard(link.url)
-        .then((html) => cardRecord(html, cards.get(link.id)!))
-        .catch(() => undefined);
-      if (record) records.set(link.id, record);
-      else if (!records.has(link.id)) failed = true;
-    }
-  };
-  await Promise.all(Array.from({ length: CARD_WORKERS }, () => worker()));
-  returnNewCards('jazzhr', granted - openedNew, takenAt);
-  const unread = unknown.length - opened;
-  return { records: [...records.values()], unread, failed };
+  return readCardBoard(input, {
+    unchanged: (known, link) => unchanged(known, listed.get(link.id)),
+    record: (html, card) => cardRecord(html, card, listed.get(card.link.id)),
+    newPerReading: JAZZHR_NEW_CARDS_LIMIT,
+    budgetMs: JAZZHR_CARDS_BUDGET_MS,
+    portion: {
+      take: (wanted, nowMs) =>
+        takeNewCards('jazzhr', JAZZHR_PORTION_ENV, JAZZHR_NEW_CARDS_PER_DAY, wanted, nowMs),
+      giveBack: (count, takenAtMs) => returnNewCards('jazzhr', count, takenAtMs),
+    },
+  });
 }

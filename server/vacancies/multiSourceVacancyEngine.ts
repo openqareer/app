@@ -78,6 +78,7 @@ import type { ClusterSibling } from './clusterSiblingsQuery';
 import { clusterOfRecord, clusterOfSavedRecord, showsSameAd } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
+import { hostResting } from './gohirePace';
 import { pacedAdmission } from './pacedPlatforms';
 import { ReadingStopped, STOP_READING_GRACE_MS, untilStopped } from './stopReading';
 import {
@@ -3949,7 +3950,11 @@ export class MultiSourceVacancyEngine {
     const admit = pacedAdmission(running, (source) => source.targetUrl);
     const ready = await slices.filter(
       due,
-      (source) => !deadIds.has(source.id) && this.canStart(source, nowMs) && admit(source),
+      (source) =>
+        !deadIds.has(source.id) &&
+        this.canStart(source, nowMs) &&
+        !hostResting(source, nowMs) &&
+        admit(source),
     );
     await slices.rest();
     const { hhSearch, side, queued } = splitLanes(ready, this.running.keys());
