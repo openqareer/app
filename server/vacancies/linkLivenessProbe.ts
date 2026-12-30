@@ -1,8 +1,11 @@
 import { isPostingPage, platformCardUrl } from './platforms/cardProbe';
 import { askPage, isPinpointPosting } from './closedRedirect';
+import { closedPagePlatform, hasClosedPageText, saysClosed, saysOpen } from './closedPageText';
 import { guardWebFetch } from '../connectors/publicFetch';
 import { logGoneEvidence } from './goneEvidence';
+import { logRemovalTally, noteClosedTextAbsent } from './removalTally';
 import { officialFeedAsker } from './listedInFeed';
+import { holdCareerPlugRedirect, redirectTarget } from './redirectEvidence';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -50,7 +53,7 @@ function redirectsToList(url: string, location: string): boolean {
 }
 
 /** B891: тот же id вакансии остался в адресе или в параметре — это всё та же страница. */
-function keepsPostingId(from: URL, to: URL): boolean {
+export function keepsPostingId(from: URL, to: URL): boolean {
   const id = postingId(from)?.toLowerCase();
   if (!id) return false;
   return [...to.searchParams.values(), ...to.pathname.split('/')].some(
@@ -65,6 +68,14 @@ export type LinkVerdict = 'open' | 'gone' | 'unknown';
 export interface LinkJudgement {
   readonly verdict: LinkVerdict;
   readonly reason: string;
+  /** Снята по переходу: куда увели, только хост и путь. */
+  readonly redirect?: string;
+}
+
+/** Приговор «снята» по переходу называет его адрес: без него ложное снятие не разобрать. */
+function goneByRedirect(reason: string, url?: string, location?: string): LinkJudgement {
+  const redirect = url ? redirectTarget(url, location) : undefined;
+  return { verdict: 'gone', reason, ...(redirect ? { redirect } : {}) };
 }
 
 /**
@@ -92,6 +103,8 @@ export const DEFAULT_LINK_SAMPLE = 20;
  * (та же причина, что у волн опроса в `boundedConcurrency`).
  */
 const DEFAULT_LINK_CONCURRENCY = 2;
+
+const SAID_CLOSED = 'Площадка явно указала, что вакансия закрыта';
 
 /** `…myworkdayjobs.com/job/…` без имени доски отвечает 404 на открытую вакансию. */
 function isSitelessWorkdayUrl(raw: string): boolean {
@@ -123,7 +136,7 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
     return { verdict: 'unknown', reason: 'Страница не открывается, а лента вакансию не сняла' };
   }
   if (outcome.pageSignal === 'closed') {
-    return { verdict: 'gone', reason: 'Площадка явно указала, что вакансия закрыта' };
+    return goneByRedirect(SAID_CLOSED, url, outcome.location);
   }
   if (
     url &&
@@ -133,7 +146,10 @@ export function judgeLinkOutcome(outcome: LinkProbeOutcome, url?: string): LinkJ
     status < 400 &&
     redirectsToList(url, outcome.location)
   ) {
-    return { verdict: 'gone', reason: `Объявление снято: переход ${status} на список` };
+    // Удержание стоит над всеми правилами перехода: и на список, и на чужой домен.
+    return holdCareerPlugRedirect(url, outcome.location)
+      ? { verdict: 'unknown', reason: 'Переход CareerPlug пока не считается закрытием' }
+      : goneByRedirect(`Объявление снято: переход ${status} на список`, url, outcome.location);
   }
   return judgeStatus(outcome, url);
 }
@@ -234,6 +250,8 @@ export interface LinkProbeOptions {
   readonly opened?: (ids: readonly string[]) => void;
   /** B878: `false` — «снята» по этой ссылке сейчас не принимается, ответ «неизвестно». */
   readonly mayRetire?: (id: string) => boolean;
+  /** Вид проверки в журнале; `relist` — проверка возврата: она ничего не снимает. */
+  readonly check?: 'relist';
 }
 
 export interface LinkProbeReport {
@@ -265,6 +283,20 @@ interface JudgedLink {
   readonly judgement: ReturnType<typeof judgeLinkOutcome>;
 }
 
+/** B985: ссылки площадок с надписью «закрыто» — снятые по ней и оставленные. */
+function tallyClosedText(judged: readonly JudgedLink[], goneIds: readonly string[]): void {
+  const gone = new Set(goneIds);
+  const onPlatforms = judged.filter(({ vacancy }) => hasClosedPageText(vacancy.url!.trim()));
+  logRemovalTally({
+    path: 'closed_text',
+    via: 'link_probe',
+    removed: onPlatforms.filter(
+      ({ vacancy, judgement }) => gone.has(vacancy.id) && judgement.reason === SAID_CLOSED,
+    ).length,
+    kept: onPlatforms.filter(({ vacancy }) => !gone.has(vacancy.id)).length,
+  });
+}
+
 /**
  * Раскладывает ответы пачки по исходам. Открытые называются первыми: открытая страница
  * соседней вакансии подтверждает, что площадка жива, и тогда «снята» принимается (B878).
@@ -281,8 +313,10 @@ function settleJudged(
   for (const { vacancy, judgement } of judged) {
     if (judgement.verdict !== 'gone' || options.mayRetire?.(vacancy.id) === false) continue;
     goneVacancyIds.push(vacancy.id);
-    logGoneEvidence('link_probe', { id: vacancy.id, url: vacancy.url, ...judgement });
+    const check = options.check ?? 'link_probe';
+    logGoneEvidence(check, { id: vacancy.id, url: vacancy.url, ...judgement });
   }
+  tallyClosedText(judged, goneVacancyIds);
   return { goneVacancyIds, openVacancyIds };
 }
 
@@ -339,6 +373,8 @@ export interface HttpLinkProbeOptions {
 const ATS_PAGE_HOST =
   /(?:^|\.)(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|myworkdaysite\.com)$/iu;
 const PAGE_PREFIX_LIMIT = 64 * 1024;
+/** B985: у площадок с признаком в разметке он стоит дальше 64 КБ (Gupy, SmartRecruiters). */
+const LONG_PAGE_PREFIX_LIMIT = 256 * 1024;
 const PAGE_TITLE = /<title\b[^>]*>([^<]*)<\/title>/iu;
 const CLOSED_HEADING =
   /^(?:job (?:not found|no longer available)|this (?:job|position|role) (?:is |has )?(?:closed|expired|been filled|no longer available)|vacancy not found)[.!]?$/iu;
@@ -366,12 +402,15 @@ function redirectsToAnotherPosting(url: string, location: string): boolean {
   }
 }
 
-/** Первые 64 КБ ответа: дальше признаков снятия не бывает. */
-export async function pagePrefix(response: Response): Promise<string> {
+/** Начало ответа: по умолчанию 64 КБ. */
+export async function pagePrefix(
+  response: Response,
+  limit: number = PAGE_PREFIX_LIMIT,
+): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) return '';
   const decoder = new TextDecoder();
-  let remaining = PAGE_PREFIX_LIMIT;
+  let remaining = limit;
   let html = '';
   try {
     while (remaining > 0) {
@@ -396,6 +435,7 @@ function htmlPageSignal(html: string, url: string): LinkProbeOutcome['pageSignal
   ) {
     return 'challenge';
   }
+  if (saysClosed(url, html)) return 'closed';
   const canonical = /<link\b[^>]*\brel=["']canonical["'][^>]*\bhref=["']([^"']+)["']/iu.exec(
     html,
   )?.[1];
@@ -410,7 +450,7 @@ const VACANCY_MARK = /JobPosting|<h1\b[^>]*>(?:\s|<[^>]+>)*[^<\s]/iu;
 function withPage(outcome: LinkProbeOutcome, html: string, url: string): LinkProbeOutcome {
   const pageSignal = htmlPageSignal(html, url);
   if (pageSignal) return { ...outcome, pageSignal };
-  return VACANCY_MARK.test(html) ? outcome : { ...outcome, bare: true };
+  return VACANCY_MARK.test(html) || saysOpen(html) ? outcome : { ...outcome, bare: true };
 }
 
 function outcomeOf(response: Response): LinkProbeOutcome {
@@ -422,7 +462,13 @@ function outcomeOf(response: Response): LinkProbeOutcome {
 function needsGet(url: string): boolean {
   const workable = new URL(url).hostname === 'apply.workable.com';
   const card = Boolean(platformCardUrl(url)) || isPostingPage(url);
-  return workable || card || isPinpointPosting(url);
+  return workable || card || isPinpointPosting(url) || hasClosedPageText(url);
+}
+
+function noteOpenWithoutClosedText(url: string, outcome: LinkProbeOutcome): void {
+  if (outcome.status !== 200 || outcome.pageSignal !== undefined) return;
+  const platform = closedPagePlatform(url);
+  if (platform) noteClosedTextAbsent(platform, url);
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
@@ -472,9 +518,12 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
       try {
         const html =
           page.ok && page.headers.get('content-type')?.includes('text/html')
-            ? await pagePrefix(page)
+            ? await pagePrefix(page, hasClosedPageText(url) ? LONG_PAGE_PREFIX_LIMIT : undefined)
             : undefined;
-        return html === undefined ? outcome : withPage(outcome, html, url);
+        if (html === undefined) return outcome;
+        const read = withPage(outcome, html, url);
+        noteOpenWithoutClosedText(url, read);
+        return read;
       } finally {
         if (page.body && !page.body.locked) await page.body.cancel().catch(() => {});
       }

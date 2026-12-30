@@ -194,16 +194,18 @@ describe('recluster mode keyed (B230)', () => {
     await engine.syncDue();
     expect(pool.countClusters()).toBe(2);
 
-    // alpha сняла обе: a1 остаётся кластером beta, a2 исчезает совсем.
-    readings.set('alpha', []);
+    // alpha сняла обе и показала новую: a1 остаётся кластером beta, a2 исчезает совсем.
+    // Пустое чтение никого не снимает (B985), поэтому в чтении есть a3.
+    readings.set('alpha', [vacancy('alpha', 'a3')]);
     await engine.syncSource('alpha');
 
     expect(engine.clusterRebuildCount).toBe(0);
     const clusters = pool.loadClusters();
-    expect(clusters).toHaveLength(1);
-    expect(clusters[0]!.vacanciesCount).toBe(1);
-    expect(clusters[0]!.sources.map((s) => s.sourceId)).toEqual(['beta']);
-    expect(engine.poolSize).toBe(1);
+    expect(clusters.map((c) => c.sources.map((s) => s.sourceId).join()).sort()).toEqual([
+      'alpha',
+      'beta',
+    ]);
+    expect(engine.poolSize).toBe(2);
     pool.close();
   });
 

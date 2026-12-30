@@ -44,7 +44,7 @@ import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readTargetLevel } from './vacancyRoleContext';
 import { buildTodaySnapshot, type TodayNewVacancy } from '../domain/todayDigest';
 import { withoutMovedCards } from '../vacancies/closedCards';
-import { closedSavedApplicationIds } from '../vacancies/savedVacancyStates';
+import { closedSavedApplicationIds, savedVacancySource } from '../vacancies/savedVacancyStates';
 import {
   digestDay,
   mergeDigestMarks,
@@ -530,6 +530,11 @@ function contactNames(
   return new Map([...contacts].map(([id, contact]) => [id, contact.name]));
 }
 
+const closedApplicationIds = (
+  deps: RouteDeps,
+  applications: ReturnType<typeof readTrackedApplications>,
+) => closedSavedApplicationIds(savedVacancySource(deps.multiSourceEngine), applications);
+
 /** Новое с прошлого визита; карточка, заведённая из-за закрытия другой (B996), новой не считается. */
 function freshSinceVisit(
   deps: RouteDeps,
@@ -564,7 +569,7 @@ async function readTodaySnapshot(
     campaignRole: targetRoles[0] ?? null,
     shortlist: newVacancies ?? [],
     approvedLetterIds: new Set(approvedLetterApplicationIds(deps, candidateId)),
-    closedApplicationIds: closedSavedApplicationIds(deps.multiSourceEngine, applications),
+    closedApplicationIds: closedApplicationIds(deps, applications),
     pendingLinkedinPosts: pendingLinkedinPosts(deps, candidateId),
     contacts: contactNames(deps, candidateId, applications),
     employerChats,

@@ -47,7 +47,11 @@ import type {
   VacancySourceConfig,
 } from '../domain/unifiedVacancy';
 import { confirmsLiveness, isConfirmingPlatform, sourceKind } from './poolLiveness';
-import { sharedGoneStore } from './platforms/goneStore';
+import {
+  sharedEmptyBoardStore,
+  sharedGoneStore,
+  sharedUnansweredStore,
+} from './platforms/goneStore';
 import {
   checkUnseenLinks,
   linkCheckSourceIds,
@@ -68,7 +72,7 @@ import {
 } from './vacancyDeduplicator';
 import { clusterSeeds, withRuntimePlaces } from './clusterPlaces';
 import type { ClusterSibling } from './clusterSiblingsQuery';
-import { clusterOfRecord } from './vacancyIdentity';
+import { clusterOfRecord, clusterOfSavedRecord, showsSameAd } from './vacancyIdentity';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { mapWithConcurrency } from './boundedConcurrency';
 import { admitPaced } from './pacedPlatforms';
@@ -108,6 +112,7 @@ import {
 import type { LinkedinLivenessProbe } from './linkedinGuestLiveness';
 import type { HostPace } from './hostPace';
 import { runSitePageCheck, type SitePageCheckReport } from './sitePageCheck';
+import { queueSitePageCheck } from './sitePageQueue';
 import {
   LIVENESS_REFUSED_RETRY_MS,
   LONG_UNSEEN_MS,
@@ -163,6 +168,17 @@ import {
 } from './syncWave';
 import { minutesSinceRead, SIDE_LANE_SOURCE_IDS, splitLanes } from './sideLane';
 import { countsMayBeStale, emptyReading, noteEmptyReading } from './emptyReading';
+import {
+  EmptyBoardChecks,
+  emptyBoardDue,
+  markPagesGone,
+  noPageAlive,
+  pagesConfirmedGone,
+} from './emptyBoard';
+import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
+import { addsOnly, isCareerSite } from './careerSites';
+import { isCareerPlugSource } from './redirectEvidence';
+import { logRemovalTally } from './removalTally';
 import { tallyStaleReasons, type StaleTally } from './staleReasons';
 import {
   WorkdayDescriptionBackfill,
@@ -170,7 +186,7 @@ import {
   type WorkdayDescriptionReport,
   type WorkdayDetailFetch,
 } from './workdayDescriptions';
-import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence } from './absentCards';
+import { AbsentConfirm, absentConfirmPerTurn, confirmsAbsence, queueOldList } from './absentCards';
 import { fetchWorkdayDetail } from './detailFetch';
 import { walLimitMb } from '../maintenance/walPressure';
 import { readDiskCapacity } from './diskCapacity';
@@ -284,7 +300,11 @@ export interface SourceSyncOutcome {
     | 'skipped_needs_query'
     /** B628: канал компании не ответил за отведённое полосе время; опрос идёт дальше в фоне. */
     | 'lane_timeout'
-    | 'stopped';
+    | 'stopped'
+    /** B911: общая пауза LinkedIn: запроса не было, источник не теряет место в очереди. */
+    | 'paused';
+  /** Прочитана только часть списка. */
+  readonly partial?: boolean;
   /** How many records the source returned before the freshness filter. */
   readonly fetched: number;
   /** How many of them the pool now holds for this source. */
@@ -504,6 +524,33 @@ export interface SyncTickStats {
   readonly rereadsLeft?: number;
   /** B911: почему давно не читанные источники не взяты в этот такт. */
   readonly stale?: StaleTally;
+  /** B911: чтения компаний LinkedIn за такт. */
+  readonly linkedin?: LinkedinTickTally;
+}
+
+export interface LinkedinTickTally {
+  readonly paused: number;
+  readonly full: number;
+  readonly partial: number;
+}
+
+function linkedinTally(
+  outcomes: readonly SourceSyncOutcome[],
+  isLinkedin: (sourceId: string) => boolean,
+): LinkedinTickTally {
+  const mine = outcomes.filter((outcome) => isLinkedin(outcome.sourceId));
+  const read = mine.filter((outcome) => outcome.status === 'healthy');
+  const partial = read.filter((outcome) => outcome.partial).length;
+  return {
+    paused: mine.filter((outcome) => outcome.status === 'paused').length,
+    full: read.length - partial,
+    partial,
+  };
+}
+
+/** Отказ площадки (общая пауза или 429) — не неисправность этого источника. */
+function isLinkedinRefusal(source: VacancySourceConfig): boolean {
+  return Boolean(source.linkedinOrgId) && /\b429\b/.test(source.lastErrorMessage ?? '');
 }
 
 /**
@@ -700,6 +747,7 @@ export class MultiSourceVacancyEngine {
   /** Крупные записи полосы идут по одной. */
   private sideWrites: Promise<unknown> = Promise.resolve();
   private readonly skippedReadings = new Set<string>();
+  private readonly emptyBoardChecks = new EmptyBoardChecks();
   private readonly laneAbortMs: number;
   private readonly signal?: AbortSignal;
   private readonly stopReadingGraceMs: number;
@@ -745,7 +793,13 @@ export class MultiSourceVacancyEngine {
   private readonly linkProbe?: LinkProbe;
   private readonly sitePages?: { readonly probe: LinkProbe; readonly pace?: HostPace };
   private readonly linkedinProbe?: LinkedinLivenessProbe;
-  private readonly unseenWalk = new UnseenLinkWalk(undefined, undefined, sharedGoneStore);
+  private readonly unseenWalk = new UnseenLinkWalk(
+    undefined,
+    undefined,
+    sharedGoneStore,
+    undefined,
+    sharedUnansweredStore,
+  );
   private readonly descriptionLoader?: VacancyDescriptionLoader;
   private readonly descriptionLoads = new Map<string, Promise<VacancyDescriptionLoadResult>>();
   private readonly workdayDetailFetch?: WorkdayDetailFetch;
@@ -1467,19 +1521,31 @@ export class MultiSourceVacancyEngine {
    * кластеры с диска и держал цикл событий минуты — сервер переставал
    * отвечать после одного нажатия (PRB-041).
    */
-  public getActiveCluster(clusterId: string): VacancyCluster | undefined {
+  public getActiveCluster(
+    clusterId: string,
+    choose: typeof clusterOfRecord = clusterOfRecord,
+  ): VacancyCluster | undefined {
     const cluster = this.resolveClusterForId(clusterId);
     if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const prefix = 'cluster-';
     return clusterId.startsWith(prefix)
-      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length))
+      ? this.clusterOfRecordId(cluster, clusterId.slice(prefix.length), choose)
       : cluster;
   }
 
+  /** B992: то же для сохранённой: без записи в базе карточка с другими работами не показывается. */
+  public getActiveClusterOfSaved(clusterId: string): VacancyCluster | undefined {
+    return this.getActiveCluster(clusterId, clusterOfSavedRecord);
+  }
+
   /** Кластер по id не подменяет запись чужой вакансией (24.11, склейки до B752). */
-  private clusterOfRecordId(cluster: VacancyCluster, recordId: string): VacancyCluster | undefined {
+  private clusterOfRecordId(
+    cluster: VacancyCluster,
+    recordId: string,
+    choose: typeof clusterOfRecord,
+  ): VacancyCluster | undefined {
     const read = (id: string) => this.pool.getVacancy(id);
-    return clusterOfRecord(
+    return choose(
       cluster,
       recordId,
       read,
@@ -1489,18 +1555,22 @@ export class MultiSourceVacancyEngine {
 
   /**
    * B550: активный кластер каталога по ключу участника (URL вакансии) — один
-   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула.
+   * индексированный запрос к `vacancy_cluster_keys`, без подъёма пула. С `savedId` карточка нужна
+   * сохранённой: общий адрес нескольких работ её не доказывает (B992).
    */
-  public getActiveClusterByMemberKey(key: string): VacancyCluster | undefined {
+  public getActiveClusterByMemberKey(key: string, savedId?: string): VacancyCluster | undefined {
     if (!key || typeof this.pool.clusterIdForMemberKey !== 'function') return undefined;
     const clusterId = this.pool.clusterIdForMemberKey(key);
     const cluster = clusterId ? this.getPublicCatalogCluster(clusterId) : undefined;
     if (cluster?.status !== 'active' || this.pool.isClosedCluster?.(cluster.id)) return undefined;
     const source = cluster.sources.find(
-      (item) => item.sourceUrl === key || sourceMemberKey(item) === key,
+      (item) =>
+        (item.sourceUrl === key || sourceMemberKey(item) === key) &&
+        (savedId === undefined || showsSameAd(item, savedId, key)),
     );
+    if (!source && savedId !== undefined) return undefined;
     const recordId = source ? sourceMemberKey(source) : undefined;
-    return recordId ? this.clusterOfRecordId(cluster, recordId) : cluster;
+    return recordId ? this.clusterOfRecordId(cluster, recordId, clusterOfSavedRecord) : cluster;
   }
 
   /**
@@ -2164,9 +2234,36 @@ export class MultiSourceVacancyEngine {
 
   private readonly pageEvidence: PageEvidence = {
     opened: (sourceId, vacancyId, nowMs) => this.notePageOpened(sourceId, vacancyId, nowMs),
+    // Выборка, сверка подборок и дочитывание сайт компании не снимают: это делает обход.
+    mayRetire: (sourceId, vacancyId, nowMs) => {
+      if (isCompanySite(sourceId)) {
+        this.queueForSiteWalk(sourceId, vacancyId, nowMs);
+        return false;
+      }
+      // Карьерный сайт так же: его снимают два «нет» проверки давно не виденных.
+      if (isCareerSite(sourceId)) return false;
+      return confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs);
+    },
+  };
+
+  /** Проверка давно не виденных: второе «нет» она ждёт сама (`unseenLinkCheck.ts`). */
+  private readonly unseenEvidence: PageEvidence = {
+    opened: this.pageEvidence.opened,
     mayRetire: (sourceId, vacancyId, nowMs) =>
       confirmsAlive(this.observations.get(sourceId), vacancyId, nowMs),
   };
+
+  private queueForSiteWalk(sourceId: string, vacancyId: string, nowMs: number): void {
+    const pool = this.pool as { transactionDatabase?: () => DatabaseSync };
+    if (!pool.transactionDatabase) return;
+    try {
+      queueSitePageCheck(pool.transactionDatabase(), vacancyId, nowMs);
+    } catch (error: unknown) {
+      // База занята: карточка остаётся открытой, и следующее «нет» поставит её снова.
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(JSON.stringify({ event: 'site_page_queue_failed', sourceId, reason }));
+    }
+  }
 
   private readonly openPageSavedAt = new Map<string, number>();
 
@@ -2498,7 +2595,7 @@ export class MultiSourceVacancyEngine {
     const inFlight = this.running.get(sourceId);
     if (inFlight) return inFlight;
     const source = this.sources.get(sourceId);
-    const record = newSyncRecord(providerOfSource(sourceId, source?.type ?? 'unknown'));
+    const record = newSyncRecord(providerOfSource(sourceId, source?.type ?? 'unknown'), sourceId);
     this.syncRecords.set(sourceId, record);
     const started = runTracked(record, () =>
       this.runSync(sourceId, query, nowMs, viaBuffer),
@@ -2538,6 +2635,7 @@ export class MultiSourceVacancyEngine {
         status: 'healthy',
         fetched: fetched.length,
         kept: fetched.length,
+        ...(partial ? { partial } : {}),
       };
     }
     // B759: полное чтение площадки повторит следующий старт, а его запись и сведение держали
@@ -2561,6 +2659,7 @@ export class MultiSourceVacancyEngine {
       status: 'healthy',
       fetched: fetched.length,
       kept,
+      ...(partial ? { partial } : {}),
       ...(replaceRefused ? { replaceRefused } : {}),
     };
   }
@@ -2755,6 +2854,26 @@ export class MultiSourceVacancyEngine {
     }
   }
 
+  /**
+   * B911: пауза LinkedIn — не попытка: источник остаётся самым давним и идёт первым после неё.
+   * Собственный 429 уводит источник в конец очереди, но в серию неудач не идёт.
+   */
+  private settleLinkedinRefusal(
+    source: VacancySourceConfig,
+    statusCode: number | undefined,
+    message: string,
+    nowMs: number,
+  ): SourceSyncOutcome | undefined {
+    if (!source.linkedinOrgId || statusCode !== 429) return undefined;
+    const empty = { sourceId: source.id, fetched: 0, kept: 0, message };
+    if (message.includes('linkedin_paused')) return { ...empty, status: 'paused' };
+    source.lastSyncAt = new Date(nowMs).toISOString();
+    source.lastStatus = 'error';
+    source.lastErrorMessage = message;
+    this.persistSourceState(source);
+    return { ...empty, status: 'error' };
+  }
+
   private async runSync(
     sourceId: string,
     query: string | undefined,
@@ -2796,6 +2915,8 @@ export class MultiSourceVacancyEngine {
       // Провал транспорта — не пустой улов: про содержимое площадки он не
       // говорит ничего, поэтому серию пустых уловов он не удлиняет (B200).
       const { statusCode, retryAfterHeader } = extractErrorHttpDetails(err);
+      const refused = this.settleLinkedinRefusal(source, statusCode, message, nowMs);
+      if (refused) return refused;
       this.observeFailure(source.id, nowMs, statusCode);
       source.lastSyncAt = new Date(nowMs).toISOString();
       source.lastStatus = 'error';
@@ -2827,6 +2948,8 @@ export class MultiSourceVacancyEngine {
     if (count < BOARD_CLOSED_AFTER_NOT_FOUND || !parseAtsBoardSourceId(source.id)) {
       return undefined;
     }
+    // B985: у CareerPlug снимает только страница вакансии, 404 на список — тоже не она.
+    if (isCareerPlugSource(source.id)) return undefined;
     if (this.pool.replaceSourceSliceAsync) {
       await this.pool.replaceSourceSliceAsync(source.id, [], { absent: 'remove' });
     } else {
@@ -2857,7 +2980,14 @@ export class MultiSourceVacancyEngine {
     readingPartial = false,
     dropObservedBefore?: string,
   ): Promise<{ kept: number; replaceRefused?: ReplaceRefusal }> {
-    const written = await this.writeReading(source, fetched, readingPartial, dropObservedBefore);
+    const written = await this.writeReading(
+      source,
+      fetched,
+      readingPartial,
+      dropObservedBefore,
+      undefined,
+      nowMs,
+    );
     // The clock of the run, so the next due check measures the same instant
     // the scheduler used rather than drifting against wall time.
     const unread = this.skippedReadings.has(source.id) ? undefined : emptyOf(fetched, written);
@@ -2875,8 +3005,8 @@ export class MultiSourceVacancyEngine {
     readingPartial: boolean,
     dropObservedBefore?: string,
     readAtMs?: number,
+    nowMs: number = readAtMs ?? Date.now(),
   ): Promise<WrittenReading> {
-    const dated = readAtMs === undefined ? {} : { readAtMs };
     // Название площадки едет вместе с записью: на экране кандидат читает
     // источник, а не тип адаптера (PRB-017).
     const kept = await this.relistedReading(source, fetched, readingPartial);
@@ -2884,9 +3014,15 @@ export class MultiSourceVacancyEngine {
     const freshFetched = this.pool.holdWorkFormats?.(intake) ?? intake;
     const known = this.pool.countListed?.(listed.map(({ id }) => id));
     logStaleIntake(source, fetched.length, listed.length, readingPartial);
-    const replaceRefused = await this.replaceRefusal(source.id, listed, readingPartial);
+    const replaceRefused = await this.replaceRefusal(
+      source,
+      listed,
+      fetched,
+      readingPartial,
+      nowMs,
+    );
     // B911: замены среза, а с ней DELETE без следа, у этих источников нет: снимает только страница.
-    const partial = readingPartial || replaceRefused !== undefined || closesByPageOnly(source.id);
+    const partial = readingPartial || replaceRefused !== undefined || addsOnly(source.id);
     const changedExistingMembership =
       partial && hasChangedExistingMembership(this.pool, freshFetched);
 
@@ -2898,6 +3034,30 @@ export class MultiSourceVacancyEngine {
     // выдачи и про остальное ничего не сказал, поэтому «нет в улове» здесь не
     // значит «снято». Срез дополняется, а устаревшее убирает тридцатидневная
     // уборка и проверка живости ссылок (B214).
+    const closed = await this.storeSlice(
+      source,
+      freshFetched,
+      partial,
+      dropObservedBefore,
+      readAtMs,
+    );
+    if (this.reclusterMode.mode !== 'keyed') {
+      if (dropObservedBefore) this.requiresFullRecluster = true;
+      if (changedExistingMembership) this.requiresFullRecluster = true;
+    }
+    const slice = await this.sourceSlice(source.id);
+    return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
+  }
+
+  /** Запись среза тем путём, что положен режиму сведения и полноте чтения. */
+  private async storeSlice(
+    source: VacancySourceConfig,
+    freshFetched: readonly UnifiedVacancy[],
+    partial: boolean,
+    dropObservedBefore?: string,
+    readAtMs?: number,
+  ): Promise<number> {
+    const dated = readAtMs === undefined ? {} : { readAtMs };
     let closed = 0;
     if (this.reclusterMode.mode === 'keyed') {
       closed = await this.acceptReadingKeyed(
@@ -2921,12 +3081,7 @@ export class MultiSourceVacancyEngine {
       }
       this.requiresFullRecluster = true;
     }
-    if (this.reclusterMode.mode !== 'keyed') {
-      if (dropObservedBefore) this.requiresFullRecluster = true;
-      if (changedExistingMembership) this.requiresFullRecluster = true;
-    }
-    const slice = await this.sourceSlice(source.id);
-    return { slice, known, freshFetched, refusedClosed, partial, closed, replaceRefused };
+    return closed;
   }
 
   private countReading(source: VacancySourceConfig, nowMs: number, written: WrittenReading): void {
@@ -2945,6 +3100,8 @@ export class MultiSourceVacancyEngine {
     nowMs: number,
   ): Promise<void> {
     await this.confirmOldLists(source, fetched, partial, nowMs);
+    // B985: снова видна в списке — прежние молчания страницы не в счёт.
+    freshFetched.forEach(({ id }) => this.unseenWalk.unanswered.delete(id));
 
     // В режимах `off` и `keyed` очередь на сведение не копится: `off` её не
     // разберёт, `keyed` уже свёл партию, а на проде за сутки волн она
@@ -2966,7 +3123,12 @@ export class MultiSourceVacancyEngine {
     source.lastSyncAt = new Date(nowMs).toISOString();
     source.lastStatus = empty ? 'degraded' : 'healthy';
     source.lastErrorMessage = empty
-      ? noteEmptyReading(source.id, source.lastErrorMessage, slice.active)
+      ? noteEmptyReading(
+          source.id,
+          source.lastErrorMessage,
+          slice.active,
+          unread?.read === 0 && unread.refused ? nowMs : undefined,
+        )
       : undefined;
     // Счётчик называет размер среза, а не размер одного чтения: после
     // частичного прохода «найдено 1 464» при 36 376 в пуле было бы неправдой.
@@ -3004,13 +3166,21 @@ export class MultiSourceVacancyEngine {
           nowMs,
         );
       await this.inWriteChunks(seen, markSeen);
-      await this.inWriteChunks(closes ? gone : [], (chunk) => this.retireVacancies(chunk));
+      // B911: у спрашиваемых площадок пропажа из списка доски сама ничего не снимает.
+      const asks = confirmsAbsence(oldId);
+      const database = this.pool.transactionDatabase?.();
+      await this.inWriteChunks(closes ? gone : [], (chunk) => {
+        if (!asks) this.retireVacancies(chunk);
+        else if (database) {
+          queueOldList(database, oldId, chunk, board.id, new Date(nowMs).toISOString());
+        }
+      });
       this.settleReading(old, await this.sourceSlice(oldId), nowMs, closes);
       this.recordReading(old, nowMs, {
         confirmed: seen.length,
         added: 0,
         returned: 0,
-        closed: closes ? gone.length : 0,
+        closed: closes && !asks ? gone.length : 0,
         shownClosed: 0,
       });
     }
@@ -3105,7 +3275,7 @@ export class MultiSourceVacancyEngine {
         skipped.add(url);
         return { error: 'остановка обслуживания' };
       },
-      { sample: candidates.length },
+      { sample: candidates.length, check: 'relist' },
     );
     const open = new Set(openVacancyIds);
     const closedIds = candidates
@@ -3143,17 +3313,75 @@ export class MultiSourceVacancyEngine {
   }
 
   private async replaceRefusal(
-    sourceId: string,
+    source: VacancySourceConfig,
     kept: readonly UnifiedVacancy[],
+    read: readonly UnifiedVacancy[],
     readingPartial: boolean,
+    nowMs: number,
   ): Promise<ReplaceRefusal | undefined> {
     if (readingPartial) return undefined;
-    const existing = (await this.sourceSlice(sourceId)).total;
+    const { total: existing, active } = await this.sourceSlice(source.id);
+    // B886, B985: площадка, которая не открылась, читается как пустая (25.12: 1 775 вакансий с 355
+    // досок, часть открыта). Пустому списку верим только после проверки.
+    // Площадки, где пропавших спрашивает карточка (B911), идут прежним путём: там снимает она,
+    // а в очередь к ней пропавших ставит только замена среза.
+    const emptied = read.length === 0 && active > 0 && !confirmsAbsence(source.id);
+    const closedBoard =
+      emptied &&
+      this.emptyBoardClosed(source, existing, nowMs) &&
+      takeRemovalRoom(sharedEmptyBoardStore, source.id, active, nowMs);
+    if (closedBoard) {
+      logRemovalTally({ path: 'empty_board', removed: active, kept: 0, sourceId: source.id });
+    }
+    const unconfirmed = emptied && !closedBoard;
     const fetched = kept.length;
-    // B886: сайт компании, который не открылся, читается как пустой (22.12: 1 683 сайта обнулились
-    // при открытых вакансиях). Снятые закроет проверка ссылок.
-    const emptySite = fetched === 0 && existing > 0 && isCompanySite(sourceId);
-    return emptySite || refusesSliceReplace(existing, fetched) ? { existing, fetched } : undefined;
+    return unconfirmed || refusesSliceReplace(existing, fetched)
+      ? { existing, fetched }
+      : undefined;
+  }
+
+  /**
+   * B985: второе полное пустое чтение через сутки заказывает проверку страниц; снимает чтение,
+   * пришедшее после того, как все они ответили, что вакансии нет.
+   */
+  private emptyBoardClosed(source: VacancySourceConfig, existing: number, nowMs: number): boolean {
+    const probe = this.sitePages?.probe;
+    if (!probe || addsOnly(source.id) || refusesSliceReplace(existing, 0)) return false;
+    if (!emptyBoardDue(source.lastErrorMessage, nowMs)) return false;
+    if (emptyBoardsOff(source.id, existing)) return false;
+    if (pagesConfirmedGone(source.lastErrorMessage, nowMs)) return true;
+    // Временем проверки записывается чтение, которое её заказало: не позже самой проверки.
+    this.emptyBoardChecks.order(source.id, () => this.checkEmptyBoard(source, probe, nowMs));
+    return false;
+  }
+
+  private async checkEmptyBoard(
+    source: VacancySourceConfig,
+    probe: LinkProbe,
+    orderedAtMs: number,
+  ): Promise<void> {
+    // При остановке службы страницы не спрашиваются: «не ответила» оставляет доску.
+    const stoppable: LinkProbe = async (url) =>
+      this.signal?.aborted ? { error: 'stopping' } : probe(url);
+    const links = this.pool.loadSourceLinks(source.id);
+    if (!takePagesRoom(sharedEmptyBoardStore, source.id, links.length, Date.now())) return;
+    const asking = () => notePageAsked(sharedEmptyBoardStore, Date.now());
+    if (!(await noPageAlive(links, stoppable, asking))) {
+      // Прерванная остановкой службы проверка доску не «оставила»: она не окончена.
+      if (this.signal?.aborted) return;
+      const kept = links.length;
+      logRemovalTally({ path: 'empty_board', removed: 0, kept, sourceId: source.id });
+      return;
+    }
+    const marked = markPagesGone(source.lastErrorMessage, orderedAtMs);
+    if (!marked || marked === source.lastErrorMessage) return;
+    source.lastErrorMessage = marked;
+    this.persistSourceState(source);
+  }
+
+  /** Заказанные проверки пустых досок закончены. */
+  public emptyBoardChecksIdle(): Promise<void> {
+    return this.emptyBoardChecks.idle();
   }
 
   /**
@@ -3405,7 +3633,7 @@ export class MultiSourceVacancyEngine {
         sourceIds,
         this.unseenWalk,
         nowMs,
-        this.pageEvidence,
+        this.unseenEvidence,
       ),
     );
     if (!checked) return empty;
@@ -3566,6 +3794,7 @@ export class MultiSourceVacancyEngine {
       time: this.tickTime,
       ...(rereadsLeft === undefined ? {} : { rereadsLeft }),
       stale,
+      linkedin: linkedinTally(outcomes, (id) => Boolean(this.sources.get(id)?.linkedinOrgId)),
     };
     this.tickTime = emptyTickTime();
     this.readingDay?.flush(Date.now());
@@ -3624,7 +3853,7 @@ export class MultiSourceVacancyEngine {
       COMPANY_LANE_LIMIT - rereads.length,
       this.sourceQueue ? (host) => this.laneSeats.perHost(host, nowMs) : companyLanePerHost,
       sourceHost,
-      (source) => this.scheduler.failureStreak(source.id) > 0,
+      (source) => this.scheduler.failureStreak(source.id) > 0 && !isLinkedinRefusal(source),
       this.sourceQueue ? (host) => this.laneSeats.retriesPerHost(host, nowMs) : companyLanePerHost,
     );
     const wave = pickWave(
@@ -3776,10 +4005,16 @@ export class MultiSourceVacancyEngine {
   ): Promise<SourceSyncOutcome> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<SourceSyncOutcome>((resolve) => {
-      timer = setTimeout(
-        () => resolve({ sourceId, status: 'lane_timeout', fetched: 0, kept: 0 }),
-        this.companyLaneSourceTimeoutMs,
-      );
+      timer = setTimeout(() => {
+        console.info(
+          JSON.stringify({
+            msg: 'source-read-deadline',
+            sourceId,
+            ms: this.companyLaneSourceTimeoutMs,
+          }),
+        );
+        resolve({ sourceId, status: 'lane_timeout', fetched: 0, kept: 0 });
+      }, this.companyLaneSourceTimeoutMs);
     });
     const started = this.syncOne(sourceId, undefined, nowMs, true);
     if (abortable) this.abortAfterDeadline(sourceId, started);

@@ -31,11 +31,25 @@ interface ClusterLike {
 
 export interface SavedVacancyStateSource {
   getActiveCluster(clusterId: string): ClusterLike | undefined;
-  getActiveClusterByMemberKey(key: string): ClusterLike | undefined;
+  getActiveClusterByMemberKey(key: string, savedId?: string): ClusterLike | undefined;
   isKnownVacancyGone(clusterId: string): boolean;
   getVacancy(id: string): { readonly archivedAt?: string } | undefined;
   /** B879: города найденных вакансий — одним чтением на весь список. */
   withCities?(clusters: readonly ClusterLike[]): readonly ClusterLike[];
+}
+
+type SavedVacancyEngine = Omit<SavedVacancyStateSource, 'getActiveCluster' | 'withCities'> & {
+  getActiveClusterOfSaved(clusterId: string): ClusterLike | undefined;
+};
+
+/** B992: чтение каталога, которое не подставляет сохранённой данные другой работы. */
+export function savedVacancySource(engine: SavedVacancyEngine): SavedVacancyStateSource {
+  return {
+    getActiveCluster: (id) => engine.getActiveClusterOfSaved(id),
+    getActiveClusterByMemberKey: (key, savedId) => engine.getActiveClusterByMemberKey(key, savedId),
+    isKnownVacancyGone: (id) => engine.isKnownVacancyGone(id),
+    getVacancy: (id) => engine.getVacancy(id),
+  };
 }
 
 export interface SavedVacancyMatchContext {
@@ -86,7 +100,7 @@ function findCluster(
   const byId = source.getActiveCluster(ref.clusterId);
   if (byId) return byId;
   for (const key of urlKeys(ref.url)) {
-    const byUrl = source.getActiveClusterByMemberKey(key);
+    const byUrl = source.getActiveClusterByMemberKey(key, ref.clusterId.replace(/^cluster-/u, ''));
     if (byUrl) return byUrl;
   }
   return undefined;

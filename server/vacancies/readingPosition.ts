@@ -17,6 +17,8 @@ interface Position {
   readonly page: number;
   /** Сколько чтений подряд не дошли до конца списка. */
   readonly unfinished: number;
+  /** Когда записано; без него — сейчас. */
+  readonly savedAt?: string;
 }
 
 interface PositionStore {
@@ -60,12 +62,14 @@ function databaseStore(databasePath: string): PositionStore {
   return {
     load: (id) =>
       open()
-        .prepare('SELECT page, unfinished FROM source_reading_position WHERE source_id = ?')
+        .prepare(
+          'SELECT page, unfinished, saved_at AS savedAt FROM source_reading_position WHERE source_id = ?',
+        )
         .get(id) as Position | undefined,
     save: (id, position) =>
       void open()
         .prepare('INSERT OR REPLACE INTO source_reading_position VALUES (?, ?, ?, ?)')
-        .run(id, position.page, position.unfinished, new Date().toISOString()),
+        .run(id, position.page, position.unfinished, position.savedAt ?? new Date().toISOString()),
     clear: (id) =>
       void open().prepare('DELETE FROM source_reading_position WHERE source_id = ?').run(id),
     close: () => database?.close(),
@@ -221,4 +225,27 @@ export function noteUnreadCards(sourceId: string, unread: number): boolean {
   if (!guarded(sourceId, () => store.save(key, { page: 0, unfinished })).ok) return false;
   report(sourceId, unfinished, { unread });
   return true;
+}
+
+/** Проход всей ленты за сутки: где встали (`0` — дочитана) и какой это был по счёту. */
+export interface DailyPassPosition {
+  readonly page: number;
+  readonly tries: number;
+  readonly savedAtMs: number;
+}
+
+const passKey = (sourceId: string): string => `${sourceId}#pass`;
+
+export function loadDailyPass(sourceId: string): DailyPassPosition | undefined {
+  const loaded = guarded(sourceId, () => store.load(passKey(sourceId)));
+  if (!loaded.ok || !loaded.value) return undefined;
+  const { page, unfinished, savedAt } = loaded.value;
+  return { page, tries: unfinished, savedAtMs: Date.parse(savedAt ?? '') };
+}
+
+export function saveDailyPass(sourceId: string, pass: DailyPassPosition): void {
+  const savedAt = new Date(pass.savedAtMs).toISOString();
+  guarded(sourceId, () =>
+    store.save(passKey(sourceId), { page: pass.page, unfinished: pass.tries, savedAt }),
+  );
 }

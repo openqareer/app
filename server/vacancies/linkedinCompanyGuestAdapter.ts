@@ -141,6 +141,16 @@ async function fetchGuestPage(customFetch: typeof fetch, url: string): Promise<R
   return response;
 }
 
+async function readableGuestPage(customFetch: typeof fetch, url: string): Promise<Response> {
+  const response = await fetchGuestPage(customFetch, url);
+  // 429 — LinkedIn просит паузу: источник падает с заголовком, расписание ждёт (B622).
+  if (response?.status === 429) throw linkedinRateLimited(response);
+  if (!response?.ok) {
+    throw new Error(`vacancy_source_unreachable: ${response?.status ?? 'network'}`);
+  }
+  return response;
+}
+
 export async function fetchLinkedinCompanyVacancies(
   target: LinkedinCompanyTarget,
   options?: {
@@ -149,6 +159,8 @@ export async function fetchLinkedinCompanyVacancies(
     readonly customFetch?: typeof fetch;
     /** Id источника в реестре; по умолчанию старая форма `src-linkedin-<slug>`. */
     readonly sourceId?: string;
+    /** B911: список прочитан не весь. */
+    readonly onPartial?: () => void;
   },
 ): Promise<UnifiedVacancy[]> {
   const customFetch = options?.customFetch ?? fetch;
@@ -160,13 +172,16 @@ export async function fetchLinkedinCompanyVacancies(
   for (let page = 0; page < maxPages; page++) {
     const start = page * 10;
     const url = `https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?f_C=${target.organizationId}&geoId=${WORLDWIDE_GEO_ID}&start=${start}`;
-    const response = await fetchGuestPage(customFetch, url);
-    // 429 — LinkedIn просит паузу: источник падает с заголовком, расписание ждёт (B622).
-    if (response?.status === 429) throw linkedinRateLimited(response);
-    if (!response || !response.ok) {
-      if (page === 0)
-        throw new Error(`vacancy_source_unreachable: ${response?.status ?? 'network'}`);
-      break;
+    let response: Response;
+    try {
+      response = await readableGuestPage(customFetch, url);
+    } catch (error: unknown) {
+      // B911: отказ на 2-й странице и дальше не выбрасывает прочитанное; чтение частичное.
+      if (page > 0) {
+        options?.onPartial?.();
+        break;
+      }
+      throw error;
     }
 
     const html = await response.text();
