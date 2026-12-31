@@ -19,11 +19,6 @@ const CLOSED_PAGES: ReadonlyArray<{
     closed: /"OpportunityIsClosed":true/u,
   },
   {
-    platform: 'smartrecruiters',
-    page: /^https:\/\/jobs\.smartrecruiters\.com\//iu,
-    closed: /<h2[^>]*>This job has expired</u,
-  },
-  {
     platform: 'taleo',
     page: /^https:\/\/[\w-]+\.taleo\.net\//iu,
     closed: /'The job is no longer available\.'/u,

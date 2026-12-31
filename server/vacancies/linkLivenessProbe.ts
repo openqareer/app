@@ -1,4 +1,5 @@
 import { hrmosApplyClosed } from './hrmosClosed';
+import { viaSmartRecruitersApi } from './smartRecruitersCard';
 import {
   isPostingPage,
   closedTextRetires,
@@ -587,7 +588,7 @@ export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkPro
     }
   };
 
-  return followingHttps(probeAddress);
+  return followingHttps(viaSmartRecruitersApi(probeAddress, (target) => ask(target, 'GET')));
 }
 
 /** Переход с http на тот же адрес по https не говорит о вакансии ничего: спрашиваем https. */
