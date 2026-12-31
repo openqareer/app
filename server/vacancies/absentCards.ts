@@ -39,9 +39,15 @@ CREATE TABLE IF NOT EXISTS vacancy_absent_first (
   seen_ms INTEGER NOT NULL,
   PRIMARY KEY (host, card_id)
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS vacancy_absent_day (
+  host TEXT PRIMARY KEY,
+  day INTEGER NOT NULL,
+  removed INTEGER NOT NULL
+) WITHOUT ROWID;
 `;
 
-const KEPT_RECHECK_MS = 3 * 24 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+const KEPT_RECHECK_MS = 3 * DAY_MS;
 const NO_ANSWER_RETRY_MS = 60 * 60_000;
 const DUE_ROWS = 200;
 
@@ -63,6 +69,8 @@ export interface AbsenceCheck {
   readonly batch: number;
   /** Снимать лишь после второго «нет» не раньше этого срока; без поля — с первого. */
   readonly secondPassMs?: number;
+  /** Не больше стольких снятий площадки за сутки; остальные ждут следующих. */
+  readonly removalsPerDay?: number;
   readonly throttlePauseMs?: number;
   key(vacancy: { url: string }): { base: string; id: string } | undefined;
   ask(base: string, ids: readonly string[], tools: AbsenceTools): Promise<AbsenceAnswer>;
@@ -395,7 +403,12 @@ export class AbsentConfirm {
     const absent = batch.filter(
       (entry) => !present.has(entry.card_id) && !unanswered.has(entry.card_id),
     );
-    const gone = [...new Set(this.confirmedTwice(check, absent))];
+    const gone = this.withinDay(
+      check,
+      host,
+      [...new Set(this.confirmedTwice(check, absent))],
+      absent,
+    );
     await this.remove(host, gone);
     return {
       asked: cards.length,
@@ -434,13 +447,44 @@ export class AbsentConfirm {
       const first = row && row.seenMs >= Date.parse(entry.queued_at) ? row.seenMs : undefined;
       if (first === undefined) write.run(entry.host, entry.card_id, this.now());
       if (first !== undefined && this.now() - first >= wait) {
-        this.forgetFirst(entry);
         gone.push(entry.card_id);
       } else {
         this.postpone([entry], (first ?? this.now()) + wait - this.now());
       }
     }
     return gone;
+  }
+
+  /** Снятия в пределах суток площадки; не поместившиеся ждут завтра и пишутся в журнал. */
+  private withinDay(
+    check: AbsenceCheck,
+    host: string,
+    cards: readonly string[],
+    absent: readonly Entry[],
+  ): string[] {
+    const limit = check.removalsPerDay;
+    if (limit === undefined || cards.length === 0) return [...cards];
+    const { database } = this.options;
+    const day = Math.floor(this.now() / DAY_MS);
+    const row = database
+      .prepare('SELECT day, removed FROM vacancy_absent_day WHERE host = ?')
+      .get(host) as { day: number; removed: number } | undefined;
+    const used = row?.day === day ? row.removed : 0;
+    const allowed = cards.slice(0, Math.max(0, limit - used));
+    database
+      .prepare('INSERT OR REPLACE INTO vacancy_absent_day VALUES (?, ?, ?)')
+      .run(host, day, used + allowed.length);
+    const held = absent.filter(
+      (entry) => cards.includes(entry.card_id) && !allowed.includes(entry.card_id),
+    );
+    if (held.length > 0) {
+      this.postpone(held, (day + 1) * DAY_MS - this.now());
+      console.info(
+        JSON.stringify({ event: 'pool_absent_held', host, held: held.length, removedToday: used }),
+      );
+    }
+    for (const entry of absent) if (allowed.includes(entry.card_id)) this.forgetFirst(entry);
+    return allowed;
   }
 
   private forgetFirst({ host, card_id }: Entry): void {

@@ -104,7 +104,7 @@ function world(key = 'on') {
     clock.now += afterHours * HOUR;
     return confirm.step();
   };
-  return { pool, confirm, answers, asked, list, open, disappear, pass };
+  return { pool, confirm, answers, asked, clock, list, open, disappear, pass };
 }
 
 describe('пропавшие из списка ADP MyJobs', () => {
@@ -156,13 +156,49 @@ describe('пропавшие из списка ADP MyJobs', () => {
     expect(site.open()).toEqual(['1']);
   });
 
-  it('без удачной контрольной проход не в счёт', async () => {
+  it('без удачной контрольной остальных не спрашивает и проход не в счёт', async () => {
     const site = world();
     await site.disappear();
     site.answers.set('1', 'gone');
     await site.pass(1);
     await site.pass(13);
     expect(site.open()).toEqual(['1', '2']);
+    expect(site.asked).toEqual(['1']);
+  });
+
+  it('после трёх молчаний подряд пачка прекращается', async () => {
+    const site = world();
+    const absent = ['2', '3', '4', '5', '6', '7'];
+    site.answers.set('1', 'open');
+    for (const id of absent) site.answers.set(id, 'timeout');
+    site.list('1', ...absent);
+    site.clock.now += HOUR;
+    site.list('1');
+
+    await site.pass(1);
+
+    expect(site.asked).toHaveLength(4);
+    expect(site.open()).toHaveLength(7);
+  });
+
+  it('за сутки снимает не больше предела, остальные ждут следующих', async () => {
+    const site = world();
+    const day = Math.floor((START + 15 * HOUR) / (24 * HOUR));
+    site.pool
+      .transactionDatabase()
+      .prepare('INSERT INTO vacancy_absent_day VALUES (?, ?, ?)')
+      .run('myjobs.adp.com', day, 499);
+    site.answers.set('1', 'open');
+    site.list('1', '2', '3');
+    site.clock.now += HOUR;
+    site.list('1');
+
+    await site.pass(1);
+    await site.pass(13);
+    expect(site.open()).toHaveLength(2);
+
+    await site.pass(24);
+    expect(site.open()).toEqual(['1']);
   });
 
   it('вернувшаяся в список и пропавшая снова проходит два раза заново', async () => {
