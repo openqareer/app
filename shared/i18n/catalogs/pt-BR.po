@@ -11300,6 +11300,10 @@ msgid "На {host} нет поля для письма, отклик уйдёт 
 msgstr "{host} não tem campo para a carta, sua candidatura será enviada sem ela"
 
 #. js-lingui-explicit-id
+msgid "На {host} нет поля для резюме, отклик уйдёт без него"
+msgstr "{host} não tem campo para o currículo, sua candidatura será enviada sem ele"
+
+#. js-lingui-explicit-id
 msgid "На почту пришёл код"
 msgstr "Precisamos do código do seu e-mail"
 

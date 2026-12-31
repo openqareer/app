@@ -2822,6 +2822,7 @@
 "Ждём ответа {host} · {time}":["Waiting for ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Loading the form…"],\
 "На {host} нет поля для письма, отклик уйдёт без него":[["host"]," has no field for a letter, your application will go without it"],\
+"На {host} нет поля для резюме, отклик уйдёт без него":[["host"]," has no field for a resume, your application will go without it"],\
 "На почту пришёл код":["We need the code from your email"],\
 "Ответы":["Answers"],\
 "Ответы · {count}":["Answers · ",["count"]],\

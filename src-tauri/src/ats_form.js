@@ -242,10 +242,7 @@
   var SILENT = 'button, option, select, textarea, script, style, noscript, template';
   // A note beside a tick that adds nothing to what is agreed to.
   var NEUTRAL_NOTE =
-    /^[\s*✱.,:()-]*(?:(?:this field is |field is )?(?:required|mandatory)(?: field)?|обязательно(?:е поле)?|(?:(?:see|read|view|open) )?(?:the |our |your |full )?(?:privacy (?:policy|notice|statement)|terms (?:and|&) conditions|terms of (?:use|service))|(?:read|learn) more|not ready to submit (?:the|your) application yet\?)?[\s*✱.,:()-]*$/i;
-  // Words around a tick that make it agree to more than its label says.
-  var WIDENS =
-    /marketing|promotion|advertis|newsletter|\boffers\b|job alerts?|talent (?:pool|community|network)|future (?:opportunit|opening|position|role|vacanc)|third[- ]part|\bpartners?\b|affiliate|\bsell\b|arbitrat|\bwaive|background (?:check|screen|investigation)|criminal|\bsms\b|text messages?|non-?compet|non-?disclos|confidentiality|\bnda\b|repay|\bfees?\b|deduct|\bbond\b|e-?mails? from|other companies|employment (?:contract|agreement)|рассылк|реклам|третьи(?:м|х) лиц|партн[её]р|арбитраж|неразглашен|\bсмс\b|резерв/i;
+    /^[\s*✱.,:()-]*(?:(?:this field is |field is )?(?:required|mandatory)(?: field)?|обязательно(?:е поле)?|(?:(?:see|read|view|open) )?(?:the |our |your |full )?(?:privacy (?:policy|notice|statement)|terms (?:and|&) conditions|terms of (?:use|service))|(?:read|learn) more|not ready to submit (?:the|your) application yet\?|(?:\d{1,2}[.)]\s*)?submit (?:your |the )?application)?[\s*✱.,:()-]*$/i;
   // An open application or a talent pool is not the vacancy the candidate chose.
   var GENERAL_TEXT =
     /general application|open application|speculative application|spontaneous application|unsolicited application|talent (pool|community|network)|send us your (cv|resume)|initiativbewerbung|candidature spontan|candidatura espont|кадровый резерв/i;
@@ -327,15 +324,19 @@
   }
   // The heading right above a field that has no label of its own.
   function aboveTitle(node) {
+    var title = titleAbove(node);
+    return title ? text(title) : '';
+  }
+  function titleAbove(node) {
     var known = profile();
     for (var at = node; known.above && at && at.tagName !== 'FORM'; at = at.parentElement) {
       for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
         if (prev.matches('input, textarea, select, .form-divider, .error-container')) break;
         var title = prev.matches(known.above) ? prev : prev.querySelector(known.above);
-        if (title) return text(title);
+        if (title) return title;
       }
     }
-    return '';
+    return null;
   }
   // The name the form itself sends the field under.
   function nameOf(node) {
@@ -829,7 +830,11 @@
   function boxOfTick(node) {
     var inner = node.closest('label') || node;
     var box = inner.parentElement;
-    while (box && box.tagName !== 'FORM' && box !== document.body && visibleControls(box) === 1) {
+    var isWindow = function (at) {
+      return at.matches('[role="dialog"], [aria-modal="true"]');
+    };
+    // What lies behind a window says nothing about the tick in it.
+    while (box && box.tagName !== 'FORM' && box !== document.body && !isWindow(inner) && visibleControls(box) === 1) {
       inner = box;
       box = inner.parentElement;
     }
@@ -891,8 +896,29 @@
       return NEUTRAL_NOTE.test(part.replace(/\s+/g, ' '));
     });
   }
-  // What the page adds to a tick outside its label. Words that go on after the tick are
-  // always read out; those before it only when they widen what is agreed to.
+  // Words as they are compared: without marks, punctuation and case.
+  function bareWords(words) {
+    return words
+      .replace(/\((?:required|mandatory|обязательно)\)/gi, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  // A board repeats the title and the text of a tick above it: said once is enough.
+  // A short part stays beside new words, where it may belong to their sentence.
+  function unsaid(parts, label) {
+    var said = ' ' + bareWords(label) + ' ';
+    var isSaid = function (part) {
+      var own = bareWords(part);
+      return !own || said.indexOf(' ' + own + ' ') >= 0;
+    };
+    if (parts.every(isSaid)) return [];
+    return parts.filter(function (part) {
+      return !isSaid(part) || bareWords(part).split(' ').length < 3;
+    });
+  }
+  // What the page adds to a tick outside its label: any words that are not a neutral note
+  // may widen what is agreed to, so they are read out on both sides.
   function addedToTick(node, label) {
     var labels = Array.prototype.slice.call(document.querySelectorAll('label[for]')).filter(function (one) {
       return node.id && one.htmlFor === node.id;
@@ -924,16 +950,20 @@
       wordsIn(inner, holders, function (at) {
         return !follows(at);
       }),
-    ];
+    ].map(function (parts) {
+      return unsaid(parts, label);
+    });
     return after
       .filter(function (words) {
         return !addsNothing(words);
       })
       .map(joined)
       .concat(
-        before.map(joined).filter(function (words) {
-          return WIDENS.test(words);
-        }),
+        before
+          .filter(function (words) {
+            return !addsNothing(words);
+          })
+          .map(joined),
       )
       .filter(function (words) {
         return label.indexOf(words) < 0;
@@ -959,6 +989,23 @@
           Array.prototype.slice.call(holder.querySelectorAll('a[href]')),
         );
       }, []);
+  }
+  // Every address that stands at a tick or at a question with choices, the question's title included.
+  function addressesAt(node, kind) {
+    var isChoice = ['radio', 'select', 'combobox'].indexOf(kind) >= 0;
+    if (!isChoice && kind !== 'checkbox') return [];
+    // The title of a question may stand in its group, its block, or apart from both.
+    var group = isChoice ? groupOf(node) : null;
+    var places = isChoice ? [group, blockOf(node), titleAbove(node)] : [];
+    var around = places
+      .concat(group ? referred(group, 'aria-labelledby') : [])
+      .filter(Boolean)
+      .reduce(function (all, place) {
+        return all.concat(place.closest('a[href]') || [], Array.prototype.slice.call(place.querySelectorAll('a[href]')));
+      }, []);
+    return linksOf(node).concat(around).map(function (link) {
+      return link.href;
+    });
   }
   function hasManyLinks(node) {
     var links = linksOf(node);
@@ -1234,11 +1281,15 @@
         groupLabel(node);
       if (profile().full) label = profile().full(node, kind, label);
       if (profile().letter && node.matches(profile().letter)) label = 'Cover Letter';
+      var added = kind === 'checkbox' ? addedToTick(node, label) : '';
+      // Dayforce puts the whole policy by its tick: the label stays the tick's own, the rest
+      // only says that the candidate has something to read.
+      var isApart = Boolean(added) && node.matches(DAYFORCE_AGREE);
       fields.push({
         key: key,
         label:
           label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, '') +
-          (kind === 'checkbox' ? addedToTick(node, label) : ''),
+          (isApart ? '' : added),
         kind: kind,
         role: node.getAttribute('role'),
         required: isRequired(node, label) || sendsDefault(node, kind),
@@ -1248,6 +1299,8 @@
         limits: limitsOf(node, kind),
         link: kind === 'checkbox' ? linkOf(node) : null,
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
+        links: addressesAt(node, kind),
+        unread: isApart,
         question: questionNumber(form, node, asked),
       });
     });

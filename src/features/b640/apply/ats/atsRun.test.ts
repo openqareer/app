@@ -560,21 +560,71 @@ describe('B922: форма уходит без нажатия кандидата
 
 describe('B1012: сохранённые ответы кандидата', () => {
   const ALL = { policy: true, terms: true };
-  const check = (label: string, kind: AtsField['kind'], options: AtsField['options'] = []): AtsField =>
-    ({ key: `id:${label}`, label, kind, role: null, required: true, options, accept: null, link: null });
-  const YES_NO = [{ value: '1', label: 'Yes' }, { value: '0', label: 'No' }];
+  const check = (
+    label: string,
+    kind: AtsField['kind'],
+    options: AtsField['options'] = [],
+  ): AtsField => ({
+    key: `id:${label}`,
+    label,
+    kind,
+    role: null,
+    required: true,
+    options,
+    accept: null,
+    link: null,
+  });
+  const YES_NO = [
+    { value: '1', label: 'Yes' },
+    { value: '0', label: 'No' },
+  ];
   const read = (answers: object, ...fields: AtsField[]) =>
     formOf(report(fields), HOST, 'Acme', undefined, ALL, answers) as AtsForm;
   const plan = (at: AtsForm) =>
-    planForm(at.page, { answers: {} }, { host: HOST, mandateAccepted: true, now: new Date(0), automatic: true });
+    planForm(
+      at.page,
+      { answers: {} },
+      { host: HOST, mandateAccepted: true, now: new Date(0), automatic: true },
+    );
   const background = check('Are you willing to undergo a background check?', 'radio', YES_NO);
   const sms = check('Do we have permission to text you about your application?', 'select', YES_NO);
 
   it('«да» ставится с записью в журнал, «нет» про SMS — без согласия', () => {
-    const { entries, consents, questions } = plan(read({ background: true, sms: false }, name, background, sms));
-    expect(entries).toEqual([{ key: background.key, value: 'Yes' }, { key: sms.key, value: 'No' }]);
+    const { entries, consents, questions } = plan(
+      read({ background: true, sms: false }, name, background, sms),
+    );
+    expect(entries).toEqual([
+      { key: background.key, value: 'Yes' },
+      { key: sms.key, value: 'No' },
+    ]);
     expect(consents.map(({ text }) => text)).toEqual([background.label]);
     expect(questions.map(({ key }) => key)).toEqual([name.key]);
+  });
+
+  const FIVE = [
+    ['правила компании', "Do you agree to follow the company's policies?"],
+    ['арбитраж', 'Do you agree to binding arbitration?'],
+    ['18 лет', 'Are you at least 18 years old?'],
+    ['проверка биографии', 'Are you willing to undergo a background check?'],
+    ['SMS', 'Do we have permission to text you about your application?'],
+  ] as const;
+  const ANSWERED = {
+    companyRules: true,
+    arbitration: true,
+    adult: true,
+    background: true,
+    sms: true,
+  };
+  it.each(
+    FIVE.flatMap(([name_, label]) =>
+      (['radio', 'select'] as const).map((kind) => [name_, kind, label] as const),
+    ),
+  )('сохранённый ответ заполняет: %s, %s', (_name, kind, label) => {
+    const asked = check(label, kind, YES_NO);
+    expect(plan(read(ANSWERED, name, asked)).entries).toContainEqual({
+      key: asked.key,
+      value: 'Yes',
+    });
   });
 
   it('ответ в этой анкете сильнее сохранённого', () => {
@@ -588,7 +638,14 @@ describe('B1012: сохранённые ответы кандидата', () => 
 
   it('ответа нет — поле ждёт его, прежнее поручение не отвечает ничего', () => {
     expect(read({}, background).page[0]).toMatchObject({ waitsFor: ['background'] });
-    const old = formOf(report([background]), HOST, 'Acme', undefined, { policy: true, terms: false }, { background: true }) as AtsForm;
+    const old = formOf(
+      report([background]),
+      HOST,
+      'Acme',
+      undefined,
+      { policy: true, terms: false },
+      { background: true },
+    ) as AtsForm;
     expect(old.page[0]).not.toHaveProperty('saved');
   });
 
@@ -604,20 +661,32 @@ describe('B1012: сохранённые ответы кандидата', () => 
     const signed = at(`${TRUE} Signature`);
     expect(signed.entries).toContainEqual({ key: 'id:sign', value: 'Марина Соколова' });
     expect(signed.consents.map(({ key }) => key)).toEqual(['id:sign']);
-    for (const label of ['Signature', `${TRUE} I agree to binding arbitration. Signature`, 'I accept the offer. Signature'])
+    for (const label of [
+      'Signature',
+      `${TRUE} I agree to binding arbitration. Signature`,
+      'I accept the offer. Signature',
+    ])
       expect(at(label).entries).not.toContainEqual(expect.objectContaining({ key: 'id:sign' }));
     expect(at(`${TRUE} Signature`, { mandateAccepted: false }).consents).toEqual([]);
   });
 
   it('вариант со своим условием выбирает кандидат', () => {
-    const odd = { ...background, options: [{ value: '1', label: 'Yes, and I waive my rights' }, { value: '0', label: 'No' }] };
+    const odd = {
+      ...background,
+      options: [
+        { value: '1', label: 'Yes, and I waive my rights' },
+        { value: '0', label: 'No' },
+      ],
+    };
     expect(plan(read({ background: true }, odd)).entries).toEqual([]);
   });
 
   it('автоотклик ждёт только ответов из «Настроить»; ещё один вопрос — и форма достаётся кандидату', async () => {
     const waiting = await run(read({}, background), { automatic: true });
     expect(waiting).toMatchObject({ kind: 'ask', waitsForAnswers: true });
-    const mixed = await run(read({}, background, check('Why us?', 'textarea')), { automatic: true });
+    const mixed = await run(read({}, background, check('Why us?', 'textarea')), {
+      automatic: true,
+    });
     expect(mixed).not.toHaveProperty('waitsForAnswers');
   });
 });

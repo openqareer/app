@@ -39,7 +39,9 @@ function open(html: string, setup = '') {
   page = new JSDOM(html, { runScripts: 'outside-only', url: URL_OF });
   const { window } = page;
   window.Element.prototype.getClientRects = function (this: Element) {
-    return (this.closest('[hidden]') || this.matches('.flat') ? [] : [{}]) as unknown as DOMRectList;
+    return (this.closest('[hidden]') || this.matches('.flat')
+      ? []
+      : [{}]) as unknown as DOMRectList;
   };
   window.eval(setup);
   return (op: string, arg: unknown = null): Answer =>
@@ -86,11 +88,15 @@ describe('письмо файлом', () => {
       open(
         `<form><div><label for="n">Name</label><input id="n" name="n" required></div><div><input id="c" type="checkbox" required aria-describedby="d">${own}</div><p id="d">${more}</p><button type="submit">Submit</button></form>`,
       )('read', PLACE).fields?.find(({ kind }) => kind === 'checkbox');
-    expect(read(`<label for="c">I agree to the terms and conditions</label>${near}`)).toMatchObject({ link: null });
+    expect(read(`<label for="c">I agree to the terms and conditions</label>${near}`)).toMatchObject(
+      { link: null },
+    );
     const linked = '<label for="c">I agree to the <a href="/terms">terms</a></label>';
     expect(read(linked)).toMatchObject({ manyLinks: false });
     expect(read(linked + near)).toMatchObject({ manyLinks: true });
-    expect(read(`${linked} <a href="/repayment">repayment agreement</a>`)).toMatchObject({ manyLinks: true });
+    expect(read(`${linked} <a href="/repayment">repayment agreement</a>`)).toMatchObject({
+      manyLinks: true,
+    });
     expect(read(linked, 'Includes the <a href="/nda">NDA</a>')).toMatchObject({ manyLinks: true });
   });
 
@@ -100,16 +106,20 @@ describe('письмо файлом', () => {
     const nda = '<p>Includes the <a href="/nda">NDA</a></p>';
     const name = '<div><label for="n">Name</label><input id="n" name="n" required></div>';
     const read = (inner: string) =>
-      open(`<form>${name}${inner}<button type="submit">Submit</button></form>`)('read', PLACE).fields?.find(
-        ({ kind }) => kind === 'checkbox',
-      );
+      open(`<form>${name}${inner}<button type="submit">Submit</button></form>`)(
+        'read',
+        PLACE,
+      ).fields?.find(({ kind }) => kind === 'checkbox');
     const twin = '<input type="hidden" name="c" value="0">';
     expect(read(`<div>${twin}${tick}${label}</div>`)).toMatchObject({ manyLinks: false });
     expect(read(`<div>${twin}${tick}${label}${nda}</div>`)).toMatchObject({ manyLinks: true });
-    expect(read(`<div><div><div>${tick}${label}</div></div>${nda}</div>`)).toMatchObject({ manyLinks: true });
+    expect(read(`<div><div><div>${tick}${label}</div></div>${nda}</div>`)).toMatchObject({
+      manyLinks: true,
+    });
     expect(read(`${tick}${label}${nda}`)).toMatchObject({ manyLinks: true });
     expect(read(`<div>${tick}${label}</div>${nda}`)).toMatchObject({ manyLinks: true });
-    const other = '<div><a href="/news">News</a><input id="o" type="checkbox"><label for="o">News</label></div>';
+    const other =
+      '<div><a href="/news">News</a><input id="o" type="checkbox"><label for="o">News</label></div>';
     expect(read(`<div>${tick}${label}</div>${other}`)).toMatchObject({ manyLinks: false });
   });
 
@@ -120,26 +130,51 @@ describe('письмо файлом', () => {
     const more = 'and to receive marketing emails';
     const name = '<div><label for="n">Name</label><input id="n" name="n" required></div>';
     const read = (inner: string) =>
-      open(`<form>${name}${inner}<button type="submit">Submit</button></form>`)('read', PLACE).fields?.find(
-        ({ kind }) => kind === 'checkbox',
-      );
+      open(`<form>${name}${inner}<button type="submit">Submit</button></form>`)(
+        'read',
+        PLACE,
+      ).fields?.find(({ kind }) => kind === 'checkbox');
 
     it.each([
       ['вторая подпись', `<div>${tick}${label}<label for="c">${more}</label></div>`],
-      ['вторая подпись вдали от галочки', `<div>${tick}${label}</div><div><input name="x"></div><label for="c">${more}</label>`],
+      [
+        'вторая подпись вдали от галочки',
+        `<div>${tick}${label}</div><div><input name="x"></div><label for="c">${more}</label>`,
+      ],
       ['обёртывающая подпись', `<div><label>${tick} ${more}</label>${label}</div>`],
       ['соседний текст', `<div>${tick}${label}<span>${more}</span></div>`],
       ['текст без тега', `<div>${tick}${label} ${more}</div>`],
-      ['описание', `<div><input id="c" type="checkbox" required aria-describedby="d">${label}</div><p id="d">${more}</p>`],
+      [
+        'описание',
+        `<div><input id="c" type="checkbox" required aria-describedby="d">${label}</div><p id="d">${more}</p>`,
+      ],
       ['вступление', `<p>By ticking you agree ${more}</p><div>${tick}${label}</div>`],
-      ['невидимое поле между ними', `<div>${tick}${label}</div><input type="text" hidden><p>${more}</p>`],
+      [
+        'невидимое поле между ними',
+        `<div>${tick}${label}</div><input type="text" hidden><p>${more}</p>`,
+      ],
       ['плоская форма', `${tick}${label}<span>${more}</span>`],
       ['абзац после блока', `<div>${tick}${label}</div><p>and to work weekends</p>`],
-      ['слова у кнопки', `<div>${tick}${label}<div><span>and to work weekends</span><button type="button">i</button></div></div>`],
-      ['слова за кнопкой', `<div>${tick}${label}</div><button type="button">?</button><p>and to work weekends</p>`],
-      ['скрытая кнопка отправки', `<div>${tick}${label}</div><input type="submit" hidden><p>${more}</p>`],
-      ['прозрачное поле', `<div>${tick}${label}</div><input style="visibility: hidden"><p>${more}</p>`],
-      ['слова без своей рамки', `<div>${tick}${label}<b class="flat" style="display: contents">${more}</b></div>`],
+      [
+        'слова у кнопки',
+        `<div>${tick}${label}<div><span>and to work weekends</span><button type="button">i</button></div></div>`,
+      ],
+      [
+        'слова за кнопкой',
+        `<div>${tick}${label}</div><button type="button">?</button><p>and to work weekends</p>`,
+      ],
+      [
+        'скрытая кнопка отправки',
+        `<div>${tick}${label}</div><input type="submit" hidden><p>${more}</p>`,
+      ],
+      [
+        'прозрачное поле',
+        `<div>${tick}${label}</div><input style="visibility: hidden"><p>${more}</p>`,
+      ],
+      [
+        'слова без своей рамки',
+        `<div>${tick}${label}<b class="flat" style="display: contents">${more}</b></div>`,
+      ],
       ['слова не из списка', `<div>${tick}${label}<span>and to work weekends</span></div>`],
     ])('%s', (_name, inner) => {
       const { label: seen } = read(inner)!;
@@ -149,17 +184,28 @@ describe('письмо файлом', () => {
 
     it.each([
       ['только подпись', `<div>${tick}${label}</div>`],
-      ['пометка об обязательном поле', `<div>${tick}${label}<span>*</span><small>This field is required.</small></div>`],
+      [
+        'пометка об обязательном поле',
+        `<div>${tick}${label}<span>*</span><small>This field is required.</small></div>`,
+      ],
       ['невидимый текст', `<div>${tick}${label}<span hidden>${more}</span></div>`],
-      ['заголовок раздела', `<h3>Privacy</h3><div>${tick}${label}</div>`],
-      ['слова у кнопки', `<div>${tick}${label}<div><span>Not ready to submit the application yet?</span><button type="button">Save</button></div></div>`],
-      ['подпись другого поля', `<div>${tick}${label}</div><div><label for="o">${more}</label><input id="o" name="o"></div>`],
+      ['заголовок отправки формы', `<h3>4. Submit Application</h3><div>${tick}${label}</div>`],
+      [
+        'слова у кнопки',
+        `<div>${tick}${label}<div><span>Not ready to submit the application yet?</span><button type="button">Save</button></div></div>`,
+      ],
+      [
+        'подпись другого поля',
+        `<div>${tick}${label}</div><div><label for="o">${more}</label><input id="o" name="o"></div>`,
+      ],
     ])('подпись остаётся собой: %s', (_name, inner) => expect(read(inner)?.label).toBe(own));
 
     it('невидимое поле не прячет второй документ', () => {
       const linked = '<label for="c">I agree to the <a href="/terms">terms</a></label>';
       const trap = '<input type="text" hidden>';
-      expect(read(`<div>${tick}${linked}</div>${trap}<p>Includes the <a href="/nda">NDA</a></p>`)).toMatchObject({ manyLinks: true });
+      expect(
+        read(`<div>${tick}${linked}</div>${trap}<p>Includes the <a href="/nda">NDA</a></p>`),
+      ).toMatchObject({ manyLinks: true });
     });
   });
 

@@ -18,12 +18,27 @@ import {
 import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
-import { askedFields, fieldAnswers, isBeyondForm, isMarketing, isNumeric, missingAnswers, openFields } from './atsQuestions';
-import { savedAnswer } from './atsAnswerRules';
-import type { FormAnswers } from '../../../../../shared/formAnswers';
+import {
+  askedFields,
+  fieldAnswers,
+  isBeyondForm,
+  isMarketing,
+  isNumeric,
+  missingAnswers,
+  openFields,
+} from './atsQuestions';
+import { savedAnswer, savedAnswerKeys } from './atsAnswerRules';
+import type { FormAnswerKey, FormAnswers } from '../../../../../shared/formAnswers';
 import { NO_SCOPE, type MandateScope } from './atsMandate';
-import { isBareTermsLabel, linksToRules, mandatedLabel, signsTruth } from './atsMandatedLabel';
-import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
+import {
+  isBareTermsLabel,
+  leadsToOtherDuty,
+  linksToRules,
+  otherDuties,
+  mandatedLabel,
+  signsTruth,
+} from './atsMandatedLabel';
+import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
@@ -120,14 +135,35 @@ function mandateOf(
   if (!field.required) return {};
   if (field.kind === 'text' && signsTruth(field.label))
     return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
-  const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
+  // Вокруг радио, списка и «да/нет» текст страницы не читается: такое согласие остаётся кандидату.
+  if (field.kind !== 'checkbox' || field.unread || leadsToOtherDuty(field)) return {};
+  if (isEmployerTemplate(field.label, employer)) return { mandated: 'processing' };
+  const isLinkedTerms =
+    !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
   const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
   if (!mandated) return {};
   return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };
 }
 
+/** Каким обязательством из адреса ссылки ведает сохранённый ответ. */
+const DUTY_OF_ANSWER: Partial<Record<FormAnswerKey, string>> = {
+  arbitration: 'arbitrat',
+  background: 'background',
+};
+
 /** B1012: вопрос, на который кандидат отвечает один раз в «Настроить». */
-function savedOf({ label, required }: AtsField, answers: FormAnswers, scope: MandateScope): Pick<AtsField, 'saved' | 'waitsFor'> {
+function savedOf(
+  field: AtsField,
+  answers: FormAnswers,
+  scope: MandateScope,
+): Pick<AtsField, 'saved' | 'waitsFor'> {
+  const { label, required } = field;
+  if (field.unread) return {};
+  // Ссылка у галочки или вопроса может обязывать к тому, о чём сохранённый ответ не спрашивал.
+  const keys = savedAnswerKeys(label, scope) ?? [];
+  const isCovered = (duty: string) =>
+    keys.some((key) => duty.toLowerCase().startsWith(DUTY_OF_ANSWER[key] ?? ' '));
+  if (!otherDuties(field).every(isCovered)) return {};
   const answer = required ? savedAnswer(label, answers, scope) : null;
   if (!answer) return {};
   return typeof answer === 'string' ? { saved: answer } : { waitsFor: answer.missing };
@@ -147,11 +183,14 @@ export function formOf(
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
   // Что попросят следующие страницы, ещё не видно: письмо может оказаться там.
   const hasLetter =
-    report.form.step === 'next' || takesLetter([...(before?.passed ?? []), ...(report.form.fields ?? [])]);
+    report.form.step === 'next' ||
+    takesLetter([...(before?.passed ?? []), ...(report.form.fields ?? [])]);
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
-    ...(scope.policy && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+    ...(scope.policy && !field.unread && isOwnPolicyLabel(field.label)
+      ? { isPolicyMandated: true as const }
+      : {}),
     ...(scope.terms ? mandateOf(field, hasLetter, host, employer) : {}),
     ...savedOf(field, answers, scope),
   }));
@@ -374,9 +413,16 @@ async function reread(
 }
 
 /** Отклик держат только ответы, которых кандидат ещё не дал в «Настроить». */
-function waitsOnlyForAnswers(open: readonly AtsField[], page: readonly AtsField[], { questions }: Pick<AtsPlan, 'questions'>): boolean {
+function waitsOnlyForAnswers(
+  open: readonly AtsField[],
+  page: readonly AtsField[],
+  { questions }: Pick<AtsPlan, 'questions'>,
+): boolean {
   const waiting = new Set(page.filter(({ waitsFor }) => waitsFor).map(({ key }) => key));
-  return open.every(({ key }) => waiting.has(key)) && questions.every(({ key, required }) => !required || waiting.has(key));
+  return (
+    open.every(({ key }) => waiting.has(key)) &&
+    questions.every(({ key, required }) => !required || waiting.has(key))
+  );
 }
 
 type Page =
@@ -399,6 +445,8 @@ function letterFilePlace({ page, passed }: AtsForm): AtsField | undefined {
   return page.find((field) => isCoverLetterFile(field) && (field.required || !isGiven));
 }
 
+const consentStop = (host: string): AtsManual => ({ ...manual('other', host), consent: true });
+
 async function fillPage(
   input: AtsRunInput,
   deps: AtsRunDeps,
@@ -420,21 +468,19 @@ async function fillPage(
   const plan = planForm(form.page, facts, context);
   const open = openFields(form.page, input.draft);
   if (open.length > 0) {
-    if (input.automatic && waitsOnlyForAnswers(open, form.page, plan)) return { kind: 'ask', form, waitsForAnswers: true };
+    if (input.automatic && waitsOnlyForAnswers(open, form.page, plan))
+      return { kind: 'ask', form, waitsForAnswers: true };
     // Без кандидата согласие не вопрос анкеты: причина остановки называется прямо.
     const isConsent = input.automatic && needsConsent(plan);
-    return isConsent ? { ...manual('other', form.host), consent: true } : { kind: 'ask', form };
+    return isConsent ? consentStop(form.host) : { kind: 'ask', form };
   }
-  if (plan.questions.some((question) => question.required)) {
-    return needsConsent(plan)
-      ? { ...manual('other', form.host), consent: true }
-      : manual('other', form.host);
-  }
+  if (plan.questions.some((question) => question.required))
+    return needsConsent(plan) ? consentStop(form.host) : manual('other', form.host);
   // Пустой может быть только следующая страница: добровольные вопросы или проверка перед отправкой.
   if (plan.entries.length === 0 && form.passed.length === 0) return manual('other', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
-  if (filled === 'page_ticked') return { ...manual('other', form.host), consent: true };
+  if (filled === 'page_ticked') return consentStop(form.host);
   if (filled.failed.length > 0) {
     const next = await withOptions(input, deps, form, filled.failed);
     if ('kind' in next) return next;
