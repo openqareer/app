@@ -21,6 +21,8 @@ import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import {
   askedFields,
   fieldAnswers,
+  beyondForm,
+  fitOptions,
   isBeyondForm,
   isMarketing,
   isNumeric,
@@ -41,6 +43,7 @@ import {
 import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
+import { noteManual } from './atsManualNote';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -127,6 +130,12 @@ const manual = (reason: ManualApplyReason, host: string): AtsManual => ({
   host,
 });
 
+/** Приложение само отступило: причина и имя поля идут в журнал. */
+function gaveUp(code: string, host: string, key?: string): AtsManual {
+  noteManual(code, key);
+  return manual('other', host);
+}
+
 /** B1012: что поручено подтвердить этой обязательной галочкой. */
 function mandateOf(
   field: AtsField,
@@ -182,7 +191,10 @@ export function formOf(
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
-  if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
+  if (report.state !== 'ready') {
+    noteManual(`read_${report.state}`);
+    return manual(READ_REASONS[report.state], host);
+  }
   // Что попросят следующие страницы, ещё не видно: письмо может оказаться там.
   const hasLetter =
     report.form.step === 'next' ||
@@ -209,7 +221,10 @@ export function formOf(
     ...(before?.isLetterPlaced ? { isLetterPlaced: true as const } : {}),
     recorded: before?.recorded ?? [],
   };
-  if (!isBeyondForm(allFields(form))) return form;
+  const fitted = { ...form, page: fitOptions(page, form.passed) };
+  const beyond = beyondForm(allFields(fitted));
+  if (!beyond) return fitted;
+  noteManual(beyond.code, beyond.key);
   const asksConsent = page.some(isMarketing);
   return { ...manual('other', host), ...(asksConsent ? { consent: true as const } : {}) };
 }
@@ -377,12 +392,12 @@ async function withOptions(
   );
   if (left.length > 0) {
     const asked = new Set(askedFields(left).map((field) => field.key));
-    if (asked.size < left.length) return manual('other', form.host);
+    if (asked.size < left.length) return gaveUp('field_not_set', form.host, left[0]!.key);
     return { kind: 'ask', form: withRead(form, read), rejected: [...asked] };
   }
   if (read.size === 0) return form;
   const next = withRead(form, read);
-  return isBeyondForm(next.page) ? manual('other', form.host) : next;
+  return isBeyondForm(next.page) ? gaveUp('lists_beyond', form.host) : next;
 }
 
 const withRead = (form: AtsForm, read: ReadonlyMap<string, AtsField>): AtsForm => ({
@@ -409,7 +424,7 @@ async function reread(
   const known = new Set(form.page.map((field) => field.key));
   if (Object.keys(values).every((key) => known.has(key))) return form;
   const report = await deps.desktop.readAtsForm(input.vacancyId);
-  if (!report) return manual('other', form.host);
+  if (!report) return gaveUp('no_reread', form.host);
   const next = formOf(report, form.host, input.employer, form);
   // Прочитанные варианты города остаются: заново страница их не отдаёт.
   return 'kind' in next ? next : withOldOptions(next, form);
@@ -466,7 +481,7 @@ const pageFilled = (form: AtsForm, plan: AtsPlan, values: Filled['values']): Pag
   values,
 });
 
-const consentStop = (host: string): AtsManual => ({ ...manual('other', host), consent: true });
+const consentStop = (host: string): AtsManual => ({ ...gaveUp('consent', host), consent: true });
 
 async function fillPage(
   input: AtsRunInput,
@@ -496,9 +511,12 @@ async function fillPage(
     return isConsent ? consentStop(form.host) : { kind: 'ask', form };
   }
   if (plan.questions.some((question) => question.required))
-    return needsConsent(plan) ? consentStop(form.host) : manual('other', form.host);
+    return needsConsent(plan)
+      ? consentStop(form.host)
+      : gaveUp('unasked_field', form.host, plan.questions.find((one) => one.required)!.key);
   // Пустой может быть только следующая страница: добровольные вопросы или проверка перед отправкой.
-  if (plan.entries.length === 0 && form.passed.length === 0) return manual('other', form.host);
+  if (plan.entries.length === 0 && form.passed.length === 0)
+    return gaveUp('nothing_to_fill', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
   if (filled === 'page_ticked') return consentStop(form.host);
@@ -543,7 +561,7 @@ async function turnPage(
   if (!step) return { kind: 'failed' };
   if (step.state === 'captcha') return manual('captcha', form.host);
   if (step.state === 'invalid') return refusedStep(input, form, step.invalidKeys);
-  if (step.state !== 'moved' || !step.form) return manual('other', form.host);
+  if (step.state !== 'moved' || !step.form) return gaveUp(step.reason ?? 'not_moved', form.host);
   return formOf(step.form, form.host, input.employer, { ...form, passed: allFields(form) });
 }
 
@@ -576,7 +594,9 @@ function resultOfReceipt(
   if (receipt.pressedAtMs !== null) return { kind: 'unconfirmed', host };
   if (receipt.reason && NO_BUTTON.has(receipt.reason))
     return { kind: 'failed', rejected: 'button' };
-  return receipt.reason && RETRY.has(receipt.reason) ? { kind: 'failed' } : manual('other', host);
+  return receipt.reason && RETRY.has(receipt.reason)
+    ? { kind: 'failed' }
+    : gaveUp(receipt.reason ?? 'not_pressed', host);
 }
 
 async function press(
@@ -653,7 +673,7 @@ export async function runAtsForm(
         if (losesLetter(input, form))
           return stopped(deps, form, { kind: 'failed', rejected: 'letter' });
         return lacksResume(input, form)
-          ? stopped(deps, form, manual('other', form.host))
+          ? stopped(deps, form, gaveUp('no_resume_field', form.host))
           : press(input, deps, form, page.values);
       }
       const ids = await recordConsents(consentContext(input), form.consents, deps);
@@ -669,5 +689,5 @@ export async function runAtsForm(
     await settle(deps.journal, form.recorded, 'failed');
     throw reason;
   }
-  return stopped(deps, form, manual('other', form.host));
+  return stopped(deps, form, gaveUp('too_many_pages', form.host));
 }

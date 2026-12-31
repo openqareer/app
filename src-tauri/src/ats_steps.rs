@@ -2,7 +2,9 @@
 //! «Next» is pressed only for values the candidate confirmed and the page still
 //! holds; the sending button is never pressed here (see `ats_apply::submit_form`).
 
-use crate::ats_apply::{current_target, note, page, place_of, poll, still_on_target, AtsFormState};
+use crate::ats_apply::{
+    current_target, note, page, place_of, poll, still_on_target, AtsFormState, Steady,
+};
 use crate::ats_model::{file_fields_of, form_report, is_id, listed, values_of, FormReport, Values};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -30,6 +32,37 @@ fn refusal_stands(since: &mut Option<(Instant, Value)>, answer: &Value, now: Ins
             false
         }
     }
+}
+
+/// The press is answered: a check, a refusal that stands, or a next page that
+/// has stopped drawing. The first change of the page is not its whole form yet.
+fn arrived(
+    steady: &Steady,
+    refusal: &mut Option<(Instant, Value)>,
+    answer: &Value,
+    pressed: Instant,
+    now: Instant,
+) -> bool {
+    let stands = refusal_stands(refusal, answer, now);
+    match answer["state"].as_str() {
+        Some("captcha") => true,
+        Some("moved") => steady.settled(&answer["form"], now.duration_since(pressed)),
+        _ => stands,
+    }
+}
+
+/// Why the next page came as one the app cannot read, as a code and a field.
+fn unread_reason(form: &Value, state: &str) -> Option<(String, String)> {
+    if state == "ready" {
+        return None;
+    }
+    let lost = form["lost"][0].as_str().map(key_code).unwrap_or_default();
+    let code = match form["state"].as_str() {
+        Some("ready") if form["unkeyed"].as_u64().unwrap_or(0) > 0 => "unkeyed",
+        Some("loading") => "loading",
+        _ => state,
+    };
+    Some((format!("next_form_{code}"), lost))
 }
 
 /// A field name as the diagnostics journal takes it; never a value.
@@ -220,11 +253,12 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
     }
     let argument = json!({ "signature": press["signature"] });
     let refusal = Mutex::new(None);
-    let last = poll(app, "moved", &argument, STEP_WAIT, |value| {
-        let stands = refusal
+    let steady = Steady::default();
+    let pressed = Instant::now();
+    let last = poll(app, "moved", &argument, STEP_WAIT, move |value| {
+        refusal
             .lock()
-            .is_ok_and(|mut since| refusal_stands(&mut since, value, Instant::now()));
-        stands || matches!(value["state"].as_str(), Some("moved" | "captcha"))
+            .is_ok_and(|mut since| arrived(&steady, &mut since, value, pressed, Instant::now()))
     })
     .await?;
     note(
@@ -244,9 +278,12 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
                     run.file_fields = file_fields_of(&form);
                 }
             }
-            let on_board = still_on_target(app, &target);
+            let report = form_report(&target, form, still_on_target(app, &target));
+            if let Some((event, field)) = unread_reason(&report.form, &report.state) {
+                note(app, &event, if field.is_empty() { "none" } else { &field });
+            }
             Ok(StepReport {
-                form: Some(form_report(&target, form, on_board)),
+                form: Some(report),
                 ..stopped("moved", None, Vec::new())
             })
         }
@@ -270,6 +307,39 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_next_page_is_taken_once_it_stops_drawing() {
+        let steady = Steady::default();
+        let mut refusal = None;
+        let start = Instant::now();
+        let page = |state: &str, fields: usize| {
+            let drawn: Vec<Value> = vec![json!({}); fields];
+            json!({ "state": "moved", "form": { "state": state, "step": "next", "loaded": true, "fields": drawn } })
+        };
+        let mut ask = |value: &Value| arrived(&steady, &mut refusal, value, start, Instant::now());
+        assert!(!ask(&page("loading", 1)));
+        assert!(!ask(&page("ready", 3)));
+        assert!(!ask(&page("ready", 10)));
+        assert!(!ask(&page("ready", 10)));
+        assert!(!ask(&page("ready", 10)));
+        assert!(ask(&page("ready", 10)));
+    }
+
+    #[test]
+    fn a_next_page_that_is_not_read_names_why() {
+        let loading = json!({ "state": "loading" });
+        assert_eq!(
+            unread_reason(&loading, "unreadable"),
+            Some(("next_form_loading".to_string(), String::new()))
+        );
+        let lost = json!({ "state": "ready", "unkeyed": 1, "lost": ["id:State"] });
+        assert_eq!(
+            unread_reason(&lost, "unreadable"),
+            Some(("next_form_unkeyed".to_string(), "state".to_string()))
+        );
+        assert_eq!(unread_reason(&lost, "ready"), None);
+    }
 
     #[test]
     fn a_refusal_counts_only_while_the_marks_stay() {

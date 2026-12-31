@@ -392,13 +392,13 @@ const LOAD_WAIT: Duration = Duration::from_secs(15);
 
 /// Says when the page has stopped drawing its form.
 #[derive(Default)]
-struct Steady {
+pub(crate) struct Steady {
     fields: Cell<usize>,
     reads: Cell<usize>,
 }
 
 impl Steady {
-    fn settled(&self, form: &Value, waited: Duration) -> bool {
+    pub(crate) fn settled(&self, form: &Value, waited: Duration) -> bool {
         if form["state"] == "vacancy_closed" {
             self.reads.set(self.reads.get() + 1);
             return self.reads.get() >= STEADY_READS;
