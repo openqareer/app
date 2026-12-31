@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
+import { ensureBalanceTable, heldForCandidates } from '../../providers/openRouterReserve';
 import type { BulkLlmInput, BulkLlmResult } from '../../providers/bulkLlmClient';
 import { requestSourceRead } from '../curation/curationQueues';
 import { fetchPageText, type GuardedFetch } from '../curation/adminUrl';
@@ -84,6 +85,8 @@ function targetOf(db: DatabaseSync, item: ReviewItem): Target | null {
   return row ? { url: row.url, company: row.company } : null;
 }
 
+const REVIEW_TASK = 'link_reading_rule';
+
 export class ReviewAgent {
   private readonly limits: AgentLimits;
   private readonly now: () => number;
@@ -91,12 +94,15 @@ export class ReviewAgent {
   constructor(private readonly deps: ReviewAgentDeps) {
     this.limits = deps.limits ?? DEFAULT_LIMITS;
     this.now = deps.now ?? Date.now;
+    ensureBalanceTable(deps.db);
   }
 
   /** One link per run. Never throws: a failing link must not stop the worker. */
   async runOnce(): Promise<ReviewOutcome> {
     const { db } = this.deps;
     if (!budgetLeft(db, this.limits, this.now())) return { kind: 'budget' };
+    // Below the reserve the call would be refused and the link would lose an attempt.
+    if (heldForCandidates(db, REVIEW_TASK)) return { kind: 'budget' };
     const item = claimNextReview(db, this.now());
     if (!item) return { kind: 'idle' };
     try {
@@ -194,7 +200,7 @@ export class ReviewAgent {
     });
     const result = await model.complete({
       runId: `link-review-${this.deps.day?.() ?? new Date(this.now()).toISOString().slice(0, 10)}`,
-      task: 'link_reading_rule',
+      task: REVIEW_TASK,
       dataClass: 'public',
       prefix: AGENT_SYSTEM_PROMPT,
       input,

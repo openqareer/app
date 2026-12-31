@@ -8,6 +8,7 @@ import {
 import { MODEL_CHAINS } from './modelChains';
 import type { SqliteBulkLlmLedger } from '../data/sqliteBulkLlmLedger';
 import { maskFailureText, providerFailureText } from './failureReason';
+import { BALANCE_RESERVE } from './openRouterReserve';
 import { openRouterReasoning } from './openRouterReasoning';
 import type { BulkVertexStage } from './bulkVertexStage';
 import {
@@ -355,6 +356,8 @@ export class BulkLlmClient {
     }
     if (input.onlyVertex)
       throw new Error(`Vertex gave no answer: ${vertex?.failure ?? 'no_stage'}`);
+    // Not an outage: no stage cools and the owner hears of it from the balance check.
+    if (this.ledger.heldForCandidates(input.task)) throw new BulkChannelUnavailable(BALANCE_RESERVE);
     let failure: BulkStageError | undefined;
     let rejected: Error | undefined;
     let asked = 0;
@@ -546,6 +549,8 @@ export class BulkLlmClient {
   }
   async submitBatch(inputs: BulkLlmInput[]): Promise<{ reservationId: string; batchId: string }> {
     if (!this.config.batchEnabled) throw new Error('Batch endpoint eligibility not enabled');
+    if (inputs.some((input) => this.ledger.heldForCandidates(input.task)))
+      throw new BulkChannelUnavailable(BALANCE_RESERVE);
     if (
       inputs.length < 1 ||
       inputs.length > 100 ||

@@ -19,7 +19,11 @@ export const ROLE_EXTRACTION_SLICE = 40;
 export interface RoleRequirementReader {
   /** Skill names for a vacancy whose cluster carries none. */
   skillsFor(vacancyId: string): readonly string[];
-  /** Vacancies of this read that have no extracted requirements yet and were queued. */
+  /**
+   * Vacancies of this read that have no extracted requirements yet and were queued. With
+   * `queue: false` nothing is queued and every vacancy the model has not read counts, so a summary
+   * built that way is never taken for a finished one.
+   */
   readonly pendingCount: () => number;
 }
 
@@ -43,7 +47,10 @@ function queueBriefly(
  * vacancy requirements cache (rules until the model answers). Per-vacancy lookups only,
  * never a scan of the pool on the HTTP path.
  */
-export function createRoleRequirementReader(deps: RouteDeps): RoleRequirementReader | undefined {
+export function createRoleRequirementReader(
+  deps: RouteDeps,
+  { queue = true }: { readonly queue?: boolean } = {},
+): RoleRequirementReader | undefined {
   const runtime = deps.vacancyMechanics;
   if (!runtime) return undefined;
   let queued = 0;
@@ -58,10 +65,10 @@ export function createRoleRequirementReader(deps: RouteDeps): RoleRequirementRea
         vacancyId,
         vacancyDescriptionHash(target.description),
       );
-      if (
-        extracted?.extractorVersion !== VACANCY_REQUIREMENTS_EXTRACTOR_VERSION &&
-        queued < ROLE_EXTRACTION_SLICE
-      ) {
+      const unread = extracted?.extractorVersion !== VACANCY_REQUIREMENTS_EXTRACTOR_VERSION;
+      if (unread && !queue) {
+        pending += 1;
+      } else if (unread && queued < ROLE_EXTRACTION_SLICE) {
         queued += 1;
         if (!extracted) pending += 1;
         queueBriefly(runtime, input);
