@@ -191,8 +191,8 @@ function placesIn(text: string, source: string): string {
   return source
     .split('\n')
     .filter((line) => {
-      const words = (plain(line).split(/ [|·] /u)[1] ?? '').split(' ').filter((word) => word.length > 3);
-      return line.startsWith('## ') && words.length > 0 && words.every((word) => said.includes(word.slice(0, Math.max(4, word.length - 2))));
+      const words = (plain(line).split(/ [|·] /u)[1] ?? '').split(' ').filter((word) => word.length > 2);
+      return line.startsWith('## ') && line.endsWith(' years)') && words.length > 0 && words.every((word) => said.includes(word.slice(0, Math.max(4, word.length - 2))));
     })
     .join('\n');
 }
@@ -239,14 +239,18 @@ function withYearParts(text: string, sentence: string): string {
   });
 }
 
-const DEPUTY = /(?<!\p{L})(?:заместител\p{L}*|зам\.|помощник\p{L}*|и\. ?о\.|deputy|assistant|acting)(?!\p{L})/iu;
-const CHIEF = /(?<!\p{L})(?:директор\p{L}*|руководител\p{L}*|начальник\p{L}*|director|head|chief|cfo|cio|cto|coo|cmo|manager)(?!\p{L})/iu;
+const DEPUTY = /(?<!\p{L})(?:зам\.|(?:заместител\p{L}*|помощник\p{L}*|и\. ?о\.|deputy|assistant|acting)(?!\p{L}))/iu;
+/** Роль самого кандидата: «директором», а не «подчинялась директору» и не «совет директоров». */
+const CHIEF =
+  /(?<!\p{L})(?:(директор)(?:ом)?|(руководител)(?:ь|ем)|(начальник)(?:ом)?|(?<!(?:to|with|for|of) (?:(?:the|a|our) )?(?:\p{L}+ )?)(director|head|chief|cfo|cio|cto|coo|cmo|manager))(?!\p{L})/iu;
 
 /** «Заместитель директора» не подтверждает «директора». */
 function isRankBacked(text: string, source: string): boolean {
-  if (!CHIEF.test(text) || DEPUTY.test(text)) return true;
-  const titles = source.split('\n').flatMap((line) => (line.startsWith('## ') ? [line.split(/ [|·] /u)[0] ?? ''] : []));
-  return titles.length === 0 || titles.some((title) => !DEPUTY.test(title));
+  const role = DEPUTY.test(text) ? undefined : CHIEF.exec(text)?.slice(1).find(Boolean);
+  if (!role) return true;
+  const titles = source.split('\n').flatMap((line) => (line.startsWith('## ') ? [plain(line.split(/ [|·] /u)[0] ?? '')] : []));
+  const same = titles.filter((title) => title.includes(role.toLocaleLowerCase()));
+  return same.length === 0 || same.some((title) => !DEPUTY.test(title));
 }
 
 function isBacked({ text: said, lines, ok }: Claim, sentence: string, profile: readonly NumberedLine[], differences: ReadonlySet<string>): boolean {

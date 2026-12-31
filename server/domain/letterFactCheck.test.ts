@@ -80,11 +80,23 @@ describe('B1012: сверка письма с профилем', () => {
     expect(verdict('Шесть лет в проектах.', [{ text: 'Шесть лет в проектах', lines: [6], ok: true }]).kind).toBe('true');
   });
 
+  it('место без срока общим стажем не подтверждается, отрасль за компанию не принимается', () => {
+    const own = letterFactInput('## Аналитик | Альфа | 2015\n## Аналитик | Банк ВТБ | 2018-01 — 2020-12\n## Аналитик | Сбер | 2010-01 — 2017-12', 'Текст.', { now: NOW });
+    const said = (text: string, lines: number[]) => letterFactVerdict(answer([{ text, lines, ok: true }]), { ...own, letter: [{ n: 1, text }] }).kind;
+    expect(said('Двадцать лет в Альфе', [1])).toBe('missing');
+    expect(said('10 лет в банковской сфере', [2, 3])).toBe('true');
+  });
+
   it('заместитель директора — не директор', () => {
     const own = letterFactInput('Финансовый директор\n## Заместитель финансового директора | Завод | 2020-01 — now', 'Работаю финансовым директором.', { now: NOW });
     const said = (text: string) => letterFactVerdict(answer([{ text, lines: [2], ok: true }]), { ...own, letter: [{ n: 1, text }] }).kind;
     expect(said('Работаю финансовым директором')).toBe('missing');
     expect(said('Работаю заместителем финансового директора')).toBe('true');
+    expect(said('Подчиняюсь финансовому директору')).toBe('true');
+    expect(said('Готовлю отчёты для совета директоров')).toBe('true');
+    expect(said('Подчиняются 6 руководителей')).toBe('missing');
+    expect(said('Подчиняются руководители цехов')).toBe('true');
+    expect(said('Reported to the finance director')).toBe('true');
   });
 
   it('число профиля словами проходит', () => {
