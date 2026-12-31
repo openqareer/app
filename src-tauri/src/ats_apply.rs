@@ -223,15 +223,17 @@ pub async fn erase_form_store(app: &AppHandle, account_key: &str) -> Result<(), 
     }
     #[cfg(target_os = "macos")]
     {
-        let identifier = store_identifier(account);
         let stores = app
             .fetch_data_store_identifiers()
             .await
             .map_err(|_| "form_store_unavailable")?;
-        if stores.contains(&identifier) {
-            app.remove_data_store(identifier)
-                .await
-                .map_err(|_| "form_store_not_erased")?;
+        for tunnelled in [false, true] {
+            let identifier = crate::ats_route::window_store(store_identifier(account), tunnelled);
+            if stores.contains(&identifier) {
+                app.remove_data_store(identifier)
+                    .await
+                    .map_err(|_| "form_store_not_erased")?;
+            }
         }
     }
     #[cfg(not(target_os = "macos"))]
@@ -275,7 +277,7 @@ fn set_pressed(app: &AppHandle, pressed: bool) {
     }
 }
 
-fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
+fn build_window(app: &AppHandle, target: &AtsTarget, tunnelled: bool) -> Result<(), String> {
     let (directory, account) = candidate_store(app)?;
     let directory = directory.join("ats");
     std::fs::create_dir_all(&directory).map_err(|_| "form_store_unavailable")?;
@@ -283,7 +285,11 @@ fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
     let allowed = target.clone();
     let top_level = target.clone();
     let asking = app.clone();
-    WebviewWindowBuilder::new(app, FORM_WINDOW_LABEL, WebviewUrl::External(url))
+    let mut builder = WebviewWindowBuilder::new(app, FORM_WINDOW_LABEL, WebviewUrl::External(url));
+    if tunnelled {
+        builder = builder.proxy_url(crate::ats_route::window_proxy().ok_or("page_not_loaded")?);
+    }
+    let window = builder
         .title("OpenQareer")
         .inner_size(WINDOW_SIZE.0, WINDOW_SIZE.1)
         .visible(false)
@@ -314,23 +320,46 @@ fn build_window(app: &AppHandle, target: &AtsTarget) -> Result<(), String> {
         .on_new_window(|_, _| NewWindowResponse::Deny)
         .on_download(|_, event| !matches!(event, DownloadEvent::Requested { .. }))
         .data_directory(directory)
-        .data_store_identifier(store_identifier(account))
+        .data_store_identifier(crate::ats_route::window_store(
+            store_identifier(account),
+            tunnelled,
+        ))
         .build()
-        .map(|_| ())
-        .map_err(|_| "form_window_build_failed".to_string())
+        .map_err(|_| "form_window_build_failed".to_string())?;
+    let closing = app.clone();
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Destroyed) {
+            let app = closing.clone();
+            tauri::async_runtime::spawn(async move {
+                // A window that replaces this one keeps the tunnel.
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                let state = app.state::<AtsFormState>();
+                let _guard = state.store.lock().await;
+                if app.get_webview_window(FORM_WINDOW_LABEL).is_none() {
+                    crate::ats_route::release(&app).await;
+                }
+            });
+        }
+    });
+    Ok(())
 }
 
 pub async fn open_form(app: &AppHandle, request: OpenRequest) -> Result<FormReport, String> {
     if !is_id(&request.vacancy_id) {
         return Err("ats_open_invalid".to_string());
     }
-    let target = crate::ats_embed::target(&request.url, request.board.as_deref()).await?;
     let state = app.state::<AtsFormState>();
+    let target;
     {
         let _guard = state.store.lock().await;
         close_form_window(app);
+        // The route is chosen here, once, and holds until this window is gone.
+        crate::ats_route::prepare(app, &request.url, &request.route).await?;
+        target = crate::ats_embed::target(&request.url, request.board.as_deref()).await?;
+        let address = crate::ats_boards::window_url(&target).ok_or("ats_address_invalid")?;
+        let tunnelled = crate::ats_route::prepare(app, address.as_str(), &request.route).await?;
         state.closed.store(false, Ordering::SeqCst);
-        build_window(app, &target)?;
+        build_window(app, &target, tunnelled)?;
         let mut run = state.run.lock().map_err(|_| "form_state_unavailable")?;
         *run = Some(Run {
             vacancy_id: request.vacancy_id,

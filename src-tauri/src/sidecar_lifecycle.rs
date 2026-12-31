@@ -89,6 +89,7 @@ pub fn pid_path_for(config_path: &Path) -> PathBuf {
 pub fn owner_pid_from_config_name(file_name: &str) -> Option<u32> {
     file_name
         .strip_prefix("tunnel-")?
+        .trim_start_matches("forms-")
         .strip_suffix(".json")?
         .parse()
         .ok()
@@ -214,6 +215,14 @@ mod tests {
             sidecar_pid: sidecar,
             config_path: PathBuf::from("/cfg/tunnel-100.json"),
         }
+    }
+
+    #[test]
+    fn the_forms_runtime_is_swept_like_linkedin_s() {
+        assert_eq!(
+            owner_pid_from_config_name("tunnel-forms-100.json"),
+            Some(100)
+        );
     }
 
     #[test]

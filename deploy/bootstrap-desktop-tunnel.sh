@@ -16,6 +16,7 @@ readonly SINGBOX_CONFIG="$SINGBOX_DIR/openqareer-desktop.json"
 readonly PROXY_SECRET="$SINGBOX_DIR/openqareer-desktop-proxy.env"
 readonly EGRESS_UPSTREAM="$SINGBOX_DIR/openqareer-egress-upstream.env"
 readonly CADDY_FILE="/etc/caddy/Caddyfile"
+readonly SSHD_FILE="/etc/ssh/sshd_config.d/openqareer-tunnel.conf"
 readonly TEMP_DIR="$(mktemp -d)"
 
 cleanup() {
@@ -54,6 +55,40 @@ if [[ ! -f "$CLIENT_KEY" ]]; then
 fi
 chmod 0600 "$CLIENT_KEY"
 client_public_key="$(<"$CLIENT_KEY.pub")"
+
+# Every desktop app carries this key, so the limits come before it. The key options alone
+# still let its holder listen on the server (-R); sshd allows this account the forward to
+# :18081 and nothing else. Dead laptops are dropped after 90 s.
+cat > "$TEMP_DIR/sshd.conf" <<SSHD
+Match User $TUNNEL_USER
+    AllowTcpForwarding local
+    PermitOpen 127.0.0.1:18081
+    PermitListen none
+    AllowStreamLocalForwarding no
+    PermitTTY no
+    X11Forwarding no
+    AllowAgentForwarding no
+    MaxSessions 0
+    ClientAliveInterval 30
+    ClientAliveCountMax 3
+Match all
+SSHD
+if ! cmp -s "$TEMP_DIR/sshd.conf" "$SSHD_FILE"; then
+  sshd -t
+  grep -Eq '^Include /etc/ssh/sshd_config\.d/\*\.conf' /etc/ssh/sshd_config
+  [[ ! -f "$SSHD_FILE" ]] || cp -p "$SSHD_FILE" "$TEMP_DIR/sshd.previous"
+  install -o root -g root -m 0644 "$TEMP_DIR/sshd.conf" "$SSHD_FILE"
+  if ! sshd -t; then
+    if [[ -f "$TEMP_DIR/sshd.previous" ]]; then
+      cp -p "$TEMP_DIR/sshd.previous" "$SSHD_FILE"
+    else
+      rm -f -- "$SSHD_FILE"
+    fi
+    printf 'sshd rejected the tunnel rules, previous state restored\n' >&2
+    exit 1
+  fi
+  systemctl reload ssh
+fi
 printf 'no-agent-forwarding,no-X11-forwarding,no-pty,no-user-rc,permitopen="127.0.0.1:18081" %s\n' "$client_public_key" > "$TEMP_DIR/authorized_keys"
 install -o "$TUNNEL_USER" -g "$TUNNEL_USER" -m 0600 "$TEMP_DIR/authorized_keys" "$TUNNEL_HOME/.ssh/authorized_keys"
 
@@ -201,6 +236,15 @@ fi
 kill "$preflight_pid" 2>/dev/null || true
 wait "$preflight_pid" 2>/dev/null || true
 preflight_pid=""
+# 124: the session stayed open, so the server accepted the listener.
+listen_status=0
+timeout 8 ssh -i "$CLIENT_KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=no \
+  -o UserKnownHostsFile=/dev/null -o ExitOnForwardFailure=yes -N \
+  -R 127.0.0.1:0:127.0.0.1:22 "$TUNNEL_USER@127.0.0.1" >/dev/null 2>&1 || listen_status=$?
+if [[ "$listen_status" -eq 0 || "$listen_status" -eq 124 ]]; then
+  printf 'tunnel key may still listen on the server\n' >&2
+  exit 1
+fi
 
 # Remove the superseded WebSocket tunnel route while preserving the current site config.
 if grep -q '# openqareer-desktop-tunnel-begin' "$CADDY_FILE"; then

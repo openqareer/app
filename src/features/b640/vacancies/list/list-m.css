@@ -32,6 +32,7 @@
     .b640 .vt-row > .vt-fitc {
       grid-area: pct;
       justify-self: end;
+      min-inline-size: min-content;
       text-align: end;
     }
     .b640 .vt-row > .vt-geo {
@@ -298,6 +299,12 @@
       font-weight: 700;
       color: var(--career-text-soft);
     }
+    /* «откройте вакансию» рядом с длинной вилкой: подпись в две строки, а не «⋯» за краем. */
+    .b640 .vt-fitc > .num {
+      display: block;
+      line-height: 1.25;
+      white-space: normal;
+    }
     .b640 .vt-fitc .fit small {
       font-size: inherit;
       font-weight: inherit;
@@ -320,6 +327,24 @@
     }
     .b640 .vt-row .va-no {
       display: none;
+    }
+  }
+}
+
+/* Уже 360 px деньги, дата и кнопки в одну строку не помещаются: дата — под деньгами. */
+@layer b640.sections {
+  @media (max-width: 359px) {
+    .b640 .vt-row {
+      grid-template-columns: minmax(0, 1fr) min-content;
+      grid-template-areas: 'main pct' 'pay act' 'date act';
+    }
+    .b640 .vt-row > .vt-money {
+      min-inline-size: 0;
+      white-space: normal;
+    }
+    .b640 .vt-row > .vt-money .vt-main {
+      font-size: var(--career-text-sm);
+      white-space: normal;
     }
   }
 }

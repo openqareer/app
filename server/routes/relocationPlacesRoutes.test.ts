@@ -9,6 +9,7 @@ import type { SessionAuth } from '../auth/authService';
 import type { AuthPrincipal } from '../auth/authTypes';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 import { RELOCATION_CONSENT_VERSION } from '../../shared/relocationQuestionnaire';
+import { MultiSourceVacancyEngine } from '../vacancies/multiSourceVacancyEngine';
 
 type App = Awaited<ReturnType<typeof buildApp>>;
 const cleanups: Array<() => Promise<void> | void> = [];
@@ -79,24 +80,6 @@ function call(
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), origin: ORIGIN },
     ...(payload === undefined ? {} : { payload: payload as object }),
   });
-}
-
-function addEntries(databasePath: string, slug: string, count: number) {
-  const database = new DatabaseSync(databasePath);
-  database.exec(`CREATE TABLE IF NOT EXISTS catalog_entries (cluster_id TEXT PRIMARY KEY,
-    entry_key TEXT, path TEXT, title TEXT, company TEXT, is_remote INTEGER, summary TEXT,
-    skills_json TEXT, source_url TEXT, published_at TEXT, last_seen_at TEXT, source_count INTEGER,
-    status TEXT, place_slug TEXT, place_label TEXT, published_ms INTEGER, last_seen_ms INTEGER)`);
-  const insert = database.prepare(
-    `INSERT INTO catalog_entries (cluster_id, entry_key, path, title, company, is_remote, summary,
-       skills_json, source_url, published_at, last_seen_at, source_count, status, place_slug,
-       place_label, published_ms, last_seen_ms)
-     VALUES (?, ?, ?, 'Руководитель', 'Компания', 0, '', '[]', 'https://hh.ru/v', '2026-11-01',
-       '2026-11-01', 1, 'active', ?, ?, 1, 1)`,
-  );
-  for (let index = 0; index < count; index += 1)
-    insert.run(`${slug}-${index}`, `${slug}-${index}`, `/v/${slug}-${index}`, slug, slug);
-  database.close();
 }
 
 function placeRows(databasePath: string, candidateId: string): number {
@@ -187,16 +170,40 @@ describe('B672 relocation places routes', () => {
     expect(response.json().error.code).toBe('invalid_places');
   });
 
-  it('lists Russian cities with active catalog vacancies, largest first', async () => {
-    const { app, databasePath } = await setup();
-    addEntries(databasePath, 'kazan', 3);
-    addEntries(databasePath, 'saint-petersburg', 5);
-    addEntries(databasePath, 'belgrade', 7);
+  it('takes city counts from the ready catalog listings and never scans the catalog', async () => {
+    const listing = (place: string, count: number, role?: string) => ({
+      place,
+      placeLabel: place,
+      path: `/vacancies/${place}`,
+      count,
+      ...(role ? { role, roleLabel: role } : {}),
+    });
+    const getPublicCatalogListings = vi
+      .spyOn(MultiSourceVacancyEngine.prototype, 'getPublicCatalogListings')
+      .mockReturnValue([
+        listing('belgrade', 7),
+        listing('saint-petersburg', 5),
+        listing('kazan', 4, 'buyer'),
+        listing('kazan', 3),
+      ]);
+    cleanups.push(() => getPublicCatalogListings.mockRestore());
+    const { app } = await setup();
     const response = await call(app, 'GET', CITIES, 'token-flagged');
     expect(response.statusCode).toBe(200);
     expect(response.json().data.cities).toEqual([
       { slug: 'saint-petersburg', name: 'Санкт-Петербург', vacancies: 5 },
       { slug: 'kazan', name: 'Казань', vacancies: 3 },
     ]);
+  });
+
+  it('answers with an empty list while the catalog listings are not built yet', async () => {
+    const listings = vi
+      .spyOn(MultiSourceVacancyEngine.prototype, 'getPublicCatalogListings')
+      .mockReturnValue(undefined);
+    cleanups.push(() => listings.mockRestore());
+    const { app } = await setup();
+    const response = await call(app, 'GET', CITIES, 'token-flagged');
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.cities).toEqual([]);
   });
 });
