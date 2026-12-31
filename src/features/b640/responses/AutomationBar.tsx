@@ -121,13 +121,13 @@ export function useAutomationLoad() {
 export function AutomationBar({ state, reload }: ReturnType<typeof useAutomationLoad>) {
   const id = useId();
   const toast = useToast();
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<'top' | 'answers' | null>(null);
   const snapshot = state.data?.snapshot ?? null;
   const view = snapshot ? buildAutomationView(snapshot, state.data?.quotas ?? null) : null;
   const toggle = useAutomationSwitch(snapshot, view?.consentKeys ?? [], reload);
   const outdated = Boolean(snapshot?.autoApply && state.data?.outdated);
   const saved = () => {
-    setSheet(false);
+    setSheet(null);
     toast.show({ text: t('Настройки автооткликов сохранены') });
     reload();
   };
@@ -135,7 +135,7 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
 
   return (
     <>
-      <BarRow id={id} view={view} toggle={toggle} onSetup={() => setSheet(true)} />
+      <BarRow id={id} view={view} toggle={toggle} onSetup={() => setSheet('top')} />
       {toggle.error ? <StatusLine state="err" text={toggle.error} /> : null}
       {outdated && view.on ? (
         <RenewMandate className="ot-auto-note" />
@@ -143,7 +143,8 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
         <AutoApplyNotice
           state={snapshot.autoApply}
           on={view.on}
-          onSetup={() => setSheet(true)}
+          onSetup={() => setSheet('top')}
+          onAnswer={() => setSheet('answers')}
           reload={reload}
         />
       )}
@@ -154,7 +155,8 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
           snapshot={snapshot}
           view={view}
           outdated={outdated}
-          onClose={() => setSheet(false)}
+          startAtAnswers={sheet === 'answers'}
+          onClose={() => setSheet(null)}
           onFailed={reload}
           onSaved={saved}
         />

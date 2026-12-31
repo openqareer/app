@@ -125,6 +125,9 @@ describe('B922: строка под «Автооткликами»', () => {
 
   it('остановка важнее письма, письмо важнее предложения паузы', () => {
     const waiting = { count: 2, company: 'Василёк', applicationId: 'card-2' };
+    expect(autoApplyNotice({ ...CALM, waiting: { ...waiting, missingFact: 'директор завода' } }, true)).toMatchObject({
+      kind: 'letter', applicationId: 'card-2', text: 'Василёк: в письме есть факт, которого нет в профиле: «директор завода»',
+    });
     const all = { ...stop('captcha'), waiting, unanswered: 40 };
     expect(autoApplyNotice(all, true)?.kind).toBe('stop');
     expect(autoApplyNotice({ ...all, stop: null }, true)).toEqual({

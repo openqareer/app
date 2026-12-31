@@ -12,6 +12,9 @@ import { Button, Dialog, Icon, Link, SegControl, StatusLine } from '../kit';
 import { loadCampaign } from '../career/careerApi';
 import { DateInput } from '../kit/DateInput';
 import { buildNodePath } from '../routes';
+import type { FormAnswers } from '../../../../shared/formAnswers';
+import { FormAnswerFields } from './FormAnswerFields';
+import { MatchCount } from './MatchCount';
 import { RenewMandate } from './RenewMandate';
 import { WorkCountriesLine } from './WorkCountriesLine';
 import { useAsync } from './data/useAsync';
@@ -43,6 +46,8 @@ export interface AutomationSheetProps {
   readonly view: AutomationView;
   /** Согласие на отклики старое: автоотклики по нему не уходят. */
   readonly outdated?: boolean;
+  /** Открыто кнопкой «Ответить» из строки очереди. */
+  readonly startAtAnswers?: boolean;
   readonly onClose: () => void;
   readonly onSaved: () => void;
   /** Сохранение оборвалось на середине: часть настроек уже на сервере. */
@@ -55,6 +60,7 @@ export interface AutomationDraft {
   readonly dayLimit: string;
   readonly letter: LetterMode;
   readonly pauseUntil: string;
+  readonly formAnswers: FormAnswers;
   /** Отметка согласия; нужна, только пока согласий нет (B645). */
   readonly consent: boolean;
 }
@@ -93,7 +99,7 @@ async function saveAutomation(
   // Первое включение записывает согласия и режим вместе (ниже); дальше режим меняется с правилами.
   const acceptAutomatic = atOnce && !view.automaticConsented && draft.consent;
   await updateCandidateAutomationRules(
-    { ...settings.rules, roles: [...draft.roles], platforms: [...draft.platforms] },
+    { ...settings.rules, roles: [...draft.roles], platforms: [...draft.platforms], formAnswers: draft.formAnswers },
     !grant && view.canSendAtOnce
       ? { mode: draft.letter, ...(acceptAutomatic ? { acceptAutomatic: true as const } : {}) }
       : {},
@@ -158,6 +164,9 @@ interface FieldsProps {
   readonly roles: readonly AutomationRoleOption[];
   readonly platforms: readonly AutomationPlatform[];
   readonly canSendAtOnce: boolean;
+  /** Ответы и счёт вакансий есть только там, где отклики отправляет приложение. */
+  readonly hasForms: boolean;
+  readonly startAtAnswers: boolean;
 }
 
 function DayLimitField({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft' | 'setDraft'>) {
@@ -180,7 +189,23 @@ function DayLimitField({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft'
   );
 }
 
-function SheetFields({ id, draft, setDraft, roles, platforms, canSendAtOnce }: FieldsProps) {
+function PauseField({ id, draft, setDraft }: Pick<FieldsProps, 'id' | 'draft' | 'setDraft'>) {
+  return (
+    <div className="au3-f">
+      <label className="au3-l" htmlFor={`${id}-pause`}>
+        {t('Пауза до')} <span className="au3-opt">{t('необязательно')}</span>
+      </label>
+      <DateInput
+        className="au3-in"
+        id={`${id}-pause`}
+        value={draft.pauseUntil}
+        onChange={(pauseUntil) => setDraft({ ...draft, pauseUntil })}
+      />
+    </div>
+  );
+}
+
+function SheetFields({ id, draft, setDraft, roles, platforms, canSendAtOnce, hasForms, startAtAnswers }: FieldsProps) {
   return (
     <>
       {roles.length > 0 ? (
@@ -199,6 +224,7 @@ function SheetFields({ id, draft, setDraft, roles, platforms, canSendAtOnce }: F
         selected={draft.platforms}
         onChange={(next) => setDraft({ ...draft, platforms: next })}
       />
+      {hasForms ? <MatchCount roles={draft.roles} platforms={draft.platforms} /> : null}
       <DayLimitField id={id} draft={draft} setDraft={setDraft} />
       {canSendAtOnce ? (
         <fieldset className="au3-f">
@@ -212,17 +238,15 @@ function SheetFields({ id, draft, setDraft, roles, platforms, canSendAtOnce }: F
           />
         </fieldset>
       ) : null}
-      <div className="au3-f">
-        <label className="au3-l" htmlFor={`${id}-pause`}>
-          {t('Пауза до')} <span className="au3-opt">{t('необязательно')}</span>
-        </label>
-        <DateInput
-          className="au3-in"
-          id={`${id}-pause`}
-          value={draft.pauseUntil}
-          onChange={(pauseUntil) => setDraft({ ...draft, pauseUntil })}
+      {hasForms ? (
+        <FormAnswerFields
+          id={id}
+          answers={draft.formAnswers}
+          onChange={(formAnswers) => setDraft({ ...draft, formAnswers })}
+          startAtOpen={startAtAnswers}
         />
-      </div>
+      ) : null}
+      <PauseField id={id} draft={draft} setDraft={setDraft} />
     </>
   );
 }
@@ -308,19 +332,21 @@ function useRoleOptions(ruleRoles: readonly string[]): readonly AutomationRoleOp
   return automationRoleOptions(ruleRoles, campaign?.roles.value ?? [], campaign?.titlesRu);
 }
 
-const draftOf = ({ rules, mode }: AutomationSheetProps['snapshot']['settings'], dayLimit: number): AutomationDraft => ({
+const draftOf = ({ settings: { rules, mode }, autoApply }: AutomationSheetProps['snapshot'], dayLimit: number): AutomationDraft => ({
   roles: rules.roles,
   platforms: rules.platforms,
   dayLimit: String(dayLimit || rules.platforms.length),
   letter: mode === 'automatic' ? 'automatic' : 'approval_required',
   pauseUntil: '',
+  // Ответ про SMS из прежней анкеты кандидат видит и подтверждает сохранением.
+  formAnswers: { ...(autoApply?.recalledSms === undefined ? {} : { sms: autoApply.recalledSms }), ...rules.formAnswers },
   consent: false,
 });
 
-function RulesSheet({ open, snapshot, view, outdated, onClose, onSaved, onFailed }: AutomationSheetProps) {
+function RulesSheet({ open, snapshot, view, outdated, startAtAnswers = false, onClose, onSaved, onFailed }: AutomationSheetProps) {
   const id = useId();
   const { settings } = snapshot;
-  const [draft, setDraft] = useState(() => draftOf(settings, view.dayLimit));
+  const [draft, setDraft] = useState(() => draftOf(snapshot, view.dayLimit));
   const roles = useRoleOptions(settings.rules.roles);
   const missing = missingConsents(view, draft.letter === 'automatic');
   const [busy, setBusy] = useState(false);
@@ -358,6 +384,8 @@ function RulesSheet({ open, snapshot, view, outdated, onClose, onSaved, onFailed
         roles={roles}
         platforms={platformChoice(snapshot)}
         canSendAtOnce={view.canSendAtOnce}
+        hasForms={Boolean(snapshot.autoApply)}
+        startAtAnswers={startAtAnswers}
       />
       {missing.length > 0 ? (
         <ConsentCheck id={id} draft={draft} setDraft={setDraft} missing={missing} />

@@ -784,6 +784,7 @@
 "Ссылка недействительна. Запросите новую.":["Este enlace ya no es válido. Solicita uno nuevo."],\
 "Текущий пароль указан неверно.":["La contraseña actual no es correcta."],\
 "Этот email уже связан с другим аккаунтом.":["Este correo ya está vinculado a otra cuenta."],\
+"Проверьте роли, совпадение и площадки.":["Revisa los puestos, la compatibilidad y los portales de empleo."],\
 "Исход отклика не записался.":["No se registró el resultado de la candidatura."],\
 "Исход отклика уже записан.":["El resultado de esta candidatura ya está guardado."],\
 "Неверный запрос.":["Solicitud no válida."],\
@@ -898,7 +899,6 @@
 "Передайте до 100 своих карточек с отказом.":["Envía hasta 100 de tus candidaturas rechazadas."],\
 "Проверьте действие очереди.":["Revisa la acción de la cola."],\
 "Проверьте режим и обязательные согласия.":["Revisa el modo y los consentimientos obligatorios."],\
-"Проверьте роли, совпадение и площадки.":["Revisa los puestos, la compatibilidad y los portales de empleo."],\
 "Проверьте список вакансий и материалы.":["Revisa la lista de ofertas y los materiales."],\
 "Проверьте текст письма.":["Revisa el texto de la carta."],\
 "Проверьте фильтр и массовое действие.":["Revisa el filtro y la acción masiva."],\
@@ -5070,6 +5070,12 @@
 "«{name}» и вся его история исчезнут навсегда.":["«",["name"],"» y todo su historial se eliminarán para siempre."],\
 "Не получилось удалить. Повторите.":["No se pudo eliminar. Inténtelo de nuevo."],\
 "Удалить отклик?":["¿Eliminar la candidatura?"],\
+"Вам есть 18 лет?":["¿Tiene 18 años o más?"],\
+"Можно присылать вам SMS об отклике?":["¿Se le pueden enviar SMS sobre su candidatura?"],\
+"Можно проверить вашу биографию и запросить отзыв у прежних работодателей?":["¿Se pueden verificar sus antecedentes y pedir referencias a sus empleadores anteriores?"],\
+"Ответы для форм работодателей":["Respuestas para formularios de empresas"],\
+"Принимаете правила компании и неразглашение на время отбора?":["¿Acepta las normas de la empresa y la confidencialidad durante la selección?"],\
+"Согласны решать споры с работодателем в арбитраже, а не в суде?":["¿Acepta resolver los conflictos con el empleador por arbitraje y no en los tribunales?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," rechazo"],"other":["#"," rechazos"]}],": qué corregir"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Oferta de trabajo"],"other":["Ofertas de trabajo"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Las candidaturas automáticas se cuentan aparte. Estas cifras no incluyen ",["sent","plural",{"one":["#"," candidatura automática"],"other":["#"," candidaturas automáticas"]}]," ni ",["answers","plural",{"one":["#"," respuesta"],"other":["#"," respuestas"]}]," a ellas."],\
@@ -5085,6 +5091,7 @@
 "Другой способ":["Otra forma"],\
 "Подготовиться к интервью":["Prepararme para la entrevista"],\
 "Открываем…":["Abriendo…"],\
+"{count, plural, one {Под правило подходит # вакансия} few {Под правило подходят # вакансии} many {Под правило подходит # вакансий} other {Под правило подходит # вакансии}}":[["count","plural",{"one":["#"," oferta cumple su regla"],"other":["#"," ofertas cumplen su regla"]}]],\
 "Добавить отклик":["Añadir candidatura"],\
 "Добавить отклик вручную":["Añadir candidatura manualmente"],\
 "Откликов пока нет":["Aún no hay candidaturas"],\
@@ -5162,6 +5169,7 @@
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru no confirmó tu candidatura, compruébala en hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru aceptó la candidatura sin carta, compruébala en hh.ru"],\
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn no confirmó tu candidatura, compruébala en LinkedIn"],\
+"{company}: в письме есть факт, которого нет в профиле: «{fact}»":[["company"],": la carta incluye un dato que no está en tu perfil: «",["fact"],"»"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": el formulario requiere tu consentimiento, candidatura no enviada"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": la oferta es en otra ciudad, candidatura no enviada"],\
 "{company}: на сайте нужен вход, отклик не отправлен":[["company"],": el sitio pide iniciar sesión, candidatura no enviada"],\
@@ -5174,17 +5182,23 @@
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": tu currículum está oculto en hh.ru, candidatura no enviada"],\
 "{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": el sitio pide pasar una verificación, candidatura no enviada"],\
 "{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": el sitio de la empresa no confirmó tu candidatura, compruébala"],\
+"{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}":[["count","plural",{"one":["#"," candidatura espera"],"other":["#"," candidaturas esperan"]}]," sus respuestas para formularios: ",["topics"]],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," candidatura espera"],"other":["#"," candidaturas esperan"]}]," su envío: abre la aplicación en tu ordenador"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Aún no hay respuesta a tu última ","#"," candidatura automática"],"other":["Aún no hay respuesta a tus últimas ","#"," candidaturas automáticas"]}]],\
 "LinkedIn просит пройти проверку":["LinkedIn pide pasar una verificación"],\
+"SMS об отклике":["SMS sobre la candidatura"],\
 "Автоотклики доступны на тарифе Max":["Las candidaturas automáticas están disponibles en Max"],\
 "Автоотклики ждут вашего согласия на отправку":["Las candidaturas automáticas esperan tu consentimiento para enviarse"],\
 "Автоотклики этого месяца закончились":["Se agotaron las candidaturas automáticas de este mes"],\
+"арбитраж":["arbitraje"],\
+"возраст":["edad"],\
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Inicia sesión en hh.ru para continuar las candidaturas automáticas"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Inicia sesión en LinkedIn para continuar allí las candidaturas automáticas"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Cambia LinkedIn a inglés para continuar allí las candidaturas automáticas"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Actualiza la aplicación OpenQareer para continuar las candidaturas automáticas"],\
 "Подтвердите резюме на hh.ru для автооткликов":["Confirma tu currículum de hh.ru para las candidaturas automáticas"],\
+"правила компании":["normas de la empresa"],\
+"проверка биографии":["verificación de antecedentes"],\
 "Сайты работодателей":["Sitios de las empresas"],\
 "Подтверждение сведений":["Confirmación de los datos"],\
 "Согласие с условиями сайта":["Aceptación de las condiciones del sitio"],\

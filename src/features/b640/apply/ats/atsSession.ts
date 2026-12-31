@@ -5,6 +5,7 @@ import { loadAtsFacts, loadAtsLetter, loadAtsResume } from './atsFacts';
 import { isCoverLetterFile, isResumeFile } from './atsFieldPlan';
 import type { AtsConfirmation, AtsFile, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
+import { loadFormAnswers } from './atsFormAnswers';
 import { withKnownOptions } from './atsKnownOptions';
 import { hasApplyMandate, mandateScope, NO_SCOPE, type MandateScope } from './atsMandate';
 import {
@@ -126,19 +127,25 @@ export function closeCandidateWindow(): Promise<void> {
   });
 }
 
+const ANSWERS_UNREAD = 'form_answers_unread';
+export const isAnswersUnread = (reason: unknown): boolean => reason instanceof Error && reason.message === ANSWERS_UNREAD;
+
 /** Открыть форму, когда окно уже наше. */
 export async function readFormAt(
   vacancyId: string,
   address: AtsAddress,
   employer: string,
+  automatic = false,
 ): Promise<Opened> {
   // Согласия не прочитаны — считаем, что их нет.
   const versions = acceptedVersions().catch((): readonly string[] => []);
-  const [facts, accepted] = await Promise.all([loadAtsFacts(), versions]);
+  const [facts, accepted, answers] = await Promise.all([loadAtsFacts(), versions, loadFormAnswers()]);
+  // Кандидат уже мог ответить: автоотклик не передаёт ему форму из-за сбоя чтения.
+  if (automatic && answers === null) throw new Error(ANSWERS_UNREAD);
   try {
     const report = await desktop.openAtsForm(vacancyId, address.url);
     if (!report) throw new Error('ats_no_answer');
-    const form = formOf(report, address.host, employer, undefined, mandateScope(accepted));
+    const form = formOf(report, address.host, employer, undefined, mandateScope(accepted), answers ?? {});
     if ('kind' in form) return form;
     // До поручения на отклик данные кандидата на сайте работодателя не набираются.
     if (!hasApplyMandate(accepted)) return { kind: 'form', form, facts };

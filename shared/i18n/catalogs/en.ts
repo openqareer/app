@@ -784,6 +784,7 @@
 "Ссылка недействительна. Запросите новую.":["This link is no longer valid. Request a new one."],\
 "Текущий пароль указан неверно.":["The current password is incorrect."],\
 "Этот email уже связан с другим аккаунтом.":["This email is already linked to another account."],\
+"Проверьте роли, совпадение и площадки.":["Check the roles, match and job sites."],\
 "Исход отклика не записался.":["The application result wasn’t recorded."],\
 "Исход отклика уже записан.":["The result of this application is already saved."],\
 "Неверный запрос.":["Invalid request."],\
@@ -898,7 +899,6 @@
 "Передайте до 100 своих карточек с отказом.":["Send up to 100 of your rejected applications."],\
 "Проверьте действие очереди.":["Check the queue action."],\
 "Проверьте режим и обязательные согласия.":["Check the mode and the required consents."],\
-"Проверьте роли, совпадение и площадки.":["Check the roles, match and job sites."],\
 "Проверьте список вакансий и материалы.":["Check the job list and materials."],\
 "Проверьте текст письма.":["Check the letter text."],\
 "Проверьте фильтр и массовое действие.":["Check the filter and the bulk action."],\
@@ -5070,6 +5070,12 @@
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
+"Вам есть 18 лет?":["Are you 18 or older?"],\
+"Можно присылать вам SMS об отклике?":["Can employers text you about your application?"],\
+"Можно проверить вашу биографию и запросить отзыв у прежних работодателей?":["Can employers run a background check and contact your previous employers?"],\
+"Ответы для форм работодателей":["Answers for employer forms"],\
+"Принимаете правила компании и неразглашение на время отбора?":["Do you accept company rules and confidentiality during the hiring process?"],\
+"Согласны решать споры с работодателем в арбитраже, а не в суде?":["Do you agree to settle disputes with the employer in arbitration rather than in court?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," rejection"],"other":["#"," rejections"]}],": what to fix"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Offer"],"other":["Offers"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Auto-apply is counted separately. These numbers leave out ",["sent","plural",{"one":["#"," automatic application"],"other":["#"," automatic applications"]}]," and ",["answers","plural",{"one":["#"," reply"],"other":["#"," replies"]}]," to them."],\
@@ -5085,6 +5091,7 @@
 "Другой способ":["Another way"],\
 "Подготовиться к интервью":["Prepare for the interview"],\
 "Открываем…":["Opening…"],\
+"{count, plural, one {Под правило подходит # вакансия} few {Под правило подходят # вакансии} many {Под правило подходит # вакансий} other {Под правило подходит # вакансии}}":[["count","plural",{"one":["#"," job matches your rule"],"other":["#"," jobs match your rule"]}]],\
 "Добавить отклик":["Add application"],\
 "Добавить отклик вручную":["Add application manually"],\
 "Откликов пока нет":["No applications yet"],\
@@ -5162,6 +5169,7 @@
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru didn’t confirm your application, check it on hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru accepted the application without a letter, check it on hh.ru"],\
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn didn’t confirm your application, check it on LinkedIn"],\
+"{company}: в письме есть факт, которого нет в профиле: «{fact}»":[["company"],": the cover letter states something your profile doesn’t: “",["fact"],"”"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": the form needs your consent, application not sent"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": the job is in another city, application not sent"],\
 "{company}: на сайте нужен вход, отклик не отправлен":[["company"],": the site requires signing in, application not sent"],\
@@ -5174,17 +5182,23 @@
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": your resume is hidden on hh.ru, application not sent"],\
 "{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": the site asks you to pass a check, application not sent"],\
 "{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": the employer’s site didn’t confirm your application, please check it"],\
+"{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}":[["count","plural",{"one":["#"," application needs"],"other":["#"," applications need"]}]," your answers for forms: ",["topics"]],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," application is"],"other":["#"," applications are"]}]," waiting to be sent: open the app on your computer"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["No reply yet to your last ","#"," automatic application"],"other":["No reply yet to your last ","#"," automatic applications"]}]],\
 "LinkedIn просит пройти проверку":["LinkedIn asks you to pass a check"],\
+"SMS об отклике":["texts about the application"],\
 "Автоотклики доступны на тарифе Max":["Auto-apply is available on Max"],\
 "Автоотклики ждут вашего согласия на отправку":["Auto-apply needs your consent to send applications"],\
 "Автоотклики этого месяца закончились":["You’ve used all automatic applications for this month"],\
+"арбитраж":["arbitration"],\
+"возраст":["age"],\
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Sign in to hh.ru to continue auto-apply"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Sign in to LinkedIn to continue auto-apply there"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Switch LinkedIn to English to continue auto-apply there"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Update the OpenQareer app to continue auto-apply"],\
 "Подтвердите резюме на hh.ru для автооткликов":["Confirm your hh.ru resume for auto-apply"],\
+"правила компании":["company rules"],\
+"проверка биографии":["background check"],\
 "Сайты работодателей":["Employer sites"],\
 "Подтверждение сведений":["Confirmation of accuracy"],\
 "Согласие с условиями сайта":["Agreement to the site’s terms"],\

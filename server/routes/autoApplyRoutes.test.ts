@@ -1,3 +1,4 @@
+import { letterTextHash } from '../domain/letterFactCheck';
 import { HH_DELIVERY_RECEIPT, markApplicationApplied } from '../candidate/candidateActionExecutor';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -516,6 +517,7 @@ describe('B952: письмо сверяется с профилем перед �
     const letter = pitch.json().data.emailPitch.body as string;
     expect(letter).toContain(line);
     h.repository.replaceLetter(h.candidateId, 'c1', letter, true);
+    h.repository.markLetter(h.candidateId, 'c1', { text: letterTextHash(letter), missing: [] });
     const at = new Date(Date.now() - 20 * 60_000).toISOString();
     h.repository.transitionQueueItem(h.candidateId, h.item.id, 'approve', at, by);
     h.passPause();
@@ -540,6 +542,17 @@ describe('B952: письмо сверяется с профилем перед �
       expect(h.status()).toBe('pending_approval');
     },
   );
+
+  it.each([
+    ['не сверено', undefined],
+    ['с фразой не из профиля', ['на 40 %']],
+  ])('B1012: письмо %s — по правилу отклик не выдаётся', async (_name, missing) => {
+    const h = await stand(WORDS, 'automatic_consent');
+    if (missing) h.repository.markLetter(h.candidateId, 'c1', { text: letterTextHash(h.letter), missing });
+    else h.repository.markLetter(h.candidateId, 'c1', { text: letterTextHash(h.letter), missing: null });
+    expect((await h.claim()).task).toBeNull();
+    expect(h.status()).toBe('pending_approval');
+  });
 
   it('место удалили, когда отклик уже у приложения: перед нажатием он останавливается', async () => {
     const h = await stand(WORDS, 'automatic_consent');

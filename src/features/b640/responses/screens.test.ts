@@ -35,6 +35,7 @@ const DRAFT: AutomationDraft = {
   dayLimit: '30',
   letter: 'approval_required',
   pauseUntil: '',
+  formAnswers: {},
 };
 
 const CARD = companyNodePath('Гринкод');

@@ -3,7 +3,6 @@ import type { AnswerDraft } from '../model/formModel';
 import type { AtsConsentJournal } from './atsConsentJournal';
 import type * as desktop from './atsDesktop';
 import {
-  categoryOf,
   clearedChoice,
   isCoverLetter,
   isCoverLetterFile,
@@ -13,14 +12,17 @@ import {
   planForm,
   takesLetter,
   type AtsConsentRecord,
+  type AtsPlan,
   type CandidateFacts,
 } from './atsFieldPlan';
 import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
-import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
+import { askedFields, fieldAnswers, isBeyondForm, isMarketing, isNumeric, missingAnswers, openFields } from './atsQuestions';
+import { savedAnswer } from './atsAnswerRules';
+import type { FormAnswers } from '../../../../../shared/formAnswers';
 import { NO_SCOPE, type MandateScope } from './atsMandate';
-import { isBareTermsLabel, linksToRules, mandatedLabel } from './atsMandatedLabel';
+import { isBareTermsLabel, linksToRules, mandatedLabel, signsTruth } from './atsMandatedLabel';
 import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
@@ -43,6 +45,8 @@ export interface AtsForm {
   readonly consents: readonly AtsConsentRecord[];
   /** Какие галочки называет принятое поручение. */
   readonly scope?: MandateScope;
+  /** B1012: ответы кандидата из «Настроить». */
+  readonly answers?: FormAnswers;
   /** Кандидат знает, что поля для письма в форме нет. */
   readonly isLetterless?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
@@ -79,6 +83,8 @@ export type AtsRunResult =
       readonly form: AtsForm;
       /** Поля, ответ на которые форма не взяла. */
       readonly rejected?: readonly string[];
+      /** Не хватает только ответов из «Настроить». */
+      readonly waitsForAnswers?: true;
     }
   /** Все страницы пройдены, поля для письма нет: без письма отклик уходит новым нажатием. */
   | { readonly kind: 'no_letter'; readonly form: AtsForm }
@@ -110,12 +116,21 @@ function mandateOf(
   hasLetter: boolean,
   host: string,
   employer: string,
-): Pick<AtsField, 'mandated' | 'isBesideLetter'> {
+): Pick<AtsField, 'mandated' | 'isBesideLetter' | 'signs'> {
   if (!field.required) return {};
+  if (field.kind === 'text' && signsTruth(field.label))
+    return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
   const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
   const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
   if (!mandated) return {};
   return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };
+}
+
+/** B1012: вопрос, на который кандидат отвечает один раз в «Настроить». */
+function savedOf({ label, required }: AtsField, answers: FormAnswers, scope: MandateScope): Pick<AtsField, 'saved' | 'waitsFor'> {
+  const answer = required ? savedAnswer(label, answers, scope) : null;
+  if (!answer) return {};
+  return typeof answer === 'string' ? { saved: answer } : { waitsFor: answer.missing };
 }
 
 /** Прочитанная страница: форма — или почему её отправляет кандидат сам. */
@@ -125,6 +140,7 @@ export function formOf(
   employer: string,
   before?: AtsForm,
   scope = before?.scope ?? NO_SCOPE,
+  answers: FormAnswers = before?.answers ?? {},
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
@@ -137,6 +153,7 @@ export function formOf(
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
     ...(scope.policy && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
     ...(scope.terms ? mandateOf(field, hasLetter, host, employer) : {}),
+    ...savedOf(field, answers, scope),
   }));
   const form: AtsForm = {
     adapter: report.adapter,
@@ -146,11 +163,12 @@ export function formOf(
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
     ...(scope.policy ? { scope } : {}),
+    ...(scope.terms ? { answers } : {}),
     ...(before?.isLetterless ? { isLetterless: true as const } : {}),
     recorded: before?.recorded ?? [],
   };
   if (!isBeyondForm(allFields(form))) return form;
-  const asksConsent = page.some((field) => field.required && categoryOf(field) === 'marketing');
+  const asksConsent = page.some(isMarketing);
   return { ...manual('other', host), ...(asksConsent ? { consent: true as const } : {}) };
 }
 
@@ -355,6 +373,12 @@ async function reread(
   return 'kind' in next ? next : withOldOptions(next, form);
 }
 
+/** Отклик держат только ответы, которых кандидат ещё не дал в «Настроить». */
+function waitsOnlyForAnswers(open: readonly AtsField[], page: readonly AtsField[], { questions }: Pick<AtsPlan, 'questions'>): boolean {
+  const waiting = new Set(page.filter(({ waitsFor }) => waitsFor).map(({ key }) => key));
+  return open.every(({ key }) => waiting.has(key)) && questions.every(({ key, required }) => !required || waiting.has(key));
+}
+
 type Page =
   | { readonly kind: 'filled'; readonly form: AtsForm; readonly values: Filled['values'] }
   | AtsRunResult;
@@ -394,7 +418,9 @@ async function fillPage(
   const letterFile = place ? input.letterFile : null;
   const facts = shownFacts(candidateFacts({ ...input, letterFile }, form.page));
   const plan = planForm(form.page, facts, context);
-  if (missingAnswers(form.page, input.draft) > 0) {
+  const open = openFields(form.page, input.draft);
+  if (open.length > 0) {
+    if (input.automatic && waitsOnlyForAnswers(open, form.page, plan)) return { kind: 'ask', form, waitsForAnswers: true };
     // Без кандидата согласие не вопрос анкеты: причина остановки называется прямо.
     const isConsent = input.automatic && needsConsent(plan);
     return isConsent ? { ...manual('other', form.host), consent: true } : { kind: 'ask', form };
