@@ -140,6 +140,18 @@ export async function updateCandidateAutomationRules(
   return readDataObject<{ settings: CandidateAutomationSettings }>(response).then((value) => value.settings);
 }
 
+/** Сколько вакансий сейчас подходит под эти роли и площадки. */
+export async function countAutomationMatches(
+  rules: Pick<CandidateAutomationRules, 'roles' | 'platforms'>,
+): Promise<number> {
+  const response = await apiFetch('/api/v1/candidate/b640/auto-apply/matches', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(rules),
+  });
+  return readDataObject<{ count: number }>(response).then(({ count }) => count);
+}
+
 export async function listCandidateAutomationQueue(
   filter: AutomationQueueFilter = {},
 ): Promise<AutomationQueuePage> {

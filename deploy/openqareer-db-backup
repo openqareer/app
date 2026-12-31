@@ -9,6 +9,8 @@
 #          скорость чтения ограничена OPENQAREER_BACKUP_READ_MBPS (100 МБ/с). Целостность на хосте
 #          не проверяется (нет места): quick_check делает openqareer-db-restore-drill там, где место
 #          есть. Хранятся 2 последние.
+#  mail  — каждую ночь последней (B1013): база писем кандидатов и папка их зашифрованных исходников
+#          одним tar; хранится 14 дней. Пока OPENQAREER_MAIL_DATABASE_PATH не задан, шага нет.
 # users: копия → проверка → zstd -T2 | age -R <публичный ключ> | rclone rcat потоком, без архива на
 # диске (B902: архив 5,5 ГБ съедал место) → сверка размера и sha256 объекта из S3 → манифест →
 # сообщение владельцу. Архивы users от прежних версий удаляются только после такой же сверки. Сторож: WAL > 2 ГБ (при потоке full — 8 ГБ, читатель держит
@@ -22,7 +24,7 @@ umask 077
 readonly DB="${OPENQAREER_DATABASE_PATH:-/var/lib/openqareer/openqareer.db}"
 readonly WORK="${OPENQAREER_BACKUP_DIR:-/var/lib/openqareer-backup}"
 readonly BACKUP_ENV=/etc/openqareer/backup.env
-readonly APP_ENV=/etc/openqareer/openqareer.env
+readonly APP_ENV="${OPENQAREER_APP_ENV:-/etc/openqareer/openqareer.env}"
 readonly RECIPIENT=/etc/openqareer/backup-age.pub
 readonly LIB="${OPENQAREER_BACKUP_LIB:-/usr/local/lib/openqareer}"
 readonly NODE="${OPENQAREER_NODE:-/opt/openqareer/node-v24.14.1-linux-x64/bin/node}"
@@ -50,13 +52,21 @@ key=''
 readback=''
 source_check=''
 guard_reason=''
+mail_db=''
+mail_raw=''
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 free_bytes() { df -Pk "$WORK" | awk 'NR == 2 { printf "%.0f\n", $4 * 1024 }'; }
 gb() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1073741824 }' | tr . ,; }
 # «7,0 ГБ» или «4,2 МБ»: копия незаменимых данных весит мегабайты.
 human() { awk -v b="$1" 'BEGIN { if (b >= 1073741824) printf "%.1f ГБ", b / 1073741824; else printf "%.1f МБ", b / 1048576 }' | tr . ,; }
 minutes() { awk -v s="$1" 'BEGIN { m = int(s / 60 + 0.5); if (m < 1) m = 1; print m }'; }
-tier_word() { [[ "$tier" == full ]] && printf 'полная копия' || printf 'копия данных'; }
+tier_word() {
+  case "$tier" in
+    full) printf 'полная копия' ;;
+    mail) printf 'копия писем' ;;
+    *) printf 'копия данных' ;;
+  esac
+}
 
 # Значение одной переменной из env-файла без чтения остальных.
 env_value() {
@@ -220,7 +230,8 @@ remote_size() {
 # B902: копия → zstd → age → объект в S3 одним потоком, архива на диске нет. sha256 и размер
 # считаются по пути (tee); затем размер в бакете и чтение объекта обратно со сверкой sha256.
 # Только после этого файл копии удаляется. Обрыв любой стадии (pipefail) удаляет недозагруженный объект.
-stream_users() {
+# Команда в аргументах выдаёт содержимое архива на stdout.
+stream_object() {
   step='сжатие, шифрование и загрузка в S3'
   rm -f -- "$WORK/users.sum.json"
   uploading=1
@@ -228,7 +239,7 @@ stream_users() {
   (
     trap - ERR
     set -o pipefail
-    nice -n 19 ionice -c3 zstd -T2 -q -c "$copy" |
+    "$@" | nice -n 19 ionice -c3 zstd -T2 -q -c |
       age -R "$RECIPIENT" |
       "$NODE" "$LIB/dbBackupStream.mjs" tee "$WORK/users.sum.json" |
       rclone rcat --s3-upload-concurrency 4 "oqs3:$BUCKET/$key"
@@ -243,8 +254,13 @@ stream_users() {
   (( remote == size && size > 0 )) || on_error "размер в бакете $remote не равен $size"
   readback_full
   uploading=''
+  rm -f -- "$WORK/users.sum.json"
+}
+
+stream_users() {
+  stream_object cat -- "$copy"
   wc -c < "$copy" | tr -d ' ' > "$USERS_SIZE_FILE"
-  rm -f -- "$copy" "$WORK/users.sum.json"
+  rm -f -- "$copy"
 }
 
 # B902, решение владельца 21.12: локальный архив users удаляется, когда проверено, что он целиком в
@@ -301,9 +317,9 @@ preflight_users() {
 manifest() {
   step='манифест'
   local -r commit="$(basename "$(readlink -f /srv/openqareer/current)")"
-  local -r format="$([[ "$tier" == full ]] && printf tar || printf db)"
+  local -r format="$([[ "$tier" == users ]] && printf db || printf tar)"
   printf '{"key":"%s","tier":"%s","format":"%s","readback":"%s","sourceCheck":"%s","bytes":%s,"sha256":"%s","check":"%s","result":"%s","sourceBytes":%s,"copySec":%s,"checkSec":%s,"packSec":%s,"uploadSec":%s,"commit":"%s","createdAt":"%s"}\n' \
-    "$key" "$tier" "$format" "$readback" "$source_check" "$size" "$sha" "$1" "$integrity" "$(stat -c %s "$DB")" "${@:2:4}" \
+    "$key" "$tier" "$format" "$readback" "$source_check" "$size" "$sha" "$1" "$integrity" "$(stat -c %s "$([[ "$tier" == mail ]] && printf %s "$mail_db" || printf %s "$DB")")" "${@:2:4}" \
     "$commit" "$(date -u +%FT%TZ)" > "$WORK/manifest.json"
   rclone copyto "$WORK/manifest.json" "oqs3:$BUCKET/${key%.db.zst.age}.json"
 }
@@ -412,6 +428,46 @@ run_full() {
   telegram "Бэкап базы $(TZ=Europe/Moscow date +'%d.%m %H:%M'), $(tier_word) — готово. $(human "$size"), поток в S3 без локальной копии, $(minutes $((t1 - t0))) мин; объект из S3 прочитан обратно, sha256 сошёлся; quick_check живой базы: $source_check. Скачать (ссылка 7 дней): $link"
 }
 
+# База писем — снимок одной транзакцией, исходники — после неё: файл появляется раньше своей строки,
+# поэтому у каждого письма из снимка исходник либо в архиве, либо уже удалён вместе с письмом.
+# Код 1 у tar — файл удалили во время чтения; это не сбой.
+pack_mail() {
+  local code=0
+  local -a parts=(-C "$WORK" "$(basename "$copy")")
+  if [[ -d "$mail_raw" ]]; then parts+=(-C "$(dirname "$mail_raw")" "$(basename "$mail_raw")"); fi
+  tar -cf - "${parts[@]}" || code=$?
+  (( code <= 1 ))
+}
+
+# Уровень mail: после остальных копий и ротации, поэтому его сбой их не задевает.
+run_mail() {
+  tier=mail
+  step='база писем'
+  key=''
+  mail_db="$(env_value OPENQAREER_MAIL_DATABASE_PATH "$APP_ENV")"
+  if [[ -z "$mail_db" ]]; then return 0; fi
+  if [[ ! -f "$mail_db" ]]; then
+    if [[ "$(env_value OPENQAREER_CANDIDATE_MAIL "$APP_ENV")" == on ]]; then on_error "почта включена, а базы писем $mail_db нет"; fi
+    return 0
+  fi
+  mail_raw="${mail_db%.db}-raw"
+  local stamp t0 t1 t2 t3
+  stamp="$(TZ=Europe/Moscow date +%Y%m%d-%H%M)"
+  key="db/mail/${stamp:0:4}/${stamp:4:2}/openqareer-mail-$stamp.db.zst.age"
+  copy="$WORK/mail.copy.db"
+  rm -f -- "$copy" "$copy"-*
+  t0="$(date +%s)"
+  step='копия писем'
+  "$NODE" "$LIB/dbBackupUserData.mjs" "$mail_db" "$copy" /dev/null &
+  guard $!
+  t1="$(date +%s)"; check_copy integrity_check
+  t2="$(date +%s)"; stream_object pack_mail
+  rm -f -- "$copy"
+  t3="$(date +%s)"
+  manifest integrity_check $((t1 - t0)) $((t2 - t1)) 0 $((t3 - t2))
+  log "done mail: key=$key bytes=$size stream=$((t3 - t2))s"
+}
+
 rotate() {
   step='ротация'
   local doomed
@@ -435,6 +491,7 @@ main() {
   fi
   tier=users
   rotate
+  if [[ "$requested" != full ]]; then run_mail; fi
 }
 
 # При `source` (тесты) только функции.

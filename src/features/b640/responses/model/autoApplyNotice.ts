@@ -3,12 +3,14 @@ import {
   AUTO_APPLY_OUTDATED,
   AUTO_APPLY_UNANSWERED_OFFER,
   AUTO_APPLY_WITHOUT_LETTER,
+  type AutoApplyAwaiting,
   type AutoApplyPlatform,
   type AutoApplyState,
   type AutoApplyStop,
   type AutoApplyUnconfirmed,
   type AutoApplyWaiting,
 } from '../../../../../shared/autoApply';
+import type { FormAnswerKey } from '../../../../../shared/formAnswers';
 import { HH_VPN_CHECK } from '../../../../../shared/hhVpnCheck';
 import { hhVpnText } from '../../../connections/hhVpn';
 import { hhApplyStep } from '../../../../../shared/hhCandidateSession';
@@ -47,6 +49,8 @@ export type AutoApplyNotice =
       readonly applicationId: string | null;
     }
   | { readonly kind: 'app'; readonly text: string }
+  /** B1012: формам не хватает ответов из «Настроить». */
+  | { readonly kind: 'answers'; readonly text: string }
   | { readonly kind: 'letter'; readonly text: string; readonly applicationId: string }
   | { readonly kind: 'pause_offer'; readonly text: string; readonly unanswered: number };
 
@@ -179,12 +183,41 @@ function unconfirmedNotice({ taskId, ...outcome }: AutoApplyUnconfirmed): AutoAp
   return { kind: 'unconfirmed', taskId, applicationId: outcome.applicationId, text: failedTextOf(outcome) };
 }
 
-function letterNotice({ count, company, applicationId }: AutoApplyWaiting): AutoApplyNotice {
+function letterNotice({ count, company, applicationId, missingFact }: AutoApplyWaiting): AutoApplyNotice {
+  if (missingFact) {
+    const text = t('{company}: в письме есть факт, которого нет в профиле: «{fact}»', { company, fact: missingFact });
+    return { kind: 'letter', applicationId, text };
+  }
   const text =
     count === 1
       ? t('{company}: письмо ждёт вашего одобрения', { company })
       : t('{company}: письмо ждёт вашего одобрения, всего писем: {count}', { company, count });
   return { kind: 'letter', applicationId, text };
+}
+
+const topicOf = (key: FormAnswerKey): string => {
+  switch (key) {
+    case 'background':
+      return t('проверка биографии');
+    case 'companyRules':
+      return t('правила компании');
+    case 'arbitration':
+      return t('арбитраж');
+    case 'adult':
+      return t('возраст');
+    case 'sms':
+      return t('SMS об отклике');
+  }
+};
+
+function answersNotice({ count, keys }: AutoApplyAwaiting): AutoApplyNotice {
+  return {
+    kind: 'answers',
+    text: t(
+      '{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}',
+      { count, topics: keys.map(topicOf).join(', ') },
+    ),
+  };
 }
 
 /** Отправляет приложение на компьютере: пока оно закрыто, отклики ждут и лимит дня не тратится. */
@@ -212,6 +245,7 @@ export function autoApplyNotice(
   if (state.stop) return stopNotice(state.stop);
   if (state.unconfirmed) return unconfirmedNotice(state.unconfirmed);
   if (state.waiting) return letterNotice(state.waiting);
+  if (state.awaiting) return answersNotice(state.awaiting);
   if (state.waitingForApp > 0) return appNotice(state.waitingForApp);
   const { unanswered } = state;
   // Кто-то ответил — счёт пошёл заново, прежнее «Оставить» больше ни к чему.

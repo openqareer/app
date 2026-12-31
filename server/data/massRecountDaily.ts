@@ -8,7 +8,12 @@ export type MassRecountKind = 'requirements' | 'fit' | 'fit_refresh' | 'fit_shad
 
 export const MASS_REQUIREMENTS_DAY_LIMIT = 5000;
 export const MASS_FIT_DAY_LIMIT = 5000;
-export const MASS_FIT_REFRESH_DAY_LIMIT = 1000;
+/**
+ * Percents counted again in the background after an edit of the profile. 31.12: 1000 a day was the
+ * main cost of the model, the same 1 713 vacancies of one account counted four times in a week. The
+ * shown page and an opened card are not held by it, and the previous percent stays on the screen.
+ */
+export const MASS_FIT_REFRESH_DAY_LIMIT = 100;
 /** Shadow calls of the incremental question per UTC day (02.12). */
 export const FIT_SHADOW_DAY_LIMIT = 200;
 

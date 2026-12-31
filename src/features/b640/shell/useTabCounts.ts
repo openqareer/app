@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { readSectionCache, writeSectionCache } from '../../shell/sectionCache';
 import { listApplicationsPool } from '../../applications/applicationsApi';
 import { getB640CompanyPage } from '../companies/companiesApi';
 import { getResponseSummary } from '../responses/data/responseSummaryApi';
 import { buildNodePath } from '../routes';
 import { forgetListTotal, useListTotal } from './listTotal';
+import { onSavedChange } from './savedChange';
 import type { B640TabSetId } from '../routes/types';
 import { getFirstListPage } from '../vacancies/b640Api';
 import { isSaved } from '../vacancies/vacancyLinks';
@@ -96,11 +97,39 @@ function withListTotal(
   return tabs === 'vacancies' && listed !== undefined ? { ...counts, s07: listed } : counts;
 }
 
+function withSavedChange(counts: TabCounts, change: number): TabCounts {
+  const { v06s } = counts;
+  return v06s === undefined ? counts : { ...counts, v06s: Math.max(0, v06s + change) };
+}
+
+/** Прод 31.12: под «3 сохранённые вакансии» вкладка до минуты показывала 2. */
+function useSavedChange(setRead: Dispatch<SetStateAction<Read>>): void {
+  useEffect(
+    () =>
+      onSavedChange((change) => {
+        const key = cacheKey('vacancies');
+        const cached = readSectionCache<Cached>(key);
+        if (cached) {
+          writeSectionCache<Cached>(key, {
+            ...cached,
+            counts: withSavedChange(cached.counts, change),
+          });
+        }
+        setRead((current) => {
+          const counts = current.tabs === 'vacancies' ? current.counts : cached?.counts;
+          return counts ? { tabs: 'vacancies', counts: withSavedChange(counts, change) } : current;
+        });
+      }),
+    [setRead],
+  );
+}
+
 /** Прошлые числа видны с первого кадра; перечитываются при переходе, не чаще раза в минуту. */
 export function useTabCounts(tabs: B640TabSetId | undefined, path: string): TabCounts {
   const listed = useListTotal();
   useEffect(() => forgetListTotal, []);
   const [read, setRead] = useState<Read>({ counts: NONE });
+  useSavedChange(setRead);
   useEffect(() => {
     if (!tabs || !READERS[tabs]) return undefined;
     const cached = readSectionCache<Cached>(cacheKey(tabs));

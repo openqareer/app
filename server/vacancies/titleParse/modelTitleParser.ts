@@ -136,6 +136,9 @@ export interface TitleModelStepReport {
   readonly ms: number;
 }
 
+/** About $0.1 a day: a call of 40 titles cost $0.00034–0.00038 on prod (25–31.12). */
+export const TITLE_MODEL_DAILY_CALLS = 270;
+
 interface TitleModelStepOptions {
   readonly dailyCalls?: number;
   readonly maxBatches?: number;
@@ -217,7 +220,7 @@ export class TitleModelStep {
     private readonly parser: ModelTitleParser,
     options: TitleModelStepOptions = {},
   ) {
-    this.dailyCalls = options.dailyCalls ?? 2_000;
+    this.dailyCalls = options.dailyCalls ?? TITLE_MODEL_DAILY_CALLS;
     this.maxBatches = options.maxBatches ?? 3;
     this.now = options.now ?? Date.now;
     this.maxCallsPerRun = options.maxCallsPerRun ?? Number.POSITIVE_INFINITY;

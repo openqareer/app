@@ -1,4 +1,6 @@
 import { t } from '../../shared/i18n/t';
+import { FORM_ANSWER_KEYS } from '../../shared/formAnswers';
+import { keepAnswers } from './autoApplyFormAnswers';
 import { isRecordLost } from '../vacancies/recordLost';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -75,6 +77,7 @@ const rulesShape = z.object({
   minimumMatchPercent: z.number().int().min(0).max(100),
   platforms: z.array(z.enum(CANDIDATE_AUTOMATION_PLATFORMS)).min(1).max(CANDIDATE_AUTOMATION_PLATFORMS.length),
   excludeStopCompanies: z.boolean(),
+  formAnswers: z.partialRecord(z.enum(FORM_ANSWER_KEYS), z.boolean()).optional(),
 }).strict();
 const hasUniqueRoles = ({ roles }: { readonly roles: readonly string[] }) => new Set(roles.map((role) => role.toLowerCase())).size === roles.length;
 const rulesSchema = rulesShape.refine(hasUniqueRoles, 'duplicate_roles');
@@ -255,7 +258,7 @@ async function enableWithConsents(
   const settings = deps.automationRepository.saveSettings(candidateId, {
     enabled: true,
     mode: input.mode,
-    rules: input.rules ?? current.rules ?? DEFAULT_CANDIDATE_AUTOMATION_RULES,
+    rules: input.rules ? keepAnswers(input.rules, current.rules) : current.rules ?? DEFAULT_CANDIDATE_AUTOMATION_RULES,
   }, now);
   const runtime = deps.automationRepository.schedulerRepository.getRuntime(candidateId);
   if (!runtime.emergencyPaused) {
@@ -292,7 +295,7 @@ const saveAutomationRules: Handler = async (deps, request, reply) => {
   if (mode === 'automatic' && !deps.automationRepository.hasActiveConsent(candidate.id, 'automatic_submission')) {
     return sendError(reply, request, 400, 'automatic_consent_required', t('Для автоматической отправки нужно отдельное согласие.'), false);
   }
-  const settings = deps.automationRepository.saveSettings(candidate.id, { ...current, rules, ...(mode ? { mode } : {}) });
+  const settings = deps.automationRepository.saveSettings(candidate.id, { ...current, rules: keepAnswers(rules, current.rules), ...(mode ? { mode } : {}) });
   return reply.send({ data: { settings } });
 };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AutoApplyPlatform } from '../../shared/autoApply';
 import { at, NOT_SUBMITTED, queue, RESUME, setup } from '../testHelpers/autoApplyHarness';
-import { SITE_REST_MS } from './autoApplyLanes';
+import { createAutoApplyLanes, LaneRest, SITE_REST_MS, type AutoApplyLanePorts } from './autoApplyLanes';
 import { platformStopOf, resumePlatform } from './autoApplyStops';
 
 const ALL: readonly AutoApplyPlatform[] = ['hh', 'linkedin', 'site'];
@@ -21,6 +21,7 @@ describe('автоотклик через форму работодателя', 
       url: 'https://jobs.lever.co/acme/1/apply',
       company: 'Компания 1',
       letter: 'Письмо 1',
+      isLetterFactual: true,
       resume: RESUME,
     });
     expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({
@@ -34,6 +35,14 @@ describe('автоотклик через форму работодателя', 
     expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('sent');
     expect(harness.applied).toEqual(['card-1']);
     expect(harness.settle(item.id, { outcome: 'sent' }, 5)).toBe(false);
+  });
+
+  it('B1012: письмо одобрило правило, а не кандидат: верность сведений под ним не поручена', () => {
+    const item = queue(setup(ALL), 'site', '1', 0, undefined, 'automatic_consent');
+    const ports = { siteForm: () => item.payload.targetUrl, ownResume: () => RESUME } as unknown as AutoApplyLanePorts;
+    const task = createAutoApplyLanes(ports, new LaneRest()).site.task(item, at(0));
+    expect(task).toMatchObject({ letter: 'Письмо 1' });
+    expect(task).not.toHaveProperty('isLetterFactual');
   });
 
   it('версия приложения без форм и правило без сайтов отклик не получают', async () => {
@@ -283,6 +292,38 @@ describe('автоотклик через форму работодателя', 
     });
   });
 
+  it('B1012: форма ждёт ответов из «Настроить»: отклик остаётся в очереди и уходит после них', async () => {
+    let missing = false;
+    const harness = setup(ALL, { awaitsAnswers: () => missing });
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    missing = true;
+    expect(harness.settle(item.id, NOT_SUBMITTED('form_answers_needed'), 3)).toBe(true);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
+    expect(harness.refunded).toEqual([item.id]);
+    expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+    const later = async (from: number) => {
+      for (let step = 0; step < 6; step += 1) {
+        const { task } = await harness.claim(from + step * 10, ALL);
+        if (task) return task.taskId;
+      }
+      return null;
+    };
+    expect(await later(20)).toBeNull();
+    missing = false;
+    expect(await later(100)).toBe(item.id);
+  });
+
+  it('B1012: приложение просит ответы, которых сервер не ждёт: отклик достаётся кандидату, а не ходит кругом', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, NOT_SUBMITTED('form_answers_needed'), 3);
+    expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'failed', failureCode: 'questionnaire_required' });
+  });
+
   it('B979: без отметки «не нажимали» тот же код — неизвестный исход, лимит не возвращается', async () => {
     const harness = setup(ALL);
     const item = queue(harness, 'site', '1');
@@ -293,7 +334,38 @@ describe('автоотклик через форму работодателя', 
     expect(harness.refunded).toEqual([]);
   });
 
-  it.each(['form_captcha', 'form_account_required'])(
+  it('проверка до нажатия снимает только этот отклик: лимит цел, следующий сайт уходит, повтора нет', async () => {
+    const harness = setup(ALL);
+    const first = queue(harness, 'site', '1');
+    queue(harness, 'site', '2');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(first.id, NOT_SUBMITTED('form_captcha'), 3);
+
+    expect(harness.actions.getReceipt('alice', first.id)).toMatchObject({ status: 'failed', failureCode: 'form_captcha' });
+    expect(harness.refunded).toEqual([first.id]);
+    expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+    const { schedulerRepository } = harness.repository;
+    expect(schedulerRepository.countDailyAttempts('alice', at(3).toISOString().slice(0, 10), 'site')).toBe(0);
+    const next = (await harness.claim(30, ALL)).task!;
+    expect(next).toMatchObject({ platform: 'site', vacancyId: '2' });
+    harness.settle(next.taskId, { outcome: 'sent' }, 31);
+    expect((await harness.claim(300, ALL)).task).toBeNull();
+    // Кандидат открывает его сам: прежняя попытка не выдаёт себя за возможную отправку.
+    expect(harness.service.takeByHand('alice', '1', false, at(301))).toBe('taken');
+  });
+
+  it('проверка после нажатия: отклик мог уйти, поэтому он не отдаётся как неотправленный', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'form_captcha' }, 3);
+    expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
+    expect(harness.refunded).toEqual([]);
+  });
+
+  it.each(['form_account_required'])(
     '%s до нажатия: лимит возвращён, стоят только сайты, hh.ru идёт дальше',
     async (code) => {
       const harness = setup(ALL);

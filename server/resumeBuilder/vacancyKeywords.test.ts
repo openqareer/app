@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { extractVacancyKeywords } from './vacancyKeywords';
-import { poolIdFromVacancyLink } from './vacancyLink';
+import {
+  boardIdsFromVacancyLink,
+  catalogAddressesFromLink,
+  catalogKeyFromLink,
+  poolIdFromVacancyLink,
+} from './vacancyLink';
 
 describe('vacancy link → pool id (B567)', () => {
   it.each([
@@ -26,6 +31,80 @@ describe('vacancy link → pool id (B567)', () => {
     'ftp://hh.ru/vacancy/12345',
   ])('refuses %s', (link) => {
     expect(poolIdFromVacancyLink(link)).toBeUndefined();
+  });
+});
+
+describe('ссылка на вакансию каталога (B1018)', () => {
+  const card = 'vacancies/job/program-manager-at-endava-11jp0fy';
+
+  it.each([
+    [`https://openqareer.com/${card}`, '11jp0fy'],
+    [`https://www.openqareer.com/en/${card}/?utm_source=x`, '11jp0fy'],
+    [`https://openqareer.com/pt-br/${card}#apply`, '11jp0fy'],
+    [`https://evil.example/${card}`, undefined],
+    [`https://openqareer.com.evil.example/${card}`, undefined],
+    ['https://openqareer.com/vacancies/moscow/designer', undefined],
+    ['https://openqareer.com/vacancies/job/', undefined],
+  ])('карточка сайта %s', (link, key) => {
+    expect(catalogKeyFromLink(link)).toBe(key);
+  });
+
+  it.each([
+    [
+      'https://jobs.smartrecruiters.com/endava/744000169283909',
+      ['ats-smartrecruiters-endava:744000169283909'],
+    ],
+    [
+      'https://jobs.smartrecruiters.com/Endava/744000169283909-program-manager?trid=1',
+      ['ats-smartrecruiters-Endava:744000169283909', 'ats-smartrecruiters-endava:744000169283909'],
+    ],
+    [
+      'https://jobs.dayforcehcm.com/en-us/kestra/kestraholdings/jobs/9570',
+      ['ats-dayforce-kestra/kestraholdings:9570'],
+    ],
+    [
+      'https://jobs.dayforcehcm.com/kestra/KestraHoldings/jobs/9570/',
+      ['ats-dayforce-kestra/KestraHoldings:9570', 'ats-dayforce-kestra/kestraholdings:9570'],
+    ],
+    [
+      'https://chessmood.breezy.hr/p/f924d9d7cb61-general-manager/apply',
+      ['ats-breezy-chessmood:f924d9d7cb61'],
+    ],
+    ['https://apply.workable.com/acme/j/F43D230838/', ['ats-workable-acme:F43D230838']],
+    [
+      'https://acme.zohorecruit.com/jobs/Careers/736172000024827014/Buyer?source=x',
+      ['ats-zohorecruit-acme.zohorecruit.com:736172000024827014'],
+    ],
+    ['https://jobs.smartrecruiters.com/endava', []],
+    ['https://jobs.dayforcehcm.com/en-US/kestra/kestraholdings', []],
+    ['https://jobs.smartrecruiters.com.evil.example/endava/744000169283909', []],
+    ['не ссылка', []],
+  ])('доска %s', (link, ids) => {
+    expect(boardIdsFromVacancyLink(link)).toEqual(ids);
+  });
+
+  it.each([
+    [
+      'https://recruiting.paylocity.com/recruiting/jobs/Details/3361926/Acme/Buyer?source=x',
+      'https://recruiting.paylocity.com/Recruiting/Jobs/Details/3361926',
+    ],
+    [
+      'https://recruiting.paylocity.com/Recruiting/Jobs/Apply/3361926',
+      'https://recruiting.paylocity.com/Recruiting/Jobs/Details/3361926',
+    ],
+    [
+      'https://jobs.lever.co/tsmg/1e2ad646-6d0c-483d-9b9f-9683ae1a3544/apply?lever-source=x',
+      'https://jobs.lever.co/tsmg/1e2ad646-6d0c-483d-9b9f-9683ae1a3544',
+    ],
+    ['https://acme.bamboohr.com/careers/452/', 'https://acme.bamboohr.com/careers/452'],
+    ['https://acme.recruitee.com/o/buyer?x=1#top', 'https://acme.recruitee.com/o/buyer'],
+  ])('адрес в каталоге %s', (link, address) => {
+    expect(catalogAddressesFromLink(link)).toContain(address);
+  });
+
+  it('доска целиком и чужой сайт адреса не дают', () => {
+    expect(catalogAddressesFromLink('https://jobs.lever.co/tsmg')).toEqual([]);
+    expect(catalogAddressesFromLink('https://jobs.example.com/a/1')).toEqual([]);
   });
 });
 

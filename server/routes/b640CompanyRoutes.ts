@@ -25,6 +25,7 @@ import {
   companyMissing,
   registerB640CompanyPeopleRoute,
 } from './b640CompanyPeople';
+import { originQuery, readOriginVacancy, withOriginFirst } from './b640CompanyOrigin';
 import { directoryCompany, withDirectoryIndustry } from './companyDirectoryFacts';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
@@ -44,6 +45,7 @@ const listSchema = pageQuerySchema.extend({
 const cardSchema = z.object({
   offset: z.coerce.number().int().nonnegative().default(0),
   limit: z.coerce.number().int().positive().max(20).default(20),
+  ...originQuery,
 });
 
 const OTHER_LIMIT = 20;
@@ -138,13 +140,14 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
   if (!parsed.success) return badQuery(request, reply);
   const deps = withRequestScopedCandidateReads(backgroundDeps);
   const companyId = (request.params as { companyId: string }).companyId;
-  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
+  const origin = readOriginVacancy(deps, candidate.id, companyId, parsed.data.vacancy);
+  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true, origin });
   if (context.vacanciesPending) return buildingResponse(request);
   const row = findCompanyRow(context.rows, companyId);
   if (!row) return companyMissing(request, reply);
   const listContext = readB640ListContext(deps, candidate.id);
   const pool = (await readB640PoolRows(deps, request, candidate.id, listContext, {})) ?? [];
-  const own = pool.filter((item) => candidateCompanyKey(item.cluster.canonicalCompany) === row.key);
+  const own = withOriginFirst(pool, origin).filter((item) => candidateCompanyKey(item.cluster.canonicalCompany) === row.key);
   const byRoles = own.filter((item) => item.explanation.roleMatch !== 'none');
   const others = own.filter((item) => item.explanation.roleMatch === 'none');
   const { offset, limit } = parsed.data;

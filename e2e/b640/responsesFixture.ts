@@ -422,6 +422,8 @@ export interface ResponsesMockOptions {
   readonly automation?: boolean;
   /** B922: автоотклики пропускают вакансии, пока кандидат не назвал страны. */
   readonly needsWorkCountries?: boolean;
+  /** B1012: ответы для форм; пока чего-то нет, отклики их ждут. */
+  readonly formAnswers?: Readonly<Record<string, boolean>>;
   /** Сколько раз список откликов отвечает ошибкой, прежде чем отдать данные. */
   readonly failList?: number;
   /** Разбор отказов готов (откликов хватает); иначе — «мало данных». */
@@ -523,6 +525,7 @@ export async function mockResponses(
   let failList = options.failList ?? 0;
   const calls: string[] = [];
   const automation = {
+    formAnswers: options.formAnswers as Record<string, boolean> | undefined,
     enabled: options.automation ?? true,
     limits: { hh: 20, linkedin: 10 },
     roles: ['Руководитель разработки', 'Engineering Manager'],
@@ -591,7 +594,12 @@ export async function mockResponses(
       ).dailyLimits;
     }
     if (path.endsWith('/rules') && method === 'PUT') {
-      automation.roles = (route.request().postDataJSON() as { roles: string[] }).roles;
+      const rules = route.request().postDataJSON() as {
+        roles: string[];
+        formAnswers?: Record<string, boolean>;
+      };
+      automation.roles = rules.roles;
+      automation.formAnswers = rules.formAnswers;
     }
     const consents = ['drafts', 'send_after_approval', 'notifications'].map((key) => ({
       id: key,
@@ -611,6 +619,7 @@ export async function mockResponses(
         minimumMatchPercent: 80,
         platforms: ['hh', 'linkedin'],
         excludeStopCompanies: true,
+        ...(automation.formAnswers ? { formAnswers: automation.formAnswers } : {}),
       },
       updatedAt: null,
     };
@@ -640,6 +649,21 @@ export async function mockResponses(
           schedule,
           schedulerRuntime: { emergencyPaused: false },
           linkedinPublishing: { enabled: false, reason: '' },
+          ...(options.formAnswers
+            ? {
+                autoApply: {
+                  stop: null,
+                  unconfirmed: null,
+                  waiting: null,
+                  unanswered: 0,
+                  waitingForApp: 0,
+                  ...(automation.formAnswers?.background === undefined ||
+                  automation.formAnswers.arbitration === undefined
+                    ? { awaiting: { count: 3, keys: ['background', 'arbitration'] } }
+                    : {}),
+                },
+              }
+            : {}),
           ...(options.needsWorkCountries
             ? {
                 autoApply: {

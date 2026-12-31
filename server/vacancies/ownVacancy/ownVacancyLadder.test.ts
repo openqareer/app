@@ -36,6 +36,7 @@ function setup(
   } = {},
 ) {
   const enqueue = vi.fn();
+  const markOpened = vi.fn();
   const ladder = {
     account: vi.fn(() => ({ plan, unlimited: false, period: { startedAt: 'a', endsAt: 'b' } })),
     limitedUntil: vi.fn(() => options.limitedUntil ?? null),
@@ -57,10 +58,11 @@ function setup(
         getJobStatus: () => undefined,
         hasPreviousVersionCache: () => options.previousVersion ?? false,
         enqueue,
+        markOpened,
       },
     },
   } as never;
-  return { deps, ladder, enqueue };
+  return { deps, ladder, enqueue, markOpened };
 }
 
 describe('своя вакансия: просмотр списка ничего не списывает (лестница 03.12)', () => {
@@ -95,10 +97,11 @@ describe('своя вакансия: просмотр списка ничего 
 
 describe('своя вакансия: добавление — ручное действие', () => {
   it('Free тратит одну ручную попытку и ставит расчёт', () => {
-    const { deps, ladder, enqueue } = setup('free');
+    const { deps, ladder, enqueue, markOpened } = setup('free');
     startOwnVacancyComparison(deps, 'c1', RECORD);
     expect(ladder.consumeManualFit).toHaveBeenCalledTimes(1);
     expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(markOpened).toHaveBeenCalledTimes(1);
   });
 
   it('исчерпанные попытки — расчёт не ставится', () => {

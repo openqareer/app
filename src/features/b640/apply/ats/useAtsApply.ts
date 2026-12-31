@@ -11,9 +11,15 @@ import {
   releaseAtsAttempt,
   showAtsForm,
 } from './atsDesktop';
-import { takesLetter } from './atsFieldPlan';
+import { isResumeFile, takesLetter } from './atsFieldPlan';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
-import { allFields, isOffTarget, isSiteUnopened, type AtsManual, type AtsRunResult } from './atsRun';
+import {
+  allFields,
+  isOffTarget,
+  isSiteUnopened,
+  type AtsManual,
+  type AtsRunResult,
+} from './atsRun';
 import {
   closeCandidateWindow,
   inCandidateWindow,
@@ -58,6 +64,8 @@ export interface AtsApplyInput {
   readonly onSent: () => Promise<void>;
   readonly onAsk: () => void;
   readonly onManual: (reason: ManualApplyReason, host: string) => void;
+  /** Форма заполнена и ждёт проверки кандидата: отклик остаётся в его очереди, даже если окно закроют. */
+  readonly onCheck: (host: string) => void;
   /** Площадка ответила, что вакансия закрыта. */
   readonly onClosed: () => void;
 }
@@ -76,11 +84,20 @@ function letterPlaceOf(session: AtsSession | null): LetterPlace {
   return form.step === 'submit' || form.isLetterless ? 'none' : 'unknown';
 }
 
+/** Есть ли в форме место для резюме: Teamtailor дорисовывает поле файла позже. */
+function resumePlaceOf(session: AtsSession | null): LetterPlace {
+  if (!session) return 'unknown';
+  const { form } = session;
+  if (allFields(form).some(isResumeFile)) return 'found';
+  return form.step === 'submit' && form.adapter !== 'teamtailor' ? 'none' : 'unknown';
+}
+
 export interface AtsApplyControls {
   readonly rejected: Rejected;
   readonly state: AtsApplyState;
   readonly host: string;
   readonly letterPlace: LetterPlace;
+  readonly resumePlace: LetterPlace;
   /** Вопросы, на которые кандидат ещё не ответил. */
   readonly missing: number;
   /** Вопросы формы и то, что в них встанет. */
@@ -255,13 +272,22 @@ async function finish(core: Core, result: AtsRunResult, current: AtsSession): Pr
     return latest.current.onSent().catch(() => undefined);
   }
   if (result.kind === 'code' || result.kind === 'captcha' || result.kind === 'unconfirmed') {
-    core.held.current = (await windowOutcome(latest.current.vacancyId)) !== null;
+    const { vacancyId, onCheck } = latest.current;
+    core.held.current = (await windowOutcome(vacancyId)) !== null;
     const live = core.held.current;
+    if (result.kind === 'captcha' && result.unpressed) {
+      // Окно пропало до нажатия: отклик точно не ушёл, форму кандидат откроет заново.
+      if (!live) {
+        await settleByHand(vacancyId, false);
+        return core.toManual({ kind: 'manual', reason: 'captcha', host: result.host });
+      }
+      onCheck(result.host);
+    }
     if (result.kind !== 'code') {
-      show({ ...result, live });
+      show({ kind: result.kind, host: result.host, live });
       // Проверку проходит и отклик отправляет сам кандидат: заполненная форма сразу перед ним.
       if (result.kind === 'captcha' && live && alive.current) {
-        await showAtsForm(latest.current.vacancyId).catch(() => false);
+        await showAtsForm(vacancyId).catch(() => false);
       }
       return undefined;
     }
@@ -293,7 +319,7 @@ async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   let result: AtsRunResult = { kind: 'failed' };
   let isTaken = false;
   try {
-    if (!(await mandateAccepted())) return show({ kind: 'mandate' });
+    if (!(await mandateAccepted(current.form.scope))) return show({ kind: 'mandate' });
     const taken = await takeFromAutoApply(vacancyId, core.repeat.current);
     if (taken === 'sent' || taken === 'unknown') {
       core.dropSession();
@@ -367,13 +393,14 @@ function useFormView(
   session: AtsSession | null,
   draft: AnswerDraft,
   addressHost: string,
-): Pick<AtsApplyControls, 'host' | 'letterPlace' | 'missing' | 'items'> {
+): Pick<AtsApplyControls, 'host' | 'letterPlace' | 'resumePlace' | 'missing' | 'items'> {
   const host = session?.form.host ?? addressHost;
   return useMemo(() => {
     const fields = session ? allFields(session.form) : [];
     return {
       host,
       letterPlace: letterPlaceOf(session),
+      resumePlace: resumePlaceOf(session),
       missing: missingAnswers(fields, draft),
       items: sentItems(fields, draft, host),
     };

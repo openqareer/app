@@ -6,6 +6,7 @@ import type { VacancyFitView } from '../../../../../../shared/vacancyFit';
 import { vacancyFitPercent } from '../../../../../../shared/vacancyFitPercent';
 import { Icon, Link, type IconName } from '../../../kit';
 import { buildNodePath } from '../../../routes';
+import { closedConditionText } from '../../list/ownNoScore';
 import { fitBlockState } from '../fitRows';
 import type { VacancyFitState } from '../useVacancyFit';
 import {
@@ -187,6 +188,24 @@ function limitText(resetsAt: string | undefined): string {
     : t('Новые расчёты появятся в следующем месяце.');
 }
 
+/** Прод 31.12: вакансия вне условий поиска называлась «мало требований» при 15 требованиях. */
+function NoScoreNotice({
+  view,
+  phone,
+}: {
+  readonly view: VacancyFitView | undefined;
+  readonly phone: boolean;
+}) {
+  const closed = closedConditionText(view);
+  return (
+    <Notice
+      steady
+      title={closed ?? t('Мало требований для расчёта')}
+      text={closed ? '' : fewText(view, phone)}
+    />
+  );
+}
+
 /** Совпадение во всех состояниях g16z: считаем, не вышло, нет профиля, мало требований, разбор. */
 export function FitCard({
   fit,
@@ -233,8 +252,6 @@ export function FitCard({
   if (fit.view?.state === 'limited') {
     return <Notice title={t('Расчёты на месяц закончились')} text={limitText(fit.view.resetsAt)} />;
   }
-  if (state === 'few' || !fit.view) {
-    return <Notice title={t('Мало требований для расчёта')} text={fewText(fit.view, phone)} />;
-  }
+  if (state === 'few' || !fit.view) return <NoScoreNotice view={fit.view} phone={phone} />;
   return <Ready view={fit.view} vacancyId={vacancyId} onAnswered={fit.retry} />;
 }

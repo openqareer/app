@@ -37,6 +37,8 @@ interface NoticeProps {
   readonly state: AutoApplyState | null | undefined;
   readonly on: boolean;
   readonly onSetup: () => void;
+  /** Открыть «Настроить» на первом вопросе без ответа. */
+  readonly onAnswer: () => void;
   readonly reload: () => void;
 }
 
@@ -213,6 +215,16 @@ export function AutoApplyNotice(props: NoticeProps) {
   if (notice.kind === 'app') return <StatusLine className="ot-auto-note" state="wait" text={notice.text} />;
   if (notice.kind === 'stop') return <StopLine {...props} notice={notice} />;
   if (notice.kind === 'unconfirmed') return <UnconfirmedLine notice={notice} reload={props.reload} />;
+  if (notice.kind === 'answers') {
+    return (
+      <StatusLine
+        className="ot-auto-note"
+        state="wait"
+        text={notice.text}
+        action={<Button size="sm" onClick={props.onAnswer}>{t('Ответить')}</Button>}
+      />
+    );
+  }
   if (notice.kind === 'letter') {
     return (
       <StatusLine

@@ -28,16 +28,19 @@ export function Notice({
   title,
   text,
   heading = false,
+  steady = false,
   children,
 }: {
   readonly title: string;
   readonly text: string;
   /** Заголовок всего экрана, когда кроме карточки на нём ничего нет. */
   readonly heading?: boolean;
+  /** Место под две строки: от длины причины соседние блоки не двигаются. */
+  readonly steady?: boolean;
   readonly children?: ReactNode;
 }) {
   return (
-    <section className="vc2-card vc2-notice" role="status">
+    <section className={`vc2-card vc2-notice${steady ? ' is-steady' : ''}`} role="status">
       {heading ? <h2>{title}</h2> : null}
       <p>
         {heading ? null : <b>{title}</b>}

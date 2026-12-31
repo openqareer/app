@@ -237,8 +237,14 @@ describe('B861: определение региона учётной запис�
     expect(text).not.toMatch(/перенос|переезд|перемещ/u);
   });
 
+  it('политика и согласие называют путь соединения и что при этом видно', () => {
+    for (const slug of ['privacy', 'consent'] as const)
+      expect(JSON.stringify(LEGAL_CONTENT[slug])).toContain('Германия и США: серверы оператора');
+    expect(JSON.stringify(LEGAL_CONTENT.privacy)).toContain('Видны ваш IP-адрес, адрес сайта и время соединения');
+  });
+
   it('редакция пакета поднята вместе с текстом', () => {
-    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.13-2026-12-25');
+    expect(LEGAL_PACK_VERSION_ID).toBe('legal-v1.14-2026-12-31');
   });
 });
 

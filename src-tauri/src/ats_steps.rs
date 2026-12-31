@@ -89,9 +89,18 @@ async fn read_menus(app: &AppHandle, requests: Value) -> Result<Value, String> {
     })
     .await?;
     if job["done"] != true {
+        note(app, "options", "options_timeout");
+    }
+    menus_of(&job)
+}
+
+/// Lists read before the wait ran out are kept: one slow list costs only itself.
+fn menus_of(job: &Value) -> Result<Value, String> {
+    let results = &job["results"];
+    if job["done"] != true && results.as_object().map_or(true, |read| read.is_empty()) {
         return Err("options_timeout".to_string());
     }
-    Ok(job["results"].clone())
+    Ok(results.clone())
 }
 
 /// The form with the options of its closed lists. A list that would not open
@@ -105,7 +114,10 @@ pub(crate) async fn with_menus(app: &AppHandle, form: Value) -> Value {
     match read_menus(app, json!(requests)).await {
         Ok(menus) => merge_menus(form, &menus),
         Err(reason) => {
-            note(app, "options", &reason);
+            // A timeout is already written down where it happens.
+            if reason != "options_timeout" {
+                note(app, "options", &reason);
+            }
             form
         }
     }
@@ -218,6 +230,19 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_timeout_keeps_the_lists_already_read() {
+        let partial = json!({ "done": false, "results": { "id:a": [] } });
+        assert_eq!(menus_of(&partial), Ok(json!({ "id:a": [] })));
+        let nothing = json!({ "done": false, "results": {} });
+        assert_eq!(menus_of(&nothing), Err("options_timeout".to_string()));
+        assert_eq!(menus_of(&Value::Null), Err("options_timeout".to_string()));
+        assert_eq!(
+            menus_of(&json!({ "done": true, "results": {} })),
+            Ok(json!({}))
+        );
+    }
 
     #[test]
     fn only_closed_lists_are_opened_and_their_options_land_on_their_field() {

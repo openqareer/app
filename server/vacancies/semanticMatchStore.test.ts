@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { SemanticBackfill } from './titleParse/semanticBackfill';
 import { backfillMatchFactsBatch, ensureMatchFacts } from './matchFactsTable';
+import { backfillMatchLeadBatch, ensureMatchLead } from './matchLeadTable';
 
 const directories: string[] = [];
 const closers: Array<() => void> = [];
@@ -129,5 +130,37 @@ describe('подбор по таблице фактов (B702)', () => {
 
     database.prepare('UPDATE vacancy_pool_index SET expired = 1 WHERE id = ?').run('cto');
     expect(read()).toEqual(before.filter((id) => id !== 'cto'));
+  });
+});
+
+describe('подбор руководителю из узкой таблицы (B702)', () => {
+  it('полная таблица читается, а выключатель возвращает прежний запрос', () => {
+    const store = poolWith('semantic', true);
+    const path = paths.get(store)!;
+    const ids = (from: SqliteVacancyPoolStore) =>
+      from.queryMatchCandidates(vp, { nowMs, limit: 50 }).map((vacancy) => vacancy.id);
+    const before = ids(store);
+    const database = new DatabaseSync(path);
+    closers.push(() => database.close());
+    ensureMatchFacts(database);
+    while (!backfillMatchFactsBatch(database, 100).completed) {
+      /* до конца пула */
+    }
+    ensureMatchLead(database);
+    while (!backfillMatchLeadBatch(database, 100).completed) {
+      /* до конца разбора */
+    }
+    expect(ids(store)).toEqual(before);
+
+    // Пустая таблица показывает, откуда читает хранилище.
+    database.exec('DELETE FROM vacancy_match_lead');
+    expect(ids(store)).toEqual([]);
+    const off = new SqliteVacancyPoolStore({
+      databasePath: path,
+      matchMode: 'semantic',
+      matchLead: false,
+    });
+    closers.push(() => off.close());
+    expect(ids(off)).toEqual(before);
   });
 });

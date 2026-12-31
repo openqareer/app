@@ -364,6 +364,15 @@ describe('openqareer-env-set: пережатие и перепроверка (B8
     expect(() => run('OPENQAREER_MATCH_ROW_MOVE=count\n', file)).toThrow(/unexpected shape/u);
   });
 
+  it('узкая таблица подбора принимает только on и off (B702)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['on', 'off']) {
+      expect(run(`OPENQAREER_MATCH_LEAD=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_MATCH_LEAD=back\n', file)).toThrow(/unexpected shape/u);
+  });
+
   it('источники чужих сайтов принимают off, count, on и back (B907)', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
     writeFileSync(file, '');

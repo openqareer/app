@@ -3,7 +3,7 @@ import { t } from '../../../../../shared/i18n/t';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { ActionDock, Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { useScreenChrome } from '../../shell/ShellContext';
+import { useScreenChrome, useShell } from '../../shell/ShellContext';
 import { useMockupLayout } from '../useMockupLayout';
 import { WideCompanyCard } from '../wide/WideCompanyCard';
 import { companyAbout } from '../format';
@@ -118,10 +118,16 @@ function peopleNext(card: LoadedCard): PeopleNext {
   return { kind: 'recruiter', company: card.details.company.name };
 }
 
-function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly companyId: string }) {
+interface LoadedProps {
+  readonly card: LoadedCard;
+  readonly companyId: string;
+  readonly openedId: string | undefined;
+}
+
+function Loaded({ card, companyId, openedId }: LoadedProps) {
   const { company } = card.details;
   const want = useCompanyWant(card.markWant);
-  const people = usePeople(companyId, true);
+  const people = usePeople(companyId, true, openedId);
   const wide = useMockupLayout();
   const { draft, onWrite } = usePeopleDraft();
   const known = people.people.find(
@@ -134,6 +140,7 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
         want={want}
         people={people}
         next={peopleNext(card)}
+        openedId={openedId}
         draft={draft}
         known={known}
         onWrite={onWrite}
@@ -155,6 +162,7 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
           total={card.details.roleTotal}
           others={card.details.otherVacancies}
           othersTotal={card.details.otherTotal}
+          openedId={openedId}
           applications={card.details.applications}
           moreBusy={card.moreBusy}
           moreFailed={card.moreFailed}
@@ -168,7 +176,8 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
 
 /** Узел v10b: карточка компании — отметка «Хочу», вакансии по ролям и люди компании. */
 export function CompanyScreen({ companyId }: { readonly companyId: string }) {
-  const card = useCompany(companyId);
+  const openedId = new URLSearchParams(useShell().search).get('vacancy') ?? undefined;
+  const card = useCompany(companyId, openedId);
   const name = card.details?.company.name;
   const wide = useMockupLayout();
   // g19: на широком экране и телефоне в верхней полосе раздел, а название — в шапке карточки.
@@ -180,7 +189,7 @@ export function CompanyScreen({ companyId }: { readonly companyId: string }) {
       data-b640-section="companies"
     >
       {card.load === 'ready' && card.details ? (
-        <Loaded card={{ ...card, details: card.details }} companyId={companyId} />
+        <Loaded card={{ ...card, details: card.details }} companyId={companyId} openedId={openedId} />
       ) : (
         <Notice card={card} />
       )}

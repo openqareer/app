@@ -1,3 +1,4 @@
+import { isLetterConfirmed } from '../domain/letterFactCheck';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import { knownAtsForm, type AtsAddress } from '../../shared/atsForm';
@@ -18,11 +19,14 @@ import type {
 } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhRaiseRepository } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
+import { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
+import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
 import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
 import { resolvePoolVacancyCluster, resolveRecordCluster } from '../vacancies/poolVacancyCluster';
 import { resolveVacancyApplyTarget } from '../vacancies/vacancyApplyTarget';
 import { sameVacancyTitle } from '../vacancies/vacancyIdentity';
+import { itemMissing } from './autoApplyFormAnswers';
 import { cardRowIds, queuedRecordProblem } from './autoApplyRecord';
 import { autoApplyResume, isQueuedResumeTrue } from './autoApplyResume';
 import { isHhResumeFresh } from '../domain/hhResumeRead';
@@ -96,6 +100,9 @@ export interface AutoApplyStores {
   readonly raise: SqliteHhRaiseRepository;
   readonly resumeEdits: SqliteResumeEditChoicesRepository;
   readonly letterTexts: SqliteLetterTextRepository;
+  /** Очередь откликов, которые кандидат отправляет сам. */
+  readonly manual: SqliteManualApplyRepository;
+  readonly forms: SqliteQuestionnaireRepository;
 }
 
 export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): AutoApplyStores {
@@ -106,6 +113,8 @@ export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): Auto
     raise: new SqliteHhRaiseRepository(options),
     resumeEdits: new SqliteResumeEditChoicesRepository(database, deps.config.dataEncryptionKey),
     letterTexts: new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey),
+    manual: new SqliteManualApplyRepository(database, deps.config.dataEncryptionKey),
+    forms: new SqliteQuestionnaireRepository(database, deps.config.dataEncryptionKey),
   };
   app.addHook('onClose', async () => {
     stores.hh.close();
@@ -119,7 +128,7 @@ export function createAutoApplyPorts(
   deps: RouteDeps,
   repository: SqliteCandidateAutomationRepository,
   actions: SqliteCandidateActionRepository,
-  { hh, raise, resumeEdits, letterTexts }: AutoApplyStores,
+  { hh, raise, resumeEdits, letterTexts, forms }: AutoApplyStores,
 ): AutoApplyPorts {
   const experienceMark = experienceMarkPerPass(deps);
   return {
@@ -128,7 +137,9 @@ export function createAutoApplyPorts(
     hh,
     plan: (candidateId) => planOf(deps, candidateId),
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
+    // B1012: без сверки с профилем письмо по правилу не уходит, откуда бы оно ни взялось.
     isLetterTrue: ({ candidateId, payload }) =>
+      isLetterConfirmed(payload.letterText, payload.letterFacts) &&
       isQueuedLetterTrue({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
     // hh.ru: выдача и так берёт только подтверждённое; у приложения сверяется то, с которым выдали.
     isResumeTrue: (item, claimedAt) =>
@@ -151,6 +162,7 @@ export function createAutoApplyPorts(
     isOtherVacancy: (item) => isOtherVacancy(deps, item),
     recordProblem: (item) => queuedRecordProblem(deps, item, repository.getSettings(item.candidateId).rules.roles),
     siteForm: ({ payload }) => siteFormOf(deps, payload.clusterId)?.url ?? null,
+    awaitsAnswers: (item) => itemMissing({ deps, repository, forms }, item).length > 0,
     confirmedResumes: (candidateId, snapshot) => confirmedHhResumes({ ...deps, hh }, candidateId, snapshot, () => experienceMark(candidateId)),
     isResumeFresh: isHhResumeFresh,
     resumeFor: (snapshot, confirmed, vacancyId) => confirmedResumeForVacancy(deps, snapshot, confirmed, vacancyId),

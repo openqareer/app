@@ -36,6 +36,8 @@ describe('двойники досок по регистру (B878)', () => {
 
 describe('строки двойника переживают чистку «не видели» (B878)', () => {
   it('у остающейся площадки невиденная запись уходит, у двойника остаётся', () => {
+    // Ashby временно не чистится по «не видели» (B911), поэтому пара другой площадки.
+    const [twin, kept] = pairs.find(([off]) => off!.startsWith('ats-dayforce-'))!;
     const directory = mkdtempSync(join(tmpdir(), 'oq-twins-'));
     const databasePath = join(directory, 'pool.sqlite');
     const store = new SqliteVacancyPoolStore({ databasePath });

@@ -1,3 +1,4 @@
+import { letterTextHash, type LetterFactMark } from '../domain/letterFactCheck';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_MINIMUM_MATCH_PERCENT, transitionCandidateAutomationQueue } from '../domain/candidateAutomation';
@@ -72,6 +73,8 @@ export interface CandidateAutomationQueuePayload {
   readonly approvalExpired?: true;
   /** B952: текст правил или одобрил кандидат; собранное заново письмо его не заменяет. */
   readonly ownLetter?: true;
+  /** B1012: итог сверки письма с профилем; действует только для того же текста. */
+  readonly letterFacts?: LetterFactMark;
   /** B955: с письмом всё в порядке, отклик ждёт одобрения нового резюме. */
   readonly awaitsResume?: true;
   /** B922: правило (роли), по которому вакансия попала в очередь. */
@@ -224,6 +227,16 @@ CREATE TABLE IF NOT EXISTS candidate_auto_apply_queue (
 CREATE INDEX IF NOT EXISTS candidate_auto_apply_queue_candidate_status
   ON candidate_auto_apply_queue(candidate_id, status, created_at DESC);
 `;
+
+/**
+ * Автоотклики включены и не на паузе. Одно чтение на чужом соединении: конструктор репозитория
+ * меняет на нём ожидание занятой базы и ставит схему.
+ */
+export function autoApplyIsOn(database: DatabaseSync, candidateId: string, now = new Date().toISOString()): boolean {
+  if (!database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'candidate_auto_apply_settings'").get()) return false;
+  return database.prepare(`SELECT 1 FROM candidate_auto_apply_settings
+    WHERE candidate_id = ? AND enabled = 1 AND (paused_until IS NULL OR paused_until <= ?)`).get(candidateId, now) !== undefined;
+}
 
 export class SqliteCandidateAutomationRepository {
   private readonly database: DatabaseSync;
@@ -411,6 +424,7 @@ export class SqliteCandidateAutomationRepository {
         ...(current.payload.ruleKey ? { ruleKey: current.payload.ruleKey } : {}),
         ...(current.payload.fit === undefined ? {} : { fit: current.payload.fit }),
         ...(isExpired ? { approvalExpired: true as const } : {}),
+        ...(current.payload.letterFacts ? { letterFacts: current.payload.letterFacts } : {}),
         ...(isOwnLetter(current.payload) ? { ownLetter: true as const } : {}),
         ...(awaitsResume ? { awaitsResume: true as const } : {}),
       };
@@ -716,6 +730,14 @@ export class SqliteCandidateAutomationRepository {
       WHERE candidate_id = ? AND id = ? AND status = ?`)
       .run(goesAlone ? current.status : 'pending_approval', this.encryptQueuePayload(candidateId, current.id, payload), now, candidateId, current.id, current.status);
     return result.changes === 1;
+  }
+
+  /** B1012: письмо сверено с профилем; если текст с тех пор другой, итог не записывается. */
+  markLetter(candidateId: string, clusterId: string, letterFacts: LetterFactMark): void {
+    const current = this.getQueueItemByCluster(candidateId, clusterId);
+    if (!current || !LETTER_OPEN_STATUSES.has(current.status) || letterTextHash(current.payload.letterText) !== letterFacts.text) return;
+    this.database.prepare('UPDATE candidate_auto_apply_queue SET payload_cipher = ? WHERE candidate_id = ? AND id = ? AND status = ?')
+      .run(this.encryptQueuePayload(candidateId, current.id, { ...current.payload, letterFacts }), candidateId, current.id, current.status);
   }
 
   queueCounts(candidateId: string): Readonly<Record<CandidateAutomationQueueStatus, number>> {

@@ -46,13 +46,22 @@ export async function getB640CompanyPage(
   return readData<B640CompanyPage>(await ask(url, signal));
 }
 
+/** Порция страницы компании; `vacancy` — открытая вакансия, с которой пришли. */
+const pageParams = (offset: number, vacancyId: string | undefined): URLSearchParams =>
+  new URLSearchParams({
+    offset: String(offset),
+    limit: '20',
+    ...(vacancyId ? { vacancy: vacancyId } : {}),
+  });
+
 /** Карточка компании по хеш-ключу списка или по названию из карточки вакансии. */
 export async function getB640Company(
   companyId: string,
   offset = 0,
   signal?: AbortSignal,
+  vacancyId?: string,
 ): Promise<CompanyCard> {
-  const params = new URLSearchParams({ offset: String(offset), limit: '20' });
+  const params = pageParams(offset, vacancyId);
   const url = `${BASE}/${encodeURIComponent(companyId)}?${params.toString()}`;
   return readData<CompanyCard>(await ask(url, signal));
 }
@@ -61,8 +70,9 @@ export async function getB640CompanyPeople(
   companyId: string,
   offset = 0,
   signal?: AbortSignal,
+  vacancyId?: string,
 ): Promise<B640CompanyPeoplePage> {
-  const params = new URLSearchParams({ offset: String(offset), limit: '20' });
+  const params = pageParams(offset, vacancyId);
   const url = `${BASE}/${encodeURIComponent(companyId)}/people?${params.toString()}`;
   return readData<B640CompanyPeoplePage>(await ask(url, signal));
 }

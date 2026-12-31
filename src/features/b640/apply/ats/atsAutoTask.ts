@@ -1,5 +1,5 @@
 import { knownAtsAddress } from '../../../../../shared/atsForm';
-import { SITE_NOT_OPENED, type AutoApplyResult, type SiteAutoApplyTask } from '../../../../../shared/autoApply';
+import { FORM_ANSWERS_NEEDED, SITE_NOT_OPENED, type AutoApplyResult, type SiteAutoApplyTask } from '../../../../../shared/autoApply';
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import { saveAtsForm } from '../data/questionnaireApi';
 import * as desktop from './atsDesktop';
@@ -17,6 +17,7 @@ import {
 import {
   ATS_DEPS,
   inWindow,
+  isAnswersUnread,
   isCandidateWindow,
   keepForCandidate,
   priorAttempt,
@@ -165,7 +166,8 @@ function resultOf(result: AtsRunResult | null, seen: Seen): AutoApplyResult {
   if (result?.kind === 'refused') return notSent('form_rejected');
   if (seen.pressed) return result?.kind === 'sent' ? { outcome: 'sent' } : UNKNOWN;
   if (seen.refused) return notSent(seen.turned ? 'form_not_filled' : 'not_started');
-  if (result?.kind === 'ask') return notSent('questionnaire_required');
+  // Начатую форму приложение второй раз не заполняет: её вопросы остаются кандидату.
+  if (result?.kind === 'ask') return notSent(result.waitsForAnswers && !seen.turned ? FORM_ANSWERS_NEEDED : 'questionnaire_required');
   return result?.kind === 'manual' ? manualResult(result) : notSent('form_not_filled');
 }
 
@@ -189,6 +191,7 @@ async function fillAndSend(
       letterText: letter,
       draft: contactDraft(allFields(opened.form), opened.facts),
       automatic: true as const,
+      ...(task.isLetterFactual ? { isLetterFactual: true as const } : {}),
     };
     const result = await sources.send(opened, input, guarded(seen, sources, maySend));
     // Спросила следующая страница: её вопросы встают в «Анкету» к прежним.
@@ -216,11 +219,12 @@ async function run(
   try {
     const address = knownAtsAddress(task.url);
     if (!address) return notSent('form_not_opened');
-    const opened = await sources.open(task.vacancyId, address, task.company);
+    const opened = await sources.open(task.vacancyId, address, task.company, true);
     return opened.kind === 'manual'
       ? manualResult(opened)
       : await fillAndSend(task, opened, maySend, sources);
   } catch (reason) {
+    if (isAnswersUnread(reason)) return notSent('not_started');
     if (!isSiteUnopened(reason)) return notSent('form_not_opened');
     // Нет сети у самого компьютера: сайт ни при чём, этот отклик уйдёт позже.
     return notSent(navigator.onLine === false ? 'not_started' : SITE_NOT_OPENED);

@@ -611,6 +611,7 @@ mod tests {
         let workable = r#"<div data-ui="successful-submit"><h3>Danke</h3></div>"#;
         let frame = r#"<turbo-frame id="application_form"><h2>Gracias</h2></turbo-frame>"#;
         let sent = "window.gtmFormSubmissionData = { id: 1 };";
+        let manatal_thanks = r#"<div class="text-center"><p class="font-weight-bold">¡Gracias!</p><div class="fa fa-check"></div></div>"#;
         let cases = [
             ("ashby", "/a", ashby, "", "confirmed"),
             ("ashby", "/b", ashby, "", "pending"),
@@ -623,6 +624,45 @@ mod tests {
             ("pinpoint", "/a", "<h1>Merci</h1>", sent, "confirmed"),
             ("pinpoint", "/a", "<h1>Merci</h1>", "", "pending"),
             ("lever", "/a", workable, sent, "pending"),
+            // Manatal puts its words in the form's place, in the page's language.
+            ("manatal", "/a", manatal_thanks, "", "confirmed"),
+            (
+                "manatal",
+                "/a",
+                "<p class=\"font-weight-bold\">Thank you for your application!</p>",
+                "",
+                "pending",
+            ),
+            // Zoho names the message it raises over the form.
+            (
+                "zoho",
+                "/a",
+                "<p id=\"thanks-message\">Bewerbung gesendet</p>",
+                "",
+                "confirmed",
+            ),
+            (
+                "zoho",
+                "/a",
+                "<p>Thank you. We will get back to you soon...</p>",
+                "",
+                "pending",
+            ),
+            // A message that waits unseen in the page is not an answer.
+            (
+                "zoho",
+                "/a",
+                "<p id=\"thanks-message\" style=\"visibility:hidden\">Sent</p>",
+                "",
+                "pending",
+            ),
+            (
+                "manatal",
+                "/a",
+                "<div class=\"text-center\" style=\"visibility:hidden\"><p class=\"font-weight-bold\">Thanks</p><div class=\"fa fa-check\"></div></div>",
+                "",
+                "pending",
+            ),
         ];
         for (board, path, html, setup, state) in cases {
             let argument = json!({ "thanks": board, "thanksPaths": ["/a", "/applications"], "countedBefore": false });
@@ -672,6 +712,28 @@ mod tests {
             assert_eq!(parsed(&out, 0)["state"], "clicked");
             assert_eq!(parsed(&out, 1)["state"], state, "{setup}");
         }
+    }
+
+    #[test]
+    fn a_form_handed_to_the_candidate_is_watched_as_before_our_own_press() {
+        let html = format!(
+            r#"<h1>Tech</h1><turbo-frame id="application_form">{TEAMTAILOR}</turbo-frame>"#
+        );
+        let answers = "document.addEventListener('submit', (e) => { e.preventDefault(); const form = e.target; form.dispatchEvent(new CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: true, formSubmission: { formElement: form } } })); document.querySelector('turbo-frame').innerHTML = '<h2>Gracias</h2>'; }); document.querySelectorAll('[required]').forEach((n) => n.removeAttribute('required'));";
+        let by_hand =
+            "(document.querySelector('#job-application-form [type=\"submit\"]').click(), '{}')";
+        let argument = json!({ "thanks": "teamtailor", "thanksPaths": ["/acme"] });
+        let scripts = [
+            op("show_code", json!(null)),
+            by_hand.to_string(),
+            op("outcome", argument),
+        ];
+        let Some(out) = run(&html, "/acme", answers, &scripts) else {
+            return;
+        };
+        assert_eq!(parsed(&out, 0)["countedBefore"], false);
+        assert_eq!(parsed(&out, 0)["invalidBefore"], json!([]));
+        assert_eq!(parsed(&out, 2)["state"], "confirmed");
     }
 
     #[test]

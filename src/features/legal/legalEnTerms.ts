@@ -68,7 +68,7 @@ export const TERMS_EN: readonly LegalSection[] = [
       },
       {
         kind: 'paragraph',
-        text: `The service does not perform any actions in the user's accounts on external platforms without the user's confirmation in the interface.`,
+        text: `The service does not perform any actions in the user's accounts on external platforms without the user's confirmation or instruction given in the interface.`,
       },
       {
         kind: 'paragraph',
@@ -187,7 +187,7 @@ export const TERMS_EN: readonly LegalSection[] = [
       },
       {
         kind: 'paragraph',
-        text: `The service does not act in the candidate's accounts on platforms without the candidate's confirmation in the interface. Connection is performed in the desktop application through a browser session that the candidate opens themselves.`,
+        text: `The service does not act in the candidate's accounts on platforms without the candidate's confirmation or instruction given in the interface. Connection is performed in the desktop application through a browser session that the candidate opens themselves.`,
       },
       {
         kind: 'paragraph',
