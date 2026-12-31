@@ -206,6 +206,12 @@ function* findNotSeen(
 }
 
 /**
+ * B911, временный стоп (31.12): уборка снимала эти площадки без ответа страницы, а открыты ли
+ * снимаемые, ещё не проверено. Убрать после проверки.
+ */
+const HELD_FROM_NOT_SEEN = /^(ats|src-fh)-(breezy|ashby|smartrecruiters)(-|$)/;
+
+/**
  * B642: запись доски работодателя живёт, пока её видно; невиденная
  * `NOT_SEEN_PRUNE_DAYS` дней (источник перестал читаться) снимается.
  */
@@ -224,7 +230,8 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
   );
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
-  const stale = yield* findNotSeen(pass, confirming, cutoffMs);
+  const asked = confirming.filter((id) => !HELD_FROM_NOT_SEEN.test(id));
+  const stale = yield* findNotSeen(pass, asked, cutoffMs);
   yield* pass.remove(
     'not_seen',
     `DELETE FROM vacancy_pool WHERE id = ?
