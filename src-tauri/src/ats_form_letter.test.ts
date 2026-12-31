@@ -80,6 +80,20 @@ describe('письмо файлом', () => {
     expect(field).toMatchObject({ manyLinks: true });
   });
 
+  it('B1012: ссылка соседней подписи не выдаётся за ссылку самой галочки', () => {
+    const near = '<label>See <a href="/privacy">privacy</a></label>';
+    const read = (own: string, more = '') =>
+      open(
+        `<form><div><label for="n">Name</label><input id="n" name="n" required></div><div><input id="c" type="checkbox" required aria-describedby="d">${own}</div><p id="d">${more}</p><button type="submit">Submit</button></form>`,
+      )('read', PLACE).fields?.find(({ kind }) => kind === 'checkbox');
+    expect(read(`<label for="c">I agree to the terms and conditions</label>${near}`)).toMatchObject({ link: null });
+    const linked = '<label for="c">I agree to the <a href="/terms">terms</a></label>';
+    expect(read(linked)).toMatchObject({ manyLinks: false });
+    expect(read(linked + near)).toMatchObject({ manyLinks: true });
+    expect(read(`${linked} <a href="/repayment">repayment agreement</a>`)).toMatchObject({ manyLinks: true });
+    expect(read(linked, 'Includes the <a href="/nda">NDA</a>')).toMatchObject({ manyLinks: true });
+  });
+
   it('оба файла встают в свои поля, и перечитанная перед нажатием форма держит письмо', async () => {
     const run = open(GREENHOUSE, TAKES_FILES);
     const entries = [

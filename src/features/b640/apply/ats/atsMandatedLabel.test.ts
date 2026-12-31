@@ -98,6 +98,8 @@ describe('B1012: какие обязательные галочки поруче
     ['https://acme.com/terms/relocation', false],
     ['https://acme.com/relocation/terms', false],
     ['https://acme.com/hr/terms', false],
+    ['https://acme.com/hr-us/terms', false],
+    ['https://acme.com/hr-hr/terms', true],
     ['https://acme.com/jobs/terms', false],
     ['https://relocation.acme.com/terms', false],
     ['https://hr.acme.com/terms', false],
@@ -122,6 +124,9 @@ describe('B1012: какие обязательные галочки поруче
     ['relocation.acme.com', false],
     ['hr.acme.com', false],
     ['staff.acme.com', false],
+    ['hr-portal.acme.com', false],
+    ['myhr.acme.com', false],
+    ['internal.acme.com', false],
   ])('правила на адресе самой формы: %s → %s', (host, result) =>
     expect(linksToRules(`https://${host}/terms`, host, 'Acme')).toBe(result));
 
