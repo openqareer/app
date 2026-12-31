@@ -75,6 +75,8 @@ pub struct OpenRequest {
     pub url: String,
     #[serde(default)]
     pub board: Option<String>,
+    #[serde(default)]
+    pub route: crate::ats_route::Bootstrap,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
