@@ -112,17 +112,6 @@ describe('B911: ADP MyJobs читает только опубликованно�
     expect(open(engine)).toHaveLength(3);
   });
 
-  it('с ключом ноль при count=0 — подтверждённая пустая доска, вакансии снимаются', async () => {
-    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
-    serve(site);
-    const engine = engineFor('acme');
-    await engine.syncSource('ats-adpmyjobs-acme');
-    site.boards = { acme: [] };
-    await engine.syncSource('ats-adpmyjobs-acme');
-
-    expect(open(engine)).toEqual([]);
-  });
-
   it('пропала большая часть крупной доски — список с ключом всё равно полный', async () => {
     const site: Site = { org: ids(1, 260), boards: { acme: ids(1, 260) } };
     serve(site);
@@ -192,9 +181,56 @@ describe('B911: ADP MyJobs читает только опубликованно�
     serve(site);
     const engine = engineFor('acme');
     await engine.syncSource('ats-adpmyjobs-acme');
-    site.boards = { acme: [] };
+    site.boards = { acme: ['1'] };
     await engine.syncSource('ats-adpmyjobs-acme');
 
+    expect(open(engine)).toHaveLength(3);
+  });
+});
+
+describe('B911: пустой список доски сам по себе не снимает ни одной вакансии', () => {
+  const HOUR = 3_600_000;
+
+  /** Доска показала три вакансии, потом трижды пустой список: сразу, через сутки и после проверки. */
+  async function emptied(status: number | undefined) {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const probe = vi.fn(async () => ({ status: status ?? 200 }));
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('acme')],
+      pool: new MemoryVacancyPoolStore(),
+      fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
+      ...(status ? { linkProbe: probe } : {}),
+    });
+    const start = Date.now();
+    await engine.syncSource('ats-adpmyjobs-acme', undefined, start);
+    site.boards = { acme: [] };
+    for (const hour of [1, 26, 27]) {
+      await engine.syncSource('ats-adpmyjobs-acme', undefined, start + hour * HOUR);
+      await engine.emptyBoardChecksIdle();
+    }
+    return { engine, probe };
+  }
+
+  it('count=0 без ответа страниц: ничего не снято и после повторных пустых чтений', async () => {
+    const { engine } = await emptied(undefined);
+
+    expect(open(engine)).toHaveLength(3);
+  });
+
+  it('страница каждой вакансии ответила, что её нет: снято', async () => {
+    const { engine, probe } = await emptied(404);
+
+    expect(probe).toHaveBeenCalled();
+    expect(open(engine)).toEqual([]);
+  });
+
+  it.each([403, 500, 200])('страница ответила %s: это не снятие', async (status) => {
+    const { engine, probe } = await emptied(status);
+
+    expect(probe).toHaveBeenCalled();
     expect(open(engine)).toHaveLength(3);
   });
 });
