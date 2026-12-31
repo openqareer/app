@@ -331,7 +331,7 @@ function stepFor(
   if (category === 'processing') return processingStep(field, context);
   const known = identityOf(field, fields, facts);
   if (known) return { entry: { key: field.key, value: known } };
-  if (COVER_LETTER.test(field.label) && facts.coverLetter) {
+  if (isCoverLetter(field) && facts.coverLetter) {
     return { entry: { key: field.key, value: facts.coverLetter } };
   }
   return field.required ? { ask: 'no_answer' } : null;
