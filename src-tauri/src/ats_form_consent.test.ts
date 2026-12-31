@@ -145,6 +145,9 @@ describe('B1012: согласие не шире своей подписи', () =
       <label><input type="radio" name="p" value="y" required> Yes</label><label><input type="radio" name="p" value="n"> No</label></fieldset>`],
     ['список', (href: string) => `<div><label for="p">Do you agree to follow ${link(href, POLICIES)}? *</label>
       <select id="p" required><option value="">Select</option><option>Yes</option><option>No</option></select></div>`],
+    ['радио с внешним заголовком', (href: string) => `<p id="t">Do you agree to follow ${link(href, POLICIES)}?</p>
+      <div role="radiogroup" aria-labelledby="t"><label><input type="radio" name="p" value="y" required> Yes</label>
+      <label><input type="radio" name="p" value="n"> No</label></div>`],
   ])('ссылка у вопроса в виде «%s» проверяется и для сохранённого ответа', (_name, html) => {
     const saved = (href: string) =>
       fieldsOf(html(href), 'Acme', { companyRules: true }).find((one) => one.saved !== undefined)?.saved;

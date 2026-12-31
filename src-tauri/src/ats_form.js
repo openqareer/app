@@ -305,15 +305,19 @@
   }
   // The heading right above a field that has no label of its own.
   function aboveTitle(node) {
+    var title = titleAbove(node);
+    return title ? text(title) : '';
+  }
+  function titleAbove(node) {
     var known = profile();
     for (var at = node; known.above && at && at.tagName !== 'FORM'; at = at.parentElement) {
       for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
         if (prev.matches('input, textarea, select, .form-divider, .error-container')) break;
         var title = prev.matches(known.above) ? prev : prev.querySelector(known.above);
-        if (title) return text(title);
+        if (title) return title;
       }
     }
-    return '';
+    return null;
   }
   // The name the form itself sends the field under.
   function nameOf(node) {
@@ -944,8 +948,15 @@
   function addressesAt(node, kind) {
     var isChoice = ['radio', 'select', 'combobox'].indexOf(kind) >= 0;
     if (!isChoice && kind !== 'checkbox') return [];
-    var block = isChoice ? groupOf(node) || blockOf(node) : null;
-    var around = block ? Array.prototype.slice.call(block.querySelectorAll('a[href]')) : [];
+    // The title of a question may stand in its group, its block, or apart from both.
+    var group = isChoice ? groupOf(node) : null;
+    var places = isChoice ? [group, blockOf(node), titleAbove(node)] : [];
+    var around = places
+      .concat(group ? referred(group, 'aria-labelledby') : [])
+      .filter(Boolean)
+      .reduce(function (all, place) {
+        return all.concat(place.closest('a[href]') || [], Array.prototype.slice.call(place.querySelectorAll('a[href]')));
+      }, []);
     return linksOf(node).concat(around).map(function (link) {
       return link.href;
     });
