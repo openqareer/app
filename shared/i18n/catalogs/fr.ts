@@ -92,6 +92,14 @@
 "Фото из LinkedIn нет.":["Il n’y a pas de photo sur LinkedIn."],\
 "Отменить ответ можно до конца дня, в который вы ответили.":["Vous pouvez annuler une réponse jusqu’à la fin de la journée où vous l’avez donnée."],\
 "Этот вопрос уже неактуален.":["Cette question n’est plus d’actualité."],\
+"{sender} (через OpenQareer)":[["sender"]," (via OpenQareer)"],\
+"Вам пришло письмо":["Vous avez reçu un e-mail"],\
+"Код для доступа к письмам":["Code d’accès à vos e-mails"],\
+"Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте.":["Code : ",["code"],". Il est valable 15 minutes. Si vous ne l’avez pas demandé, ne le communiquez à personne."],\
+"На ваш адрес {address} пришло письмо. Прочитайте его в кабинете: {url}":["Un e-mail est arrivé à votre adresse ",["address"],". Lisez-le dans votre compte : ",["url"]],\
+"Письмо от {sender} пришло на ваш адрес {address}.":["Cet e-mail de ",["sender"]," est arrivé à votre adresse ",["address"],"."],\
+"Письмо от работодателя":["E-mail d’un employeur"],\
+"Эти вложения не пересланы, в них могут быть программы: {names}.":["Ces pièces jointes n’ont pas été transférées, car elles peuvent contenir des programmes : ",["names"],"."],\
 "Войти снова":["Se reconnecter"],\
 "Вход в hh.ru истёк":["Votre session hh.ru a expiré"],\
 "Есть находки для проверки":["Résultats à vérifier"],\
@@ -759,6 +767,7 @@
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Votre liste a changé. Actualisez la page et réessayez."],\
 "Для отклика от вашего имени нужно ваше согласие.":["Nous avons besoin de votre consentement pour postuler en votre nom."],\
 "Некорректный запрос.":["Cette demande contient une erreur."],\
+"Отклик уже отправлен.":["Cette candidature a déjà été envoyée."],\
 "Результат отклика не записался.":["Impossible d’enregistrer le résultat de cette candidature."],\
 "Согласие по отклику не записалось.":["Impossible d’enregistrer votre consentement pour cette candidature."],\
 "Такая запись уже есть.":["Cet enregistrement existe déjà."],\
@@ -992,6 +1001,14 @@
 "Согласие было отозвано. Обновите страницу.":["Votre consentement a été retiré. Actualisez la page."],\
 "Сохранение результата временно недоступно.":["Le résultat ne peut pas être enregistré pour le moment."],\
 "Удаление результатов временно недоступно.":["Les résultats ne peuvent pas être supprimés pour le moment."],\
+"Код не подошёл. Запросите новый.":["Ce code n’est pas valable. Demandez-en un nouveau."],\
+"Код уже отправлен. Новый можно запросить позже.":["Un code a déjà été envoyé. Vous pourrez en demander un autre plus tard."],\
+"Обновите согласие, чтобы создавать аккаунты на сайтах.":["Mettez à jour votre consentement pour créer des comptes sur des sites."],\
+"Откройте приложение OpenQareer на Mac.":["Ouvrez l’application OpenQareer sur votre Mac."],\
+"Письма видит только владелец аккаунта.":["Seul le titulaire du compte peut voir ces e-mails."],\
+"Письмо или аккаунт не найдены.":["E-mail ou compte introuvable."],\
+"Подтвердите доступ к письмам кодом с личной почты.":["Confirmez l’accès à vos e-mails avec le code envoyé à votre adresse personnelle."],\
+"Подтвердите почту в аккаунте.":["Confirmez votre adresse e-mail dans votre compte."],\
 "Файл не найден.":["Fichier introuvable."],\
 "Версия изменилась. Обновите её и повторите действие.":["Cette version a changé. Actualisez-la et réessayez."],\
 "Версия резюме не найдена.":["Version du CV introuvable."],\
@@ -1156,7 +1173,6 @@
 "Не удалось сохранить стратегию. Попробуйте позже.":["Impossible d’enregistrer la stratégie. Réessayez plus tard."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Vérifiez la stratégie : de 3 à 5 thèmes, fréquence d’une fois par semaine ou toutes les 2 semaines."],\
 "Хлебные крошки":["Fil d’Ariane"],\
-"Отклик уже отправлен.":["Cette candidature a déjà été envoyée."],\
 "Отклик уже отправляется через hh.ru.":["Cette candidature est déjà en cours d’envoi via hh.ru."],\
 "Проверьте вакансию.":["Vérifiez l’offre."],\
 "Сначала отправьте отклики из очереди.":["Envoyez d’abord les candidatures de votre file."],\

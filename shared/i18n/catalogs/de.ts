@@ -92,6 +92,14 @@
 "Фото из LinkedIn нет.":["Auf LinkedIn gibt es kein Foto."],\
 "Отменить ответ можно до конца дня, в который вы ответили.":["Eine Antwort können Sie bis zum Ende des Tages zurücknehmen, an dem Sie sie gegeben haben."],\
 "Этот вопрос уже неактуален.":["Diese Frage ist nicht mehr relevant."],\
+"{sender} (через OpenQareer)":[["sender"]," (über OpenQareer)"],\
+"Вам пришло письмо":["Sie haben eine neue E-Mail"],\
+"Код для доступа к письмам":["Code für den Zugriff auf Ihre E-Mails"],\
+"Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте.":["Code: ",["code"],". Er ist 15 Minuten gültig. Falls Sie ihn nicht angefordert haben, geben Sie ihn an niemanden weiter."],\
+"На ваш адрес {address} пришло письмо. Прочитайте его в кабинете: {url}":["An Ihre Adresse ",["address"]," ist eine E-Mail eingegangen. Lesen Sie sie in Ihrem Konto: ",["url"]],\
+"Письмо от {sender} пришло на ваш адрес {address}.":["Diese E-Mail von ",["sender"]," ging an Ihre Adresse ",["address"],"."],\
+"Письмо от работодателя":["E-Mail von einem Arbeitgeber"],\
+"Эти вложения не пересланы, в них могут быть программы: {names}.":["Diese Anhänge wurden nicht weitergeleitet, da sie Programme enthalten können: ",["names"],"."],\
 "Войти снова":["Erneut anmelden"],\
 "Вход в hh.ru истёк":["Ihre hh.ru-Sitzung ist abgelaufen"],\
 "Есть находки для проверки":["Funde zur Prüfung"],\
@@ -759,6 +767,7 @@
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Ihre Liste hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut."],\
 "Для отклика от вашего имени нужно ваше согласие.":["Wir brauchen Ihre Einwilligung, um uns in Ihrem Namen zu bewerben."],\
 "Некорректный запрос.":["Mit dieser Anfrage stimmt etwas nicht."],\
+"Отклик уже отправлен.":["Diese Bewerbung wurde bereits gesendet."],\
 "Результат отклика не записался.":["Das Ergebnis dieser Bewerbung konnte nicht gespeichert werden."],\
 "Согласие по отклику не записалось.":["Ihre Einwilligung für diese Bewerbung konnte nicht gespeichert werden."],\
 "Такая запись уже есть.":["Diesen Eintrag gibt es bereits."],\
@@ -992,6 +1001,14 @@
 "Согласие было отозвано. Обновите страницу.":["Ihre Einwilligung wurde widerrufen. Laden Sie die Seite neu."],\
 "Сохранение результата временно недоступно.":["Das Ergebnis lässt sich gerade nicht speichern."],\
 "Удаление результатов временно недоступно.":["Ergebnisse lassen sich gerade nicht löschen."],\
+"Код не подошёл. Запросите новый.":["Der Code ist ungültig. Fordern Sie einen neuen an."],\
+"Код уже отправлен. Новый можно запросить позже.":["Ein Code wurde bereits gesendet. Einen neuen können Sie später anfordern."],\
+"Обновите согласие, чтобы создавать аккаунты на сайтах.":["Aktualisieren Sie Ihre Einwilligung, um Konten auf Websites zu erstellen."],\
+"Откройте приложение OpenQareer на Mac.":["Öffnen Sie die OpenQareer-App auf Ihrem Mac."],\
+"Письма видит только владелец аккаунта.":["Nur der Kontoinhaber kann diese E-Mails sehen."],\
+"Письмо или аккаунт не найдены.":["E-Mail oder Konto nicht gefunden."],\
+"Подтвердите доступ к письмам кодом с личной почты.":["Bestätigen Sie den Zugriff auf Ihre E-Mails mit dem Code aus Ihrem persönlichen Postfach."],\
+"Подтвердите почту в аккаунте.":["Bestätigen Sie Ihre E-Mail-Adresse in Ihrem Konto."],\
 "Файл не найден.":["Datei nicht gefunden."],\
 "Версия изменилась. Обновите её и повторите действие.":["Diese Version hat sich geändert. Laden Sie sie neu und versuchen Sie es erneut."],\
 "Версия резюме не найдена.":["Lebenslaufversion nicht gefunden."],\
@@ -1156,7 +1173,6 @@
 "Не удалось сохранить стратегию. Попробуйте позже.":["Die Strategie konnte nicht gespeichert werden. Versuchen Sie es später erneut."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Prüfen Sie die Strategie: 3 bis 5 Themen, Häufigkeit – einmal pro Woche oder alle 2 Wochen."],\
 "Хлебные крошки":["Navigationspfad"],\
-"Отклик уже отправлен.":["Diese Bewerbung wurde bereits gesendet."],\
 "Отклик уже отправляется через hh.ru.":["Diese Bewerbung wird bereits über hh.ru gesendet."],\
 "Проверьте вакансию.":["Prüfen Sie die Stelle."],\
 "Сначала отправьте отклики из очереди.":["Senden Sie zuerst die Bewerbungen aus Ihrer Warteschlange."],\

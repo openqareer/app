@@ -92,6 +92,14 @@
 "Фото из LinkedIn нет.":["Não há foto no LinkedIn."],\
 "Отменить ответ можно до конца дня, в который вы ответили.":["Você pode desfazer uma resposta até o fim do dia em que a deu."],\
 "Этот вопрос уже неактуален.":["Esta pergunta não é mais relevante."],\
+"{sender} (через OpenQareer)":[["sender"]," (via OpenQareer)"],\
+"Вам пришло письмо":["Você recebeu um e-mail"],\
+"Код для доступа к письмам":["Código para acessar seus e-mails"],\
+"Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте.":["Código: ",["code"],". Ele é válido por 15 minutos. Se você não o solicitou, não o compartilhe com ninguém."],\
+"На ваш адрес {address} пришло письмо. Прочитайте его в кабинете: {url}":["Chegou um e-mail no seu endereço ",["address"],". Leia-o na sua conta: ",["url"]],\
+"Письмо от {sender} пришло на ваш адрес {address}.":["Este e-mail de ",["sender"]," chegou ao seu endereço ",["address"],"."],\
+"Письмо от работодателя":["E-mail de um empregador"],\
+"Эти вложения не пересланы, в них могут быть программы: {names}.":["Estes anexos não foram encaminhados porque podem conter programas: ",["names"],"."],\
 "Войти снова":["Entrar de novo"],\
 "Вход в hh.ru истёк":["Sua sessão no hh.ru expirou"],\
 "Есть находки для проверки":["Achados para revisar"],\
@@ -759,6 +767,7 @@
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Sua lista mudou. Atualize a página e tente de novo."],\
 "Для отклика от вашего имени нужно ваше согласие.":["Precisamos do seu consentimento para candidatar você em seu nome."],\
 "Некорректный запрос.":["Há algo errado com esta solicitação."],\
+"Отклик уже отправлен.":["Esta candidatura já foi enviada."],\
 "Результат отклика не записался.":["Não foi possível salvar o resultado desta candidatura."],\
 "Согласие по отклику не записалось.":["Não foi possível salvar seu consentimento para esta candidatura."],\
 "Такая запись уже есть.":["Este registro já existe."],\
@@ -992,6 +1001,14 @@
 "Согласие было отозвано. Обновите страницу.":["Seu consentimento foi revogado. Atualize a página."],\
 "Сохранение результата временно недоступно.":["Não é possível salvar o resultado agora."],\
 "Удаление результатов временно недоступно.":["Não é possível excluir os resultados agora."],\
+"Код не подошёл. Запросите новый.":["O código não é válido. Solicite um novo."],\
+"Код уже отправлен. Новый можно запросить позже.":["Um código já foi enviado. Você poderá solicitar outro mais tarde."],\
+"Обновите согласие, чтобы создавать аккаунты на сайтах.":["Atualize seu consentimento para criar contas em sites."],\
+"Откройте приложение OpenQareer на Mac.":["Abra o aplicativo OpenQareer no seu Mac."],\
+"Письма видит только владелец аккаунта.":["Somente o titular da conta pode ver estes e-mails."],\
+"Письмо или аккаунт не найдены.":["E-mail ou conta não encontrado."],\
+"Подтвердите доступ к письмам кодом с личной почты.":["Confirme o acesso aos seus e-mails com o código enviado ao seu e-mail pessoal."],\
+"Подтвердите почту в аккаунте.":["Confirme seu e-mail na sua conta."],\
 "Файл не найден.":["Arquivo não encontrado."],\
 "Версия изменилась. Обновите её и повторите действие.":["Esta versão mudou. Atualize-a e tente de novo."],\
 "Версия резюме не найдена.":["Versão do currículo não encontrada."],\
@@ -1156,7 +1173,6 @@
 "Не удалось сохранить стратегию. Попробуйте позже.":["Não foi possível salvar a estratégia. Tente novamente mais tarde."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Confira a estratégia: de 3 a 5 temas, com frequência de uma vez por semana ou a cada 2 semanas."],\
 "Хлебные крошки":["Caminho de navegação"],\
-"Отклик уже отправлен.":["Esta candidatura já foi enviada."],\
 "Отклик уже отправляется через hh.ru.":["Esta candidatura já está sendo enviada pelo hh.ru."],\
 "Проверьте вакансию.":["Confira a vaga."],\
 "Сначала отправьте отклики из очереди.":["Envie primeiro as candidaturas da sua fila."],\

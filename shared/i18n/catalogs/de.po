@@ -380,6 +380,38 @@ msgid "Этот вопрос уже неактуален."
 msgstr "Diese Frage ist nicht mehr relevant."
 
 #. js-lingui-explicit-id
+msgid "{sender} (через OpenQareer)"
+msgstr "{sender} (über OpenQareer)"
+
+#. js-lingui-explicit-id
+msgid "Вам пришло письмо"
+msgstr "Sie haben eine neue E-Mail"
+
+#. js-lingui-explicit-id
+msgid "Код для доступа к письмам"
+msgstr "Code für den Zugriff auf Ihre E-Mails"
+
+#. js-lingui-explicit-id
+msgid "Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте."
+msgstr "Code: {code}. Er ist 15 Minuten gültig. Falls Sie ihn nicht angefordert haben, geben Sie ihn an niemanden weiter."
+
+#. js-lingui-explicit-id
+msgid "На ваш адрес {address} пришло письмо. Прочитайте его в кабинете: {url}"
+msgstr "An Ihre Adresse {address} ist eine E-Mail eingegangen. Lesen Sie sie in Ihrem Konto: {url}"
+
+#. js-lingui-explicit-id
+msgid "Письмо от {sender} пришло на ваш адрес {address}."
+msgstr "Diese E-Mail von {sender} ging an Ihre Adresse {address}."
+
+#. js-lingui-explicit-id
+msgid "Письмо от работодателя"
+msgstr "E-Mail von einem Arbeitgeber"
+
+#. js-lingui-explicit-id
+msgid "Эти вложения не пересланы, в них могут быть программы: {names}."
+msgstr "Diese Anhänge wurden nicht weitergeleitet, da sie Programme enthalten können: {names}."
+
+#. js-lingui-explicit-id
 msgid "Войти снова"
 msgstr "Erneut anmelden"
 
@@ -3048,6 +3080,10 @@ msgid "Некорректный запрос."
 msgstr "Mit dieser Anfrage stimmt etwas nicht."
 
 #. js-lingui-explicit-id
+msgid "Отклик уже отправлен."
+msgstr "Diese Bewerbung wurde bereits gesendet."
+
+#. js-lingui-explicit-id
 msgid "Результат отклика не записался."
 msgstr "Das Ergebnis dieser Bewerbung konnte nicht gespeichert werden."
 
@@ -3980,6 +4016,38 @@ msgid "Удаление результатов временно недоступ
 msgstr "Ergebnisse lassen sich gerade nicht löschen."
 
 #. js-lingui-explicit-id
+msgid "Код не подошёл. Запросите новый."
+msgstr "Der Code ist ungültig. Fordern Sie einen neuen an."
+
+#. js-lingui-explicit-id
+msgid "Код уже отправлен. Новый можно запросить позже."
+msgstr "Ein Code wurde bereits gesendet. Einen neuen können Sie später anfordern."
+
+#. js-lingui-explicit-id
+msgid "Обновите согласие, чтобы создавать аккаунты на сайтах."
+msgstr "Aktualisieren Sie Ihre Einwilligung, um Konten auf Websites zu erstellen."
+
+#. js-lingui-explicit-id
+msgid "Откройте приложение OpenQareer на Mac."
+msgstr "Öffnen Sie die OpenQareer-App auf Ihrem Mac."
+
+#. js-lingui-explicit-id
+msgid "Письма видит только владелец аккаунта."
+msgstr "Nur der Kontoinhaber kann diese E-Mails sehen."
+
+#. js-lingui-explicit-id
+msgid "Письмо или аккаунт не найдены."
+msgstr "E-Mail oder Konto nicht gefunden."
+
+#. js-lingui-explicit-id
+msgid "Подтвердите доступ к письмам кодом с личной почты."
+msgstr "Bestätigen Sie den Zugriff auf Ihre E-Mails mit dem Code aus Ihrem persönlichen Postfach."
+
+#. js-lingui-explicit-id
+msgid "Подтвердите почту в аккаунте."
+msgstr "Bestätigen Sie Ihre E-Mail-Adresse in Ihrem Konto."
+
+#. js-lingui-explicit-id
 msgid "Файл не найден."
 msgstr "Datei nicht gefunden."
 
@@ -4634,10 +4702,6 @@ msgstr "Prüfen Sie die Strategie: 3 bis 5 Themen, Häufigkeit – einmal pro Wo
 #. js-lingui-explicit-id
 msgid "Хлебные крошки"
 msgstr "Navigationspfad"
-
-#. js-lingui-explicit-id
-msgid "Отклик уже отправлен."
-msgstr "Diese Bewerbung wurde bereits gesendet."
 
 #. js-lingui-explicit-id
 msgid "Отклик уже отправляется через hh.ru."

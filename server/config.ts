@@ -18,6 +18,7 @@ import {
 } from './providers/cloudflareAiGateway';
 import type { ProviderQueueEntry } from './providers/providerQueue';
 import type { RobokassaGatewayConfig } from './billing/robokassaProtocol';
+import { readCandidateMailConfig, type CandidateMailConfig } from './candidateMail/mailConfig';
 
 declare const __OPENQAREER_RELEASE__: string;
 
@@ -319,6 +320,8 @@ export interface ServerConfig {
   seoSummarySnapshotFile?: string;
   previewToken: string;
   dataEncryptionKey: Buffer;
+  /** B1013: письма на адрес кандидата; своя база, место задаёт её адрес. */
+  candidateMail?: CandidateMailConfig;
   databasePath: string;
   /** B859: база пользователей; пока всегда совпадает с `databasePath`. */
   usersDatabasePath?: string;
@@ -511,6 +514,7 @@ export function readServerConfig(
     usersDatabasePath: sameDatabaseFile('OPENQAREER_USERS_DATABASE_PATH', parsed),
     poolDatabasePath: sameDatabaseFile('OPENQAREER_POOL_DATABASE_PATH', parsed),
     usersDatabase: usersDatabaseChoice(parsed, environment.NODE_ENV),
+    candidateMail: readCandidateMailConfig(environment),
     applicationArchiveStaleDays: parsed.OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS,
     silentArchive: parsed.OPENQAREER_SILENT_ARCHIVE === 'on',
     foreignSalary: parsed.OPENQAREER_FOREIGN_SALARY === 'on',
