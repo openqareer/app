@@ -13,13 +13,24 @@ describe('B1012: ответы, которые кандидат дал один �
     ['Are you 18 years or older?', ['adult']],
     ['Do we have permission to text you about your application?', ['sms']],
     ['I agree to receive text messages about my application', ['sms']],
-    ['I consent to a background check. I agree to binding arbitration.', ['background', 'arbitration']],
-    ['I consent to a background check. I agree to the privacy policy.', ['background']],
   ])('%s → %j', (label, keys) => expect(savedAnswerKeys(label, ALL)).toEqual(keys));
 
   it.each([
     'I consent to a background check and to receive offers',
     'I consent to a background check. I agree to relocate.',
+    'I consent to a background check. I agree to binding arbitration.',
+    'I consent to a background check. I agree to the privacy policy.',
+    'Are you currently bound by a non-disclosure or non-compete agreement?',
+    'Are you subject to any NDA with your current or former employer?',
+    'I waive my right to participate in a class action',
+    'Are you bound by a non-disclosure agreement?',
+    'Are you currently subject to an NDA or non-compete?',
+    'Have you signed an NDA with your current employer?',
+    'I consent to a background check and drug test',
+    'I agree to the arbitration agreement and class action waiver',
+    'I agree to comply with the company policies and to receive marketing emails',
+    'Have you ever failed a background check?',
+    'I agree to assign my inventions to the company',
     'May we contact your current employer?',
     'I agree to receive text messages',
     'Do you consent to receive text messages?',
@@ -36,11 +47,9 @@ describe('B1012: ответы, которые кандидат дал один �
     '',
   ])('незнакомое решает кандидат: %s', (label) => expect(savedAnswerKeys(label, ALL)).toBeNull());
 
-  it('составная подпись ставится, только если разрешены все части', () => {
-    const label = 'I consent to a background check. I agree to binding arbitration.';
-    expect(savedAnswer(label, { background: true, arbitration: true }, ALL)).toBe('yes');
-    expect(savedAnswer(label, { background: true }, ALL)).toEqual({ missing: ['arbitration'] });
-    expect(savedAnswer(label, { background: true, arbitration: false }, ALL)).toBeNull();
+  it('ответа ещё нет — отклик ждёт его', () => {
+    expect(savedAnswer('I agree to binding arbitration', { arbitration: true }, ALL)).toBe('yes');
+    expect(savedAnswer('I agree to binding arbitration', {}, ALL)).toEqual({ missing: ['arbitration'] });
   });
 
   it('«нет» работодателю говорим только про SMS', () => {
@@ -51,7 +60,7 @@ describe('B1012: ответы, которые кандидат дал один �
   });
 
   it('прежнее поручение на эти вопросы не отвечает', () => {
-    const label = 'I consent to a background check. I agree to the privacy policy.';
+    const label = 'I consent to a background check.';
     expect(savedAnswerKeys(label, { policy: true, terms: false })).toBeNull();
     expect(savedAnswerKeys(label, { policy: false, terms: false })).toBeNull();
   });

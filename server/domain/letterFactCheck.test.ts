@@ -54,6 +54,8 @@ describe('B1012: сверка письма с профилем', () => {
   it.each([
     ['Я был директором Газпрома.', []],
     ['Я был директором Газпрома.', [{ text: 'Я', lines: [1], ok: true }]],
+    ['Я был коммерческим директором.', []],
+    ['I built the sales team.', []],
     ['I was the head of logistics.', []],
     ['В команде сорок человек.', []],
   ] as const)('работа, о которой модель промолчала, не подтверждена: %s', (letter, claims) => {
@@ -66,6 +68,17 @@ describe('B1012: сверка письма с профилем', () => {
 
   it('число профиля словами проходит', () => {
     expect(verdict('Руководил командой двенадцати человек.', [{ text: 'командой двенадцати человек', lines: [3], ok: true }])).toEqual({ kind: 'true' });
+  });
+
+  it.each([
+    'Six years in projects, a team of 12, 5 of them engineers',
+    'Шесть лет в проектах, команда 12 человек, из них 5 инженеров',
+  ])('часть команды — не годы: %s', (letter) => {
+    expect(verdict(letter, [{ text: letter, lines: [1, 3, 6], ok: true }]).kind).toBe('missing');
+  });
+
+  it('«USD20M» — число', () => {
+    expect(verdict('Привлёк USD20M.', [{ text: 'Привлёк USD20M', lines: [1], ok: true }]).kind).toBe('missing');
   });
 
   it('«B2B» — слово, а не число', () => {

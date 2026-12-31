@@ -1,10 +1,10 @@
 import type { FormAnswerKey, FormAnswers } from '../../../../../shared/formAnswers';
 import type { MandateScope } from './atsMandate';
-import { isTicked, mandatedLabel, plainLabel } from './atsMandatedLabel';
+import { plainLabel } from './atsMandatedLabel';
 
 /**
- * B1012: вопросы, на которые кандидат ответил один раз в «Настроить». Подпись делится на предложения, и
- * каждое должно совпасть целиком; одно незнакомое — и на весь вопрос отвечает кандидат.
+ * B1012: вопросы, на которые кандидат ответил один раз в «Настроить». Подпись должна
+ * совпасть целиком: составную галочку и любое незнакомое слово решает кандидат.
  */
 const LABEL_MAX = 600;
 
@@ -54,26 +54,17 @@ const RULES = (Object.keys(PATTERNS) as FormAnswerKey[]).map(
   (key) => [key, PATTERNS[key].map((pattern) => new RegExp(`^${pattern}$`, 'iu'))] as const,
 );
 
-const keyOf = (sentence: string): FormAnswerKey | null =>
-  RULES.find(([, patterns]) => patterns.some((pattern) => pattern.test(sentence)))?.[0] ?? null;
-
-const sentencesOf = (label: string): readonly string[] =>
-  plainLabel(label).split(/(?<=[.?;])\s+/u).map((part) => plainLabel(part).replace(/[;.]$/u, '')).filter(Boolean);
-
-/** Соседнее предложение, которое поручение и так разрешает; верность сведений решается своим правилом. */
-const isAllowed = (sentence: string, scope: MandateScope): boolean =>
-  isTicked(sentence, scope) && mandatedLabel(sentence) !== 'truth';
+const keyOf = (text: string): FormAnswerKey | null =>
+  RULES.find(([, patterns]) => patterns.some((pattern) => pattern.test(text)))?.[0] ?? null;
 
 /**
- * Какие сохранённые ответы нужны этой подписи; `null` — вопрос не из них. Отвечать ими разрешает только
+ * Какой сохранённый ответ нужен этой подписи; `null` — вопрос не из них. Отвечать ими разрешает только
  * поручение v1.4.
  */
 export function savedAnswerKeys(label: string, scope: MandateScope): readonly FormAnswerKey[] | null {
   if (!scope.terms || label.length > LABEL_MAX) return null;
-  const parts = sentencesOf(label).map((sentence) => keyOf(sentence) ?? (isAllowed(sentence, scope) ? 'mandate' : null));
-  if (parts.length === 0 || parts.includes(null)) return null;
-  const keys = [...new Set(parts.flatMap((part) => (part === null || part === 'mandate' ? [] : [part])))];
-  return keys.length > 0 ? keys : null;
+  const key = keyOf(plainLabel(label).replace(/[;.]$/u, ''));
+  return key && [key];
 }
 
 /** `yes` и `no` — что ответить; `missing` — чего кандидат ещё не сказал; `null` — решает он сам. */

@@ -134,9 +134,11 @@ const plain = (text: string): string =>
     .toLocaleLowerCase()
     .replace(/ё/gu, 'е');
 
-/** Цифры текста без разделителей разрядов: «1 200» и «1,200» — одно число; «B2B» — не число. */
+/** Слова, в которых цифра — не число; «USD20M» сюда не входит. */
+const WORDS_WITH_DIGITS = /(?<![\p{L}\d])(?:[a-z]2[a-z]|k8s|i18n|l10n)(?![\p{L}\d])/gu;
+/** Цифры текста без разделителей разрядов: «1 200» и «1,200» — одно число. */
 const digitsOf = (text: string): readonly string[] =>
-  (plain(text).replace(/(\d)[ ,.](?=\d{3}(?!\d))/gu, '$1').replace(/(?<=\p{L})\d+(?=\p{L})/gu, '').match(/\d+(?:[.,]\d+)?/gu) ?? []).map((one) => one.replace(',', '.'));
+  (plain(text).replace(/(\d)[ ,.](?=\d{3}(?!\d))/gu, '$1').replace(WORDS_WITH_DIGITS, '').match(/\d+(?:[.,]\d+)?/gu) ?? []).map((one) => one.replace(',', '.'));
 
 function parsed(content: string): Answer | null {
   const body = content.trim().replace(/^```(?:json)?\s*|\s*```$/giu, '');
@@ -202,12 +204,23 @@ function differencesIn(claims: readonly Claim[], profile: readonly NumberedLine[
 const NUMBER_TOKEN = String.raw`(?:\d+|\p{L}+(?:[- ]\p{L}+)?)`;
 const PART_OF_YEARS = new RegExp(String.raw`(?<!\p{L})(${NUMBER_TOKEN}) (?=(?:of (?:them|those|which)|из (?:них|которых))(?!\p{L}))|(?<=(?<!\p{L})из (?:них|которых) )(${NUMBER_TOKEN})(?!\p{L})(?! *(?:лет|год))`, 'giu');
 
+/** Последнее число перед этим местом — стаж, а не «команда из 12». */
+const followsYears = (before: string): boolean =>
+  /#[^\d#]*$/u.test(
+    withWrittenNumbers(withWrittenYears(before)).replace(YEARS, (_all, years: string) => (Number(years.replace(',', '.')) < 100 ? ' # ' : ' 0 ')),
+  );
+
 /** «Ten years in marketing, five of them at Acme»: пять — тоже годы, хотя слово стоит раньше. */
 function withYearParts(text: string, sentence: string): string {
-  if (yearsOf(sentence).length === 0) return text;
+  const parts = new Set(
+    [...sentence.matchAll(PART_OF_YEARS)]
+      .filter(({ index }) => followsYears(sentence.slice(0, index)))
+      .map(([, before, after]) => (before ?? after ?? '').toLocaleLowerCase()),
+  );
+  if (parts.size === 0) return text;
   return text.replace(PART_OF_YEARS, (part, before: string | undefined, after: string | undefined) => {
     const years = `${(before ?? after ?? '').trim()} years `;
-    return yearsOf(years).length > 0 ? years : part;
+    return parts.has((before ?? after ?? '').toLocaleLowerCase()) && yearsOf(years).length > 0 ? years : part;
   });
 }
 
@@ -228,7 +241,7 @@ const shortened = (text: string): string => {
 
 /** Предложение говорит о работе кандидата: без единого утверждения оно не разобрано. */
 const ABOUT_WORK =
-  /(?<!\p{L})(?:(?:пора|про)?работа(?:л\p{L}*|ю)|руково(?:дил\p{L}*|жу)|возглав(?:ил|лял|ляю)\p{L}*|управля(?:л\p{L}*|ю)|отвеча(?:л\p{L}*|ю)|был[аи]?\s+\p{L}+(?:ом|ем|ой|ей)|(?:I|I['’]ve|I have)\s+(?:also\s+)?(?:led|headed|managed|worked|ran|run|served)|I\s+(?:was|am|have been)\s+(?:an?|the))(?!\p{L})/iu;
+  /(?<!\p{L})(?:(?:пора|про)?работа(?:л\p{L}*|ю)|руково(?:дил\p{L}*|жу)|возглав(?:ил|лял|ляю)\p{L}*|управля(?:л\p{L}*|ю)|отвеча(?:л\p{L}*|ю)|был[аи]?\s+(?:\p{L}+\s+){0,2}\p{L}+(?:ом|ем|ой|ей)|(?:по|вы)строил\p{L}*|созда(?:л|ла)|запусти(?:л|ла)|внедри(?:л|ла)|вела?|вёл|веду|увеличи(?:л|ла)|сократи(?:л|ла)|(?:I|I['’]ve|I have)\s+(?:also\s+)?(?:led|headed|managed|worked|ran|run|served|built|created|launched|owned|grew|increased|reduced|cut)|I\s+(?:was|am|have been)\s+(?:an?|the))(?!\p{L})/iu;
 
 /** Работа, число или стаж в предложении, о которых модель не сказала ничего, никем не проверены. */
 function isSilent(sentence: string, claims: readonly Claim[]): boolean {
