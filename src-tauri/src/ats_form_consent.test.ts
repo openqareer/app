@@ -138,4 +138,17 @@ describe('B1012: согласие не шире своей подписи', () =
     expect(saved(`I agree to ${link('/legal/arbitration-agreement', 'binding arbitration')}`)).toBe('yes');
     expect(saved(`I agree to ${link('/legal/non-compete-arbitration', 'binding arbitration')}`)).toBeUndefined();
   });
+
+  const POLICIES = "the company's policies";
+  it.each([
+    ['радио', (href: string) => `<fieldset><legend>Do you agree to follow ${link(href, POLICIES)}? *</legend>
+      <label><input type="radio" name="p" value="y" required> Yes</label><label><input type="radio" name="p" value="n"> No</label></fieldset>`],
+    ['список', (href: string) => `<div><label for="p">Do you agree to follow ${link(href, POLICIES)}? *</label>
+      <select id="p" required><option value="">Select</option><option>Yes</option><option>No</option></select></div>`],
+  ])('ссылка у вопроса в виде «%s» проверяется и для сохранённого ответа', (_name, html) => {
+    const saved = (href: string) =>
+      fieldsOf(html(href), 'Acme', { companyRules: true }).find((one) => one.saved !== undefined)?.saved;
+    expect(saved('/policies')).toBe('yes');
+    expect(saved('/legal/arbitration-agreement')).toBeUndefined();
+  });
 });

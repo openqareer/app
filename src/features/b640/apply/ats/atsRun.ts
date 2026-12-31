@@ -134,11 +134,11 @@ const DUTY_OF_ANSWER: Partial<Record<FormAnswerKey, string>> = { arbitration: 'a
 
 /** B1012: вопрос, на который кандидат отвечает один раз в «Настроить». */
 function savedOf(field: AtsField, answers: FormAnswers, scope: MandateScope): Pick<AtsField, 'saved' | 'waitsFor'> {
-  const { label, required, kind } = field;
-  // Ссылка у галочки может обязывать к тому, о чём сохранённый ответ не спрашивал.
+  const { label, required } = field;
+  // Ссылка у галочки или вопроса может обязывать к тому, о чём сохранённый ответ не спрашивал.
   const keys = savedAnswerKeys(label, scope) ?? [];
   const isCovered = (duty: string) => keys.some((key) => duty.toLowerCase().startsWith(DUTY_OF_ANSWER[key] ?? ' '));
-  if (kind === 'checkbox' && !otherDuties(field).every(isCovered)) return {};
+  if (!otherDuties(field).every(isCovered)) return {};
   const answer = required ? savedAnswer(label, answers, scope) : null;
   if (!answer) return {};
   return typeof answer === 'string' ? { saved: answer } : { waitsFor: answer.missing };

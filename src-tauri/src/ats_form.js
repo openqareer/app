@@ -940,6 +940,16 @@
         );
       }, []);
   }
+  // Every address that stands at a tick or at a question with choices, the question's title included.
+  function addressesAt(node, kind) {
+    var isChoice = ['radio', 'select', 'combobox'].indexOf(kind) >= 0;
+    if (!isChoice && kind !== 'checkbox') return [];
+    var block = isChoice ? groupOf(node) || blockOf(node) : null;
+    var around = block ? Array.prototype.slice.call(block.querySelectorAll('a[href]')) : [];
+    return linksOf(node).concat(around).map(function (link) {
+      return link.href;
+    });
+  }
   function hasManyLinks(node) {
     var links = linksOf(node);
     return links.some(function (link) {
@@ -1228,7 +1238,7 @@
         limits: limitsOf(node, kind),
         link: kind === 'checkbox' ? linkOf(node) : null,
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
-        links: kind === 'checkbox' ? linksOf(node).map(function (link) { return link.href; }) : [],
+        links: addressesAt(node, kind),
         question: questionNumber(form, node, asked),
       });
     });
