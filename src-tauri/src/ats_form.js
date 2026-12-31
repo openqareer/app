@@ -877,6 +877,27 @@
       return NEUTRAL_NOTE.test(part.replace(/\s+/g, ' '));
     });
   }
+  // Words as they are compared: without marks, punctuation and case.
+  function bareWords(words) {
+    return words
+      .replace(/\((?:required|mandatory|обязательно)\)/gi, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  // A board repeats the title and the text of a tick above it: said once is enough.
+  // A short part stays beside new words, where it may belong to their sentence.
+  function unsaid(parts, label) {
+    var said = ' ' + bareWords(label) + ' ';
+    var isSaid = function (part) {
+      var own = bareWords(part);
+      return !own || said.indexOf(' ' + own + ' ') >= 0;
+    };
+    if (parts.every(isSaid)) return [];
+    return parts.filter(function (part) {
+      return !isSaid(part) || bareWords(part).split(' ').length < 3;
+    });
+  }
   // What the page adds to a tick outside its label: any words that are not a neutral note
   // may widen what is agreed to, so they are read out on both sides.
   function addedToTick(node, label) {
@@ -910,7 +931,9 @@
       wordsIn(inner, holders, function (at) {
         return !follows(at);
       }),
-    ];
+    ].map(function (parts) {
+      return unsaid(parts, label);
+    });
     return after
       .filter(function (words) {
         return !addsNothing(words);

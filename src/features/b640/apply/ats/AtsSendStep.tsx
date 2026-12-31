@@ -147,6 +147,8 @@ function captchaText({ host, live }: { readonly host: string; readonly live: boo
   return t('Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.');
 }
 
+const errorLine = (text: string) => <StatusLine state="err" text={text} />;
+
 function Outcome({
   state,
   host,
@@ -181,11 +183,8 @@ function Outcome({
     case 'captcha':
       return <StatusLine state="wait" text={captchaText(state)} />;
     case 'unconfirmed':
-      return (
-        <StatusLine
-          state="err"
-          text={t('{host} не подтвердил отклик. Проверьте его на {host}.', { host: state.host })}
-        />
+      return errorLine(
+        t('{host} не подтвердил отклик. Проверьте его на {host}.', { host: state.host }),
       );
     case 'closed':
       return <StatusLine state="err" text={t('Вакансию сняли, отправлять некуда')} />;

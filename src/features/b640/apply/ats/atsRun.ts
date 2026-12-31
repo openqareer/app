@@ -445,6 +445,8 @@ function letterFilePlace({ page, passed }: AtsForm): AtsField | undefined {
   return page.find((field) => isCoverLetterFile(field) && (field.required || !isGiven));
 }
 
+const consentStop = (host: string): AtsManual => ({ ...manual('other', host), consent: true });
+
 async function fillPage(
   input: AtsRunInput,
   deps: AtsRunDeps,
@@ -470,18 +472,15 @@ async function fillPage(
       return { kind: 'ask', form, waitsForAnswers: true };
     // Без кандидата согласие не вопрос анкеты: причина остановки называется прямо.
     const isConsent = input.automatic && needsConsent(plan);
-    return isConsent ? { ...manual('other', form.host), consent: true } : { kind: 'ask', form };
+    return isConsent ? consentStop(form.host) : { kind: 'ask', form };
   }
-  if (plan.questions.some((question) => question.required)) {
-    return needsConsent(plan)
-      ? { ...manual('other', form.host), consent: true }
-      : manual('other', form.host);
-  }
+  if (plan.questions.some((question) => question.required))
+    return needsConsent(plan) ? consentStop(form.host) : manual('other', form.host);
   // Пустой может быть только следующая страница: добровольные вопросы или проверка перед отправкой.
   if (plan.entries.length === 0 && form.passed.length === 0) return manual('other', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
-  if (filled === 'page_ticked') return { ...manual('other', form.host), consent: true };
+  if (filled === 'page_ticked') return consentStop(form.host);
   if (filled.failed.length > 0) {
     const next = await withOptions(input, deps, form, filled.failed);
     if ('kind' in next) return next;

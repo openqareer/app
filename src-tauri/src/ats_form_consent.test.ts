@@ -289,4 +289,22 @@ describe('B1012: согласие не шире своей подписи', () =
       <div role="dialog"><label><input type="checkbox" name="agree" test-id="client-privacy-policy-modal-agree-checkbox"> I agree to the Privacy Statement</label></div>`);
     expect(dayforce?.anchors).toEqual([{ url: dayforce?.link, text: 'Privacy Statement' }]);
   });
+
+  const STATEMENT = 'By submitting you certify that the facts set forth above are true.';
+  const tick = (above: string) =>
+    `<div>${above}<input id="a" type="checkbox" name="ack" required><label for="a">${STATEMENT} I accept the above acknowledgement</label></div>`;
+  const labelOf = (above: string) =>
+    fieldsOf(tick(above)).find((one) => one.kind === 'checkbox')?.label;
+
+  it('заголовок и текст над галочкой, уже сказанные подписью, не повторяются', () => {
+    const said = `<h3>Acknowledgement</h3><p>${STATEMENT.slice(0, -1)}* (required)</p>`;
+    expect(labelOf(said)).toBe(`${STATEMENT} I accept the above acknowledgement`);
+  });
+
+  it('новые слова над галочкой добавляются и рядом с повтором', () => {
+    const more = `<h3>Acknowledgement</h3><p>${STATEMENT}</p><p>You waive any right to a jury.</p>`;
+    const label = labelOf(more)!;
+    expect(label).toContain('You waive any right to a jury.');
+    expect(label.split(STATEMENT)).toHaveLength(2);
+  });
 });
