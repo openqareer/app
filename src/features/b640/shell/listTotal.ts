@@ -1,28 +1,42 @@
 import { useSyncExternalStore } from 'react';
 
-/**
- * Размер подборки из первого чтения списка s07: числу на вкладке «Подборка» своё тяжёлое
- * чтение не нужно.
- */
-let total: number | undefined;
-const listeners = new Set<() => void>();
-
-function set(next: number | undefined): void {
-  total = next;
-  listeners.forEach((listener) => listener());
+interface SharedTotal {
+  readonly note: (next: number | undefined) => void;
+  readonly use: () => number | undefined;
 }
 
-export const noteListTotal = (next: number): void => set(next);
-
-/** Оболочка закрылась: число принадлежало прежнему входу. */
-export const forgetListTotal = (): void => set(undefined);
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+/** Число, которое экран уже прочитал сам и отдаёт вкладке. */
+function sharedTotal(): SharedTotal {
+  let total: number | undefined;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void): (() => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  const read = (): number | undefined => total;
+  return {
+    note: (next) => {
+      total = next;
+      listeners.forEach((listener) => listener());
+    },
+    // Третий аргумент нужен серверной отрисовке: без него она падает.
+    use: () => useSyncExternalStore(subscribe, read, read),
+  };
 }
 
-const read = (): number | undefined => total;
+/** Размер подборки из первого чтения списка s07: своё тяжёлое чтение вкладке не нужно. */
+const list = sharedTotal();
+/** Сохранённые вакансии: закладка меняет число сразу, вкладка читает своё раз в минуту. */
+const saved = sharedTotal();
 
-/** Третий аргумент нужен серверной отрисовке: без него она падает. */
-export const useListTotal = (): number | undefined => useSyncExternalStore(subscribe, read, read);
+export const noteListTotal = (next: number): void => list.note(next);
+export const noteSavedTotal = (next: number): void => saved.note(next);
+
+/** Оболочка закрылась: числа принадлежали прежнему входу. */
+export const forgetTotals = (): void => {
+  list.note(undefined);
+  saved.note(undefined);
+};
+
+export const useListTotal = list.use;
+export const useSavedTotal = saved.use;

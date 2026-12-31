@@ -4,7 +4,7 @@ import { listApplicationsPool } from '../../applications/applicationsApi';
 import { getB640CompanyPage } from '../companies/companiesApi';
 import { getResponseSummary } from '../responses/data/responseSummaryApi';
 import { buildNodePath } from '../routes';
-import { forgetListTotal, useListTotal } from './listTotal';
+import { forgetTotals, useListTotal, useSavedTotal } from './listTotal';
 import type { B640TabSetId } from '../routes/types';
 import { getFirstListPage } from '../vacancies/b640Api';
 import { isSaved } from '../vacancies/vacancyLinks';
@@ -88,18 +88,25 @@ function shownCounts(tabs: B640TabSetId | undefined, read: Read): TabCounts {
   return readSectionCache<Cached>(cacheKey(tabs))?.counts ?? NONE;
 }
 
-function withListTotal(
+function withOwnTotals(
   tabs: B640TabSetId | undefined,
   listed: number | undefined,
+  saved: number | undefined,
   counts: TabCounts,
 ): TabCounts {
-  return tabs === 'vacancies' && listed !== undefined ? { ...counts, s07: listed } : counts;
+  if (tabs !== 'vacancies') return counts;
+  return {
+    ...counts,
+    ...(listed === undefined ? {} : { s07: listed }),
+    ...(saved === undefined ? {} : { v06s: saved }),
+  };
 }
 
 /** Прошлые числа видны с первого кадра; перечитываются при переходе, не чаще раза в минуту. */
 export function useTabCounts(tabs: B640TabSetId | undefined, path: string): TabCounts {
   const listed = useListTotal();
-  useEffect(() => forgetListTotal, []);
+  const saved = useSavedTotal();
+  useEffect(() => forgetTotals, []);
   const [read, setRead] = useState<Read>({ counts: NONE });
   useEffect(() => {
     if (!tabs || !READERS[tabs]) return undefined;
@@ -126,5 +133,5 @@ export function useTabCounts(tabs: B640TabSetId | undefined, path: string): TabC
       controller.abort();
     };
   }, [tabs, path, listed]);
-  return withListTotal(tabs, listed, shownCounts(tabs, read));
+  return withOwnTotals(tabs, listed, saved, shownCounts(tabs, read));
 }

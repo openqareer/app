@@ -299,7 +299,7 @@ function LoadedCard({ vacancyId, item, data }: LoadedCardProps) {
   const wide = useDesktopWidth();
   const phone = useNarrowScreen();
   const company = item.cluster.canonicalCompany;
-  const companyPath = companyNodePath(company);
+  const companyPath = companyNodePath(company, vacancyId);
   const back = () => setCompose(null);
   if ((wide || phone) && !compose) {
     return (

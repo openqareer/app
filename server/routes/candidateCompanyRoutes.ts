@@ -277,14 +277,29 @@ async function readSelectionOrPending(
   }
 }
 
+interface CompanyContextOptions {
+  readonly allowPendingVacancies?: boolean;
+  /** Открытая вакансия: её компания есть в списке, даже если подборка вакансию не взяла. */
+  readonly origin?: { readonly cluster: VacancyCluster };
+}
+
+function withOrigin(
+  selected: readonly CandidateCompanyVacancyInput[],
+  origin: CompanyContextOptions['origin'],
+): readonly CandidateCompanyVacancyInput[] {
+  const added = projectVacancyItems(origin ? [origin] : []);
+  return [...added.filter(({ id }) => !selected.some((item) => item.id === id)), ...selected];
+}
+
 export async function companyContext(
   deps: RouteDeps,
   candidateId: string,
-  options: { readonly allowPendingVacancies?: boolean } = {},
+  options: CompanyContextOptions = {},
 ): Promise<CandidateCompanyContext> {
-  const { vacancies, refreshing, pending } = options.allowPendingVacancies
+  const { vacancies: selected, refreshing, pending } = options.allowPendingVacancies
     ? await readSelectionOrPending(deps, candidateId)
     : { ...(await readSelection(deps, candidateId)), pending: false };
+  const vacancies = withOrigin(selected, options.origin);
   const wants = deps.candidateCompanyWantsRepo?.list(candidateId) ?? [];
   // Макет 13: у компании только вакансии подборки, пул компании не подмешивается (28.10).
   const vacancyCompanyKeys = new Map(

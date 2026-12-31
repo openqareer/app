@@ -20,6 +20,7 @@ import {
 } from '../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { useOnReveal } from '../kit/screenActive';
+import { noteSavedTotal } from '../shell/listTotal';
 import { savedEntry } from './cityChoice';
 import { wasSent } from '../../../../shared/applicationSent';
 
@@ -218,6 +219,11 @@ export function useVacancyLinks(): VacancyLinks {
     }
     return map;
   }, [applications]);
+
+  // Прод 31.12: под «3 сохранённые вакансии» вкладка ещё показывала 2.
+  useEffect(() => {
+    if (!loading && !failed) noteSavedTotal([...byCluster.values()].filter(isSaved).length);
+  }, [byCluster, loading, failed]);
 
   // Пока запись по вакансии идёт, повторное нажатие получает тот же ответ, а не второй запрос.
   const inFlight = useRef(new Map<string, Promise<ApplicationView>>());

@@ -25,7 +25,7 @@ function appendRows(rows: readonly MatchedVacancyItem[], next: readonly MatchedV
 }
 
 /** Карточка компании (по хеш-ключу или названию) и её вакансии по ролям порциями по 20. */
-export function useCompany(companyId: string): CompanyCard {
+export function useCompany(companyId: string, vacancyId?: string): CompanyCard {
   const [details, setDetails] = useState<CompanyData | undefined>();
   const [vacancies, setVacancies] = useState<readonly MatchedVacancyItem[]>([]);
   const [load, setLoad] = useState<CompanyLoad>('loading');
@@ -41,7 +41,7 @@ export function useCompany(companyId: string): CompanyCard {
     let live = true;
     const controller = new AbortController();
     setLoad('loading');
-    getB640Company(companyId, 0, controller.signal)
+    getB640Company(companyId, 0, controller.signal, vacancyId)
       .then((read) => {
         if (!live) return;
         setDetails(read);
@@ -55,14 +55,14 @@ export function useCompany(companyId: string): CompanyCard {
       live = false;
       controller.abort();
     };
-  }, [companyId, attempt]);
+  }, [companyId, vacancyId, attempt]);
 
   const loadMore = useCallback(async () => {
     if (!details?.roleNextOffset) return;
     setMoreBusy(true);
     setMoreFailed(false);
     try {
-      const read = await getB640Company(companyId, details.roleNextOffset);
+      const read = await getB640Company(companyId, details.roleNextOffset, undefined, vacancyId);
       setVacancies((before) => appendRows(before, read.roleVacancies));
       setDetails({ ...read, applications: { ...details.applications, ...read.applications } });
     } catch {
@@ -70,7 +70,7 @@ export function useCompany(companyId: string): CompanyCard {
     } finally {
       setMoreBusy(false);
     }
-  }, [companyId, details]);
+  }, [companyId, vacancyId, details]);
 
   const markWant = useCallback((_key: string, want: boolean) => {
     setDetails((before) => (before ? { ...before, company: { ...before.company, want } } : before));

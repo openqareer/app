@@ -13,6 +13,7 @@ import {
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
 import { findCompanyRow } from './b640CompanyModel';
+import { originQuery, readOriginVacancy, withOriginFirst } from './b640CompanyOrigin';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import { candidateWorkplaces, contactSources } from './b640ContactRoutes';
@@ -25,6 +26,7 @@ import { withRequestScopedCandidateReads } from './requestScopedCandidateReads';
 const peopleSchema = z.object({
   offset: z.coerce.number().int().nonnegative().default(0),
   limit: z.coerce.number().int().positive().max(20).default(20),
+  ...originQuery,
 });
 
 /** Сколько вакансий компании просматривается ради людей: путь через знакомого общий для всех. */
@@ -221,12 +223,13 @@ async function companyPeople(
   candidateId: string,
   companyKey: string,
   request: FastifyRequest,
+  origin: MatchedVacancyItem | undefined,
 ): Promise<B640CompanyPerson[]> {
   const context = readB640ListContext(deps, candidateId);
   const pool = (await readB640PoolRows(deps, request, candidateId, context, {})) ?? [];
   const circlesOf = (item: MatchedVacancyItem) =>
     buildVacancyCircles(deps, repository, candidateId, item, request.log).circles;
-  const vacancies = companyVacancies(pool, companyKey).slice(0, PEOPLE_VACANCY_LIMIT);
+  const vacancies = companyVacancies(withOriginFirst(pool, origin), companyKey).slice(0, PEOPLE_VACANCY_LIMIT);
   const fromCircles = vacancies.flatMap((item) =>
     circlePeople(circlesOf(item), { id: item.cluster.id, title: item.cluster.canonicalTitle }),
   );
@@ -253,11 +256,12 @@ async function getPeople(backgroundDeps: RouteDeps, request: FastifyRequest, rep
   if (!repository) return undefined;
   const deps = withRequestScopedCandidateReads(backgroundDeps);
   const companyId = (request.params as { companyId: string }).companyId;
-  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
+  const origin = readOriginVacancy(deps, candidate.id, companyId, parsed.data.vacancy);
+  const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true, origin });
   if (context.vacanciesPending) return buildingResponse(request);
   const row = findCompanyRow(context.rows, companyId);
   if (!row) return companyMissing(request, reply);
-  const people = await companyPeople(deps, repository, candidate.id, row.key, request);
+  const people = await companyPeople(deps, repository, candidate.id, row.key, request, origin);
   const { offset, limit } = parsed.data;
   const items = people.slice(offset, offset + limit);
   const nextOffset = offset + items.length < people.length ? offset + items.length : null;
