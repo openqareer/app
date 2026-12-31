@@ -83,6 +83,8 @@ describe('B902: список таблиц, собираемых заново, �
       'vacancy_pool_text',
       'vacancy_match_facts',
       'vacancy_match_facts_state',
+      'vacancy_match_lead',
+      'vacancy_match_lead_state',
       'pool_source_counts',
       'pool_source_counts_state',
       'vacancy_city_places',

@@ -73,6 +73,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_LINK_REVIEW_DAILY_USD
   OPENQAREER_LIST_PAGE
   OPENQAREER_LIST_REMOVALS_PER_DAY
+  OPENQAREER_MATCH_LEAD
   OPENQAREER_MATCH_MODE
   OPENQAREER_MATCH_ROW_MOVE
   OPENQAREER_MCF_PARTS
@@ -194,6 +195,9 @@ readonly EXPIRED_PURGE_LIMIT_PATTERN='^(0|[1-9][0-9]{0,5})$'
 # Закрытие карточек, где не осталось живых вакансий (B891): on/off.
 readonly CLOSE_DEAD_CARDS_KEY='^OPENQAREER_CLOSE_DEAD_CARDS$'
 readonly CLOSE_DEAD_CARDS_PATTERN='^(on|off)$'
+# Подбор руководителю из узкой таблицы и её заполнение (B702): on/off.
+readonly MATCH_LEAD_KEY='^OPENQAREER_MATCH_LEAD$'
+readonly MATCH_LEAD_PATTERN='^(on|off)$'
 # Перенос строк подбора в короткую таблицу (B878): выключен, вперёд или обратно.
 readonly MATCH_ROW_MOVE_KEY='^OPENQAREER_MATCH_ROW_MOVE$'
 readonly MATCH_ROW_MOVE_PATTERN='^(off|on|back)$'
@@ -377,6 +381,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $EXPIRED_PURGE_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $CLOSE_DEAD_CARDS_KEY ]]; then
     [[ "$value" =~ $CLOSE_DEAD_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $MATCH_LEAD_KEY ]]; then
+    [[ "$value" =~ $MATCH_LEAD_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $MATCH_ROW_MOVE_KEY ]]; then
     [[ "$value" =~ $MATCH_ROW_MOVE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $PLATFORM_CAP_KEY ]]; then

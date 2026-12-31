@@ -439,3 +439,62 @@ async fn live_forms_on_employer_domains() {
         }
     }
 }
+
+/// Answers every request with `head` and keeps what was asked.
+fn answering(head: String) -> (Url, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let kept = asked.clone();
+    std::thread::spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            let mut request = [0; 2048];
+            let length = stream.read(&mut request).unwrap_or(0);
+            let text = String::from_utf8_lossy(&request[..length]).to_lowercase();
+            kept.lock().unwrap().push(text);
+            let _ = stream.write_all(head.as_bytes());
+        }
+    });
+    (Url::parse(&format!("http://{address}/")).unwrap(), asked)
+}
+
+fn marked(mark: &'static str) -> Option<reqwest::Client> {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .user_agent(mark)
+        .build()
+        .ok()
+}
+
+// B1011: a redirect may leave an employer's page for a platform that goes through the server.
+#[tokio::test]
+async fn every_address_of_a_redirect_takes_its_own_route() {
+    let (platform, platform_asked) =
+        answering("HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok".into());
+    let (own, own_asked) = answering(format!(
+        "HTTP/1.1 302 Found\r\nlocation: {platform}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+    ));
+    let route = |tunnel_up: bool| {
+        let platform = platform.clone();
+        move |at: &Url| {
+            if at.port() != platform.port() {
+                marked("direct")
+            } else if tunnel_up {
+                marked("tunnel")
+            } else {
+                None
+            }
+        }
+    };
+    let pass = |_: Url| async { None };
+
+    let page = follow(&own, route(false), pass).await;
+    assert!(matches!(page, Page::Unopened));
+    assert!(platform_asked.lock().unwrap().is_empty());
+
+    let page = follow(&own, route(true), pass).await;
+    assert!(matches!(page, Page::Read(ref ended, ref body) if *ended == platform && body == "ok"));
+    assert!(platform_asked.lock().unwrap()[0].contains("user-agent: tunnel"));
+    assert!(own_asked.lock().unwrap()[1].contains("user-agent: direct"));
+}
