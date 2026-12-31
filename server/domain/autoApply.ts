@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ApplicationStage } from '../../shared/applicationStage';
 import { wasSent } from '../../shared/applicationSent';
-import { AUTO_APPLY_FOR_CANDIDATE, AUTO_APPLY_NOT_SENT, SITE_NOT_OPENED } from '../../shared/autoApply';
+import { AUTO_APPLY_FOR_CANDIDATE, AUTO_APPLY_NOT_SENT, SITE_CHECK, SITE_NOT_OPENED } from '../../shared/autoApply';
 import type { HhApplyOutcome } from '../../shared/hhCandidateSession';
 import { DEFAULT_MINIMUM_MATCH_PERCENT, companyStopKey } from './candidateAutomation';
 
@@ -114,7 +114,7 @@ export function settledOutcome(
   if (DROPPED.has(code)) return { kind: 'dropped', code };
   if (AUTO_APPLY_FOR_CANDIDATE.has(code)) return { kind: 'skipped', code };
   if (submitted === false && code === SITE_NOT_OPENED) return { kind: 'unopened', code };
-  if (submitted === false && SITE_REFUSED.has(code)) return { kind: 'skipped', code };
+  if (submitted === false && (code === SITE_CHECK || SITE_REFUSED.has(code))) return { kind: 'skipped', code };
   if (submitted === false) return { kind: BLOCKED.has(code) ? 'blocked' : 'failed', code };
   return { kind: AUTO_APPLY_NOT_SENT.has(code) ? 'failed' : 'attempted', code };
 }

@@ -58,6 +58,8 @@ export interface AtsApplyInput {
   readonly onSent: () => Promise<void>;
   readonly onAsk: () => void;
   readonly onManual: (reason: ManualApplyReason, host: string) => void;
+  /** Форма заполнена и ждёт проверки кандидата: отклик остаётся в его очереди, даже если окно закроют. */
+  readonly onCheck: (host: string) => void;
   /** Площадка ответила, что вакансия закрыта. */
   readonly onClosed: () => void;
 }
@@ -255,13 +257,22 @@ async function finish(core: Core, result: AtsRunResult, current: AtsSession): Pr
     return latest.current.onSent().catch(() => undefined);
   }
   if (result.kind === 'code' || result.kind === 'captcha' || result.kind === 'unconfirmed') {
-    core.held.current = (await windowOutcome(latest.current.vacancyId)) !== null;
+    const { vacancyId, onCheck } = latest.current;
+    core.held.current = (await windowOutcome(vacancyId)) !== null;
     const live = core.held.current;
+    if (result.kind === 'captcha' && result.unpressed) {
+      // Окно пропало до нажатия: отклик точно не ушёл, форму кандидат откроет заново.
+      if (!live) {
+        await settleByHand(vacancyId, false);
+        return core.toManual({ kind: 'manual', reason: 'captcha', host: result.host });
+      }
+      onCheck(result.host);
+    }
     if (result.kind !== 'code') {
-      show({ ...result, live });
+      show({ kind: result.kind, host: result.host, live });
       // Проверку проходит и отклик отправляет сам кандидат: заполненная форма сразу перед ним.
       if (result.kind === 'captcha' && live && alive.current) {
-        await showAtsForm(latest.current.vacancyId).catch(() => false);
+        await showAtsForm(vacancyId).catch(() => false);
       }
       return undefined;
     }

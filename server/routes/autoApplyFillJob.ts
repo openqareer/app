@@ -14,6 +14,7 @@ import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } fr
 import { platformStopOf } from '../candidate/autoApplyStops';
 import { type CandidateAutomationQueueItem, SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
+import { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
 import { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { autoApplyMinimumFit, mayHaveSent } from '../domain/autoApply';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
@@ -31,7 +32,8 @@ import { ensureSavedApplication } from './automationSavedApplication';
 import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
 import { cardRowIds, closedRecords, createPlaceCheck, isRecordAt, isTargetRole, rowIdOf, suitableRecords } from './autoApplyRecord';
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
-import { siteFormVerdict } from './autoApplySiteForm';
+import { handToCandidate, waitingForCheck } from './autoApplyHandOver';
+import { isByHandForm, siteFormVerdict } from './autoApplySiteForm';
 import { createWorkRightFilter } from './autoApplyWorkRight';
 import { readCampaign } from './campaignContext';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
@@ -240,6 +242,8 @@ interface FillStores {
   readonly repository: SqliteCandidateAutomationRepository;
   readonly hh: SqliteHhSessionRepository;
   readonly forms: SqliteQuestionnaireRepository;
+  /** Очередь откликов, которые кандидат отправляет сам. */
+  readonly manual: SqliteManualApplyRepository;
 }
 
 /** Пишет письмо и оставляет его на экране письма: кандидат одобряет ровно тот текст, что уйдёт. */
@@ -297,7 +301,7 @@ async function readVacancies(
 export function createAutoApplyFillPorts(
   app: Pick<FastifyInstance, 'log'>,
   deps: ResumeEditDeps,
-  { repository, hh, forms }: FillStores,
+  { repository, hh, forms, manual }: FillStores,
   writeLetter: AutoApplyLetterWriter,
   readForm: SiteFormReader = readSiteForm,
 ): AutoApplyFillPorts {
@@ -336,6 +340,12 @@ export function createAutoApplyFillPorts(
       if (platform === 'hh') return;
       await prepareFormAnswers(deps, forms, candidateId, { vacancyId: clusterId, url: targetUrl });
       await prepareAutoApplyResume(deps, candidateId, clusterId);
+    },
+    byHand: {
+      isFor: ({ clusterId }) => isByHandForm(siteFormOf(deps, clusterId)?.url),
+      waiting: (candidateId) => waitingForCheck(manual, candidateId),
+      handOver: (candidateId, vacancy, applicationId, now) =>
+        handToCandidate(deps, manual, candidateId, vacancy, applicationId, now),
     },
   };
 }
@@ -414,7 +424,9 @@ export function startAutoApplyFill(
 ): AutoApplyLetters | null {
   if (!deps.config.autoApplyUsernames?.length) return null;
   const options = { databasePath: deps.config.databasePath, encryptionKey: deps.config.dataEncryptionKey };
+  const database = new DatabaseSync(deps.config.databasePath);
   const stores = {
+    manual: new SqliteManualApplyRepository(database, deps.config.dataEncryptionKey),
     repository: new SqliteCandidateAutomationRepository(options),
     hh: new SqliteHhSessionRepository(options),
     forms: new SqliteQuestionnaireRepository(options),
@@ -439,6 +451,7 @@ export function startAutoApplyFill(
     stores.repository.close();
     stores.hh.close();
     stores.forms.close();
+    database.close();
   });
   return {
     approved: (candidateId, clusterId, text) => void stores.repository.approveLetter(candidateId, clusterId, text),

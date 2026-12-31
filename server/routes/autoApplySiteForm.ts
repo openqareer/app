@@ -14,6 +14,15 @@ import type { RouteDeps } from './deps';
  */
 const MISFILLED_HOSTS: ReadonlySet<string> = new Set(['apply.workable.com', 'jobs.ashbyhq.com']);
 
+/**
+ * BambooHR, Breezy, JazzHR и Personio проверяют, что форму отправляет человек: приложение её заполняет, а
+ * проверку и кнопку нажимает кандидат. Те же площадки помечены `byHand` в форме приложения.
+ */
+const BY_HAND_HOSTS = /\.(?:bamboohr\.com|breezy\.hr|applytojob\.com|jobs\.personio\.(?:de|com))$/u;
+
+export const isByHandForm = (url: string | undefined): boolean =>
+  url !== undefined && URL.canParse(url) && BY_HAND_HOSTS.test(new URL(url).hostname);
+
 /** `candidate` — вопросы ждут кандидата или их не узнать заранее; `later` — сбой или пауза площадки. */
 export type SiteFormVerdict = 'goes' | 'candidate' | 'later';
 

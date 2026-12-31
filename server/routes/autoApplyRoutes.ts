@@ -4,7 +4,9 @@ import {
   AUTO_APPLY_OUTDATED,
   AUTO_APPLY_PROTOCOL,
   AUTO_CHECK_SEEN,
+  SITE_CHECK,
   type AutoApplyPlatform,
+  type AutoApplyReport,
   type AutoApplyState,
   type AutoApplyStop,
   type AutoApplyWaiting,
@@ -15,9 +17,11 @@ import { isValidTimezone } from '../../shared/timezoneUtils';
 import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { createAutoApplyService, type AutoApplyPorts, type AutoApplyService } from '../candidate/autoApplyDevice';
 import { platformStopOf } from '../candidate/autoApplyStops';
+import type { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
 import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { unansweredAutoApplies } from '../domain/autoApply';
 import { hasConfirmedResume } from '../candidate/autoApplyLanes';
+import { handToCandidate } from './autoApplyHandOver';
 import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './autoApplyPorts';
 import { sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
@@ -33,6 +37,7 @@ import { sendError, withDeps } from './helpers';
 type Bound = RouteDeps & {
   readonly autoApply: AutoApplyService;
   readonly automation: SqliteCandidateAutomationRepository;
+  readonly manualQueue: SqliteManualApplyRepository;
 };
 
 const PLATFORMS = ['hh', 'linkedin', 'site'] as const satisfies readonly AutoApplyPlatform[];
@@ -130,6 +135,25 @@ const checkTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRep
   return { data: { send }, meta: { requestId: request.id } };
 };
 
+/**
+ * Сайт попросил проверку до отправки: этот отклик кандидат закончит сам. Адрес читается до записи исхода —
+ * закрытая задача его уже не хранит; сама передача идёт после записи, и её сбой исход не меняет.
+ */
+function checkHandOver(deps: Bound, request: FastifyRequest, candidateId: string, taskId: string, report: AutoApplyReport): () => void {
+  if (report.failureCode !== SITE_CHECK || report.submitted !== false) return () => undefined;
+  const item = deps.automation.getQueueItem(candidateId, taskId);
+  const applicationId = item?.applicationId;
+  if (!item || !applicationId || item.payload.platform !== 'site') return () => undefined;
+  return () => {
+    try {
+      const handed = handToCandidate(deps, deps.manualQueue, candidateId, item.payload, applicationId, new Date());
+      request.log.info({ taskId, handed }, 'auto-apply-handed-over');
+    } catch (error) {
+      request.log.error({ err: error, taskId }, 'auto-apply-hand-over-failed');
+    }
+  };
+}
+
 const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
   const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
@@ -139,9 +163,11 @@ const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
     return sendError(reply, request, 400, 'invalid_auto_apply_result', t('Исход отклика не записался.'), false);
   }
   const { taskId } = params.data;
+  const handOver = checkHandOver(deps, request, who.candidateId, taskId, body.data);
   if (!(await deps.autoApply.settle(who.candidateId, taskId, body.data))) {
     return sendError(reply, request, 409, 'auto_apply_task_closed', t('Исход отклика уже записан.'), false);
   }
+  handOver();
   request.log.info({ taskId, outcome: body.data.outcome, failureCode: body.data.failureCode ?? null }, 'auto-apply-settled');
   return { data: { recorded: true }, meta: { requestId: request.id } };
 };
@@ -229,9 +255,10 @@ export function registerAutoApplyRoutes(
   const actions = deps.candidateActionRepository;
   // Без имён в списке функции нет: ни маршрутов, ни открытых хранилищ.
   if (!actions || !deps.config.autoApplyUsernames?.length) return () => null;
-  const ports = createAutoApplyPorts(deps, repository, actions, openAutoApplyStores(app, deps));
+  const stores = openAutoApplyStores(app, deps);
+  const ports = createAutoApplyPorts(deps, repository, actions, stores);
   const service = createAutoApplyService(ports);
-  const bound: Bound = { ...deps, autoApply: service, automation: repository };
+  const bound: Bound = { ...deps, autoApply: service, automation: repository, manualQueue: stores.manual };
   const base = '/api/v1/candidate/b640/auto-apply';
   // Приложение спрашивает раз в минуту; порог ловит только сбойный цикл.
   const limit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };

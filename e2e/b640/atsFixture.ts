@@ -39,13 +39,15 @@ export interface Scenario {
   readonly letterForm?: boolean;
   readonly inApp?: boolean;
   readonly outcome?: 'confirmed' | 'unconfirmed' | 'code' | 'captcha';
+  /** Приложение заполнило форму и не нажимало: последнее нажатие за кандидатом. */
+  readonly unpressed?: boolean;
   readonly formState?: 'ready' | 'captcha';
   readonly mandate?: boolean;
   /** Первое открытие: сайт работодателя не открылся. */
   readonly unopened?: boolean;
   readonly channel?: 'lever' | 'site';
-  /** Отклик уже в очереди с причиной «Отправить на сайте». */
-  readonly queued?: boolean;
+  /** Отклик уже в очереди: «Отправить на сайте» или «Проверка на сайте». */
+  readonly queued?: 'other' | 'captcha';
 }
 
 /** Команды приложения: форма, заполнение, одно нажатие. Наружу ничего не уходит. */
@@ -56,7 +58,7 @@ async function installApp(page: Page, scenario: Scenario): Promise<void> {
       fields,
       cities,
       host,
-      scenario: { outcome = 'confirmed', formState = 'ready', unopened },
+      scenario: { outcome = 'confirmed', formState = 'ready', unopened, unpressed },
     }) => {
       localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
       const state = window as unknown as {
@@ -98,7 +100,7 @@ async function installApp(page: Page, scenario: Scenario): Promise<void> {
           reason: null,
           host,
           path: '/grinkod/1/thanks',
-          pressedAtMs: Date.now(),
+          pressedAtMs: unpressed ? null : Date.now(),
           fieldKeys: [],
           invalidKeys: [],
         };
@@ -279,7 +281,9 @@ async function mockSending(page: Page, calls: string[], scenario: Scenario): Pro
     letter: LETTER,
     createdAt: '2026-11-25T10:00:00.000Z',
   });
-  let queued: Record<string, unknown> | null = scenario.queued ? queueItem('other', HOST) : null;
+  let queued: Record<string, unknown> | null = scenario.queued
+    ? queueItem(scenario.queued, HOST)
+    : null;
   await page.route('**/api/v1/candidate/manual-applications**', async (route) => {
     const request = route.request();
     if (request.method() === 'POST' && request.url().endsWith('/sent')) {

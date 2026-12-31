@@ -293,6 +293,18 @@ describe('вопросы формы работодателя', () => {
     },
   );
 
+  it.each([
+    ['https://acme.bamboohr.com/careers/42', true],
+    ['https://acme.breezy.hr/p/abc', true],
+    ['https://acme.applytojob.com/apply/abc', true],
+    ['https://acme.jobs.personio.de/job/1', true],
+    ['https://acme.jobs.personio.com/job/1', true],
+    [FORM_URL, false],
+    ['https://bamboohr.com.example.test/careers/42', false],
+  ])('последнее нажатие за кандидатом: %s — %s', (primaryUrl, expected) => {
+    expect(ports(contacts, { primaryUrl }).byHand!.isFor(site)).toBe(expected);
+  });
+
   it('город из профиля закрывает обязательный вопрос о городе', async () => {
     const form = [...contacts, text('City')];
     const moscow = { fullName: 'Alice Doe', contact: { ...contact, location: 'Moscow, Russia' } };
