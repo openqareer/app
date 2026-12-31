@@ -329,8 +329,8 @@ async fn resolves_publicly(url: &Url) -> Option<bool> {
     Some(found.all(|address| public(address.ip())))
 }
 
-fn client(redirects: reqwest::redirect::Policy) -> Option<reqwest::Client> {
-    reqwest::Client::builder()
+fn client(redirects: reqwest::redirect::Policy, url: &Url) -> Option<reqwest::Client> {
+    crate::ats_route::through(reqwest::Client::builder(), url.as_str())?
         .timeout(WAIT)
         .redirect(redirects)
         .user_agent(concat!("openqareer/", env!("CARGO_PKG_VERSION")))
@@ -364,7 +364,7 @@ enum Page {
 /// Redirects are followed one at a time: each address is checked before
 /// anything is asked of it.
 async fn read_page(url: &Url) -> Page {
-    let Some(http) = client(reqwest::redirect::Policy::none()) else {
+    let Some(http) = client(reqwest::redirect::Policy::none(), url) else {
         return Page::Unread;
     };
     let mut at = url.clone();
@@ -406,7 +406,7 @@ async fn read_page(url: &Url) -> Page {
 
 /// Where one address redirects to, without following it.
 async fn redirect_of(url: &Url) -> Option<Url> {
-    let answer = client(reqwest::redirect::Policy::none())?
+    let answer = client(reqwest::redirect::Policy::none(), url)?
         .get(url.clone())
         .send()
         .await

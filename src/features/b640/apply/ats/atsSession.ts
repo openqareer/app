@@ -7,7 +7,7 @@ import type { AtsConfirmation, AtsFile, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
 import { loadFormAnswers } from './atsFormAnswers';
 import { withKnownOptions } from './atsKnownOptions';
-import { hasApplyMandate, mandateScope } from './atsMandate';
+import { hasApplyMandate, mandateScope, NO_SCOPE, type MandateScope } from './atsMandate';
 import {
   allFields,
   formOf,
@@ -193,8 +193,11 @@ async function acceptedVersions(): Promise<readonly string[]> {
   return consents.filter((item) => item.revokedAt === null).map((item) => item.versionId);
 }
 
-export async function mandateAccepted(): Promise<boolean> {
-  return hasApplyMandate(await acceptedVersions());
+/** Поручение действует и сейчас разрешает всё, что разрешало при чтении формы. */
+export async function mandateAccepted(read: MandateScope = NO_SCOPE): Promise<boolean> {
+  const accepted = await acceptedVersions();
+  const now = mandateScope(accepted);
+  return hasApplyMandate(accepted) && (now.terms || !read.terms) && (now.policy || !read.policy);
 }
 
 export interface AtsSendInput {

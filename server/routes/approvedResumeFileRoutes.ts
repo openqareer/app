@@ -12,6 +12,7 @@ import type { ResumeDocument } from '../domain/resumeStudioTypes';
 import { isResumeDocument } from '../domain/resumeVersions';
 import { renderResumeDocx } from '../resumeBuilder/resumeDocx';
 import { renderResumePdf } from '../resumeBuilder/resumePdf';
+import { appliesOnHh } from '../vacancies/applyOnHh';
 import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import type { RouteDeps } from './deps';
 import { approvedDocument } from './generalResume';
@@ -25,6 +26,7 @@ import {
 import { attachedGeneral, attachedVersion, SNAPSHOT_PREFIX } from './letterApprovalResume';
 import { isComposedAfter } from './resumeComposed';
 import type { ResumeEditDeps } from './resumeEditRoutes';
+import { isResumeOutdated } from './resumeOutdated';
 
 const bodySchema = z.object({ format: z.enum(['pdf', 'docx']) }).strict();
 
@@ -47,6 +49,7 @@ interface Approved extends z.infer<typeof snapshotSchema> {
   readonly documentId: string;
   /** Имя снимка: в нём отклик и версия резюме. */
   readonly version: string;
+  readonly snapshotAt: string;
   readonly sent: boolean;
 }
 
@@ -60,7 +63,7 @@ function readApproved(deps: RouteDeps, candidateId: string, documentId: string):
     const application =
       success && deps.candidateStore.getApplication(candidateId, data.applicationId);
     if (!application) return null;
-    return { ...data, documentId, version: stored.fileName, sent: wasSent(application) };
+    return { ...data, documentId, version: stored.fileName, snapshotAt: stored.createdAt, sent: wasSent(application) };
   } catch {
     return null;
   }
@@ -127,6 +130,22 @@ const REPLACED = (): Refusal => [
   'approved_resume_replaced',
   t('К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.'),
 ];
+const OUTDATED = (): Refusal => [
+  409,
+  'approved_resume_outdated',
+  t('Профиль изменился, проверьте новое резюме'),
+];
+
+/**
+ * B953: строку или навык резюме убрали из профиля: ни форма, ни автоотклик, ни PDF его не получают до
+ * нового одобрения. На hh.ru уходит резюме hh.ru, а без вакансии новое не собрать: одобрять нечего.
+ */
+function awaitsApproval(deps: ResumeEditDeps, candidateId: string, approved: Approved): boolean {
+  const { kind, resumeVersionId: versionId, documentId, vacancyId, snapshotAt } = approved;
+  if (!isResumeOutdated(deps, candidateId, { kind, versionId, documentId, snapshotAt })) return false;
+  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  return Boolean(cluster && !appliesOnHh(deps, candidateId, vacancyId, cluster));
+}
 
 interface Ready {
   readonly approved: Approved;
@@ -142,6 +161,7 @@ function readyResume(deps: ResumeEditDeps, candidateId: string, documentId: stri
   const { kind, resumeVersionId: versionId, vacancyId } = approved;
   const resume = { kind, versionId, documentId };
   if (!approved.sent && isComposedAfter(deps, candidateId, vacancyId, resume)) return REPLACED();
+  if (!approved.sent && awaitsApproval(deps, candidateId, approved)) return OUTDATED();
   return { approved, document };
 }
 

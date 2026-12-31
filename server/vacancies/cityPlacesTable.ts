@@ -8,6 +8,7 @@
  * шесть часов: `vacancy_city_big` держит срок и признак «ждёт пересчёта».
  */
 import type { DatabaseSync } from 'node:sqlite';
+import { hasCityEntries, writeCityEntries } from './cityEntries/cityEntriesTable';
 import { openingGroups, type OpeningGroup, type PlaceRecord } from './clusterPlaces';
 
 /**
@@ -149,6 +150,8 @@ function writeCities(
     places.run(clusterId, opening, group.title, group.company, JSON.stringify(group.records));
     members.run(clusterId, opening, JSON.stringify(group.ids));
   });
+  // B978: разделы каталога меняются той же транзакцией, что и города склейки.
+  if (hasCityEntries(database)) writeCityEntries(database, clusterId);
 }
 
 /** Срок следующего пересчёта крупной склейки; склейка, ставшая обычной, из таблицы уходит. */

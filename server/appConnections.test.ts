@@ -13,10 +13,23 @@ import {
   successProvider,
 } from './appTestHarness';
 
+const FORMS_CONFIG = {
+  remoteServer: 'openqareer.com',
+  remotePort: 22,
+  sshUser: 'openqareer-forms',
+  sshPrivateKeyBase64: 'a2V5',
+  sshHostKeyBase64: 'aG9zdA==',
+  proxyUsername: 'synthetic_forms',
+  proxyPassword: 'synthetic-password-that-is-long-enough',
+  localSocksPort: 10888,
+  localHttpPort: 10887,
+};
+
 describe('candidate platform connections', () => {
   async function createConnectionsApp(
     options: {
       desktopTunnel?: ServerConfig['desktopTunnel'];
+      formsTunnel?: ServerConfig['formsTunnel'];
     } = {},
   ) {
     const candidateStore = new SqliteCandidateStore({
@@ -31,6 +44,7 @@ describe('candidate platform connections', () => {
       config: {
         ...config,
         desktopTunnel: options.desktopTunnel,
+        formsTunnel: options.formsTunnel,
       },
       coachProvider: successProvider,
       candidateStore,
@@ -110,6 +124,47 @@ describe('candidate platform connections', () => {
       status: 'imported',
       importedAt: expect.any(String),
     });
+  });
+
+  it('gives the forms route with the platforms that are switched on', async () => {
+    const configured = await createConnectionsApp({
+      formsTunnel: { config: FORMS_CONFIG, disabled: 'jazzhr' },
+    });
+    const url = '/api/v1/candidate/forms-tunnel';
+    expect((await configured.app.inject({ method: 'GET', url })).statusCode).toBe(401);
+
+    const headers = { authorization: configured.authorization };
+    const response = await configured.app.inject({ method: 'GET', url, headers });
+    expect(response.headers['cache-control']).toBe('no-store');
+    const { data } = response.json();
+    expect(data).toMatchObject({ sshUser: 'openqareer-forms', localHttpPort: 10887 });
+    expect(data.domains).toContain('greenhouse.io');
+    expect(data.domains).not.toContain('applytojob.com');
+    expect(data.hosts).toContain('www.recaptcha.net');
+  });
+
+  it('answers that there is no forms route when it is absent or switched off', async () => {
+    for (const formsTunnel of [undefined, { config: FORMS_CONFIG, disabled: 'all' }]) {
+      const configured = await createConnectionsApp({ formsTunnel });
+      const response = await configured.app.inject({
+        method: 'GET',
+        url: '/api/v1/candidate/forms-tunnel',
+        headers: { authorization: configured.authorization },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().data).toBeNull();
+    }
+  });
+
+  it('takes a count of refusals by platform and nothing about the form', async () => {
+    const configured = await createConnectionsApp({});
+    const headers = { authorization: configured.authorization };
+    const url = '/api/v1/candidate/forms-tunnel/refused';
+    const send = (payload: object) =>
+      configured.app.inject({ method: 'POST', url, headers, payload });
+    expect((await send({ platform: 'lever', reason: 'captcha' })).statusCode).toBe(204);
+    expect((await send({ platform: 'lever', reason: 'captcha', url: 'x' })).statusCode).toBe(400);
+    expect((await send({ platform: 'https://x', reason: 'captcha' })).statusCode).toBe(400);
   });
 
   it('returns tunnel bootstrap only to an authenticated candidate', async () => {
@@ -397,9 +452,21 @@ describe('candidate platform connections', () => {
         async nameRoles() {
           return {
             roles: [
-              { title: 'Accessibility Talent Solutions', reason: 'работал там', evidenceRefs: ['memory:1', 'memory:1b'] },
-              { title: 'Marketing Solutions', reason: 'вёл продукт', evidenceRefs: ['memory:2', 'memory:2b'] },
-              { title: 'Xray Technician', reason: 'семь лет в рентген-кабинете', evidenceRefs: ['memory:3', 'memory:3b'] },
+              {
+                title: 'Accessibility Talent Solutions',
+                reason: 'работал там',
+                evidenceRefs: ['memory:1', 'memory:1b'],
+              },
+              {
+                title: 'Marketing Solutions',
+                reason: 'вёл продукт',
+                evidenceRefs: ['memory:2', 'memory:2b'],
+              },
+              {
+                title: 'Xray Technician',
+                reason: 'семь лет в рентген-кабинете',
+                evidenceRefs: ['memory:3', 'memory:3b'],
+              },
             ],
             stage: 'test',
           };

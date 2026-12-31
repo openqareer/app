@@ -179,6 +179,11 @@ export function RolesView({ node }: { readonly node: B640Node }) {
   const { search } = useShell();
   // «Выбрать роль» из проверки навыков открывает выбор роли поиска сразу (B645).
   const [picking, setPicking] = useState(() => new URLSearchParams(search).get('pick') === '1');
+  const [added, setAdded] = useState<string | null>(null);
+  const pickRole = (title: string | null) => {
+    setAdded(title);
+    setPicking(true);
+  };
   const campaign = useLoad(loadCampaign, SECTION_CACHE_KEYS.careerCampaign);
   const roles = useLoad(loadRoles, SECTION_CACHE_KEYS.careerRoles);
   const data = roles.state === 'ready' ? roles.data : null;
@@ -193,17 +198,13 @@ export function RolesView({ node }: { readonly node: B640Node }) {
     <div className="page cr-page" {...pageAttrs(node)}>
       {noRows ? <RolesEmpty desk={bare} onOwnRoleAdded={roles.retry} /> : null}
       {meta && !bare ? (
-        <SearchRoleStrip
-          campaign={meta}
-          rows={data?.rows ?? null}
-          onEdit={() => setPicking(true)}
-        />
+        <SearchRoleStrip campaign={meta} rows={data?.rows ?? null} onEdit={() => pickRole(null)} />
       ) : campaign.state === 'loading' ? (
         <RoleStripPlace />
       ) : null}
       {data && !bare ? (
         <div className={noRows ? 'cr-desk' : undefined}>
-          <RoleTable rows={data.rows} onOwnRoleAdded={roles.retry} />
+          <RoleTable rows={data.rows} onPick={pickRole} onOwnRoleAdded={roles.retry} />
         </div>
       ) : null}
       {roles.state === 'loading' ? <RolesWaiting /> : null}
@@ -216,7 +217,9 @@ export function RolesView({ node }: { readonly node: B640Node }) {
           <SkillsCard role={meta?.roles.value[0]} waiting={data === null} />
         </div>
       )}
-      {picking ? <RolePickLoad roles={roles} onClose={() => setPicking(false)} /> : null}
+      {picking ? (
+        <RolePickLoad roles={roles} add={added} onClose={() => setPicking(false)} />
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { monthIndex } from './resumeMonth';
 import type { ResumeAssertion, ResumeDocument, ResumeExperience, ResumeProject } from './resumeStudioTypes';
+import { documentLang } from './resumeTranslation';
 
 /** Профиль, с которым сверяется одобренное резюме (B955). */
 export interface ResumeProfile {
@@ -75,8 +76,26 @@ function recordsOf<T extends { readonly id: string }>(
 
 const projectsOf = ({ projects }: ResumeDocument): readonly ResumeProject[] => projects ?? [];
 
+/** Регистр и пробелы навык не меняют; «C», «C++» и «C#» — разные навыки. */
+const skillName = (name: string): string => name.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('ru-RU');
+
 /**
- * B955: всё, что резюме говорит об опыте, проектах и «О себе», в профиле есть и не исправлено.
+ * B953: каждый навык резюме в профиле есть. У резюме на другом языке перевод мог не сохраниться:
+ * такой навык узнаётся по своей записи.
+ */
+function skillsKept(resume: ResumeDocument, documents: readonly ResumeDocument[]): boolean {
+  const known = documents.flatMap(({ skills }) => skills ?? []);
+  const names = new Set(known.map(({ name }) => skillName(name)));
+  const missing = (resume.skills ?? []).filter(({ name }) => !names.has(skillName(name)));
+  if (missing.length === 0) return true;
+  const lang = documentLang(resume);
+  if (documents.every((document) => documentLang(document) === lang)) return false;
+  const ids = new Set(known.map(({ id }) => id));
+  return missing.every(({ id }) => ids.has(id));
+}
+
+/**
+ * B955: всё, что резюме говорит об опыте, проектах, навыках и «О себе», в профиле есть и не исправлено.
  * Новые строки и навыки в профиле его не портят.
  */
 export function resumeHolds(resume: ResumeDocument, { documents, unchangedFacts }: ResumeProfile): boolean {
@@ -94,6 +113,7 @@ export function resumeHolds(resume: ResumeDocument, { documents, unchangedFacts 
     linesOf(value).every((line) => texts.has(line)) || (facts.has(memoryId) && unchangedFacts.has(memoryId));
   return (
     linesOf(resume.about).every((line) => about.has(line)) &&
+    skillsKept(resume, documents) &&
     resume.experience.every((place) => isKept(placeParts(place), places, CITY) && claimsOf(place).every(holds)) &&
     projectsOf(resume).every(
       (project) =>

@@ -5,6 +5,7 @@ import { buildNodePath } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad, type Load } from '../today/useLoad';
 import { loadFreshCampaign, type RolesData } from './careerApi';
+import { useRoleLimit } from '../vacancies/list/RoleLimitLine';
 import { RolePickStatus } from './RolePickStatus';
 import type { RoleRow } from './rolesModel';
 import { roleKey, searchButtonLabel, useRolePick, type RolePick } from './useRolePick';
@@ -14,6 +15,10 @@ export interface RolePickDialogProps {
   readonly onClose: () => void;
   readonly rows: readonly RoleRow[];
   readonly campaign: CampaignMetaView;
+  /** Роль, с которой открыли окно: уже отмечена (B1009). */
+  readonly add?: string | null;
+  /** Сколько ролей вмещает тариф: при одной новая встаёт вместо прежней. */
+  readonly max?: number | null;
 }
 
 function RoleOptions({
@@ -69,30 +74,59 @@ function RolePickWait({ onClose, onRetry }: { onClose: () => void; onRetry?: () 
  */
 export function RolePickLoad({
   roles,
+  add = null,
   onClose,
 }: {
   readonly roles: Load<RolesData>;
+  readonly add?: string | null;
   readonly onClose: () => void;
 }) {
-  if (roles.state === 'ready') return <RolePickFresh rows={roles.data.rows} onClose={onClose} />;
+  if (roles.state === 'ready') {
+    return <RolePickFresh rows={roles.data.rows} add={add} onClose={onClose} />;
+  }
   return (
     <RolePickWait onClose={onClose} onRetry={roles.state === 'error' ? roles.retry : undefined} />
   );
 }
 
 /** Выбор ролей по свежей кампании: показанная раньше могла устареть (B792). */
-function RolePickFresh({ rows, onClose }: Pick<RolePickDialogProps, 'rows' | 'onClose'>) {
+function RolePickFresh({
+  rows,
+  add,
+  onClose,
+}: Pick<RolePickDialogProps, 'rows' | 'add' | 'onClose'>) {
   const campaign = useLoad(loadFreshCampaign);
-  if (campaign.state === 'ready') {
-    return <RolePickDialog open onClose={onClose} rows={rows} campaign={campaign.data} />;
+  const limit = useRoleLimit();
+  // Предел нужен только новой роли: без него не понять, добавить её или поставить вместо прежней.
+  if (campaign.state === 'ready' && (!add || limit !== undefined)) {
+    return (
+      <RolePickDialog
+        open
+        onClose={onClose}
+        rows={rows}
+        campaign={campaign.data}
+        add={add}
+        max={limit?.max}
+      />
+    );
   }
   const retry = campaign.state === 'error' ? campaign.retry : undefined;
   return <RolePickWait onClose={onClose} onRetry={retry} />;
 }
 
+function startRoles(
+  current: readonly string[],
+  add: string | null | undefined,
+  max: number | null | undefined,
+): readonly string[] {
+  if (!add) return current;
+  return max === 1 ? [add] : [...current, add];
+}
+
 /** S9c «Роли поиска»: отметить роли, сохранить и перейти к вакансиям. */
-export function RolePickDialog({ open, onClose, rows, campaign }: RolePickDialogProps) {
-  const pick = useRolePick(rows, campaign.roles.value, campaign);
+export function RolePickDialog({ open, onClose, rows, campaign, add, max }: RolePickDialogProps) {
+  const start = startRoles(campaign.roles.value, add, max);
+  const pick = useRolePick(rows, start, campaign, Boolean(add) && max === 1);
   const footer = (
     <>
       <Button
