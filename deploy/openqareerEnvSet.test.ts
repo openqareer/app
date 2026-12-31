@@ -501,3 +501,14 @@ describe('openqareer-env-set: старые вакансии с неполных 
     );
   });
 });
+
+describe('openqareer-env-set: удаление опустевших карточек (B911)', () => {
+  it('принимает только on и off', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'oq-env-')), 'openqareer.env');
+    writeFileSync(file, '');
+    for (const value of ['off', 'on']) {
+      expect(run(`OPENQAREER_EMPTIED_CARDS=${value}\n`, file)).toContain('set');
+    }
+    expect(() => run('OPENQAREER_EMPTIED_CARDS=count\n', file)).toThrow(/unexpected shape/u);
+  });
+});

@@ -160,7 +160,8 @@ import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } fr
 import {
   CONFIRMED_GONE_INSERT_SQL,
   CONFIRMED_GONE_TABLES,
-  stillEmptied,
+  emptiedCardState,
+  type CloseCardResult,
 } from './closeEmptiedCards';
 import { archiveCatalogCard } from '../seo/catalogArchive';
 import {
@@ -1600,15 +1601,17 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   }
 
   /** B911: шаг обслуживания: опустевшая карточка уходит из каталога в архив одной транзакцией. */
-  closeEmptiedCard(clusterId: string, seenJson: string): boolean {
-    let closed = false;
+  closeEmptiedCard(clusterId: string, seenJson: string): CloseCardResult {
+    let result: CloseCardResult = 'kept';
     this.inTransaction(() => {
-      if (!stillEmptied(this.database, clusterId, seenJson)) return;
+      // Закрытую другой карточкой `deleteClusterRows` не трогает: и копии в архив ей не нужно.
+      if (this.closedCards().has(clusterId)) return;
+      result = emptiedCardState(this.database, clusterId, seenJson);
+      if (result !== 'closed') return;
       archiveCatalogCard(this.database, clusterId);
       this.deleteClusterRows(clusterId);
-      closed = true;
     });
-    return closed;
+    return result;
   }
 
   markExpired(vacancyIds: readonly string[], atIso: string): number {
