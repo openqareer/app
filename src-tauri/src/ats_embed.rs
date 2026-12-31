@@ -364,19 +364,39 @@ enum Page {
 /// Redirects are followed one at a time: each address is checked before
 /// anything is asked of it.
 async fn read_page(url: &Url) -> Page {
-    let Some(http) = client(reqwest::redirect::Policy::none(), url) else {
-        return Page::Unread;
-    };
+    let route = |at: &Url| client(reqwest::redirect::Policy::none(), at);
+    follow(url, route, barred).await
+}
+
+/// What stops the walk before an address is asked.
+async fn barred(at: Url) -> Option<Page> {
+    if !fetchable(&at) {
+        return Some(Page::Closed);
+    }
+    match resolves_publicly(&at).await {
+        Some(true) => None,
+        Some(false) => Some(Page::Closed),
+        None => Some(Page::Unopened),
+    }
+}
+
+/// B1011: each address takes its own route — an employer's page may lead on to a
+/// platform that must not be asked from the candidate's address.
+async fn follow<R, B, F>(url: &Url, route: R, barred: B) -> Page
+where
+    R: Fn(&Url) -> Option<reqwest::Client>,
+    B: Fn(Url) -> F,
+    F: std::future::Future<Output = Option<Page>>,
+{
     let mut at = url.clone();
     for _ in 0..=MAX_REDIRECTS {
-        if !fetchable(&at) {
-            return Page::Closed;
+        if let Some(stop) = barred(at.clone()).await {
+            return stop;
         }
-        match resolves_publicly(&at).await {
-            Some(true) => {}
-            Some(false) => return Page::Closed,
-            None => return Page::Unopened,
-        }
+        // No route: the address may not be asked directly and the tunnel is down.
+        let Some(http) = route(&at) else {
+            return Page::Unopened;
+        };
         let Ok(answer) = http.get(at.clone()).send().await else {
             return Page::Unread;
         };
