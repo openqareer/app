@@ -90,6 +90,8 @@ export function useManualApply(
   /** После «Не откликаюсь» без нажатия форма сайта сама не читается. */
   readonly held: boolean;
   readonly press: () => void;
+  /** B1015: пришли нажатием «Откликнуться» или «Отправить». */
+  readonly pressed: boolean;
 } {
   const { vacancyId } = target;
   const { pressed, press, now } = usePressed(target);
@@ -130,5 +132,5 @@ export function useManualApply(
     [vacancyId, now],
   );
   const manual = known === null || known === 'loading' ? known : { item: known, refresh };
-  return { manual, queue, declined, held, press };
+  return { manual, queue, declined, held, press, pressed };
 }

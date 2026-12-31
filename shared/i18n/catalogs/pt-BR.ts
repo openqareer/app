@@ -766,6 +766,7 @@
 "Такой записи нет.":["Não encontramos este registro."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tem outro currículo anexado. Abra a etapa “Currículo” de novo."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["Não foi possível criar o arquivo. Tente de novo."],\
+"Профиль изменился, проверьте новое резюме":["Seu perfil mudou, confira o novo currículo"],\
 "Сначала одобрите резюме":["Aprove primeiro o currículo"],\
 "Данные аккаунта изменились. Запросите новый код.":["Os dados da sua conta mudaram. Solicite um novo código."],\
 "Код не подошёл.":["Esse código não funcionou."],\
@@ -2680,6 +2681,7 @@
 "Письмо не собралось":["A carta de apresentação não foi criada"],\
 "Письмо не собралось.":["Não foi possível escrever a carta."],\
 "по вакансии":["igual ao anúncio"],\
+"Подготовить письмо":["Preparar uma carta de apresentação"],\
 "Правка не сохранилась":["A edição não foi salva"],\
 "Приложить общее резюме":["Anexar currículo geral"],\
 "Проверьте письмо":["Revise a carta"],\
@@ -2709,6 +2711,7 @@
 "Резюме, письмо и ответы":["Currículo, carta e respostas"],\
 "Сопроводительное письмо":["Carta de apresentação"],\
 "На основе резюме: {baseResume}":["Com base no currículo: ",["baseResume"]],\
+"Не подготовлено":["Ainda não preparada"],\
 "Одобрено":["Aprovado"],\
 "Осталось одобрить письмо":["Aprove a carta para continuar"],\
 "Осталось одобрить письмо и резюме":["Aprove a carta e o currículo para continuar"],\
@@ -2716,6 +2719,7 @@
 "Письмо и резюме":["Carta e currículo"],\
 "Резюме и письмо вставьте в форму на сайте":["Adicione seu currículo e sua carta ao formulário do site"],\
 "Резюме под эту вакансию":["Currículo para esta vaga"],\
+"Сначала подготовим письмо":["Primeiro vamos preparar a carta"],\
 "Закрыть":["Fechar"],\
 "{answered, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}":[["answered","plural",{"one":["#"," resposta"],"other":["#"," respostas"]}]],\
 "{interview, plural, other {# интервью}}":[["interview","plural",{"one":["#"," entrevista"],"other":["#"," entrevistas"]}]],\
@@ -2759,7 +2763,6 @@
 "Одобрить резюме":["Aprovar currículo"],\
 "Пояснение":["Detalhes"],\
 "Проверить факты":["Revisar detalhes"],\
-"Профиль изменился, проверьте новое резюме":["Seu perfil mudou, confira o novo currículo"],\
 "Резюме не из чего собрать":["Não há de onde montar um currículo"],\
 "Резюме не одобрилось. Повторите.":["Não foi possível aprovar o currículo. Tente de novo."],\
 "Резюме одобрено":["Currículo aprovado"],\
@@ -5604,7 +5607,6 @@
 " · есть пропуски":[" · com algumas lacunas"],\
 " · подходит":[" · combina bem"],\
 "Общее резюме, PDF":["Currículo geral, PDF"],\
-"Подготовить письмо":["Preparar uma carta de apresentação"],\
 "Резюме hh.ru «{hhTitle}»{value}":["Currículo do hh.ru “",["hhTitle"],"”",["value"]],\
 "Резюме hh.ru не выбрано":["Nenhum currículo do hh.ru selecionado"],\
 "ваши ожидания":["sua expectativa"],\

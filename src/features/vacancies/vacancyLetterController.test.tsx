@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CoachApiError } from '../coach/apiClient';
@@ -36,17 +36,20 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-async function mount(circle: 1 | 3, holdDraft = false) {
+async function mount(circle: 1 | 3, holdDraft = false, initialOnlyReady = false) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let state!: ReturnType<typeof useVacancyLetterController>;
+  let order!: () => void;
   function Harness() {
-    state = useVacancyLetterController(ID, circle, { holdDraft });
+    const [onlyReady, setOnlyReady] = useState(initialOnlyReady);
+    order = () => setOnlyReady(false);
+    state = useVacancyLetterController(ID, circle, { holdDraft, onlyReady });
     return null;
   }
   const root = createRoot(document.createElement('div'));
   roots.push(root);
   await act(async () => root.render(<Harness />));
-  return () => state;
+  return Object.assign(() => state, { order: () => act(async () => order()) });
 }
 
 describe('письмо не зависит от знакомых', () => {
@@ -88,5 +91,32 @@ describe('B869: новый текст — только по действию к�
 
     await act(async () => get().setTone('technical'));
     expect(api.pitch).toHaveBeenLastCalledWith(ID, { tone: 'technical' });
+  });
+});
+
+describe('B1015: письмо по нажатию', () => {
+  it('открыт только посмотреть: спрашиваем готовое письмо и ничего не заказываем', async () => {
+    api.circles.mockRejectedValue(OUTSIDE);
+    api.pitch.mockResolvedValue(null);
+    const get = await mount(3, false, true);
+    expect(api.pitch).toHaveBeenCalledWith(ID, { tone: 'executive', readyOnly: true });
+    expect(get().draft).toMatchObject({ unordered: true, error: '', text: '' });
+  });
+
+  it('готовое письмо показывается без заказа', async () => {
+    api.circles.mockRejectedValue(OUTSIDE);
+    api.pitch.mockResolvedValue(PITCH);
+    const get = await mount(3, false, true);
+    expect(get().draft).toMatchObject({ unordered: false, text: 'Письмо.' });
+  });
+
+  it('после нажатия письмо заказывается один раз', async () => {
+    api.circles.mockRejectedValue(OUTSIDE);
+    api.pitch.mockResolvedValueOnce(null).mockResolvedValue(PITCH);
+    const get = await mount(3, false, true);
+    await get.order();
+    expect(api.pitch).toHaveBeenCalledTimes(2);
+    expect(api.pitch).toHaveBeenLastCalledWith(ID, { tone: 'executive' });
+    expect(get().draft).toMatchObject({ unordered: false, text: 'Письмо.' });
   });
 });

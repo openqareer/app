@@ -3076,6 +3076,10 @@ msgid "Не удалось собрать файл. Попробуйте ещё 
 msgstr "Impossible de créer le fichier. Réessayez."
 
 #. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Votre profil a changé, vérifiez le nouveau CV"
+
+#. js-lingui-explicit-id
 msgid "Сначала одобрите резюме"
 msgstr "Validez d’abord le CV"
 
@@ -10732,6 +10736,10 @@ msgid "по вакансии"
 msgstr "comme l’offre"
 
 #. js-lingui-explicit-id
+msgid "Подготовить письмо"
+msgstr "Préparer une lettre de motivation"
+
+#. js-lingui-explicit-id
 msgid "Правка не сохранилась"
 msgstr "La modification n’a pas été enregistrée"
 
@@ -10848,6 +10856,10 @@ msgid "На основе резюме: {baseResume}"
 msgstr "Basé sur le CV : {baseResume}"
 
 #. js-lingui-explicit-id
+msgid "Не подготовлено"
+msgstr "Pas encore préparée"
+
+#. js-lingui-explicit-id
 msgid "Одобрено"
 msgstr "Validé"
 
@@ -10874,6 +10886,10 @@ msgstr "Ajoutez votre CV et votre lettre au formulaire sur le site"
 #. js-lingui-explicit-id
 msgid "Резюме под эту вакансию"
 msgstr "CV pour cette offre"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовим письмо"
+msgstr "Nous préparons d’abord la lettre"
 
 #. js-lingui-explicit-id
 msgid "Закрыть"
@@ -11046,10 +11062,6 @@ msgstr "Détails"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Voir les détails"
-
-#. js-lingui-explicit-id
-msgid "Профиль изменился, проверьте новое резюме"
-msgstr "Votre profil a changé, vérifiez le nouveau CV"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -22426,10 +22438,6 @@ msgstr " · bonne compatibilité"
 #. js-lingui-explicit-id
 msgid "Общее резюме, PDF"
 msgstr "CV général, PDF"
-
-#. js-lingui-explicit-id
-msgid "Подготовить письмо"
-msgstr "Préparer une lettre de motivation"
 
 #. js-lingui-explicit-id
 msgid "Резюме hh.ru «{hhTitle}»{value}"

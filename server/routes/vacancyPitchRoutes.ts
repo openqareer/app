@@ -548,7 +548,7 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
     if (await retryOnSqliteBusy(() => refuseWhenSent(deps, request, reply, access.candidateId, vacancyId))) return undefined;
   }
   const written = await writtenLetter(deps, request, access);
-  if (written) return { data: written, meta: { requestId: request.id } };
+  if (written || access.body?.readyOnly) return { data: written, meta: { requestId: request.id } };
   const prepared = await prepareVacancyPitch(deps, request, reply, access);
   if (!prepared) return undefined;
   const { candidateId, body, vacancy } = prepared;

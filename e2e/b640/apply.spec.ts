@@ -1127,3 +1127,25 @@ test.describe('Д1: вакансия снята с площадки', () => {
     }
   });
 });
+
+test.describe('B1015: письмо по нажатию', () => {
+  test('открытый по ссылке отклик письмо не заказывает до нажатия', async ({ page }) => {
+    const mock = await open(page, '/app/responses/a-draft/letter', {
+      noLetter: true,
+      keepPage: true,
+    });
+    const ordered = () => mock.calls.filter((call) => call.startsWith('pitch')).length;
+    await expect(page.getByText('Сначала подготовим письмо')).toBeVisible();
+    if (phone(page)) {
+      await expect(page.locator('.ap-row', { hasText: /^Письмо/u })).toContainText(
+        'Не подготовлено',
+      );
+    } else {
+      await expect(page.getByRole('button', { name: 'Подготовить письмо' })).toBeVisible();
+    }
+    expect(ordered()).toBe(0);
+    await page.getByRole('button', { name: 'Откликнуться' }).click();
+    await expect(page.getByLabel('Текст письма')).not.toHaveValue('');
+    expect(ordered()).toBe(1);
+  });
+});
