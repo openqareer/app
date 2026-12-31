@@ -34,6 +34,8 @@ export const INVARIANT_TESTS = [
   'server/vacancies/expiredPurgeCoverage.test.ts',
   // B878: ищет по всему server/ чтения описаний пула в обход распаковки.
   'server/vacancies/poolText.test.ts',
+  // B878: чтения сжатых карточек компаний и журнала разбиений мимо общего модуля.
+  'server/storePack/packedFieldsGuard.test.ts',
   'server/routes/accountPurgeCoverage.test.ts',
   'src/features/admin/sourceCountLabel.test.ts',
   'src/features/b640/noSourceMark.test.ts',

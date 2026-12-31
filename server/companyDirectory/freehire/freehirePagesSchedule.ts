@@ -25,6 +25,7 @@ import type { FreehirePageCard } from './freehirePages';
 import { ensureFreehirePageFailureSchema } from './freehirePageFailureSchema';
 import { freeSpaceCritical } from '../../vacancies/diskGuard';
 import { walPressureHigh } from '../../maintenance/walPressure';
+import { evidenceForStore, readEvidence } from '../../storePack/packedFields';
 
 interface Log {
   info(details: Record<string, unknown>, message: string): void;
@@ -397,7 +398,7 @@ const EMPTY_RECONCILE_TOTALS: CandidateReconcileTotals = {
 
 function candidateCard(row: CandidateSourceRow): FreehirePageCard | null {
   try {
-    const evidence = JSON.parse(row.evidence) as Record<string, unknown>;
+    const evidence = JSON.parse(readEvidence(row.evidence)) as Record<string, unknown>;
     if (typeof evidence.name !== 'string' || evidence.name.trim().length < 2) return null;
     const jobs = Array.isArray(evidence.jobs)
       ? evidence.jobs.flatMap((item) => {
@@ -545,7 +546,7 @@ export function runFreehireCandidateReconcileTick(
         next.skipped += 1;
         continue;
       }
-      const evidence = JSON.parse(row.evidence) as Record<string, unknown>;
+      const evidence = JSON.parse(readEvidence(row.evidence)) as Record<string, unknown>;
       const storedCareers = typeof evidence.careers === 'string' ? evidence.careers : null;
       const careers = storedCareers ?? employerJobSite(card)?.careers ?? null;
       const outcome = importFreehireCandidate(
@@ -652,7 +653,7 @@ function writeCandidates(
       continue;
     }
     const candidate = candidateEvidence(card);
-    save.run(card.slug, candidate.evidence, stamp);
+    save.run(card.slug, evidenceForStore(candidate.evidence), stamp);
     if (card.website) state.websites++;
     if (card.linkedin) state.linkedin++;
     if (candidate.careers) state.careers++;

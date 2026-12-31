@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { journalStateForStore } from '../storePack/packedFields';
 import { tableExists } from './clusterSplit';
 
 /**
@@ -81,6 +82,12 @@ export function journalClusterSplit(db: DatabaseSync, input: JournalInput): void
         WHERE cluster_id IN (${placeholders(ids.length)})`,
     )
     .all(...ids);
+  const state = journalStateForStore({
+    old_cluster_json: old.cluster_json,
+    old_representative: old.representative,
+    old_keys_json: JSON.stringify(keys),
+    old_catalog_json: JSON.stringify(snapshotCatalog(db, ids)),
+  });
   db.prepare(
     `INSERT INTO cluster_split_journal (
        step_id, old_cluster_id, old_rowid, old_fingerprint, old_title, old_company,
@@ -94,12 +101,12 @@ export function journalClusterSplit(db: DatabaseSync, input: JournalInput): void
     old.fingerprint,
     old.title,
     old.company,
-    old.cluster_json,
-    old.representative,
+    state.old_cluster_json,
+    state.old_representative,
     old.items_count,
     old.updated_at,
-    JSON.stringify(keys),
-    JSON.stringify(snapshotCatalog(db, ids)),
+    state.old_keys_json,
+    state.old_catalog_json,
     JSON.stringify(input.pieceIds),
     input.now,
   );
