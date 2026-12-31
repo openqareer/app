@@ -32,8 +32,8 @@ function readStorage(path: string, urls: readonly string[], appDatabasePath: str
     throw new Error('Письма хранятся в одном месте: задайте либо OPENQAREER_MAIL_DATABASE_PATH, либо OPENQAREER_MAIL_POSTGRES_URLS.');
   }
   if (path) {
-    if (!isAbsolute(path) || resolve(path) === resolve(appDatabasePath)) {
-      throw new Error('OPENQAREER_MAIL_DATABASE_PATH: нужен полный путь к отдельному файлу, не к общей базе.');
+    if (!isAbsolute(path) || !path.endsWith('.db') || resolve(path) === resolve(appDatabasePath)) {
+      throw new Error('OPENQAREER_MAIL_DATABASE_PATH: нужен полный путь к отдельному файлу .db, не к общей базе.');
     }
     return { kind: 'sqlite', path };
   }

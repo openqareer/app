@@ -42,7 +42,8 @@ export class SqliteMailStore implements CandidateMailStore {
   private readonly limits: SqliteMailLimits;
 
   constructor(private readonly path: string, private readonly seal: MailSeal, limits: Partial<SqliteMailLimits> = {}) {
-    this.files = new RawLetterFiles(`${path}.letters`);
+    // Имя папки знает и ночная копия: `mail_raw` в deploy/openqareer-db-backup.
+    this.files = new RawLetterFiles(`${path.replace(/\.db$/u, '')}-raw`);
     this.limits = { ...LIMITS, ...limits };
   }
 

@@ -33,7 +33,7 @@ describe('настройка писем', () => {
     const path = '/var/lib/openqareer/candidate-mail.db';
     expect(read({ ...onFile, OPENQAREER_MAIL_DATABASE_PATH: path })?.storage).toEqual({ kind: 'sqlite', path });
     expect(() => read({ ...full, OPENQAREER_MAIL_DATABASE_PATH: path })).toThrow('в одном месте');
-    for (const wrong of ['mail.db', '/var/lib/openqareer/../openqareer/openqareer.db']) {
+    for (const wrong of ['mail.db', '/var/lib/openqareer/candidate-mail', '/var/lib/openqareer/../openqareer/openqareer.db']) {
       expect(() => read({ ...onFile, OPENQAREER_MAIL_DATABASE_PATH: wrong })).toThrow('отдельному файлу');
     }
   });

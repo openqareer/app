@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MailSeal } from './mailSeal';
@@ -27,11 +27,13 @@ const letter = (rawHash: string, changes: Partial<NewLetter> = {}): NewLetter =>
   content: { fromAddress: null, fromName: '', replyTo: null, subject: rawHash, text: 'секретный текст', attachments: [] },
   raw: Buffer.from(`исходник ${rawHash}`), receivedAt: T0, forward: 'none', forwardAfter: T0, ...changes,
 });
-const rawFiles = () => (existsSync(`${path}.letters`) ? readdirSync(`${path}.letters`) : []);
+/** Это имя ищет ночная копия писем. */
+const rawDirectory = () => join(dirname(path), 'candidate-mail-raw');
+const rawFiles = () => (existsSync(rawDirectory()) ? readdirSync(rawDirectory()) : []);
 
 beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), 'openqareer-mail-'));
-  path = join(directory, 'mail.db');
+  path = join(directory, 'candidate-mail.db');
   stores = [];
 });
 afterEach(async () => {
@@ -45,8 +47,8 @@ describe('файлы писем', () => {
     await box(store);
     await store.saveLetter(letter('a', { forward: 'full' }), [], T0);
     const mode = (target: string) => statSync(target).mode & 0o777;
-    expect([mode(path), mode(`${path}-wal`), mode(`${path}.letters`), mode(join(`${path}.letters`, rawFiles()[0]))]).toEqual([0o600, 0o600, 0o700, 0o600]);
-    const stored = Buffer.concat([path, `${path}-wal`, join(`${path}.letters`, rawFiles()[0])].map((file) => readFileSync(file)));
+    expect([mode(path), mode(`${path}-wal`), mode(rawDirectory()), mode(join(rawDirectory(), rawFiles()[0]))]).toEqual([0o600, 0o600, 0o700, 0o600]);
+    const stored = Buffer.concat([path, `${path}-wal`, join(rawDirectory(), rawFiles()[0])].map((file) => readFileSync(file)));
     for (const open of ['секретный', 'исходник', 'c1@example.com', '@openqareer.com']) expect(stored.includes(open)).toBe(false);
     expect((await store.takeForwards(T0, T0, 1))[0].raw?.toString()).toBe('исходник a');
   });
@@ -72,7 +74,7 @@ describe('файлы писем', () => {
     await store.saveLetter(letter('a'), [], T0);
     const [kept] = rawFiles();
     for (const [name, age] of [['old', 2 * HOUR], ['old.tmp', 2 * HOUR], ['fresh', HOUR / 2], [kept, 2 * HOUR]] as const) {
-      const file = join(`${path}.letters`, name);
+      const file = join(rawDirectory(), name);
       if (name !== kept) writeFileSync(file, 'x');
       utimesSync(file, new Date(T0.getTime() - age), new Date(T0.getTime() - age));
     }
@@ -84,10 +86,10 @@ describe('файлы писем', () => {
     const store = open();
     await box(store);
     await store.saveLetter(letter('a'), [], T0);
-    chmodSync(`${path}.letters`, 0o500);
+    chmodSync(rawDirectory(), 0o500);
     await expect(store.purge('c1')).rejects.toThrow();
     expect(await store.letters('c1')).toHaveLength(1);
-    chmodSync(`${path}.letters`, 0o700);
+    chmodSync(rawDirectory(), 0o700);
     await store.purge('c1');
     expect([rawFiles(), await store.mailbox('c1'), await store.letters('c1')]).toEqual([[], null, []]);
   });
