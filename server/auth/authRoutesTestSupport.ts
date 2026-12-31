@@ -18,6 +18,7 @@ export const resources: Array<{
 export interface AuthRouteTestOptions {
   readonly release?: string;
   readonly logDestination?: { write(line: string): void };
+  readonly logLevel?: 'info';
   /** B649: имена входа, которым включён новый кабинет. */
   readonly cabinetB640Usernames?: readonly string[];
   /** B1013: почта для кодов в своём файле рядом с базой. */
@@ -122,7 +123,7 @@ function createTestConfig(
     model: 'gpt-5.6-sol',
     staticRoot: directory,
     release: testOptions.release ?? 'test',
-    logLevel: testOptions.logDestination ? 'warn' : 'fatal',
+    logLevel: testOptions.logDestination ? (testOptions.logLevel ?? 'warn') : 'fatal',
     secureCookies: false,
     ...(testOptions.cabinetB640Usernames
       ? { cabinetB640Usernames: testOptions.cabinetB640Usernames }

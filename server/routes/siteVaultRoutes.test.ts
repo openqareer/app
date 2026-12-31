@@ -20,7 +20,7 @@ let account = '';
 type App = Awaited<ReturnType<typeof createApp>>;
 
 const open = (hasCandidateMail = true, logDestination?: { write(line: string): void }) =>
-  createApp(undefined, undefined, undefined, {}, { cabinetB640Usernames: ['*'], hasCandidateMail, logDestination });
+  createApp(undefined, undefined, undefined, {}, { cabinetB640Usernames: ['*'], hasCandidateMail, logDestination, logLevel: 'info' });
 
 /** Вход приложения или браузера; токен один и тот же вид, разница в том, как его присылают. */
 async function signIn(app: App, device: string, username = 'candidate.test', password = PASSWORD): Promise<string> {
@@ -181,9 +181,15 @@ describe('ключ паролей площадок (B1013)', () => {
     const lines: string[] = [];
     const app = await open(true, { write: (line) => void lines.push(line) });
     const token = await signIn(app, MAC);
+    await ask(app, 'open', token);
     const { key } = (await ask(app, 'create', token)).json().data as { key: string };
+    await ask(app, 'open', token);
+    await ask(app, 'open', token, { origin: SITE });
+    const noted = lines.map((line) => JSON.parse(line) as Record<string, unknown>).filter(({ msg }) => msg === 'site-vault-key');
+    expect(noted.map(({ action, result }) => [action, result])).toEqual([['open', 'vault_key_missing'], ['create', 'issued'], ['open', 'issued'], ['open', 'app_only']]);
     const account = await act(app, 'GET', '/api/v1/account', token);
     const exported = await act(app, 'GET', '/api/v1/candidate/export', token);
+    expect(lines.join('\n')).not.toContain(ADDRESS);
     for (const secret of [key, VAULT]) expect([account.body, exported.body, ...lines].join('\n')).not.toContain(secret);
     const off = await open(false);
     const missing = await ask(off, 'open', await signIn(off, MAC));

@@ -16,9 +16,15 @@ const bodySchema = z.strictObject({ account: z.string().regex(/^[0-9a-f]{64}$/u)
 /** Ключ доступа приложения; ключ кандидата `oqc_` и cookie страницы сюда не подходят. */
 const APP_TOKEN = /^Bearer (?!oqc_)(\S+)$/u;
 
+/** В журнале только действие и итог: ни ключа, ни номера хранилища, ни адреса. */
+const note = (request: FastifyRequest, result: string): void =>
+  request.log.info({ action: request.routeOptions.url?.slice(PATH.length + 1), result }, 'site-vault-key');
+
 /** Код читает само приложение; текст кандидату не показывается. */
-const refuse = (reply: FastifyReply, request: FastifyRequest, status: number, code: string) =>
-  sendError(reply, request, status, code, t('Не получилось'), false);
+const refuse = (reply: FastifyReply, request: FastifyRequest, status: number, code: string) => {
+  note(request, code);
+  return sendError(reply, request, status, code, t('Не получилось'), false);
+};
 
 /** Дополнительная преграда, не замена сессии: страница в браузере всегда оставляет эти заголовки. */
 const cameFromPage = (request: FastifyRequest): boolean =>
@@ -86,6 +92,7 @@ function registerVault(app: FastifyInstance, deps: RouteDeps, keys: SiteVaultKey
     if (!email) return reply;
     const key = await keys.create(caller, new Date());
     if (!key) return refuse(reply, request, 429, 'vaults_too_many');
+    note(request, 'issued');
     return { data: { key, email }, meta: { requestId: request.id } };
   });
   // Отозванное согласие не отнимает у кандидата уже созданные пароли.
@@ -95,7 +102,10 @@ function registerVault(app: FastifyInstance, deps: RouteDeps, keys: SiteVaultKey
     const email = caller.isRegistering ? await registrationEmail(deps, caller.candidateId, request, reply) : undefined;
     if (email === null) return reply;
     const found = await keys.find(caller, new Date());
-    if (found.state === 'found') return { data: { key: found.key, email }, meta: { requestId: request.id } };
+    if (found.state === 'found') {
+      note(request, 'issued');
+      return { data: { key: found.key, email }, meta: { requestId: request.id } };
+    }
     return found.state === 'missing'
       ? refuse(reply, request, 404, 'vault_key_missing')
       : refuse(reply, request, 409, 'vault_other_account');

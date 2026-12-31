@@ -558,12 +558,7 @@ pub async fn forget(app: &AppHandle, request: AccountRequest) -> Result<(), Stri
 /// The candidate pressed "sign out" on this Mac or deleted the cabinet. A session
 /// that merely ended does not come here: the passwords wait for the next sign-in.
 pub fn erase_all(app: &AppHandle) -> Result<(), String> {
-    let candidate = bound_account_key(app)?;
-    let data = data_folder(app)?;
-    let state = app.state::<SiteAccountState>();
-    let erased = state
-        .gate
-        .shut(|| site_vault_file::erase(&data, &candidate));
+    let erased = erase_bound(app);
     // After the gate: nothing opens again, and a form being filled goes away.
     crate::ats_apply::close_form_window(app);
     #[cfg(target_os = "macos")]
@@ -574,6 +569,16 @@ pub fn erase_all(app: &AppHandle) -> Result<(), String> {
         erased.as_ref().err().map_or("erased", String::as_str),
     );
     erased
+}
+
+/// Already unbound: whose file it was is not known here, and the caller notes that.
+fn erase_bound(app: &AppHandle) -> Result<(), String> {
+    let state = app.state::<SiteAccountState>();
+    let candidate = bound_account_key(app)?;
+    let data = data_folder(app)?;
+    state
+        .gate
+        .shut(|| site_vault_file::erase(&data, &candidate))
 }
 
 #[cfg(test)]
