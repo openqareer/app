@@ -4,6 +4,7 @@ import { vacancyFitPercent, vacancyFitTier } from '../../../../../shared/vacancy
 import { rich } from '../../../i18n/rich';
 import { Icon } from '../../kit';
 import { BarPart } from '../Bar';
+import { closedConditionText } from '../list/ownNoScore';
 import type { FitBlockState } from './fitRows';
 import { FitWhy } from './FitWhy';
 
@@ -54,12 +55,11 @@ function NoProfile() {
   );
 }
 
-function NoPercent({ hidden }: { readonly hidden: boolean }) {
+function NoPercent({ view }: { readonly view: VacancyFitView | undefined }) {
+  const reason = closedConditionText(view) ?? t('Мало требований для расчёта');
   return (
     <div className="v4-none" role="note">
-      <p className="v4-none-t">
-        {hidden ? t('Текст вакансии скрыт') : t('Мало требований для расчёта')}
-      </p>
+      <p className="v4-none-t">{view?.textHidden ? t('Текст вакансии скрыт') : reason}</p>
     </div>
   );
 }
@@ -87,6 +87,6 @@ export function FitBlock({ state, view, onRetry, risk }: FitBlockProps) {
   if (state === 'busy') return <Counting />;
   if (state === 'err') return <Failed onRetry={onRetry} />;
   if (state === 'none') return <NoProfile />;
-  if (state === 'few' || !view) return <NoPercent hidden={Boolean(view?.textHidden)} />;
+  if (state === 'few' || !view) return <NoPercent view={view} />;
   return <Counted view={view} risk={risk} />;
 }
