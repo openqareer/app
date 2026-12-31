@@ -11477,9 +11477,10 @@ async function fetchAdpMyJobs(
     sourceName: source.name,
     sourceUrl: listingUrl,
   });
+  // Пустой список вакансию не снимает: он идёт через проверку пустой доски, по страницам.
   return partial || detailFailed
     ? { vacancies, partial: true }
-    : { vacancies, partial: false, authoritative: true };
+    : { vacancies, partial: false, authoritative: total > 0 };
 }
 
 async function fetchAdpBoard(
