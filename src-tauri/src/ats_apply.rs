@@ -628,11 +628,8 @@ pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Rece
         return Ok(receipt(app, outcome, Some(reason), keys));
     }
     let pressed_at_ms = now_ms();
-    if let (Some(press), Ok(mut run)) = (press, app.state::<AtsFormState>().run.lock()) {
-        if let Some(run) = run.as_mut() {
-            run.invalid_before = press["invalidBefore"].clone();
-            run.counted_before = press["countedBefore"].clone();
-        }
+    if let Some(press) = press {
+        keep_before_press(app, &press);
     }
     let (read, invalid_keys) = read_outcome(app, &target, OUTCOME_WAIT, false).await;
     let outcome = if read == "rejected" {
@@ -855,6 +852,19 @@ pub fn release_attempt(app: &AppHandle, request: ReleaseRequest) -> Result<(), S
     Ok(())
 }
 
+/// What the page showed before the press: the outcome is read against it.
+fn keep_before_press(app: &AppHandle, seen: &Value) {
+    if !seen["countedBefore"].is_boolean() {
+        return;
+    }
+    if let Ok(mut run) = app.state::<AtsFormState>().run.lock() {
+        if let Some(run) = run.as_mut() {
+            run.invalid_before = seen["invalidBefore"].clone();
+            run.counted_before = seen["countedBefore"].clone();
+        }
+    }
+}
+
 /// Puts the form window on screen. Called only for the candidate's own press.
 /// From here the candidate may send the form, so the attempt blocks a new one.
 pub async fn show_form_window(app: &AppHandle, vacancy_id: &str) -> Result<bool, String> {
@@ -874,10 +884,14 @@ pub async fn show_form_window(app: &AppHandle, vacancy_id: &str) -> Result<bool,
     let Some(window) = app.get_webview_window(FORM_WINDOW_LABEL) else {
         return Ok(false);
     };
+    // The candidate's own press may leave for the employer's thank-you host.
+    set_pressed(app, true);
     let _ = window.center();
     let shown = window.show().is_ok() && window.set_focus().is_ok();
     // Best effort: the window is already useful without the scroll.
-    let _ = page(app, "show_code", &Value::Null).await;
+    if let Ok(seen) = page(app, "show_code", &Value::Null).await {
+        keep_before_press(app, &seen);
+    }
     Ok(shown)
 }
 

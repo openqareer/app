@@ -675,6 +675,28 @@ mod tests {
     }
 
     #[test]
+    fn a_form_handed_to_the_candidate_is_watched_as_before_our_own_press() {
+        let html = format!(
+            r#"<h1>Tech</h1><turbo-frame id="application_form">{TEAMTAILOR}</turbo-frame>"#
+        );
+        let answers = "document.addEventListener('submit', (e) => { e.preventDefault(); const form = e.target; form.dispatchEvent(new CustomEvent('turbo:submit-end', { bubbles: true, detail: { success: true, formSubmission: { formElement: form } } })); document.querySelector('turbo-frame').innerHTML = '<h2>Gracias</h2>'; }); document.querySelectorAll('[required]').forEach((n) => n.removeAttribute('required'));";
+        let by_hand =
+            "(document.querySelector('#job-application-form [type=\"submit\"]').click(), '{}')";
+        let argument = json!({ "thanks": "teamtailor", "thanksPaths": ["/acme"] });
+        let scripts = [
+            op("show_code", json!(null)),
+            by_hand.to_string(),
+            op("outcome", argument),
+        ];
+        let Some(out) = run(&html, "/acme", answers, &scripts) else {
+            return;
+        };
+        assert_eq!(parsed(&out, 0)["countedBefore"], false);
+        assert_eq!(parsed(&out, 0)["invalidBefore"], json!([]));
+        assert_eq!(parsed(&out, 2)["state"], "confirmed");
+    }
+
+    #[test]
     fn teamtailor_confirms_on_the_page_of_the_sent_application() {
         let sent = include_str!("ats_fixtures/teamtailor_sent.html");
         let notice = sent.split("<main>").next().unwrap();

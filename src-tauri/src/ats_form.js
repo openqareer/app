@@ -905,7 +905,7 @@
   function codeInput() {
     return Array.prototype.slice.call(document.querySelectorAll(CODE_INPUTS)).filter(shown)[0];
   }
-  function showCode() {
+  function showAsked() {
     var input = codeInput();
     var asked = input ? null : checkAsked();
     if (asked) {
@@ -916,6 +916,22 @@
     input.scrollIntoView({ block: 'center' });
     input.focus();
     return { state: 'shown' };
+  }
+  // The window goes to the candidate. If our button was never pressed, theirs
+  // will be: what the page shows before it is noted now, once.
+  function showCode() {
+    var seen = showAsked();
+    var form = window.__oqAtsSubmitted || window.__oqAtsHanded ? null : findForm();
+    if (!form) return seen;
+    window.__oqAtsHanded = true;
+    return Object.assign(seen, beforePress(form));
+  }
+  function beforePress(form) {
+    var marked = keysOf(form, invalidNodes(form));
+    var counted = Boolean(window.gtmFormSubmissionData);
+    window.__oqAtsChecks = checkRequests().map(text);
+    watchAnswer();
+    return { invalidBefore: marked, countedBefore: counted };
   }
 
   // Writes the code the candidate typed in the app; the press is a step of its own,
@@ -1843,13 +1859,10 @@
       return { state: 'submit_disabled' };
     }
     if (!staysHome(form, buttons[0])) return { state: 'off_target' };
-    var marked = keysOf(form, invalidNodes(form));
-    var counted = Boolean(window.gtmFormSubmissionData);
+    var before = beforePress(form);
     window.__oqAtsSubmitted = true;
-    window.__oqAtsChecks = checkRequests().map(text);
-    watchAnswer();
     buttons[0].click();
-    return { state: 'clicked', invalidBefore: marked, countedBefore: counted };
+    return Object.assign({ state: 'clicked' }, before);
   }
   function visible(selector) {
     return Array.prototype.slice.call(document.querySelectorAll(selector)).filter(shown);
