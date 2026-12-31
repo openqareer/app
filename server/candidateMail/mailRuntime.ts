@@ -8,6 +8,7 @@ import { MailSeal } from './mailSeal';
 import type { CandidateMailStore } from './mailStore';
 import { forwardDue, type ForwardDeps } from './mailForward';
 import { PostgresMailStore } from './postgresMailStore';
+import { SqliteMailStore } from './sqliteMailStore';
 
 const SWEEP_EVERY_MS = 30_000;
 const TROUBLE_AFTER_MS = 10 * 60_000;
@@ -44,9 +45,10 @@ function deferredPool(urls: readonly string[]): PgPool {
 }
 
 export function candidateMailStoreFor(config: ServerConfig): CandidateMailStore | undefined {
-  return config.candidateMail
-    ? new PostgresMailStore(deferredPool(config.candidateMail.urls), new MailSeal(config.dataEncryptionKey))
-    : undefined;
+  if (!config.candidateMail) return undefined;
+  const { storage } = config.candidateMail;
+  const seal = new MailSeal(config.dataEncryptionKey);
+  return storage.kind === 'sqlite' ? new SqliteMailStore(storage.path, seal) : new PostgresMailStore(deferredPool(storage.urls), seal);
 }
 
 export interface SweepDeps extends Omit<ForwardDeps, 'onError'> {

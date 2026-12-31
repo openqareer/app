@@ -98,11 +98,11 @@ export async function forwardDue(deps: ForwardDeps, clock: () => Date): Promise<
     if (!due) break;
     try {
       const delivered = await forwardOne(deps, due);
-      await deps.store.finishForward(due.letterId, delivered);
+      await deps.store.finishForward(due, delivered);
       if (delivered) sent += 1;
     } catch (error) {
       const delay = Math.min(RETRY_MIN_MS * 2 ** (due.attempts - 1), RETRY_MAX_MS);
-      await deps.store.retryForward(due.letterId, new Date(clock().getTime() + delay));
+      await deps.store.retryForward(due, new Date(clock().getTime() + delay));
       deps.onError(error);
     }
   }

@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { normalizeMailAddress } from './mailAddress';
 import { knownSenders } from './mailPlatforms';
-import type { CandidateMailStore, ClaimUpdate, ForwardMode, MailClaim, SiteAccount } from './mailStore';
+import { DAY_MS } from './mailRules';
+import type { CandidateMailStore, ClaimUpdate, ForwardMode, MailClaim, SaveOutcome, SiteAccount } from './mailStore';
 import { parseLetter, UNREADABLE_LETTER, type ParsedLetter } from './parseLetter';
 import { withoutSecrets } from './verificationRules';
 
 /** `unknown` — такого адреса нет; `closed` — адрес больше не принимает письма. */
-export type IntakeResult = 'stored' | 'duplicate' | 'unknown' | 'closed' | 'overflow';
+export type IntakeResult = SaveOutcome | 'unknown' | 'closed' | 'overflow';
 
 export interface IntakeDeps {
   readonly store: CandidateMailStore;
@@ -15,7 +16,6 @@ export interface IntakeDeps {
   readonly sendersOf?: (platform: string) => readonly string[];
 }
 
-const DAY_MS = 86_400_000;
 const FORWARDED_PER_DAY = 50;
 /** Письма от сайтов, где у кандидата есть аккаунт, не вытеснит поток от посторонних. */
 const STORED_PER_DAY = { unverified: 50, verified: 200, related: 500 } as const;
@@ -86,7 +86,7 @@ export async function takeLetter(
   const text = usage.textBytes < TEXTS_MAX_BYTES ? letter.text : letter.text.slice(0, SHORT_TEXT);
   const isAccess = codes.length > 0 || links.length > 0;
   const forward = forwardMode(letter, usage.letters, isRelated);
-  const saved = await store.saveLetter(
+  return store.saveLetter(
     {
       candidateId,
       rawHash: createHash('sha256').update(input.raw).digest('hex'),
@@ -109,7 +109,6 @@ export async function takeLetter(
     updates,
     now,
   );
-  return saved ? 'stored' : 'duplicate';
 }
 
 /** Целиком — только письма, связанные с аккаунтом или регистрацией: иначе мы разошлём чужой обман от своего имени. */

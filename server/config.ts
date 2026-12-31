@@ -530,7 +530,7 @@ export function readServerConfig(
     usersDatabasePath: sameDatabaseFile('OPENQAREER_USERS_DATABASE_PATH', parsed),
     poolDatabasePath: sameDatabaseFile('OPENQAREER_POOL_DATABASE_PATH', parsed),
     usersDatabase: usersDatabaseChoice(parsed, environment.NODE_ENV),
-    candidateMail: readCandidateMailConfig(environment),
+    candidateMail: readCandidateMailConfig(environment, parsed.OPENQAREER_DATABASE_PATH),
     applicationArchiveStaleDays: parsed.OPENQAREER_APPLICATION_ARCHIVE_STALE_DAYS,
     silentArchive: parsed.OPENQAREER_SILENT_ARCHIVE === 'on',
     foreignSalary: parsed.OPENQAREER_FOREIGN_SALARY === 'on',

@@ -2,84 +2,33 @@ import { randomUUID } from 'node:crypto';
 import type { CabinetLanguage } from '../../shared/i18n/language';
 import type { PgPool, PgSession } from '../data/postgres/pgPool';
 import { newMailAddress } from './mailAddress';
+import { accountOf, claimOf, letterOf, mailboxOf, type AccountRow, type BoxRow, type ClaimRow, type LetterRow } from './mailRows';
+import {
+  ADDRESS_ATTEMPTS, DAY_MS, FORWARD_TRIED_MS, LETTER_KEPT_MS, LETTERS_SHOWN, RAW_BYTES, RAW_KEPT_MS, rawLimitOf,
+  UNLOCK_ATTEMPTS, UNLOCK_CODES_PER_DAY, UNLOCK_PAUSE_MS, type RawLimits,
+} from './mailRules';
 import type { MailSeal } from './mailSeal';
 import type {
-  CandidateMailStore, ClaimState, ClaimUpdate, DueForward, LetterContent, LetterKind, Mailbox, MailClaim, MailLetter,
-  MailPulse, MailUsage, NewClaim, NewLetter, SecretKind, SiteAccount,
+  CandidateMailStore, ClaimUpdate, DueForward, Mailbox, MailClaim, MailLetter, MailPulse, MailUsage, NewClaim, NewLetter,
+  SaveOutcome, SiteAccount, TakenForward,
 } from './mailStore';
-
-const DAY_MS = 86_400_000;
-const LETTER_KEPT_MS = 365 * DAY_MS;
-const RAW_KEPT_MS = 30 * DAY_MS;
-const FORWARD_TRIED_MS = 7 * DAY_MS;
-/** Сколько исходников держим на один ящик. Сверх предела остаётся текст письма, а база не переполняется. */
-const RAW_BYTES = { unverified: 50_000_000, verified: 200_000_000, full: 500_000_000 } as const;
-const LETTERS_SHOWN = 500;
-const UNLOCK_ATTEMPTS = 5;
-const UNLOCK_CODES_PER_DAY = 5;
-const UNLOCK_PAUSE_MS = 60_000;
-const ADDRESS_ATTEMPTS = 5;
-
-interface BoxRow {
-  candidate_id: string;
-  address_sealed: string;
-  personal_email_sealed: string;
-  language: string;
-  locked_at: Date | null;
-}
-interface ClaimRow {
-  id: string;
-  candidate_id: string;
-  device_hash: string;
-  host: string;
-  company: string;
-  platform: string;
-  state: ClaimState;
-  sender_domain: string | null;
-  secret_kind: SecretKind | null;
-  secret_sealed: string | null;
-  letter_id: string | null;
-  created_at: Date;
-  expires_at: Date;
-}
-interface LetterRow {
-  id: string;
-  kind: LetterKind;
-  verified: boolean;
-  account_id: string | null;
-  content_sealed: string;
-  received_at: Date;
-}
-
-const iso = (value: Date): string => new Date(value).toISOString();
 
 export class PostgresMailStore implements CandidateMailStore {
   constructor(
     private readonly pool: PgPool,
     private readonly seal: MailSeal,
-    private readonly rawBytes: Readonly<Record<keyof typeof RAW_BYTES, number>> = RAW_BYTES,
+    private readonly rawBytes: RawLimits = RAW_BYTES,
   ) {}
 
   async mailbox(candidateId: string): Promise<Mailbox | null> {
-    return this.toMailbox(await this.pool.query<BoxRow>('SELECT * FROM candidate_mail_boxes WHERE candidate_id = $1', [candidateId]));
+    const [row] = await this.pool.query<BoxRow>('SELECT * FROM candidate_mail_boxes WHERE candidate_id = $1', [candidateId]);
+    return mailboxOf(row, this.seal);
   }
 
   async mailboxByAddress(address: string): Promise<Mailbox | null> {
-    return this.toMailbox(
-      await this.pool.query<BoxRow>('SELECT * FROM candidate_mail_boxes WHERE address_hash = $1', [this.seal.fingerprint('address', address)]),
-    );
-  }
-
-  private toMailbox([row]: readonly BoxRow[]): Mailbox | null {
-    if (!row) return null;
-    const owner = row.candidate_id;
-    return {
-      candidateId: owner,
-      address: this.seal.open(row.address_sealed, `address:${owner}`),
-      personalEmail: this.seal.open(row.personal_email_sealed, `email:${owner}`),
-      language: row.language as CabinetLanguage,
-      locked: row.locked_at !== null,
-    };
+    const hash = this.seal.fingerprint('address', address);
+    const [row] = await this.pool.query<BoxRow>('SELECT * FROM candidate_mail_boxes WHERE address_hash = $1', [hash]);
+    return mailboxOf(row, this.seal);
   }
 
   async openMailbox(input: Parameters<CandidateMailStore['openMailbox']>[0], now: Date): Promise<Mailbox> {
@@ -126,7 +75,7 @@ export class PostgresMailStore implements CandidateMailStore {
         [randomUUID(), claim.candidateId, claim.deviceHash, claim.host, claim.company, claim.platform, now, expiresAt],
       );
     });
-    return this.toClaim(rows[0]);
+    return claimOf(rows[0], this.seal);
   }
 
   /** Все решения по заявкам одного кандидата идут по очереди: два письма сразу не дадут два «найдено». */
@@ -134,31 +83,14 @@ export class PostgresMailStore implements CandidateMailStore {
     await tx.query('SELECT candidate_id FROM candidate_mail_boxes WHERE candidate_id = $1 FOR UPDATE', [candidateId]);
   }
 
-  private toClaim(row: ClaimRow): MailClaim {
-    return {
-      id: row.id,
-      candidateId: row.candidate_id,
-      deviceHash: row.device_hash,
-      host: row.host,
-      company: row.company,
-      platform: row.platform,
-      state: row.state,
-      senderDomain: row.sender_domain,
-      secret: row.secret_kind && row.secret_sealed ? { kind: row.secret_kind, value: this.seal.open(row.secret_sealed, `claim:${row.id}`) } : null,
-      letterId: row.letter_id,
-      createdAt: iso(row.created_at),
-      expiresAt: iso(row.expires_at),
-    };
-  }
-
   async claim(candidateId: string, claimId: string): Promise<MailClaim | null> {
     const [row] = await this.pool.query<ClaimRow>('SELECT * FROM candidate_mail_claims WHERE id = $1 AND candidate_id = $2', [claimId, candidateId]);
-    return row ? this.toClaim(row) : null;
+    return row ? claimOf(row, this.seal) : null;
   }
 
   async claims(candidateId: string): Promise<readonly MailClaim[]> {
     const rows = await this.pool.query<ClaimRow>('SELECT * FROM candidate_mail_claims WHERE candidate_id = $1 ORDER BY created_at', [candidateId]);
-    return rows.map((row) => this.toClaim(row));
+    return rows.map((row) => claimOf(row, this.seal));
   }
 
   async openClaims(candidateId: string, now: Date): Promise<readonly MailClaim[]> {
@@ -166,7 +98,7 @@ export class PostgresMailStore implements CandidateMailStore {
       `SELECT * FROM candidate_mail_claims WHERE candidate_id = $1 AND state <> 'closed' AND expires_at > $2 ORDER BY created_at`,
       [candidateId, now],
     );
-    return rows.map((row) => this.toClaim(row));
+    return rows.map((row) => claimOf(row, this.seal));
   }
 
   async acceptReview(candidateId: string, claimId: string, now: Date, forwardAfter: Date): Promise<boolean> {
@@ -208,11 +140,11 @@ export class PostgresMailStore implements CandidateMailStore {
   }
 
   async accounts(candidateId: string): Promise<readonly SiteAccount[]> {
-    const rows = await this.pool.query<{ id: string; host: string; company: string; sender_domain: string | null; created_at: Date }>(
+    const rows = await this.pool.query<AccountRow>(
       'SELECT id, host, company, sender_domain, created_at FROM candidate_mail_accounts WHERE candidate_id = $1 ORDER BY created_at DESC',
       [candidateId],
     );
-    return rows.map((row) => ({ id: row.id, host: row.host, company: row.company, senderDomain: row.sender_domain, createdAt: iso(row.created_at) }));
+    return rows.map(accountOf);
   }
 
   async deleteAccount(candidateId: string, accountId: string): Promise<boolean> {
@@ -230,7 +162,7 @@ export class PostgresMailStore implements CandidateMailStore {
     return { letters: row.letters, textBytes: row.text_bytes };
   }
 
-  async saveLetter(letter: NewLetter, updates: readonly ClaimUpdate[], now: Date): Promise<boolean> {
+  async saveLetter(letter: NewLetter, updates: readonly ClaimUpdate[], now: Date): Promise<SaveOutcome> {
     const id = randomUUID();
     return this.pool.transaction(async (tx) => {
       await this.lockBox(tx, letter.candidateId);
@@ -246,12 +178,12 @@ export class PostgresMailStore implements CandidateMailStore {
           this.seal.seal(JSON.stringify(letter.content), `letter:${id}`),
           this.seal.sealBytes(letter.raw, `raw:${id}`),
           letter.receivedAt, now, letter.forward, letter.forwardAfter,
-          this.rawBytes[letter.forward === 'full' ? 'full' : letter.verified ? 'verified' : 'unverified'],
+          rawLimitOf(this.rawBytes, letter),
         ],
       );
-      if (saved.length === 0) return false;
+      if (saved.length === 0) return 'duplicate';
       for (const update of updates) await this.applyToClaim(tx, update, id);
-      return true;
+      return 'stored';
     });
   }
 
@@ -276,14 +208,7 @@ export class PostgresMailStore implements CandidateMailStore {
        WHERE candidate_id = $1 AND deleted_at IS NULL ORDER BY received_at DESC LIMIT $2`,
       [candidateId, scope === 'all' ? null : LETTERS_SHOWN],
     );
-    return rows.map((row) => ({
-      ...(JSON.parse(this.seal.open(row.content_sealed, `letter:${row.id}`)) as LetterContent),
-      id: row.id,
-      kind: row.kind,
-      verified: row.verified,
-      accountId: row.account_id,
-      receivedAt: iso(row.received_at),
-    }));
+    return rows.map((row) => letterOf(row, this.seal));
   }
 
   /** Строка без содержимого остаётся: повтор того же письма не вернёт удалённое. */
@@ -317,16 +242,18 @@ export class PostgresMailStore implements CandidateMailStore {
     }));
   }
 
-  async finishForward(letterId: string, sent: boolean): Promise<void> {
+  async finishForward(due: TakenForward, sent: boolean): Promise<void> {
     await this.pool.query(
       `UPDATE candidate_mail_letters SET forward = $2, raw_sealed = CASE WHEN forward = 'full' AND $2 = 'sent' THEN NULL ELSE raw_sealed END
-       WHERE id = $1`,
-      [letterId, sent ? 'sent' : 'failed'],
+       WHERE id = $1 AND forward = $3 AND forward_attempts = $4`,
+      [due.letterId, sent ? 'sent' : 'failed', due.mode, due.attempts],
     );
   }
 
-  async retryForward(letterId: string, retryAt: Date): Promise<void> {
-    await this.pool.query('UPDATE candidate_mail_letters SET forward_after = $2 WHERE id = $1', [letterId, retryAt]);
+  async retryForward(due: TakenForward, retryAt: Date): Promise<void> {
+    await this.pool.query('UPDATE candidate_mail_letters SET forward_after = $2 WHERE id = $1 AND forward = $3 AND forward_attempts = $4', [
+      due.letterId, retryAt, due.mode, due.attempts,
+    ]);
   }
 
   async expire(now: Date): Promise<void> {

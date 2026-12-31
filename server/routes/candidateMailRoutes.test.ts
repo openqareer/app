@@ -44,8 +44,10 @@ async function build(enabled = true): Promise<App> {
     config: {
       ...baseConfig,
       cabinetB640Usernames: ['*'],
+      telegramBotToken: 'test-bot',
+      telegramOwnerChatId: '1',
       accountEmail: { apiKey: 'test-key-123', from: 'noreply@openqareer.com', publicBaseUrl: 'https://openqareer.com' },
-      candidateMail: { enabled, urls: [], inboundKeys: new Map([['k1', secret]]), forwardFrom: 'letters@mail.openqareer.com' },
+      candidateMail: { enabled, storage: { kind: 'postgres', urls: [] }, inboundKeys: new Map([['k1', secret]]), forwardFrom: 'letters@mail.openqareer.com' },
     },
     authService,
     candidateStore: candidates,
@@ -122,6 +124,18 @@ describe('письма кандидата (B1013)', () => {
     vi.mocked(hasAccountMandate).mockReturnValue(false);
     expect((await call('POST', `${MAIL}/claims`, claimBody)).statusCode).toBe(403);
     expect((await inbound(address, 'x')).json().data.result).toBe('closed');
+  });
+
+  it('нет места: письмо для пересылки повторит приёмник, остальные приняты; владелец узнаёт один раз', async () => {
+    const save = vi.spyOn(store, 'saveLetter').mockResolvedValue('full');
+    const { address } = (await call('POST', `${MAIL}/claims`, claimBody)).json().data;
+    expect((await inbound(address, 'Привет')).statusCode).toBe(503);
+    save.mockResolvedValue('stored_text');
+    const taken = await inbound(address, 'Привет');
+    expect([taken.statusCode, taken.json().data]).toEqual([200, { result: 'stored' }]);
+    const told = resend.mock.calls.filter(([url]) => String(url).includes('api.telegram.org'));
+    expect(told).toHaveLength(1);
+    expect(JSON.stringify(told[0][1]?.body)).not.toMatch(/Привет|@/u);
   });
 
   it('файл выгрузки: адрес, аккаунты, регистрации и письма, без кода, ключей и чужого', async () => {

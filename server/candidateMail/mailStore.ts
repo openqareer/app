@@ -71,12 +71,19 @@ export interface DueForward {
   readonly attempts: number;
   readonly raw: Buffer | null;
 }
+/** Какая именно пересылка взята: пока она шла, кандидат мог подтвердить отправителя, и письмо ждёт уже новой. */
+export type TakenForward = Pick<DueForward, 'letterId' | 'mode' | 'attempts'>;
 export interface ClaimUpdate {
   readonly claimId: string;
   readonly state: 'review' | 'found' | 'conflict';
   readonly senderDomain: string | null;
   readonly secret: MailClaim['secret'];
 }
+/**
+ * `stored_text` — на сервере нет места для исходников, сохранён текст; `full` — места нет, а письмо
+ * надо переслать целиком: не сохранено ничего, приёмник повторит.
+ */
+export type SaveOutcome = 'stored' | 'stored_text' | 'duplicate' | 'full';
 export interface MailUsage {
   readonly letters: number;
   readonly textBytes: number;
@@ -112,16 +119,17 @@ export interface CandidateMailStore {
    * неподтверждённые считаются отдельно: поток подделок не вытесняет настоящие письма.
    */
   usage(candidateId: string, since: Date, verified: boolean): Promise<MailUsage>;
-  /** `false` — такое письмо уже было. Письмо и решение по заявкам пишутся вместе. */
-  saveLetter(letter: NewLetter, updates: readonly ClaimUpdate[], now: Date): Promise<boolean>;
+  /** Письмо и решение по заявкам пишутся вместе. */
+  saveLetter(letter: NewLetter, updates: readonly ClaimUpdate[], now: Date): Promise<SaveOutcome>;
   /** Последние письма для кабинета; `all` — все до одного, для выгрузки. */
   letters(candidateId: string, scope?: 'recent' | 'all'): Promise<readonly MailLetter[]>;
   deleteLetter(candidateId: string, letterId: string, now: Date): Promise<boolean>;
 
   /** Берёт письма к пересылке и сразу отодвигает срок: второй процесс то же письмо не возьмёт. */
   takeForwards(now: Date, retryAt: Date, limit: number): Promise<readonly DueForward[]>;
-  finishForward(letterId: string, sent: boolean): Promise<void>;
-  retryForward(letterId: string, retryAt: Date): Promise<void>;
+  /** Действует, только если письмо всё ещё ждёт той же пересылки. */
+  finishForward(due: TakenForward, sent: boolean): Promise<void>;
+  retryForward(due: TakenForward, retryAt: Date): Promise<void>;
   /** Стирает просроченные коды, исходники и старые письма. */
   expire(now: Date): Promise<void>;
 
