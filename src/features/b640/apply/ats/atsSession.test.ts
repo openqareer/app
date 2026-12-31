@@ -218,7 +218,7 @@ describe('B922: галочку политики ставит только пор
     desktop.openAtsForm.mockResolvedValue({ ...READY, form });
     const opened = await openForm('v1', ADDRESS, 'Acme');
     if (opened.kind !== 'form') throw new Error(opened.kind);
-    return opened.form.page.flatMap((field) => (field.isPolicyMandated || field.isTermsMandated ? [field.key] : []));
+    return opened.form.page.flatMap((field) => (field.isPolicyMandated || field.mandated ? [field.key] : []));
   };
   const accepted = (versionId: string, revokedAt: string | null = null) =>
     consents.getAccountCapabilityConsents.mockResolvedValue([{ versionId, revokedAt }]);
@@ -226,6 +226,20 @@ describe('B922: галочку политики ставит только пор
   it('v1.3 — отмечена только галочка о политике, составная остаётся кандидату', async () => {
     accepted('actions_on_behalf-v1.3');
     expect(await marks()).toEqual(['id:policy']);
+  });
+
+  it('B1012: форма с письмом помечает заверение, без письма — нет', async () => {
+    accepted('actions_on_behalf-v1.4');
+    const truth = { ...policy, key: 'id:truth', label: 'I certify that the information provided is true' };
+    const letter = { ...NAME, key: 'id:letter', label: 'Cover letter', kind: 'textarea' };
+    const read = async (fields: readonly object[]) => {
+      desktop.openAtsForm.mockResolvedValue({ ...READY, form: { fields, step: 'submit' } });
+      const opened = await openForm('v1', ADDRESS, 'Acme');
+      if (opened.kind !== 'form') throw new Error(opened.kind);
+      return opened.form.page.find(({ key }) => key === 'id:truth');
+    };
+    expect(await read([NAME, letter, truth])).toMatchObject({ mandated: 'truth', isBesideLetter: true });
+    expect(await read([NAME, truth])).not.toHaveProperty('isBesideLetter');
   });
 
   it('B1012: v1.4 — отмечены и условия', async () => {

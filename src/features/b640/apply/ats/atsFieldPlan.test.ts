@@ -452,7 +452,7 @@ describe('B922: форма уходит без нажатия кандидата
 
   it('B1012: поручённая галочка ставится с записью и не спрашивается, необязательная и без поручения — нет', () => {
     const label = 'I certify that the information provided is true and complete';
-    const mandated = { ...box('id:x', label), isTermsMandated: true as const };
+    const mandated = { ...box('id:x', label), mandated: 'truth' as const };
     for (const automatic of [true, false]) {
       const result = planForm([mandated], { ...facts, answers: {} }, { ...context(true), automatic });
       expect(result.entries).toEqual([{ key: 'id:x', value: 'true' }]);
@@ -464,13 +464,20 @@ describe('B922: форма уходит без нажатия кандидата
     expect(askedFields([box('id:x', label)])).toHaveLength(1);
   });
 
+  it('B1012: рядом с письмом верность сведений в автоотклике подтверждает кандидат', () => {
+    const truth = { ...box('id:x', 'I certify that the information provided is true'), mandated: 'truth' as const, isBesideLetter: true as const };
+    const result = (automatic: boolean) => planForm([truth], { ...facts, answers: {} }, { ...context(true), automatic });
+    expect(result(true)).toMatchObject({ entries: [], consents: [], questions: [{ reason: 'fact_needed' }] });
+    expect(result(false).entries).toEqual([{ key: 'id:x', value: 'true' }]);
+  });
+
   it('B1012: список подтверждается только единственным вариантом без своих условий', () => {
     const list = (...labels: string[]) => ({
       ...field('id:s', 'Do you agree to the terms and conditions?', {
         kind: 'radio',
         options: labels.map((text) => ({ value: text, label: text })),
       }),
-      isTermsMandated: true as const,
+      mandated: 'terms' as const,
     });
     expect(plan([list('Yes', 'No')])).toMatchObject({ entries: [{ value: 'Yes' }], consents: [{ key: 'id:s' }] });
     expect(plan([list('Yes, and send me offers', 'No')]).entries).toEqual([]);

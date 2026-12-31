@@ -4,21 +4,22 @@ import { isOwnPolicyLabel, isOwnProcessingLabel } from './atsOwnConsent';
 /**
  * B1012: обязательные галочки, которые кандидат поручил ставить за него (поручение v1.4): правила и
  * условия, обработка данных, верность сведений. Подпись совпадает целиком: любое лишнее слово — другая
- * цель, получатель, обязательство или факт о кандидате — оставляет её кандидату.
+ * цель, получатель, обязательство или факт о кандидате — оставляет её кандидату. «Условия» без слова о
+ * сайте тоже его: это могут быть условия работы.
  */
 const LABEL_MAX = 500;
 
 const DOCUMENT =
-  '(?:the |your |our |these |all )?(?:(?:site|website|service|general|applicant|candidate) )?(?:terms (?:and|&) conditions|terms of (?:use|service)|terms|conditions of use|rules|(?:data )?privacy (?:policy|notice|statement))';
+  '(?:the |your |our |these |all )?(?:(?:site|website|service|general) )?(?:terms (?:and|&) conditions|terms of (?:use|service)|conditions of use|(?:site|website) (?:terms|rules)|(?:(?:applicant|candidate|data) )?privacy (?:policy|notice|statement))';
 const DOCUMENTS = `${DOCUMENT}(?:(?:, and|,| and| &) ${DOCUMENT}){0,3}`;
 const AGREE = '(?:agree to|agree with|accept|agree to accept|consent to)';
 const DATA = 'my personal (?:data|information)';
 const HIRING = '(?: for (?:recruitment purposes|the purposes? of (?:recruitment|(?:this|my) (?:job )?application)|(?:this|my) (?:job )?application))?';
 
 const DOCUMENT_RU =
-  '(?:(?:общими |всеми )?(?:условиями|правилами)(?: и (?:условиями|правилами))?(?: (?:использования|пользования))?(?: (?:сайта|сервиса|платформы))?|политикой (?:конфиденциальности|обработки персональных данных))';
+  '(?:(?:общими |всеми )?(?:условиями|правилами)(?: и (?:условиями|правилами))?(?: (?:использования|пользования)(?: (?:сайта|сервиса|платформы))?| (?:сайта|сервиса|платформы))|политикой (?:конфиденциальности|обработки персональных данных))';
 const DOCUMENT_RU_ACCUSATIVE =
-  '(?:(?:условия|правила)(?: и (?:условия|правила))?(?: (?:использования|пользования))?(?: (?:сайта|сервиса|платформы))?|политику (?:конфиденциальности|обработки персональных данных))';
+  '(?:(?:условия|правила)(?: и (?:условия|правила))?(?: (?:использования|пользования)(?: (?:сайта|сервиса|платформы))?| (?:сайта|сервиса|платформы))|политику (?:конфиденциальности|обработки персональных данных))';
 const AGREE_RU = '(?:согласен|согласна|соглашаюсь|согласен ?\\(на\\)|согласен ?\\(согласна\\))';
 const READ_RU = '(?:ознакомлен|ознакомлена|ознакомлен ?\\(а\\)|ознакомился|ознакомилась)';
 

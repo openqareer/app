@@ -104,6 +104,13 @@ const manual = (reason: ManualApplyReason, host: string): AtsManual => ({
   host,
 });
 
+/** B1012: что поручено подтвердить этой обязательной галочкой. */
+function mandateOf(field: AtsField, hasLetter: boolean): Pick<AtsField, 'mandated' | 'isBesideLetter'> {
+  const mandated = field.required ? mandatedLabel(field.label) : null;
+  if (!mandated) return {};
+  return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };
+}
+
 /** Прочитанная страница: форма — или почему её отправляет кандидат сам. */
 export function formOf(
   report: AtsFormReport,
@@ -115,11 +122,12 @@ export function formOf(
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
+  const hasLetter = takesLetter([...(before?.passed ?? []), ...(report.form.fields ?? [])]);
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
     ...(scope.policy && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
-    ...(scope.terms && field.required && mandatedLabel(field.label) ? { isTermsMandated: true as const } : {}),
+    ...(scope.terms ? mandateOf(field, hasLetter) : {}),
   }));
   const form: AtsForm = {
     adapter: report.adapter,

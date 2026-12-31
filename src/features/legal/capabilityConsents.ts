@@ -56,9 +56,7 @@ export const CAPABILITY_CONSENT_CURRENT_VERSION: Record<CandidateCapability, str
 };
 
 /** Поручения принимать обязательные условия формы и подтверждать, что сведения верны (B1012). */
-export const TERMS_MANDATES: readonly string[] = [
-  CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf,
-];
+export const TERMS_MANDATES: readonly string[] = ['actions_on_behalf-v1.4'];
 
 /** Поручения, которые называют согласие с политикой конфиденциальности работодателя. */
 export const POLICY_MANDATES: readonly string[] = [...TERMS_MANDATES, 'actions_on_behalf-v1.3'];

@@ -45,6 +45,10 @@ describe('B1012: какие обязательные галочки поруче
     'I agree to the terms, including binding arbitration',
     'I agree to the terms and accept any salary you propose',
     'I agree to work weekends under the terms',
+    'I agree to the terms',
+    'Do you accept the rules?',
+    'Я принимаю условия',
+    'Согласна с правилами',
     'I agree to the terms of employment',
     'I agree to be recorded and accept the terms and conditions',
     'I agree to let Acme process and publish my information',
@@ -64,7 +68,7 @@ describe('B1012: какие обязательные галочки поруче
   it('без новой редакции поручения условия и верность сведений остаются кандидату', () => {
     const scope = { policy: true, terms: false };
     expect(isTicked(TRUTH, scope)).toBe(false);
-    expect(isTicked('I agree to the terms', scope)).toBe(false);
+    expect(isTicked('I agree to the terms of use', scope)).toBe(false);
     expect(isTicked('I accept the privacy policy', scope)).toBe(true);
     expect(isTicked('I accept the privacy policy', { policy: false, terms: false })).toBe(false);
     expect(isTicked(TRUTH, { policy: true, terms: true })).toBe(true);

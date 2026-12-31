@@ -94,7 +94,7 @@ const PLAIN_YES = /^(?:yes|i agree|i accept|i consent|i certify|i confirm|i ackn
 
 /** B1012: чем подтверждается поручённая галочка; `null` — поле не из поручения или решает кандидат. */
 export function mandatedValue(field: AtsField): string | null {
-  if (field.isTermsMandated !== true || !field.required) return null;
+  if (field.mandated === undefined || !field.required) return null;
   if (field.kind === 'checkbox') return 'true';
   const yes = field.options.filter((option) => PLAIN_YES.test(option.label.trim()));
   return MANDATED_CHOICES.has(field.kind) && yes.length === 1 ? yes[0]!.label : null;
@@ -284,7 +284,11 @@ function stepFor(
   if (field.kind === 'file') return fileStep(field, fields, facts);
   if (field.kind === 'password') return null;
   const mandated = context.mandateAccepted ? mandatedValue(field) : null;
-  if (mandated) return { entry: { key: field.key, value: mandated }, consent: true };
+  if (mandated) {
+    // Письмо автоотклика кандидат мог не читать: за его верность отвечает он сам.
+    if (context.automatic && field.isBesideLetter) return { ask: 'fact_needed' };
+    return { entry: { key: field.key, value: mandated }, consent: true };
+  }
   // Ответ самого кандидата сильнее любого шаблона, кроме рассылок и хранения.
   if (answer !== undefined && answer !== '' && category !== 'marketing') {
     return answerStep(field, answer, context);
