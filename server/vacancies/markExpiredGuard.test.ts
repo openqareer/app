@@ -13,7 +13,7 @@ const ALLOWED: Readonly<Record<string, number>> = {
   // Отцепляет вызывающий по `goneLinks`.
   'vacancies/unseenLinkCheck.ts': 1,
   // Объявление и вызов внутри `retireConfirmed`.
-  'vacancies/sqliteVacancyPoolStore.ts': 2,
+  'vacancies/sqliteVacancyPoolStore.ts': 1,
   'vacancies/memoryVacancyPoolStore.ts': 1,
   'vacancies/vacancyPoolStore.ts': 1,
   'vacancies/textFillOptions.ts': 1,

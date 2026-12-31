@@ -157,7 +157,12 @@ import { markTextAbsent } from './textAbsent';
 import { logGoneEvidence } from './goneEvidence';
 import { listPageMode, noteListPage } from './listPageStore';
 import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } from './absentCards';
-import { createEmptiedCardCloser } from './closeEmptiedCards';
+import {
+  CONFIRMED_GONE_INSERT_SQL,
+  CONFIRMED_GONE_TABLES,
+  stillEmptied,
+} from './closeEmptiedCards';
+import { archiveCatalogCard } from '../seo/catalogArchive';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
   HH_TEXT_PRIORITY_TABLE,
@@ -708,7 +713,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     // joined and sorted the entire fresh pool, including every wide payload.
     this.database.exec(MATCH_ORDER_SCHEMA);
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
-    this.database.exec(VACANCY_POOL_GONE_TABLE);
+    this.database.exec(VACANCY_POOL_GONE_TABLE + CONFIRMED_GONE_TABLES);
     this.database.exec(ABSENT_QUEUE_TABLE + FEED_RELISTED_TABLE);
     this.database.exec(VACANCY_CLUSTERS_TABLE);
     this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
@@ -1582,23 +1587,41 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return restored;
   }
 
-  /** B911: снятие по ответу о самой вакансии: запись хоронится, опустевшая карточка уходит. */
+  /** B911: снятие по ответу о самой вакансии: запись хоронится и ставится в очередь карточек. */
   retireConfirmed(vacancyIds: readonly string[], atIso: string): number {
-    const buried = this.markExpired(vacancyIds, atIso);
-    try {
-      this.emptiedCards ??= createEmptiedCardCloser(this.database, (id) => this.deleteCluster(id));
-      this.emptiedCards(vacancyIds, atIso);
-    } catch (error: unknown) {
-      // Запись уже снята; карточку догонит очередь `catalog_text_record_dirty`.
-      console.warn(JSON.stringify({ event: 'emptied_card_close_failed', error: `${error}` }));
-    }
+    if (vacancyIds.length === 0) return 0;
+    const queue = this.database.prepare(CONFIRMED_GONE_INSERT_SQL);
+    let buried = 0;
+    this.inTransaction(() => {
+      buried = this.bury(vacancyIds, atIso);
+      for (const id of vacancyIds) queue.run(id, atIso);
+    });
     return buried;
   }
 
-  private emptiedCards: ReturnType<typeof createEmptiedCardCloser> | undefined;
+  /** B911: шаг обслуживания: опустевшая карточка уходит из каталога в архив одной транзакцией. */
+  closeEmptiedCard(clusterId: string, seenJson: string): boolean {
+    let closed = false;
+    this.inTransaction(() => {
+      if (!stillEmptied(this.database, clusterId, seenJson)) return;
+      archiveCatalogCard(this.database, clusterId);
+      this.deleteClusterRows(clusterId);
+      closed = true;
+    });
+    return closed;
+  }
 
   markExpired(vacancyIds: readonly string[], atIso: string): number {
     if (vacancyIds.length === 0) return 0;
+    let buried = 0;
+    this.inTransaction(() => {
+      buried = this.bury(vacancyIds, atIso);
+    });
+    return buried;
+  }
+
+  /** Только внутри открытой транзакции. */
+  private bury(vacancyIds: readonly string[], atIso: string): number {
     const bury = this.database.prepare(
       'UPDATE vacancy_pool SET expired_at = ? WHERE id = ? AND expired_at IS NULL',
     );
@@ -1607,13 +1630,11 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     );
     const unqueue = this.database.prepare('DELETE FROM vacancy_text_need WHERE id = ?');
     let buried = 0;
-    this.inTransaction(() => {
-      for (const id of vacancyIds) {
-        buried += Number(bury.run(atIso, id).changes);
-        unqueue.run(id);
-        mark.run(id);
-      }
-    });
+    for (const id of vacancyIds) {
+      buried += Number(bury.run(atIso, id).changes);
+      unqueue.run(id);
+      mark.run(id);
+    }
     return buried;
   }
 

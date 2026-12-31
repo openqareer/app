@@ -98,13 +98,16 @@ function keysOf(paths: readonly string[]): string[] {
   return [...new Set(paths.map((path) => parseVacancyPath(path)).filter((key) => key !== null))];
 }
 
-/** B911: копия карточки перед её удалением: по ней страница отвечает «в архиве». */
-export function archiveCatalogCard(database: DatabaseSync, clusterId: string, atIso: string): void {
-  database.exec(CATALOG_ARCHIVE_TABLE_SQL);
+/**
+ * B911: копия карточки перед её удалением: по ней страница отвечает «в архиве». Отметок «была в
+ * списке» и «показана» это не ставит: они остаются, какими были (иначе карточка без показов
+ * отвечала бы 200, а дневной снимок карты сайта считался бы снятым). Таблицу создаёт хранилище.
+ */
+export function archiveCatalogCard(database: DatabaseSync, clusterId: string): void {
   const row = database
     .prepare('SELECT entry_key AS entryKey FROM catalog_entries WHERE cluster_id = ?')
     .get(clusterId) as { entryKey: string } | undefined;
-  if (row) database.prepare(COPY_FROM_CATALOG_SQL).run(atIso, null, row.entryKey);
+  if (row) database.prepare(COPY_FROM_CATALOG_SQL).run(null, null, row.entryKey);
 }
 
 /** The day's sitemap cards; once a UTC day is enough (`snapshotDue`). */
