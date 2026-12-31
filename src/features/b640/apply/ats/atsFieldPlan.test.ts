@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { clearedChoice, needsConsent, planForm, type CandidateFacts, type PlanContext } from './atsFieldPlan';
+import {
+  clearedChoice,
+  needsConsent,
+  planForm,
+  type CandidateFacts,
+  type PlanContext,
+} from './atsFieldPlan';
 import { namesEmployer } from './atsOwnConsent';
 import { askedFields } from './atsQuestions';
 import type { AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
@@ -396,7 +402,9 @@ describe('B922: форма уходит без нажатия кандидата
   it('обработка данных самим работодателем: только его имя и только эта цель', () => {
     const named = (label: string) => namesEmployer(label, 'Acme Inc.');
     expect(named('I consent to Acme processing my personal data')).toBe(true);
-    expect(named('I consent to Acme, Inc. processing my personal data for this application *')).toBe(true);
+    expect(
+      named('I consent to Acme, Inc. processing my personal data for this application *'),
+    ).toBe(true);
     expect(named('I consent to Globex processing my personal data')).toBe(false);
     expect(named('I consent to Acme and its partners processing my personal data')).toBe(false);
     expect(named('I consent to Acme processing my personal data for marketing')).toBe(false);
@@ -404,7 +412,9 @@ describe('B922: форма уходит без нажатия кандидата
     expect(namesEmployer('I consent to  processing my personal data', '')).toBe(false);
     const field = box('id:gdpr', 'I consent to Acme processing my personal data');
     expect(auto([field]).entries).toEqual([]);
-    expect(auto([{ ...field, namesEmployer: true }]).entries).toEqual([{ key: 'id:gdpr', value: 'true' }]);
+    expect(auto([{ ...field, namesEmployer: true }]).entries).toEqual([
+      { key: 'id:gdpr', value: 'true' },
+    ]);
   });
 
   it.each([
@@ -419,12 +429,18 @@ describe('B922: форма уходит без нажатия кандидата
   ])('и при отправке по нажатию эту галочку ставит только сам кандидат: %s', (label) => {
     const consent = box('id:x', label);
     for (const automatic of [true, false]) {
-      const result = planForm([consent], { ...facts, answers: {} }, { ...context(true), automatic });
+      const result = planForm(
+        [consent],
+        { ...facts, answers: {} },
+        { ...context(true), automatic },
+      );
       expect(result.entries).toEqual([]);
       expect(result.questions).toHaveLength(1);
     }
     expect(askedFields([consent])).toEqual([consent]);
-    expect(plan([consent], true, { 'id:x': 'true' }).consents.map((item) => item.key)).toEqual(['id:x']);
+    expect(plan([consent], true, { 'id:x': 'true' }).consents.map((item) => item.key)).toEqual([
+      'id:x',
+    ]);
   });
 
   it.each([
@@ -433,28 +449,35 @@ describe('B922: форма уходит без нажатия кандидата
     'I have read and agree to the Privacy Notice. *',
     'Согласен с политикой конфиденциальности',
     'Принимаю политику конфиденциальности',
-  ])('галочку политики ставит поручение v1.3 с записью, при v1.2 её ставит кандидат: %s', (label) => {
-    const link = 'https://acme.example/privacy';
-    const before = { ...box('id:x', label), link };
-    const policy = { ...before, isPolicyMandated: true as const };
-    expect(plan([before]).entries).toEqual([]);
-    expect(askedFields([before])).toEqual([before]);
-    for (const automatic of [true, false]) {
-      const context_ = { ...context(true), automatic };
-      const result = planForm([policy], { ...facts, answers: {} }, context_);
-      expect(result.entries).toEqual([{ key: 'id:x', value: 'true' }]);
-      expect(result.consents).toMatchObject([{ key: 'id:x', text: label, link }]);
-    }
-    expect(askedFields([policy])).toEqual([]);
-    expect(plan([policy], false).entries).toEqual([]);
-    expect(plan([{ ...policy, required: false }]).entries).toEqual([]);
-  });
+  ])(
+    'галочку политики ставит поручение v1.3 с записью, при v1.2 её ставит кандидат: %s',
+    (label) => {
+      const link = 'https://acme.example/privacy';
+      const before = { ...box('id:x', label), link };
+      const policy = { ...before, isPolicyMandated: true as const };
+      expect(plan([before]).entries).toEqual([]);
+      expect(askedFields([before])).toEqual([before]);
+      for (const automatic of [true, false]) {
+        const context_ = { ...context(true), automatic };
+        const result = planForm([policy], { ...facts, answers: {} }, context_);
+        expect(result.entries).toEqual([{ key: 'id:x', value: 'true' }]);
+        expect(result.consents).toMatchObject([{ key: 'id:x', text: label, link }]);
+      }
+      expect(askedFields([policy])).toEqual([]);
+      expect(plan([policy], false).entries).toEqual([]);
+      expect(plan([{ ...policy, required: false }]).entries).toEqual([]);
+    },
+  );
 
   it('B1012: поручённая галочка ставится с записью и не спрашивается, необязательная и без поручения — нет', () => {
     const label = 'I certify that the information provided is true and complete';
     const mandated = { ...box('id:x', label), mandated: 'truth' as const };
     for (const automatic of [true, false]) {
-      const result = planForm([mandated], { ...facts, answers: {} }, { ...context(true), automatic });
+      const result = planForm(
+        [mandated],
+        { ...facts, answers: {} },
+        { ...context(true), automatic },
+      );
       expect(result.entries).toEqual([{ key: 'id:x', value: 'true' }]);
       expect(result.consents).toMatchObject([{ key: 'id:x', text: label }]);
     }
@@ -465,13 +488,28 @@ describe('B922: форма уходит без нажатия кандидата
   });
 
   it('B1012: рядом с непроверенным письмом верность сведений в автоотклике подтверждает кандидат', () => {
-    const truth = { ...box('id:x', 'I certify that the information provided is true'), mandated: 'truth' as const, isBesideLetter: true as const };
+    const truth = {
+      ...box('id:x', 'I certify that the information provided is true'),
+      mandated: 'truth' as const,
+      isBesideLetter: true as const,
+    };
     const result = (automatic: boolean, isLetterFactual = false) =>
-      planForm([truth], { ...facts, answers: {} }, { ...context(true), automatic, isLetterFactual });
-    expect(result(true)).toMatchObject({ entries: [], consents: [], questions: [{ reason: 'fact_needed' }] });
+      planForm(
+        [truth],
+        { ...facts, answers: {} },
+        { ...context(true), automatic, isLetterFactual },
+      );
+    expect(result(true)).toMatchObject({
+      entries: [],
+      consents: [],
+      questions: [{ reason: 'fact_needed' }],
+    });
     expect(result(false).entries).toEqual([{ key: 'id:x', value: 'true' }]);
     // Письмо сверено с профилем: поручение подтверждает и его.
-    expect(result(true, true)).toMatchObject({ entries: [{ key: 'id:x', value: 'true' }], consents: [{ key: 'id:x' }] });
+    expect(result(true, true)).toMatchObject({
+      entries: [{ key: 'id:x', value: 'true' }],
+      consents: [{ key: 'id:x' }],
+    });
   });
 
   it('B1012: список подтверждается только единственным вариантом без своих условий', () => {
@@ -482,26 +520,43 @@ describe('B922: форма уходит без нажатия кандидата
       }),
       mandated: 'terms' as const,
     });
-    expect(plan([list('Yes', 'No')])).toMatchObject({ entries: [{ value: 'Yes' }], consents: [{ key: 'id:s' }] });
+    expect(plan([list('Yes', 'No')])).toMatchObject({
+      entries: [{ value: 'Yes' }],
+      consents: [{ key: 'id:s' }],
+    });
     expect(plan([list('Yes, and send me offers', 'No')]).entries).toEqual([]);
     expect(plan([list('Yes', 'I agree')]).entries).toEqual([]);
   });
 
-  it.each(['radio', 'select', 'combobox'] as const)('согласие в виде «%s» не ставится и с поручением: остаётся кандидату', (kind) => {
-    const list = field('id:s', 'I consent to the processing of my personal data', {
-      kind,
-      options: ['Yes', 'No'].map((text) => ({ value: text, label: text })),
-    });
-    expect(plan([list])).toMatchObject({ entries: [], consents: [], questions: [{ key: 'id:s', reason: 'no_answer' }] });
-    // Вопрос не теряется: он в анкете кандидата до отправки, и его ответ ставится.
-    expect(askedFields([list])).toEqual([list]);
-    expect(plan([list], true, { 'id:s': 'Yes' }).entries).toEqual([{ key: 'id:s', value: 'Yes' }]);
-  });
+  it.each(['radio', 'select', 'combobox'] as const)(
+    'согласие в виде «%s» не ставится и с поручением: остаётся кандидату',
+    (kind) => {
+      const list = field('id:s', 'I consent to the processing of my personal data', {
+        kind,
+        options: ['Yes', 'No'].map((text) => ({ value: text, label: text })),
+      });
+      expect(plan([list])).toMatchObject({
+        entries: [],
+        consents: [],
+        questions: [{ key: 'id:s', reason: 'no_answer' }],
+      });
+      // Вопрос не теряется: он в анкете кандидата до отправки, и его ответ ставится.
+      expect(askedFields([list])).toEqual([list]);
+      expect(plan([list], true, { 'id:s': 'Yes' }).entries).toEqual([
+        { key: 'id:s', value: 'Yes' },
+      ]);
+    },
+  );
 
   it.each([
     ['Receive our newsletter?', ['Yes', 'No'], 'Yes', 'No'],
     ['May we share your data with third parties?', ['Yes', 'No'], 'Yes', 'No'],
-    ['Contact preferences', ['Send me job alerts', 'Do not contact'], 'Send me job alerts', 'Do not contact'],
+    [
+      'Contact preferences',
+      ['Send me job alerts', 'Do not contact'],
+      'Send me job alerts',
+      'Do not contact',
+    ],
     ['Получать рассылку', ['Не возражаю', 'Нет, спасибо'], 'Не возражаю', 'Нет, спасибо'],
     ['Receive our newsletter?', ['Weekly', 'Monthly'], 'Weekly', null],
     ['Receive our newsletter?', ['Yes', 'No'], 'No', undefined],

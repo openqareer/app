@@ -14,7 +14,8 @@ const DOCUMENT =
 const DOCUMENTS = `${DOCUMENT}(?:(?:, and|,| and| &) ${DOCUMENT}){0,3}`;
 const AGREE = '(?:agree to|agree with|accept|agree to accept|consent to)';
 const DATA = 'my personal (?:data|information)';
-const HIRING = '(?: for (?:recruitment purposes|the purposes? of (?:recruitment|(?:this|my) (?:job )?application)|(?:this|my) (?:job )?application))?';
+const HIRING =
+  '(?: for (?:recruitment purposes|the purposes? of (?:recruitment|(?:this|my) (?:job )?application)|(?:this|my) (?:job )?application))?';
 
 const DOCUMENT_RU =
   '(?:(?:общими |всеми )?(?:условиями|правилами)(?: и (?:условиями|правилами))?(?: (?:использования|пользования)(?: (?:сайта|сервиса|платформы))?| (?:сайта|сервиса|платформы))|политикой (?:конфиденциальности|обработки персональных данных))';
@@ -70,7 +71,10 @@ export const plainLabel = (label: string): string =>
   label
     .replace(/\s+/gu, ' ')
     .replace(/^ ?\((?:required|обязательно)\) ?/iu, '')
-    .replace(/[ *\u2731.]*(?:this field is required|\((?:required|обязательно)\))?[ *\u2731.]*$/iu, '')
+    .replace(
+      /[ *\u2731.]*(?:this field is required|\((?:required|обязательно)\))?[ *\u2731.]*$/iu,
+      '',
+    )
     .replace(/^[ *\u2731]+/gu, '');
 
 /** «Terms and conditions» сами по себе бывают и условиями работы: документ сайта называет себя прямо. */
@@ -81,7 +85,8 @@ export function mandatedLabel(label: string): MandatedLabel | null {
   if (label.length > LABEL_MAX) return null;
   const text = plainLabel(label);
   if (isOwnProcessingLabel(text)) return 'processing';
-  const kind = KINDS.find(([, patterns]) => patterns.some((pattern) => pattern.test(text)))?.[0] ?? null;
+  const kind =
+    KINDS.find(([, patterns]) => patterns.some((pattern) => pattern.test(text)))?.[0] ?? null;
   return kind === 'terms' && !NAMES_SITE.test(text) ? null : kind;
 }
 
@@ -95,14 +100,17 @@ export const isBareTermsLabel = (label: string): boolean =>
 const RULES_SEGMENT =
   /^(?:(?:site|website|service|general|legal|candidate|applicant)-)?(?:terms|tos|terms-(?:and-)?conditions|terms-of-(?:use|service)|conditions-of-use|privacy|(?:data-)?privacy-(?:policy|notice|statement)|privacy-and-terms|terms-and-privacy|usloviya(?:-ispolzovaniya)?|pravila|politika(?:-konfidencialnosti|-konfidentsialnosti)?)$/u;
 /** Разделы, которые о документе ничего не говорят. Любой другой раздел — незнакомый документ. */
-const NEUTRAL_SEGMENT = /^(?:(?!hr(?:$|-(?!hr$)))[a-z]{2}(?:-[a-z]{2})?|legal|about|about-us|company|info|pages?|policies|policy|docs?|help|support)$/u;
+const NEUTRAL_SEGMENT =
+  /^(?:(?!hr(?:$|-(?!hr$)))[a-z]{2}(?:-[a-z]{2})?|legal|about|about-us|company|info|pages?|policies|policy|docs?|help|support)$/u;
 /** Поддомен вакансий, сайта или справки; `hr` и `staff` бывают страницами для сотрудников. */
-const NEUTRAL_LABEL = /^(?:www|careers?|jobs|boards|job-boards|apply|legal|privacy|help|support|(?!hr$)[a-z]{2})$/u;
+const NEUTRAL_LABEL =
+  /^(?:www|careers?|jobs|boards|job-boards|apply|legal|privacy|help|support|(?!hr$)[a-z]{2})$/u;
 const STAFF_LABEL = /^(?:(?:my-?)?hr|hr-.+|.+-hr|staff|employees?|people|intranet|internal)$/u;
 /** Метки перехода и язык: на то, какой документ открыт, они не влияют. */
 const NEUTRAL_PARAM = /^(?:utm_\w+|lang|language|locale|hl)$/u;
 /** Условия работы, договор и подобное — обязательства кандидата, а не правила сайта. */
-const OTHER_DUTY = /employ(?!er)|offer|contract|arbitrat|nda|non-?disclos|non-?compet|background|salary|candidate-?agreement|relocat|repay|bond|solicit|dogovor|trudov/iu;
+const OTHER_DUTY =
+  /employ(?!er)|offer|contract|arbitrat|nda|non-?disclos|non-?compet|background|salary|candidate-?agreement|relocat|repay|bond|solicit|dogovor|trudov/iu;
 const words = (text: string): string => text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Поддомены этих адресов раздают разным владельцам. */
@@ -112,7 +120,10 @@ const SHARED_SITE =
 /** `jobs.acme.com` и `www.acme.com` — один сайт; `acme.co.uk` и `other.co.uk` — разные. */
 function siteOf(host: string): string {
   const parts = host.toLocaleLowerCase().split('.');
-  const isPair = parts.length > 2 && /^(?:co|com|org|net|gov|ac)$/u.test(parts.at(-2)!) && parts.at(-1)!.length === 2;
+  const isPair =
+    parts.length > 2 &&
+    /^(?:co|com|org|net|gov|ac)$/u.test(parts.at(-2)!) &&
+    parts.at(-1)!.length === 2;
   const site = parts.slice(-2).join('.');
   return isPair || SHARED_SITE.test(site) ? parts.slice(-3).join('.') : site;
 }
@@ -125,7 +136,12 @@ function isRulesPage(url: URL): boolean {
   } catch {
     return false;
   }
-  if (OTHER_DUTY.test(address) || url.hash || ![...url.searchParams.keys()].every((key) => NEUTRAL_PARAM.test(key))) return false;
+  if (
+    OTHER_DUTY.test(address) ||
+    url.hash ||
+    ![...url.searchParams.keys()].every((key) => NEUTRAL_PARAM.test(key))
+  )
+    return false;
   const parts = url.pathname.toLowerCase().replace(/_/gu, '-').split('/').filter(Boolean);
   const last = (parts.at(-1) ?? '').replace(/\.(?:html?|php|aspx?|pdf)$/u, '');
   return RULES_SEGMENT.test(last) && parts.slice(0, -1).every((part) => NEUTRAL_SEGMENT.test(part));
@@ -143,7 +159,9 @@ function dutiesOf(link: string): readonly string[] {
     return [link];
   }
   const staff = labels.filter((label) => STAFF_LABEL.test(label));
-  const named = [...labels, address].flatMap((part) => part.match(new RegExp(OTHER_DUTY, 'giu')) ?? []);
+  const named = [...labels, address].flatMap(
+    (part) => part.match(new RegExp(OTHER_DUTY, 'giu')) ?? [],
+  );
   return [...staff, ...named];
 }
 
@@ -181,8 +199,7 @@ export const isTicked = (label: string, scope: MandateScope): boolean =>
   (scope.terms && mandatedLabel(label) !== null);
 
 const NAME = '(?:full |legal |full legal )?name(?: (?:below|here))?';
-const SIGNATURE =
-  `(?:(?:please )?(?:type|enter) your ${NAME}(?: (?:to sign|as (?:your|an) (?:electronic )?signature))?|(?:electronic |e-?)?signature(?: \\((?:please )?(?:type |enter )?(?:your )?(?:full |legal |full legal )?name\\))?|подпись(?: \\((?:фамилия и имя|полное имя)\\))?)`;
+const SIGNATURE = `(?:(?:please )?(?:type|enter) your ${NAME}(?: (?:to sign|as (?:your|an) (?:electronic )?signature))?|(?:electronic |e-?)?signature(?: \\((?:please )?(?:type |enter )?(?:your )?(?:full |legal |full legal )?name\\))?|подпись(?: \\((?:фамилия и имя|полное имя)\\))?)`;
 const SIGNED: readonly RegExp[] = [
   new RegExp(`^by (?:typing|entering) my ${NAME},? (?<said>.+)$`, 'iu'),
   new RegExp(`^(?<said>.+?)[.:]? ${SIGNATURE}$`, 'iu'),

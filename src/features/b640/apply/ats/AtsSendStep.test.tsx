@@ -203,7 +203,8 @@ describe('«Отправка» формы работодателя', () => {
     expect(text()).toContain('Отклик не подтверждён');
     expect(desktop.fillAtsForm).not.toHaveBeenCalled();
     expect(autoApply.settleByHand).not.toHaveBeenCalled();
-    for (const label of ['Отправить снова', 'Не ушёл']) await act(async () => button(label)!.click());
+    for (const label of ['Отправить снова', 'Не ушёл'])
+      await act(async () => button(label)!.click());
     await settle();
     expect(desktop.releaseAtsAttempt).not.toHaveBeenCalled();
     await send();
@@ -528,7 +529,9 @@ describe('«Отправка» формы работодателя', () => {
 
     it('поля для резюме нет (Breezy прячет его): об этом сказано, «готово» нет', async () => {
       const resume = () =>
-        [...document.querySelectorAll('.ap-parts > li')].find((row) => row.textContent?.includes('Резюме'));
+        [...document.querySelectorAll('.ap-parts > li')].find((row) =>
+          row.textContent?.includes('Резюме'),
+        );
       const NO_RESUME = `На ${HOST} нет поля для резюме, отклик уйдёт без него`;
       await open();
       expect(resume()?.textContent).not.toContain('готово');
@@ -673,7 +676,12 @@ describe('«Отправка» формы работодателя', () => {
   });
 
   it('площадка ответила, что вакансия закрыта: отправить нельзя, в очередь отклик не встаёт', async () => {
-    desktop.openAtsForm.mockResolvedValue({ state: 'vacancy_closed', adapter: 'lever', host: HOST, form: null });
+    desktop.openAtsForm.mockResolvedValue({
+      state: 'vacancy_closed',
+      adapter: 'lever',
+      host: HOST,
+      form: null,
+    });
     await open();
     expect(text()).toContain('Вакансия закрыта');
     expect(text()).toContain('Вакансию сняли, отправлять некуда');
@@ -697,7 +705,9 @@ describe('«Отправка» формы работодателя', () => {
     desktop.openAtsForm.mockRejectedValueOnce('page_not_loaded');
     await open();
     expect(text()).toContain('Сайт работодателя не открылся из вашей сети. Отклик не отправлен.');
-    expect(document.querySelector('a[aria-label="Открыть вакансию"]')?.getAttribute('href')).toBe(address.url);
+    expect(document.querySelector('a[aria-label="Открыть вакансию"]')?.getAttribute('href')).toBe(
+      address.url,
+    );
     expect(button('Отправить отклик')).toBeUndefined();
     expect(text()).not.toContain('можно отправлять');
     expect(text()).not.toContain('Анкета не загрузилась');

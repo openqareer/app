@@ -115,7 +115,6 @@ describe('поля о кандидате', () => {
     expect(isResumeFile(field('Portfolio', { kind: 'file' }))).toBe(false);
     expect(isCoverLetter(field('Anschreiben', { kind: 'textarea' }))).toBe(true);
   });
-
 });
 
 describe('имя и фамилия', () => {

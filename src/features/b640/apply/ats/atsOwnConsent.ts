@@ -32,9 +32,7 @@ const LABEL_MAX = 500;
 
 /** Длинная подпись говорит не только об обработке данных: она не сверяется. */
 const plainLabel = (label: string): string =>
-  label.length > LABEL_MAX
-    ? ''
-    : label.replace(/\s+/gu, ' ').replace(/^[\s*✱]+|[\s*✱.]+$/gu, '');
+  label.length > LABEL_MAX ? '' : label.replace(/\s+/gu, ' ').replace(/^[\s*✱]+|[\s*✱.]+$/gu, '');
 
 export function isOwnProcessingLabel(label: string): boolean {
   const plain = plainLabel(label);

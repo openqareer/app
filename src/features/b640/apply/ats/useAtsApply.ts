@@ -13,7 +13,13 @@ import {
 } from './atsDesktop';
 import { isResumeFile, takesLetter } from './atsFieldPlan';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
-import { allFields, isOffTarget, isSiteUnopened, type AtsManual, type AtsRunResult } from './atsRun';
+import {
+  allFields,
+  isOffTarget,
+  isSiteUnopened,
+  type AtsManual,
+  type AtsRunResult,
+} from './atsRun';
 import {
   closeCandidateWindow,
   inCandidateWindow,

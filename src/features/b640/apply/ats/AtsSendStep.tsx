@@ -76,7 +76,8 @@ function Done({ text, path }: { readonly text: string; readonly path: string }) 
       <ResultLine text={text} />
       <div className="actions">
         <Link className="btn is-primary" to={path}>
-          <Icon name="right" />{t('К отклику')}
+          <Icon name="right" />
+          {t('К отклику')}
         </Link>
       </div>
     </>
@@ -168,10 +169,15 @@ function Outcome({
       );
     case 'sending':
       return (
-        <StatusLine state="wait" text={t('Ждём ответа {host} · {time}', { host, time: elapsedLabel(state.seconds) })} />
+        <StatusLine
+          state="wait"
+          text={t('Ждём ответа {host} · {time}', { host, time: elapsedLabel(state.seconds) })}
+        />
       );
     case 'code':
-      return state.sending ? <StatusLine state="wait" text={t('Ждём ответа {host}', { host: state.host })} /> : null;
+      return state.sending ? (
+        <StatusLine state="wait" text={t('Ждём ответа {host}', { host: state.host })} />
+      ) : null;
     case 'captcha':
       return <StatusLine state="wait" text={captchaText(state)} />;
     case 'unconfirmed':
@@ -338,7 +344,9 @@ function titleOf({ state, missing }: AtsApplyControls): string {
   if (state.kind === 'code') return t('На почту пришёл код');
   if (state.kind === 'captcha') return t('Пройдите проверку');
   if (state.kind === 'unconfirmed') return t('Отклик не подтверждён');
-  return missing > 0 || isUnopened(state) ? t('Отправьте отклик') : t('Всё одобрено — можно отправлять');
+  return missing > 0 || isUnopened(state)
+    ? t('Отправьте отклик')
+    : t('Всё одобрено — можно отправлять');
 }
 
 /** Письмо «готово», только когда в форме есть поле для него. */
@@ -381,7 +389,11 @@ function ResumePart({
   const { host, resumePlace } = apply;
   return (
     <>
-      <Part title={t('Резюме')} ready={hasResume && resumePlace !== 'none'} onOpen={() => onStep('resume')} />
+      <Part
+        title={t('Резюме')}
+        ready={hasResume && resumePlace !== 'none'}
+        onOpen={() => onStep('resume')}
+      />
       {resumePlace === 'none' && !done ? (
         <li className="row">
           <StatusLine
