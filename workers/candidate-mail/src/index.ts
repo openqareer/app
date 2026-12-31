@@ -1,25 +1,16 @@
 /**
- * B1013: приёмник писем на адреса кандидатов (Cloudflare Email Worker).
- * Письмо сразу уходит на сервер. Сервер не ответил — письмо ждёт в R2 и повторяется раз в минуту.
- * Не принял и R2 — ошибка наружу: Cloudflare отвечает отправителю «повторите позже».
+ * B1013: приёмник писем на адреса кандидатов (Cloudflare Email Worker, бесплатный тариф).
+ * Письмо сразу уходит на сервер и у Cloudflare не хранится. Сервер не ответил — ещё две попытки,
+ * потом ошибка наружу: Cloudflare отвечает отправителю временным отказом 4xx, и он повторяет сам.
  * Адреса и содержимое писем в журнал не пишутся.
  */
 interface IncomingMessage {
   readonly from: string;
   readonly to: string;
   readonly raw: ReadableStream<Uint8Array>;
+  readonly rawSize: number;
   setReject(reason: string): void;
   forward(address: string): Promise<unknown>;
-}
-interface StoredLetter {
-  readonly customMetadata?: Record<string, string>;
-  arrayBuffer(): Promise<ArrayBuffer>;
-}
-interface Bucket {
-  put(key: string, value: ArrayBuffer, options: { customMetadata: Record<string, string> }): Promise<unknown>;
-  get(key: string): Promise<StoredLetter | null>;
-  delete(key: string): Promise<void>;
-  list(options: { prefix: string; limit: number }): Promise<{ objects: readonly { key: string }[] }>;
 }
 export interface WorkerEnv {
   readonly SERVER_ORIGIN: string;
@@ -28,24 +19,14 @@ export interface WorkerEnv {
   readonly KEY: string;
   /** Куда шла почта остальных адресов до приёмника; `reject` — раньше её отклоняли. Не задано — ошибка, а не потеря письма. */
   readonly PREVIOUS_FORWARD_TO?: string;
-  readonly PENDING: Bucket;
-}
-interface Letter {
-  readonly to: string;
-  readonly from: string;
-  readonly receivedAt: number;
-  readonly raw: ArrayBuffer;
 }
 
 const PATH = '/api/v1/integrations/candidate-mail';
-const PREFIX = 'pending/';
 const SERVER_TIMEOUT_MS = 10_000;
-/** Сюда через сутки уходит письмо, на котором сервер ошибается. Сбой связи или занятый сервер не в счёт. */
-const DEAD_PREFIX = 'dead/';
-const DEAD_AFTER_MS = 24 * 60 * 60_000;
-const LETTER_FAULT = /^server_(?:400|413|422|500)$/u;
-const RUN_MS = 40_000;
-const LISTED = 1_000;
+/** Перезапуск сервера короче этих пауз: отправителю повторять не придётся. Ожидание не тратит процессор. */
+const RETRY_PAUSES_MS = [2_000, 5_000] as const;
+/** На бесплатном тарифе 10 мс процессора на письмо: большое тело не уложится и пропадёт без понятного отказа. */
+export const LETTER_MAX_BYTES = 10 * 1_024 * 1_024;
 const RESULTS = ['stored', 'duplicate', 'unknown', 'closed', 'overflow'] as const;
 type Result = (typeof RESULTS)[number];
 /** Вид адреса кандидата — тот же, что в `server/candidateMail/mailAddress.ts`. Служебная почта на сервер не ходит. */
@@ -55,31 +36,32 @@ export const isCandidateAddress = (address: string): boolean => CANDIDATE_ADDRES
 
 const hex = (bytes: ArrayBuffer): string => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
-async function post(env: WorkerEnv, path: string, letter: Letter): Promise<Response> {
+/** Подпись закрывает адреса, время и длину; отпечаток тела не считаем: на него ушёл бы весь запас процессора, тело защищает HTTPS. */
+async function signedRequest(env: WorkerEnv, message: IncomingMessage): Promise<RequestInit> {
+  const raw = await new Response(message.raw).arrayBuffer();
+  const now = String(Date.now());
   const values = {
     'x-oq-key': env.KEY_ID,
-    'x-oq-timestamp': String(Date.now()),
-    'x-oq-received': String(letter.receivedAt),
-    'x-oq-to': encodeURIComponent(letter.to),
-    'x-oq-from': encodeURIComponent(letter.from),
-    'x-oq-length': String(letter.raw.byteLength),
-    'x-oq-sha256': hex(await crypto.subtle.digest('SHA-256', letter.raw)),
+    'x-oq-timestamp': now,
+    'x-oq-received': now,
+    'x-oq-to': encodeURIComponent(message.to),
+    'x-oq-from': encodeURIComponent(message.from),
+    'x-oq-length': String(raw.byteLength),
   };
   const secret = Uint8Array.from(atob(env.KEY), (char) => char.charCodeAt(0));
   const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const signed = new TextEncoder().encode(['POST', path, ...Object.values(values)].join('\n'));
+  const signed = new TextEncoder().encode(['POST', PATH, ...Object.values(values)].join('\n'));
   const signature = hex(await crypto.subtle.sign('HMAC', key, signed));
-  return fetch(`${env.SERVER_ORIGIN}${path}`, {
+  return {
     method: 'POST',
     headers: { ...values, 'x-oq-signature': signature, 'content-type': 'application/octet-stream' },
-    body: letter.raw,
+    body: raw,
     redirect: 'error',
-    signal: AbortSignal.timeout(SERVER_TIMEOUT_MS),
-  });
+  };
 }
 
-async function deliver(env: WorkerEnv, letter: Letter): Promise<Result> {
-  const response = await post(env, PATH, letter);
+async function deliverOnce(env: WorkerEnv, request: RequestInit): Promise<Result> {
+  const response = await fetch(`${env.SERVER_ORIGIN}${PATH}`, { ...request, signal: AbortSignal.timeout(SERVER_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`server_${response.status}`);
   const body = (await response.json()) as { data?: { result?: unknown } };
   const result = RESULTS.find((name) => name === body.data?.result);
@@ -88,6 +70,18 @@ async function deliver(env: WorkerEnv, letter: Letter): Promise<Result> {
 }
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message.slice(0, 80) : 'unknown');
+
+async function deliver(env: WorkerEnv, request: RequestInit): Promise<Result> {
+  for (const pause of RETRY_PAUSES_MS) {
+    try {
+      return await deliverOnce(env, request);
+    } catch (error) {
+      console.error('candidate-mail-retry', reasonOf(error));
+      await new Promise((resolve) => setTimeout(resolve, pause));
+    }
+  }
+  return deliverOnce(env, request);
+}
 
 async function asBefore(message: IncomingMessage, env: WorkerEnv): Promise<void> {
   if (!env.PREVIOUS_FORWARD_TO) throw new Error('previous_route_not_set');
@@ -98,83 +92,20 @@ async function asBefore(message: IncomingMessage, env: WorkerEnv): Promise<void>
 /**
  * Отказ показал бы отправителю, какие адреса существуют: письмо принимается так же, как любое другое.
  * Адрес кандидата, которого сервер не знает, мог принадлежать прежней почте — ей письмо и уходит.
+ * Она не приняла — ошибка наружу: отправитель повторит, письмо не пропадёт.
  */
-async function dropSilently(message: IncomingMessage, env: WorkerEnv, letter: Letter, result: Result): Promise<void> {
+async function dropSilently(message: IncomingMessage, env: WorkerEnv, result: Result): Promise<void> {
   console.warn('candidate-mail-dropped', result);
-  if (result !== 'unknown' || env.PREVIOUS_FORWARD_TO === 'reject') return;
-  try {
-    await asBefore(message, env);
-  } catch (error) {
-    console.error('candidate-mail-not-forwarded', reasonOf(error));
-    await keep(env, DEAD_PREFIX, letter);
-  }
-}
-
-/** Время первым: список R2 идёт по алфавиту, старые письма повторяются раньше. */
-async function keep(env: WorkerEnv, prefix: string, letter: Letter): Promise<void> {
-  await env.PENDING.put(`${prefix}${letter.receivedAt}-${crypto.randomUUID()}`, letter.raw, {
-    customMetadata: { to: letter.to, from: letter.from, receivedAt: String(letter.receivedAt) },
-  });
+  if (result === 'unknown' && env.PREVIOUS_FORWARD_TO !== 'reject') await asBefore(message, env);
 }
 
 async function takeLetter(message: IncomingMessage, env: WorkerEnv): Promise<void> {
   if (!isCandidateAddress(message.to)) return asBefore(message, env);
-  const letter: Letter = {
-    to: message.to,
-    from: message.from,
-    receivedAt: Date.now(),
-    raw: await new Response(message.raw).arrayBuffer(),
-  };
-  let result: Result;
-  try {
-    result = await deliver(env, letter);
-  } catch (error) {
-    console.error('candidate-mail-waiting', reasonOf(error));
-    return keep(env, PREFIX, letter);
-  }
-  if (result === 'unknown' || result === 'closed') return dropSilently(message, env, letter, result);
+  if (message.rawSize > LETTER_MAX_BYTES) return message.setReject('Message is too large');
+  const result = await deliver(env, await signedRequest(env, message));
+  if (result === 'unknown' || result === 'closed') return dropSilently(message, env, result);
   // Предел на сутки: отправитель повторит позже.
   if (result === 'overflow') throw new Error('mailbox_busy');
 }
 
-/** `true` — письмо больше не ждёт: принято, адреса уже нет или оно отложено в `dead/`. */
-async function retryOne(env: WorkerEnv, key: string, receivedAt: number): Promise<boolean> {
-  const stored = await env.PENDING.get(key);
-  const { to, from } = stored?.customMetadata ?? {};
-  if (stored && to) {
-    const raw = await stored.arrayBuffer();
-    try {
-      const result = await deliver(env, { to, from: from ?? '', receivedAt, raw });
-      if (result === 'overflow') throw new Error('mailbox_busy');
-      if (result === 'unknown' || result === 'closed') console.warn('candidate-mail-dropped', result);
-    } catch (error) {
-      console.error('candidate-mail-still-waiting', reasonOf(error));
-      if (!LETTER_FAULT.test(reasonOf(error)) || Date.now() - receivedAt < DEAD_AFTER_MS) return false;
-      await env.PENDING.put(`${DEAD_PREFIX}${key.slice(PREFIX.length)}`, raw, { customMetadata: { ...stored.customMetadata } });
-    }
-  }
-  await env.PENDING.delete(key);
-  return true;
-}
-
-async function retryWaiting(env: WorkerEnv): Promise<void> {
-  const { objects } = await env.PENDING.list({ prefix: PREFIX, limit: LISTED });
-  const stopAt = Date.now() + RUN_MS;
-  const timeOf = (key: string): number => Number(key.slice(key.indexOf('/') + 1).split('-', 1)[0]);
-  const waiting: string[] = [];
-  for (const { key } of objects) {
-    if (Date.now() > stopAt || !(await retryOne(env, key, timeOf(key)))) waiting.push(key);
-  }
-  // Отложенные письма тоже в счёте: сообщение о задержке повторяется, пока их не разберут.
-  const dead = await env.PENDING.list({ prefix: DEAD_PREFIX, limit: LISTED });
-  const left = [...waiting, ...dead.objects.map(({ key }) => key)];
-  const oldestAt = left.length > 0 ? Math.min(...left.map(timeOf)) : null;
-  const raw = new TextEncoder().encode(JSON.stringify({ waiting: left.length, oldestAt })).buffer as ArrayBuffer;
-  const response = await post(env, `${PATH}/pulse`, { to: '', from: '', receivedAt: Date.now(), raw });
-  if (!response.ok) console.error('candidate-mail-pulse', response.status);
-}
-
-export default {
-  email: takeLetter,
-  scheduled: (_event: unknown, env: WorkerEnv): Promise<void> => retryWaiting(env),
-};
+export default { email: takeLetter };

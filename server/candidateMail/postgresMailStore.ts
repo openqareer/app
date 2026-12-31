@@ -9,7 +9,7 @@ import {
 } from './mailRules';
 import type { MailSeal } from './mailSeal';
 import type {
-  CandidateMailStore, ClaimUpdate, DueForward, Mailbox, MailClaim, MailLetter, MailPulse, MailUsage, NewClaim, NewLetter,
+  CandidateMailStore, ClaimUpdate, DueForward, Mailbox, MailClaim, MailLetter, MailUsage, NewClaim, NewLetter,
   SaveOutcome, SiteAccount, TakenForward,
 } from './mailStore';
 
@@ -303,23 +303,6 @@ export class PostgresMailStore implements CandidateMailStore {
       );
       return true;
     });
-  }
-
-  async recordPulse(pulse: MailPulse, now: Date): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO candidate_mail_pulse (id, seen_at, waiting, oldest_at) VALUES (1, $1, $2, $3)
-       ON CONFLICT (id) DO UPDATE SET seen_at = EXCLUDED.seen_at, waiting = EXCLUDED.waiting, oldest_at = EXCLUDED.oldest_at`,
-      [now, pulse.waiting, pulse.oldestAt],
-    );
-  }
-
-  async claimAlert(now: Date, limits: Parameters<CandidateMailStore['claimAlert']>[1]): Promise<boolean> {
-    const rows = await this.pool.query(
-      `UPDATE candidate_mail_pulse SET alerted_at = $1
-       WHERE (seen_at < $2 OR oldest_at < $3) AND (alerted_at IS NULL OR alerted_at < $4) RETURNING id`,
-      [now, limits.silentSince, limits.waitingSince, limits.alertedBefore],
-    );
-    return rows.length === 1;
   }
 
   async purge(candidateId: string): Promise<void> {

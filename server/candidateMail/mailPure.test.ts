@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { newMailAddress, normalizeMailAddress } from './mailAddress';
 import { isSenderVerified } from './mailSenderCheck';
@@ -42,7 +41,6 @@ describe('подпись приёмника', () => {
     'x-oq-to': 'a',
     'x-oq-from': 'b',
     'x-oq-length': String(body.length),
-    'x-oq-sha256': createHash('sha256').update(body).digest('hex'),
   };
   const signed = (over: Partial<SignedHeaders> = {}) => ({ ...headers, 'x-oq-signature': signRequest('POST', '/p', headers, secret), ...over });
 
@@ -54,9 +52,9 @@ describe('подпись приёмника', () => {
     expect(verifiedHeaders('POST', '/p', signed(), keys, now + 6 * 60_000)).toBeNull();
     expect(verifiedHeaders('POST', '/p', headers, keys, now)).toBeNull();
   });
-  it('подменённое тело не проходит', () => {
+  it('тело другой длины не проходит', () => {
     expect(bodyMatches(headers, body)).toBe(true);
-    expect(bodyMatches(headers, Buffer.from('письмО'))).toBe(false);
+    expect(bodyMatches(headers, Buffer.from('письмо!'))).toBe(false);
   });
 });
 

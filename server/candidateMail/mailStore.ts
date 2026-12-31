@@ -81,16 +81,12 @@ export interface ClaimUpdate {
 }
 /**
  * `stored_text` — на сервере нет места для исходников, сохранён текст; `full` — места нет, а письмо
- * надо переслать целиком: не сохранено ничего, приёмник повторит.
+ * надо переслать целиком: не сохранено ничего, отправитель повторит.
  */
 export type SaveOutcome = 'stored' | 'stored_text' | 'duplicate' | 'full';
 export interface MailUsage {
   readonly letters: number;
   readonly textBytes: number;
-}
-export interface MailPulse {
-  readonly waiting: number;
-  readonly oldestAt: Date | null;
 }
 
 /** Хранилище писем. Где оно стоит, решает настройка; остальной код знает только этот список действий. */
@@ -137,10 +133,6 @@ export interface CandidateMailStore {
   /** `false` — код уже выдан меньше минуты назад или исчерпан суточный предел: иначе код можно подобрать. */
   startUnlock(candidateId: string, codeHash: string, now: Date, expiresAt: Date): Promise<boolean>;
   finishUnlock(candidateId: string, codeHash: string, personalEmail: string, now: Date): Promise<boolean>;
-
-  recordPulse(pulse: MailPulse, now: Date): Promise<void>;
-  /** Право на одно сообщение о сбое: `true` получает только один процесс. */
-  claimAlert(now: Date, limits: { readonly silentSince: Date; readonly waitingSince: Date; readonly alertedBefore: Date }): Promise<boolean>;
 
   purge(candidateId: string): Promise<void>;
   close(): Promise<void>;

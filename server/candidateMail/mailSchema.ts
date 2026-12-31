@@ -68,13 +68,6 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
     'CREATE INDEX candidate_mail_letters_list ON candidate_mail_letters (candidate_id, received_at DESC)',
     `CREATE INDEX candidate_mail_letters_due ON candidate_mail_letters (forward_after) WHERE forward IN ('full', 'notice')`,
-    `CREATE TABLE candidate_mail_pulse (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      seen_at TIMESTAMPTZ NOT NULL,
-      waiting INTEGER NOT NULL,
-      oldest_at TIMESTAMPTZ,
-      alerted_at TIMESTAMPTZ
-    )`,
   ],
 ];
 const LOCK_ID = 10_130_001;
