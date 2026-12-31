@@ -5840,6 +5840,7 @@
 "Все роли на {upgrade}":["Todos los puestos en ",["upgrade"]],\
 "Выбрано {selected} из {max} ролей":[["selected"]," de ",["max"]," puestos seleccionados"],\
 "Другие роли на {upgrade}":["Otros puestos en ",["upgrade"]],\
+"На Free роль можно менять раз в месяц":["Con Free puedes cambiar de puesto una vez al mes"],\
 "Сменить роль можно {day}":["Podrás cambiar de puesto el ",["day"]],\
 "дд.мм":["dd.mm"],\
 "Когда откликнулись, дд.мм":["Fecha de candidatura, dd.mm"],\

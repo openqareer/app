@@ -138,11 +138,12 @@ describe('письмо файлом', () => {
 });
 
 it('Lever: поле «Additional information» — место для письма', () => {
-  const lever = readFileSync(join(__dirname, 'ats_fixtures/lever.html'), 'utf8').replace(
-    '</form>',
-    `<label for="additional-information"><h4>Additional information</h4></label><div class="application-additional">
-     <textarea id="additional-information" name="comments" placeholder="Add a cover letter or anything else you want to share."></textarea></div></form>`,
+  // Первый раздел анкеты: всю форму jsdom разбирает до 15 секунд, поле от остальных вопросов не зависит.
+  const [contacts] = readFileSync(join(__dirname, 'ats_fixtures/lever.html'), 'utf8').split(
+    '</ul>',
   );
+  const lever = `${contacts}</ul><label for="additional-information"><h4>Additional information</h4></label><div class="application-additional">
+     <textarea id="additional-information" name="comments" placeholder="Add a cover letter or anything else you want to share."></textarea></div></form>`;
   const field = open(lever)('read', PLACE).fields!.find(({ key }) => /additional/.test(key));
   expect(field).toMatchObject({ kind: 'textarea', label: 'Cover Letter' });
 });

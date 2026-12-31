@@ -1,15 +1,9 @@
 import { t } from '../../shared/i18n/t';
-import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { SqliteRelocationPlacesRepository } from '../candidate/sqliteRelocationPlacesRepository';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
-import {
-  placesSchema,
-  RUSSIAN_CITIES,
-  russianCityRows,
-  type RussianCityRow,
-} from '../domain/relocationPlaces';
+import { placesSchema, russianCityRows, type RussianCityRow } from '../domain/relocationPlaces';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import { csrfError, hasSafeMutationOrigin, sendError, withDeps } from './helpers';
@@ -23,8 +17,6 @@ type BoundDeps = RouteDeps & { readonly places: SqliteRelocationPlacesRepository
 type Handler = (deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
 const EMPTY_PLACES = { saved: false, places: [], updatedAt: null } as const;
-const CITIES_TTL_MS = 15 * 60 * 1000;
-const citiesCache = new Map<string, { readonly at: number; readonly rows: RussianCityRow[] }>();
 
 async function candidateOf(deps: BoundDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await requireCabinetB640(request, reply, deps);
@@ -66,37 +58,22 @@ const putPlaces: Handler = async (deps, request, reply) => {
   return { data, meta: { requestId: request.id } };
 };
 
-function readCityCounts(databasePath: string): RussianCityRow[] {
-  const cached = citiesCache.get(databasePath);
-  if (cached && Date.now() - cached.at < CITIES_TTL_MS) return cached.rows;
-  if (!existsSync(databasePath)) return [];
-  const slugs = [...RUSSIAN_CITIES.keys()];
-  const database = new DatabaseSync(databasePath, { readOnly: true });
-  try {
-    const table = database
-      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_entries'")
-      .get();
-    if (!table) return [];
-    const counts = database
-      .prepare(
-        `SELECT place_slug AS slug, count(*) AS count FROM catalog_entries
-          WHERE status = 'active' AND path <> '' AND place_slug IN (${slugs.map(() => '?').join(',')})
-          GROUP BY place_slug`,
-      )
-      .all(...slugs) as { slug: string; count: number }[];
-    const rows = russianCityRows(counts);
-    citiesCache.set(databasePath, { at: Date.now(), rows });
-    return rows;
-  } finally {
-    database.close();
-  }
+/**
+ * B1008: числа берутся из готового списка каталога (его пишет обслуживание, движок
+ * держит в памяти). Счёт по строкам каталога в запросе останавливал сервер на 11–14 с.
+ */
+function cityRows(deps: RouteDeps): RussianCityRow[] {
+  const listings = deps.multiSourceEngine.getPublicCatalogListings() ?? [];
+  return russianCityRows(
+    listings.filter((item) => !item.role).map((item) => ({ slug: item.place, count: item.count })),
+  );
 }
 
 const getCities: Handler = async (deps, request, reply) => {
   const candidateId = await candidateOf(deps, request, reply);
   if (!candidateId) return reply;
   try {
-    const cities = readCityCounts(deps.config.databasePath);
+    const cities = cityRows(deps);
     return { data: { cities }, meta: { requestId: request.id } };
   } catch (error) {
     request.log.warn({ err: error }, 'relocation-cities-unreadable');

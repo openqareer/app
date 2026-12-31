@@ -29,6 +29,7 @@ import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { useHiddenSection, type HiddenSection } from './useHiddenSection';
 import { useRowInteractions, type RowInteractions } from './useRowInteractions';
 import { usePoolRetry } from './usePoolRetry';
+import { useStaleRoleLink } from './useStaleRoleLink';
 import { useOwnSection, type OwnSection } from './useOwnSection';
 import { useTriage, type Triage } from './useTriage';
 import { isNarrowed, useVacancyList, type VacancyList } from './useVacancyList';
@@ -303,6 +304,7 @@ export function ListScreen() {
   const { pool } = list;
   const section = useHiddenSection(rows, pool.refresh);
   const triage = useListTriage(list, rows);
+  useStaleRoleLink(list);
   const retrying = usePoolRetry(pool);
   const serverBusy = list.server.active && list.server.status !== 'ready';
   const searching = serverBusy || (list.hunting && list.server.status !== 'failed');

@@ -70,3 +70,70 @@ test('B877: «откройте вакансию» помещается в кол
   expect(layout.covered).toEqual([]);
   expect(layout.right).toBeLessThanOrEqual(layout.window);
 });
+
+// Прод 31.12: длинная вилка и подпись вместе не помещались в строку, «⋯» уходило за край списка.
+test('на телефоне строка с длинной вилкой не шире списка на 390 и 320', async ({
+  page,
+}, testInfo) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 768, 'только телефон');
+  await mockSignedInCabinet(page, { cabinetB640: true, vacancyTotal: 12 });
+  await page.route(/\/api\/v1\/candidate\/(?:b640\/)?matched-vacancies(?:\?|$)/u, (route) => {
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset') ?? 0);
+    const pool = matchedVacancyPage(offset, 12, 50);
+    const salary = { from: 10_104_000, to: 11_868_000, currency: 'RUR', period: 'month' };
+    return route.fulfill({
+      json: {
+        ...pool,
+        data: pool.data.map((item) => ({
+          ...item,
+          cluster: { ...item.cluster, salary },
+          explanation: { ...item.explanation, fitView: ON_OPEN },
+        })),
+      },
+    });
+  });
+  await page.goto('/app/vacancies', { waitUntil: 'domcontentloaded' });
+  const row = page.locator('.b640 tr.vt-row').first();
+  await expect(row.locator('.vt-fitc')).toContainText('откройте вакансию', { timeout: 15_000 });
+  await expect(row.locator('.vt-money')).toContainText(/11\s868/u);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await testInfo.attach(`free-fit-money-${width}`, {
+      body: await row.screenshot(),
+      contentType: 'image/png',
+    });
+    const outside = await row.evaluate((node) => {
+      const edge = node.getBoundingClientRect().right;
+      return [...node.querySelectorAll('.num, .va-b svg, .vt-date')]
+        .filter((item) => item.getClientRects().length > 0)
+        .filter((item) => item.getBoundingClientRect().right > edge)
+        .map((item) => item.getAttribute('class') ?? item.tagName);
+    });
+    expect(outside, `${width}`).toEqual([]);
+    const overlap = await row.evaluate((node) => {
+      const date = node.querySelector('.vt-date')!.getBoundingClientRect();
+      const save = node.querySelector('.va-b svg')!.getBoundingClientRect();
+      const money = node.querySelector('.vt-money .num')!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node.querySelector('.vt-date')!);
+      const text = range.getBoundingClientRect();
+      const sameLine = money.bottom > date.top + 1 && money.top < date.bottom - 1;
+      return sameLine && (text.right > save.left || money.right > text.left + 1);
+    });
+    const touching = await row.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node.querySelector('.vt-role')!);
+      return (
+        range.getBoundingClientRect().right >
+        node.querySelector('.vt-fitc')!.getBoundingClientRect().left
+      );
+    });
+    const lines = await row
+      .locator('.vt-money .num')
+      .evaluate((node) => Math.round(node.getBoundingClientRect().height));
+    expect(lines, `${width}: деньги в одну строку`).toBeLessThan(30);
+    expect(touching, `${width}: название не под подписью`).toBe(false);
+    expect(overlap, `${width}: дата не под кнопками и не под деньгами`).toBe(false);
+  }
+});
