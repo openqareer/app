@@ -16,7 +16,9 @@ const HOST = 'job-boards.greenhouse.io';
 
 /** Поля, которые приложение отдаст плану отклика, с пометкой «ставим за кандидата». */
 function fieldsOf(inside: string, employer = 'Acme', answers: FormAnswers = {}): readonly AtsField[] {
-  const html = `<main><h1>VP</h1><form id="application-form">
+  const html = inside.startsWith('<div test-id=')
+    ? inside
+    : `<main><h1>VP</h1><form id="application-form">
     <label for="name">Full name</label><input id="name" required>
     <label for="email">Email</label><input id="email" type="email" required>
     ${inside}<button type="submit">Submit application</button></form></main>`;
@@ -153,5 +155,17 @@ describe('B1012: согласие не шире своей подписи', () =
       fieldsOf(html(href), 'Acme', { companyRules: true }).find((one) => one.saved !== undefined)?.saved;
     expect(saved('/policies')).toBe('yes');
     expect(saved('/legal/arbitration-agreement')).toBeUndefined();
+  });
+
+  it('Dayforce: в подписи только сама галочка, а текст окна оставляет её кандидату', () => {
+    const [agree] = fieldsOf(`<div test-id="manual-application-dayforce-jobs"><h1>Candidate Info</h1></div>
+      <div><h2>Cookie Preferences</h2><p>By clicking "Accept" you also allow optional advertising.</p><button>Accept</button></div>
+      <div><div role="dialog"><h2>Privacy Policy</h2><div><p>Please review the policy below. We collect background check information.</p></div>
+      <div><label><input type="checkbox" name="agree" test-id="client-privacy-policy-modal-agree-checkbox"> I agree to the Privacy Statement</label></div>
+      <button>Save</button></div></div>`);
+    expect(agree?.label).toBe('I agree to the Privacy Statement');
+    expect(agree?.mandated).toBeUndefined();
+    expect(agree?.isPolicyMandated).toBeUndefined();
+    expect(isOwnProcessing(agree!)).toBe(false);
   });
 });

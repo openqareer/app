@@ -811,7 +811,11 @@
   function boxOfTick(node) {
     var inner = node.closest('label') || node;
     var box = inner.parentElement;
-    while (box && box.tagName !== 'FORM' && box !== document.body && visibleControls(box) === 1) {
+    var isWindow = function (at) {
+      return at.matches('[role="dialog"], [aria-modal="true"]');
+    };
+    // What lies behind a window says nothing about the tick in it.
+    while (box && box.tagName !== 'FORM' && box !== document.body && !isWindow(inner) && visibleControls(box) === 1) {
       inner = box;
       box = inner.parentElement;
     }
@@ -1235,11 +1239,15 @@
         groupLabel(node);
       if (profile().full) label = profile().full(node, kind, label);
       if (profile().letter && node.matches(profile().letter)) label = 'Cover Letter';
+      var added = kind === 'checkbox' ? addedToTick(node, label) : '';
+      // Dayforce puts the whole policy by its tick: the label stays the tick's own, the rest
+      // only says that the candidate has something to read.
+      var isApart = Boolean(added) && node.matches(DAYFORCE_AGREE);
       fields.push({
         key: key,
         label:
           label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, '') +
-          (kind === 'checkbox' ? addedToTick(node, label) : ''),
+          (isApart ? '' : added),
         kind: kind,
         role: node.getAttribute('role'),
         required: isRequired(node, label) || sendsDefault(node, kind),
@@ -1250,6 +1258,7 @@
         link: kind === 'checkbox' ? linkOf(node) : null,
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
         links: addressesAt(node, kind),
+        unread: isApart,
         question: questionNumber(form, node, asked),
       });
     });

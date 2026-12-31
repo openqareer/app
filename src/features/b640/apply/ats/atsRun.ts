@@ -121,7 +121,7 @@ function mandateOf(
   if (field.kind === 'text' && signsTruth(field.label))
     return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
   // Вокруг радио, списка и «да/нет» текст страницы не читается: такое согласие остаётся кандидату.
-  if (field.kind !== 'checkbox' || leadsToOtherDuty(field)) return {};
+  if (field.kind !== 'checkbox' || field.unread || leadsToOtherDuty(field)) return {};
   if (isEmployerTemplate(field.label, employer)) return { mandated: 'processing' };
   const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
   const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
@@ -162,7 +162,7 @@ export function formOf(
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
-    ...(scope.policy && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+    ...(scope.policy && !field.unread && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
     ...(scope.terms ? mandateOf(field, hasLetter, host, employer) : {}),
     ...savedOf(field, answers, scope),
   }));

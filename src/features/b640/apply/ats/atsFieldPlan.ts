@@ -88,6 +88,7 @@ export const isOwnProcessing = (field: AtsField): boolean =>
   field.kind === 'checkbox' &&
   field.required &&
   categoryOf(field) === 'processing' &&
+  !field.unread &&
   !leadsToOtherDuty(field) &&
   (isOwnProcessingLabel(field.label) ||
     field.isPolicyMandated === true ||
