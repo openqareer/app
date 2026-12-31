@@ -759,6 +759,7 @@
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Your list has changed. Refresh the page and try again."],\
 "Для отклика от вашего имени нужно ваше согласие.":["We need your consent to apply on your behalf."],\
 "Некорректный запрос.":["Something is wrong with this request."],\
+"Отклик уже отправлен.":["This application has already been sent."],\
 "Результат отклика не записался.":["We couldn’t save the result of this application."],\
 "Согласие по отклику не записалось.":["We couldn’t save your consent for this application."],\
 "Такая запись уже есть.":["This record already exists."],\
@@ -1156,7 +1157,6 @@
 "Не удалось сохранить стратегию. Попробуйте позже.":["Couldn’t save the strategy. Try again later."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Check the strategy: 3 to 5 topics, posting once a week or every 2 weeks."],\
 "Хлебные крошки":["Breadcrumbs"],\
-"Отклик уже отправлен.":["This application has already been sent."],\
 "Отклик уже отправляется через hh.ru.":["This application is already being sent through hh.ru."],\
 "Проверьте вакансию.":["Check the job."],\
 "Сначала отправьте отклики из очереди.":["Send the applications in your queue first."],\
@@ -5837,6 +5837,7 @@
 "Все роли на {upgrade}":["All roles on ",["upgrade"]],\
 "Выбрано {selected} из {max} ролей":[["selected"]," of ",["max"]," roles selected"],\
 "Другие роли на {upgrade}":["Other roles on ",["upgrade"]],\
+"На Free роль можно менять раз в месяц":["On Free, you can change your role once a month"],\
 "Сменить роль можно {day}":["You can change the role on ",["day"]],\
 "дд.мм":["dd.mm"],\
 "Когда откликнулись, дд.мм":["Date applied, dd.mm"],\

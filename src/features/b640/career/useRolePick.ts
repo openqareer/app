@@ -35,6 +35,8 @@ export function useRolePick(
   rows: readonly RoleRow[],
   initial: readonly string[],
   campaign: CampaignMetaView,
+  /** Тариф с одной ролью: новая встаёт вместо прежних, даже тех, чьих названий нет среди строк. */
+  replaceAll = false,
 ): RolePick {
   const { navigate } = useShell();
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(initial.map(roleKey)));
@@ -66,9 +68,10 @@ export function useRolePick(
     try {
       // Роли кампании, которых нет среди строк выбора, остаются как были.
       const shown = new Set(rows.map((row) => roleKey(row.title)));
-      const kept = campaign.roles.value.filter((title) => !shown.has(roleKey(title)));
+      const stays = (title: string) => !replaceAll && !shown.has(roleKey(title));
+      const kept = campaign.roles.value.filter(stays);
       const removed = campaign.roles.value.filter(
-        (title) => shown.has(roleKey(title)) && !picked.has(roleKey(title)),
+        (title) => !stays(title) && !picked.has(roleKey(title)),
       );
       await saveSearchRoles([...selected, ...kept], removed);
       navigate(buildNodePath('s07'));
