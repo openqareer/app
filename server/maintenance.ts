@@ -148,6 +148,7 @@ import { scheduleDuplicateIndexDrop } from './vacancies/duplicateIndexDrop';
 import { citySectionsMode, scheduleCityEntries } from './vacancies/cityEntries/cityEntriesFill';
 import { scheduleCityPlaces } from './vacancies/cityPlacesSchedule';
 import { scheduleMatchFacts } from './vacancies/matchFactsSchedule';
+import { scheduleMatchLead } from './vacancies/matchLeadSchedule';
 import { matchRowMoveMode } from './vacancies/matchRowMove';
 import { scheduleMatchRowMove } from './vacancies/matchRowMoveSchedule';
 import { schedulePoolCounts } from './vacancies/poolCountsSchedule';
@@ -829,6 +830,9 @@ try {
   stopJobs.push(scheduleDuplicateIndexDrop(semanticDatabase, log));
   // B702: узкая таблица фактов подбора — переносится порциями, один раз.
   stopJobs.push(scheduleMatchFacts(semanticDatabase, log));
+  // B702: узкая таблица руководящих вакансий — заполняется порциями, один раз.
+  if (process.env.OPENQAREER_MATCH_LEAD !== 'off')
+    stopJobs.push(scheduleMatchLead(semanticDatabase, log));
   // B878: строки подбора — в короткую таблицу; включает OPENQAREER_MATCH_ROW_MOVE=on|back.
   stopJobs.push(
     scheduleMatchRowMove(
