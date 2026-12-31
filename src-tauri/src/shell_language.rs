@@ -90,7 +90,26 @@ pub fn translated(english: &'static str) -> &'static str {
 }
 
 /// Строки по порядку: немецкий, испанский, французский, португальский.
-const TRANSLATIONS: [(&str, [&str; 4]); 10] = [
+const TRANSLATIONS: [(&str, [&str; 4]); 13] = [
+    (
+        "show the site password",
+        [
+            "das Passwort der Website anzeigen",
+            "mostrar la contraseña del sitio",
+            "afficher le mot de passe du site",
+            "mostrar a senha do site",
+        ],
+    ),
+    (
+        "Copy password",
+        [
+            "Passwort kopieren",
+            "Copiar contraseña",
+            "Copier le mot de passe",
+            "Copiar senha",
+        ],
+    ),
+    ("Close", ["Schließen", "Cerrar", "Fermer", "Fechar"]),
     (
         "Open OpenQareer",
         [

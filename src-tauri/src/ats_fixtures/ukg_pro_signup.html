@@ -1,0 +1,17 @@
+<form data-form-primary="true" data-disable-html-validations="true" method="POST" novalidate="">
+  <div id="ulp-error-announcer" aria-live="assertive" aria-atomic="true"></div>
+  <input type="hidden" name="state" value="X">
+  <input type="hidden" name="complexityOptions.minLength" value="8">
+  <label id="email-label" for="email">Email address <span aria-hidden="true">*</span></label>
+  <input inputmode="email" id="email" type="text" aria-labelledby="email-label" aria-required="true" required="" autocomplete="email" name="email" value="">
+  <div id="error-cs-email-required" hidden data-ulp-validation-target="email" aria-live="polite"><span>Please enter an email address</span></div>
+  <label id="password-label" for="password">Password <span aria-hidden="true">*</span></label>
+  <input id="password" type="password" aria-labelledby="password-label" aria-required="true" required="" autocomplete="new-password" name="password">
+  <button type="button" role="switch" aria-checked="false" aria-label="Show password" data-action="toggle"></button>
+  <div id="custom-field-1"></div>
+  <button type="submit" value="default" data-action-button-primary="true" name="action">Continue</button>
+</form>
+<form data-provider="google" data-form-secondary="true" method="post">
+  <input type="hidden" name="state" value="X"><input type="hidden" name="connection" value="X">
+  <button type="submit" data-provider="google" data-action-button-secondary="true">Continue with Google</button>
+</form>

@@ -57,6 +57,11 @@ mod recording_upload;
 mod session_token_store;
 mod shell_language;
 mod sidecar_lifecycle;
+mod site_account;
+mod site_password;
+#[cfg(target_os = "macos")]
+mod site_password_show;
+mod site_vault;
 mod system_languages;
 mod tunnel_manager;
 mod window_theme;
@@ -214,6 +219,57 @@ fn cabinet_only(webview: &tauri::Webview) -> Result<(), String> {
         return Err("forbidden_caller".into());
     }
     Ok(())
+}
+
+/// B1013: what the account page of the open form asks for.
+#[tauri::command]
+async fn site_account_look(
+    app: AppHandle,
+    webview: tauri::Webview,
+    request: site_account::AccountRequest,
+) -> Result<site_account::AccountView, String> {
+    cabinet_only(&webview)?;
+    site_account::look(&app, request).await
+}
+
+#[tauri::command]
+async fn site_account_register(
+    app: AppHandle,
+    webview: tauri::Webview,
+    request: site_account::RegisterRequest,
+) -> Result<site_account::Outcome, String> {
+    cabinet_only(&webview)?;
+    site_account::register(&app, request).await
+}
+
+#[tauri::command]
+async fn site_account_sign_in(
+    app: AppHandle,
+    webview: tauri::Webview,
+    request: site_account::AccountRequest,
+) -> Result<site_account::Outcome, String> {
+    cabinet_only(&webview)?;
+    site_account::sign_in(&app, request).await
+}
+
+#[tauri::command]
+async fn site_account_forget(
+    app: AppHandle,
+    webview: tauri::Webview,
+    request: site_account::AccountRequest,
+) -> Result<(), String> {
+    cabinet_only(&webview)?;
+    site_account::forget(&app, request).await
+}
+
+#[tauri::command]
+async fn site_account_show(
+    app: AppHandle,
+    webview: tauri::Webview,
+    request: site_account::AccountRequest,
+) -> Result<(), String> {
+    cabinet_only(&webview)?;
+    site_account::show(&app, request).await
 }
 
 #[tauri::command]
@@ -979,6 +1035,7 @@ fn main() {
         .manage(app_state)
         .manage(CandidateSessionAccount::default())
         .manage(ats_apply::AtsFormState::default())
+        .manage(site_account::SiteAccountState::default())
         .manage(ats_route::FormsTunnel(TunnelManager::for_forms()))
         .manage(connector_session::SessionWindowsOnScreen::default())
         .manage(linkedin_read_guard::LinkedInReadGuardState::default())
@@ -1008,6 +1065,11 @@ fn main() {
             ats_form_erase,
             ats_form_show,
             ats_form_close,
+            site_account_look,
+            site_account_register,
+            site_account_sign_in,
+            site_account_forget,
+            site_account_show,
             run_hh_resume_edit,
             run_hh_experience_edit,
             linkedin_edit_sections,

@@ -120,6 +120,10 @@ export default tseslint.config(
     files: ['src-tauri/src/ats_*.js'],
     languageOptions: { globals: { __OQ_ATS_OP__: 'readonly', __OQ_ATS_ARG__: 'readonly' } },
   },
+  {
+    files: ['src-tauri/src/site_account_page.js'],
+    languageOptions: { globals: { __OQ_ACCOUNT_OP__: 'readonly', __OQ_ACCOUNT_ARG__: 'readonly' } },
+  },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
