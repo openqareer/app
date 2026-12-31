@@ -33,6 +33,7 @@ readonly TEMP_DIR="$(mktemp -d)"
 
 preflight_pid=""
 changed=""
+env_copied=""
 
 stop_preflight() {
   [[ -z "$preflight_pid" ]] || kill "$preflight_pid" 2>/dev/null || true
@@ -42,6 +43,11 @@ stop_preflight() {
 # Removes only what this script writes; the switch set by hand
 # (OPENQAREER_FORMS_TUNNEL_DISABLED) survives a reinstall.
 drop_env_values() {
+  # The file is rewritten whole: a copy of it as it was, once a run, stays beside it.
+  if [[ -z "$env_copied" ]]; then
+    cp -p "$ENV_FILE" "$ENV_FILE.bak-$(date -u +%Y%m%dT%H%M%SZ)"
+    env_copied="yes"
+  fi
   awk -v prefix="$ENV_PREFIX" 'index($0, prefix) != 1 || index($0, prefix "DISABLED=") == 1' "$ENV_FILE" > "$TEMP_DIR/env"
   install -o root -g openqareer-deploy -m 0640 "$TEMP_DIR/env" "$ENV_FILE"
 }
@@ -88,6 +94,8 @@ finish() {
   rm -rf -- "$TEMP_DIR"
 }
 trap finish EXIT
+# A dropped SSH session must end as a failure, or the previous state is not returned.
+trap 'exit 1' HUP INT TERM
 
 if [[ "${1:-}" == "--rollback" ]]; then
   remove_all
@@ -122,6 +130,9 @@ Match User $USER_NAME
     PermitTTY no
     X11Forwarding no
     AllowAgentForwarding no
+    MaxSessions 0
+    ClientAliveInterval 30
+    ClientAliveCountMax 3
 Match all
 SSHD
 grep -Eq '^Include /etc/ssh/sshd_config.d/' /etc/ssh/sshd_config || { printf 'sshd_config.d is not included\n' >&2; exit 1; }

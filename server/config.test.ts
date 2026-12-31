@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readServerConfig } from './config';
 
 const validEnvironment = {
@@ -351,9 +351,22 @@ describe('server configuration', () => {
       readServerConfig({ ...validEnvironment, ...extra }, import.meta.url).formsTunnel;
 
     expect(read(desktop)).toBeUndefined();
-    expect(() =>
+    // A mistake in the forms settings never stops the site: the route is just off.
+    const warned = vi.spyOn(process, 'emitWarning').mockImplementation(() => undefined);
+    expect(
       read({ ...desktop, OPENQAREER_FORMS_TUNNEL_SSH_USER: 'openqareer-forms' }),
-    ).toThrow('complete forms tunnel configuration is required');
+    ).toBeUndefined();
+    expect(
+      read({ ...desktop, ...forms, OPENQAREER_FORMS_TUNNEL_SSH_USER: 'Bad User' }),
+    ).toBeUndefined();
+    for (const mistyped of ['Lever', 'lever-jazzhr', 'all;']) {
+      expect(
+        read({ ...desktop, ...forms, OPENQAREER_FORMS_TUNNEL_DISABLED: mistyped })?.disabled,
+      ).toBe('all');
+    }
+    expect(warned).toHaveBeenCalledTimes(5);
+    expect(warned.mock.calls.join(' ')).not.toMatch(/q{40}|c{96}|Bad User|Lever/);
+    warned.mockRestore();
     expect(read(forms)).toBeUndefined();
     expect(read({ ...desktop, ...forms, OPENQAREER_FORMS_TUNNEL_DISABLED: 'lever' })).toMatchObject(
       {

@@ -222,18 +222,12 @@ const configSchema = z.object({
   OPENQAREER_DESKTOP_TUNNEL_PROXY_PASSWORD: blankAsUnset(z.string().min(32).max(128)),
   // B1011: the second restricted proxy, for employer forms. Written by
   // deploy/bootstrap-forms-tunnel.sh; server, port and host key are the tunnel's.
-  OPENQAREER_FORMS_TUNNEL_SSH_USER: blankAsUnset(z.string().regex(/^[a-z_][a-z0-9_-]{2,31}$/)),
-  OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64: blankAsUnset(
-    z
-      .string()
-      .min(80)
-      .max(16_384)
-      .regex(/^[A-Za-z0-9+/=]+$/),
-  ),
-  OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME: blankAsUnset(z.string().regex(/^[A-Za-z0-9_-]{12,64}$/)),
-  OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD: blankAsUnset(z.string().min(32).max(128)),
+  OPENQAREER_FORMS_TUNNEL_SSH_USER: blankAsUnset(z.string()),
+  OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64: blankAsUnset(z.string()),
+  OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME: blankAsUnset(z.string()),
+  OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD: blankAsUnset(z.string()),
   // Set by hand: `all` or platform names through a comma go direct again.
-  OPENQAREER_FORMS_TUNNEL_DISABLED: blankAsUnset(z.string().regex(/^[a-z,\s]{1,300}$/)),
+  OPENQAREER_FORMS_TUNNEL_DISABLED: blankAsUnset(z.string()),
 });
 
 /**
@@ -587,34 +581,53 @@ export function readServerConfig(
   };
 }
 
+const formsAccessSchema = z.object({
+  sshUser: z.string().regex(/^[a-z_][a-z0-9_-]{2,31}$/),
+  sshPrivateKeyBase64: z
+    .string()
+    .min(80)
+    .max(16_384)
+    .regex(/^[A-Za-z0-9+/=]+$/),
+  proxyUsername: z.string().regex(/^[A-Za-z0-9_-]{12,64}$/),
+  proxyPassword: z.string().min(32).max(128),
+});
+
+/**
+ * These settings are edited by hand, sometimes in a hurry: a mistake in them
+ * switches the forms route off and never stops the site. Values are not logged.
+ */
 function readFormsTunnel(
   parsed: z.infer<typeof configSchema>,
   desktop: DesktopTunnelConfig | undefined,
 ): FormsTunnelConfig | undefined {
-  const values = [
-    parsed.OPENQAREER_FORMS_TUNNEL_SSH_USER,
-    parsed.OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64,
-    parsed.OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME,
-    parsed.OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD,
-  ];
-  if (values.every((value) => value === undefined)) return undefined;
-  if (values.some((value) => value === undefined)) {
-    throw new Error('complete forms tunnel configuration is required');
+  const values = {
+    sshUser: parsed.OPENQAREER_FORMS_TUNNEL_SSH_USER,
+    sshPrivateKeyBase64: parsed.OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64,
+    proxyUsername: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME,
+    proxyPassword: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD,
+  };
+  if (Object.values(values).every((value) => value === undefined)) return undefined;
+  const access = formsAccessSchema.safeParse(values);
+  if (!access.success) {
+    process.emitWarning('forms tunnel settings are incomplete or unreadable: the route is off');
+    return undefined;
   }
   if (!desktop) return undefined;
+  const disabled = parsed.OPENQAREER_FORMS_TUNNEL_DISABLED ?? '';
+  const readable = /^[a-z,\s]{0,300}$/.test(disabled);
+  if (!readable) {
+    process.emitWarning('OPENQAREER_FORMS_TUNNEL_DISABLED is unreadable: read as "all"');
+  }
   return {
     config: {
       remoteServer: desktop.remoteServer,
       remotePort: desktop.remotePort,
-      sshUser: parsed.OPENQAREER_FORMS_TUNNEL_SSH_USER!,
-      sshPrivateKeyBase64: parsed.OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64!,
+      ...access.data,
       sshHostKeyBase64: desktop.sshHostKeyBase64,
-      proxyUsername: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME!,
-      proxyPassword: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD!,
       localSocksPort: 10_888,
       localHttpPort: 10_887,
     },
-    disabled: parsed.OPENQAREER_FORMS_TUNNEL_DISABLED ?? '',
+    disabled: readable ? disabled : 'all',
   };
 }
 
