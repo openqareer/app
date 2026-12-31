@@ -13,7 +13,8 @@ fn is_refusal(status: u16) -> bool {
 /// One request without redirects. An answer about the address itself, 404 among
 /// them, comes back; a refusal and a lost connection are `NOT_OPENED`.
 pub(crate) async fn ask(url: &str, wait: Duration) -> Result<reqwest::Response, String> {
-    let client = reqwest::Client::builder()
+    let client = crate::ats_route::through(reqwest::Client::builder(), url)
+        .ok_or(NOT_OPENED)?
         .timeout(wait)
         .redirect(reqwest::redirect::Policy::none())
         .build()

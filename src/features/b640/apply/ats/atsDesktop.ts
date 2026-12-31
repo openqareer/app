@@ -1,4 +1,5 @@
 import { invokeDesktopCommand } from '../../../../services/desktop/desktopBridge';
+import { formsRoute, reportRefusal } from './formsRoute';
 import type {
   AtsAttempt,
   AtsEntry,
@@ -10,10 +11,15 @@ import type {
 } from './atsFormTypes';
 
 /** B787: форма работодателя в скрытом окне приложения. Вне приложения каждая команда отвечает `null`. */
-export function openAtsForm(vacancyId: string, url: string): Promise<AtsFormReport | null> {
-  return invokeDesktopCommand<AtsFormReport>('ats_form_open', {
-    request: { vacancyId, url },
+export async function openAtsForm(vacancyId: string, url: string): Promise<AtsFormReport | null> {
+  const route = await formsRoute();
+  const report = await invokeDesktopCommand<AtsFormReport>('ats_form_open', {
+    request: { vacancyId, url, route },
   });
+  if (route.state === 'on' && report?.state === 'captcha') {
+    void reportRefusal(report.adapter, 'captcha');
+  }
+  return report;
 }
 
 /** Открытая форма как она есть сейчас: ответ мог добавить на страницу новые вопросы. */

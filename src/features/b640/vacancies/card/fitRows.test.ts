@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { VacancyFitView } from '../../../../../shared/vacancyFit';
 import { vacancyFitMark, vacancyFitSentence } from '../../../vacancies/vacancyFitModel';
+import { createTranslator, setTranslatorSource } from '../../../../../shared/i18n/t';
 import { countLine, fitBlockState, fitRows, listedRows, requirementsLabel } from './fitRows';
 
 function req(id: string, text: string, skill = true) {
@@ -235,4 +236,15 @@ describe('B800 29.11: строка «Место · коротко» с серв�
     const row = listedRows(wish).find((item) => item.id === 'e');
     expect(row?.evidence).toBe('частично · Финтех Лаб · ИТ-директор');
   });
+});
+
+it('B845: строки английского кабинета называют требования словами вакансии', () => {
+  const translator = createTranslator('en');
+  setTranslatorSource(() => translator);
+  try {
+    const said = { ...req('a', 'Experience leading a team'), label: 'Опыт руководства' };
+    expect(fitRows(view({ requirements: [said] }))[0]?.text).toBe('Experience leading a team');
+  } finally {
+    setTranslatorSource(null);
+  }
 });

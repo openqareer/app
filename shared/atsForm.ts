@@ -2,7 +2,7 @@ import type { ApplyTarget } from './applyTarget';
 
 /** B787: площадки, форму которых приложение заполняет само. Точный адрес проверяет приложение. */
 const HOSTS =
-  /^(?:(?:job-)?boards(?:\.eu)?\.greenhouse\.io|jobs\.ashbyhq\.com|jobs(?:\.eu)?\.lever\.co|apply\.workable\.com|jobs\.smartrecruiters\.com|recruiting\.paylocity\.com|jobs\.dayforcehcm\.com|(?:www\.)?careers-page\.com|[a-z0-9-]+\.(?:recruitee|teamtailor|pinpointhq|bamboohr)\.com|[a-z0-9-]+\.[a-z]{2}\.teamtailor\.com|[a-z0-9-]+\.breezy\.hr|[a-z0-9-]+\.applytojob\.com|[a-z0-9-]+\.jobs\.personio\.(?:de|com))$/u;
+  /^(?:(?:job-)?boards(?:\.eu)?\.greenhouse\.io|jobs\.ashbyhq\.com|jobs(?:\.eu)?\.lever\.co|apply\.workable\.com|jobs\.smartrecruiters\.com|recruiting\.paylocity\.com|jobs\.dayforcehcm\.com|(?:www\.)?careers-page\.com|[a-z0-9-]+\.(?:recruitee|teamtailor|pinpointhq|bamboohr)\.com|[a-z0-9-]+\.[a-z]{2}\.teamtailor\.com|[a-z0-9-]+\.breezy\.hr|[a-z0-9-]+\.applytojob\.com|[a-z0-9-]+\.zohorecruit\.(?:com|eu|in|com\.au)|[a-z0-9-]+\.jobs\.personio\.(?:de|com))$/u;
 
 export interface AtsAddress {
   readonly url: string;
