@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { withWrittenYears } from './writtenAmounts';
+import { withWrittenMeasures, withWrittenNumbers, withWrittenYears } from './writtenAmounts';
 
 /**
  * B1012: перед автооткликом модель сверяет каждое утверждение письма со строками профиля, а сервер
@@ -103,7 +103,7 @@ For each claim give:
 
 "ok" is false when: the title is higher or different from the profile (manager is not director, participant is not head); the verb claims a bigger part than the profile (the profile says took part, helped or was responsible for one module, the letter says led, headed or implemented the whole); the company is not where it happened or is absent; the length or dates do not follow from the profile (the years in brackets and the total are already computed; a total is not the length of one role or one field); a number, unit, direction or what it measures differs; the result or skill is not in the profile; a goal, wish or training is presented as experience. If unsure, "ok" is false.
 
-"ok" is true for: a translation or transliteration, a synonym, a shortened or rounded wording that claims no more than the profile, a length of experience that does not exceed the computed years of the named place or field; "headed", "led", "ran" or "managed" when the profile title itself is the head, chief or manager of that same unit or project, or the profile says the candidate launched or managed it.
+"ok" is true for: a translation or transliteration, a synonym, a shortened or rounded wording that claims no more than the profile, a difference correctly computed from two numbers of the same profile line (from 90 to 60 is down by 30), a length of experience equal to or SHORTER than the computed years of the named place or field, it need not match them (computed 7.4 years: "five years" and "seven years" are true, "nine years" is false); "headed", "led", "ran" or "managed" when the profile title itself is the head, chief or manager of that same unit or project, or the profile says the candidate launched or managed it.
 
 These are not claims: greetings, interest in the vacancy, what the vacancy or its company needs, plans and offers to help in the new job, readiness to talk, the note that a resume is attached, the signature. A sentence with only those gets "claims": [].
 
@@ -134,9 +134,9 @@ const plain = (text: string): string =>
     .toLocaleLowerCase()
     .replace(/ё/gu, 'е');
 
-/** Цифры текста без разделителей разрядов: «1 200» и «1,200» — одно число. */
+/** Цифры текста без разделителей разрядов: «1 200» и «1,200» — одно число; «B2B» — не число. */
 const digitsOf = (text: string): readonly string[] =>
-  (plain(text).replace(/(\d)[ ,.](?=\d{3}(?!\d))/gu, '$1').match(/\d+(?:[.,]\d+)?/gu) ?? []).map((one) => one.replace(',', '.'));
+  (plain(text).replace(/(\d)[ ,.](?=\d{3}(?!\d))/gu, '$1').replace(/(?<=\p{L})\d+(?=\p{L})/gu, '').match(/\d+(?:[.,]\d+)?/gu) ?? []).map((one) => one.replace(',', '.'));
 
 function parsed(content: string): Answer | null {
   const body = content.trim().replace(/^```(?:json)?\s*|\s*```$/giu, '');
@@ -199,12 +199,26 @@ function differencesIn(claims: readonly Claim[], profile: readonly NumberedLine[
   return new Set(known.flatMap((one) => known.map((other) => String(Math.abs(Number(one) - Number(other))))).filter((one) => one !== '0'));
 }
 
-function isBacked({ text, lines, ok }: Claim, profile: readonly NumberedLine[], differences: ReadonlySet<string>): boolean {
+const NUMBER_TOKEN = String.raw`(?:\d+|\p{L}+(?:[- ]\p{L}+)?)`;
+const PART_OF_YEARS = new RegExp(String.raw`(?<!\p{L})(${NUMBER_TOKEN}) (?=(?:of (?:them|those|which)|из (?:них|которых))(?!\p{L}))|(?<=(?<!\p{L})из (?:них|которых) )(${NUMBER_TOKEN})(?!\p{L})(?! *(?:лет|год))`, 'giu');
+
+/** «Ten years in marketing, five of them at Acme»: пять — тоже годы, хотя слово стоит раньше. */
+function withYearParts(text: string, sentence: string): string {
+  if (yearsOf(sentence).length === 0) return text;
+  return text.replace(PART_OF_YEARS, (part, before: string | undefined, after: string | undefined) => {
+    const years = `${(before ?? after ?? '').trim()} years `;
+    return yearsOf(years).length > 0 ? years : part;
+  });
+}
+
+function isBacked({ text: said, lines, ok }: Claim, sentence: string, profile: readonly NumberedLine[], differences: ReadonlySet<string>): boolean {
   if (!ok || lines.length === 0 || lines.some((n) => !profile[n - 1])) return false;
   const source = backing([...new Set(lines)], profile);
+  const text = withYearParts(said, sentence);
   if (!isLengthBacked(text, source, profile)) return false;
-  const known = new Set(digitsOf(source));
-  return digitsOf(withoutYears(text)).every((one) => known.has(one) || differences.has(one));
+  // Число словами сервер сверяет так же, как цифрами.
+  const known = new Set(digitsOf(`${source}\n${withWrittenNumbers(source)}`));
+  return digitsOf(withWrittenNumbers(withoutYears(withWrittenYears(text)))).every((one) => known.has(one) || differences.has(one));
 }
 
 const shortened = (text: string): string => {
@@ -212,17 +226,31 @@ const shortened = (text: string): string => {
   return phrase.length <= PHRASE_MAX ? phrase : `${phrase.slice(0, PHRASE_MAX - 1).trimEnd()}…`;
 };
 
+/** Предложение говорит о работе кандидата: без единого утверждения оно не разобрано. */
+const ABOUT_WORK =
+  /(?<!\p{L})(?:(?:пора|про)?работа(?:л\p{L}*|ю)|руково(?:дил\p{L}*|жу)|возглав(?:ил|лял|ляю)\p{L}*|управля(?:л\p{L}*|ю)|отвеча(?:л\p{L}*|ю)|был[аи]?\s+\p{L}+(?:ом|ем|ой|ей)|(?:I|I['’]ve|I have)\s+(?:also\s+)?(?:led|headed|managed|worked|ran|run|served)|I\s+(?:was|am|have been)\s+(?:an?|the))(?!\p{L})/iu;
+
+/** Работа, число или стаж в предложении, о которых модель не сказала ничего, никем не проверены. */
+function isSilent(sentence: string, claims: readonly Claim[]): boolean {
+  const named = new Set(claims.flatMap(({ text }) => digitsOf(text)));
+  const namedYears = new Set(claims.flatMap(({ text }) => yearsOf(text)));
+  const isUnread = !claims.some(({ text }) => /\S\s+\S/u.test(text.trim()));
+  return (
+    digitsOf(sentence).some((digits) => !named.has(digits)) ||
+    yearsOf(sentence).some((years) => !namedYears.has(years)) ||
+    (isUnread && (ABOUT_WORK.test(sentence) || digitsOf(withWrittenMeasures(sentence)).length > 0))
+  );
+}
+
 export function letterFactVerdict(content: string, input: LetterFactInput): LetterFactVerdict {
   const answer = parsed(content);
   if (!answer || input.letter.length === 0 || !isWhole(answer, input)) return { kind: 'unread' };
   const sentences = new Map(input.letter.map(({ n, text }) => [n, text]));
   const phrases = answer.sentences.flatMap(({ n, claims }) => {
+    const sentence = sentences.get(n) ?? '';
     const differences = differencesIn(claims, input.profile);
-    const missing = claims.filter((claim) => !isBacked(claim, input.profile, differences)).map(({ text }) => text);
-    // Число в предложении, о котором модель не сказала ничего, никем не проверено.
-    const named = new Set(claims.flatMap(({ text }) => digitsOf(text)));
-    const isSilent = digitsOf(sentences.get(n) ?? '').some((digits) => !named.has(digits));
-    return isSilent ? [...missing, sentences.get(n) ?? ''] : missing;
+    const missing = claims.filter((claim) => !isBacked(claim, sentence, input.profile, differences)).map(({ text }) => text);
+    return isSilent(sentence, claims) ? [...missing, sentence] : missing;
   });
   return phrases.length > 0 ? { kind: 'missing', phrases: [...new Set(phrases.map(shortened))] } : { kind: 'true' };
 }

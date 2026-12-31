@@ -41,11 +41,45 @@ describe('B1012: сверка письма с профилем', () => {
     expect(verdict(letter, [{ text: 'Сократил срок поставки на 15 минут, с 42 до 27', lines: [2], ok: true }])).toEqual({ kind: 'true' });
   });
 
+  it.each([
+    ['six years in projects, three of them at the plant', 'three of them at the plant', 'true'],
+    ['six years in projects, five of them at the plant', 'five of them at the plant', 'missing'],
+    ['шесть лет в проектах, из них три на заводе', 'из них три на заводе', 'true'],
+    ['шесть лет в проектах, из них пять на заводе', 'из них пять на заводе', 'missing'],
+  ])('часть стажа — тоже срок: %s', (letter, part, kind) => {
+    const whole = letter.split(',')[0]!;
+    expect(verdict(letter, [{ text: whole, lines: [6], ok: true }, { text: part, lines: [1], ok: true }]).kind).toBe(kind);
+  });
+
+  it.each([
+    ['Я был директором Газпрома.', []],
+    ['Я был директором Газпрома.', [{ text: 'Я', lines: [1], ok: true }]],
+    ['I was the head of logistics.', []],
+    ['В команде сорок человек.', []],
+  ] as const)('работа, о которой модель промолчала, не подтверждена: %s', (letter, claims) => {
+    expect(verdict(letter, claims)).toEqual({ kind: 'missing', phrases: [letter] });
+  });
+
+  it.each(['Буду рад обсудить задачи.', 'My resume is attached.', 'Вы ищете руководителя проектов.', 'I would be glad to work with you.', 'I would start by listening to your ten largest accounts.'])('не о работе кандидата: %s', (letter) => {
+    expect(verdict(letter, [])).toEqual({ kind: 'true' });
+  });
+
+  it('число профиля словами проходит', () => {
+    expect(verdict('Руководил командой двенадцати человек.', [{ text: 'командой двенадцати человек', lines: [3], ok: true }])).toEqual({ kind: 'true' });
+  });
+
+  it('«B2B» — слово, а не число', () => {
+    expect(verdict('Работал инженером в B2B.', [{ text: 'инженером в B2B', lines: [4], ok: true }])).toEqual({ kind: 'true' });
+  });
+
   it.each<[string, string, Claim]>([
     ['модель не подтвердила', 'Работал директором завода.', { text: 'директором завода', lines: [1], ok: false }],
     ['строки не названы', 'Руководил проектами.', { text: 'Руководил проектами', lines: [], ok: true }],
     ['названа несуществующая строка', 'Руководил проектами.', { text: 'Руководил проектами', lines: [99], ok: true }],
     ['числа в строке нет', 'Руководил командой 40 человек.', { text: 'командой 40 человек', lines: [3], ok: true }],
+    ['числа словами в строке нет', 'Руководил командой сорока человек.', { text: 'командой сорока человек', lines: [3], ok: true }],
+    ['маленькое число перед мерой', 'Сократил срок на четыре минуты.', { text: 'Сократил срок на четыре минуты', lines: [2], ok: true }],
+    ['сумма словами', 'Экономия двух миллиардов рублей.', { text: 'Экономия двух миллиардов рублей', lines: [2], ok: true }],
     ['стаж длиннее дат цифрами', 'Руковожу проектами 10 лет.', { text: 'проектами 10 лет', lines: [1], ok: true }],
     ['стаж длиннее дат словами', 'Руковожу проектами десять лет.', { text: 'проектами десять лет', lines: [1], ok: true }],
   ])('не подтверждено: %s', (_name, letter, claim) => {
@@ -54,6 +88,11 @@ describe('B1012: сверка письма с профилем', () => {
 
   it('число, о котором модель промолчала, не подтверждено', () => {
     expect(verdict('Сэкономил 300 млн рублей.', [])).toEqual({ kind: 'missing', phrases: ['Сэкономил 300 млн рублей.'] });
+  });
+
+  it('стаж словами, о котором модель промолчала, не подтверждён', () => {
+    const letter = 'Более двадцати лет я руковожу проектами.';
+    expect(verdict(letter, [{ text: 'я руковожу проектами', lines: [1], ok: true }])).toEqual({ kind: 'missing', phrases: [letter] });
   });
 
   it.each([

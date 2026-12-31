@@ -5,6 +5,7 @@ import { letterFactInput } from '../../server/domain/letterFactCheck';
 import { createBulkLlmRuntime } from '../../server/providers/bulkLlmRuntime';
 import { createLetterFactChecker } from '../../server/providers/letterFactChecker';
 import { readOpenRouterKey } from '../coach-evals/liveClients';
+import { FRESH_BROKEN, FRESH_LETTERS } from './fresh';
 import { HELD_BROKEN, HELD_LETTERS } from './heldOut';
 import { BROKEN, LETTERS, type BrokenLetter, type Letter } from './letters';
 import { writtenLetters } from './written';
@@ -47,6 +48,7 @@ const repeats = Number(process.argv[2] ?? 1);
 const SETS = {
   own: async () => [LETTERS, BROKEN] as const,
   held: async () => [HELD_LETTERS, HELD_BROKEN] as const,
+  fresh: async () => [FRESH_LETTERS, FRESH_BROKEN] as const,
   written: async () => [await writtenLetters(), []] as const,
 };
 const [letters, broken] = await SETS[(process.argv[3] ?? 'own') as keyof typeof SETS]();

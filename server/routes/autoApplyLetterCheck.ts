@@ -11,19 +11,14 @@ import { letterPromptProfile } from '../domain/letterProfile';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { createLetterFactChecker, type LetterFactChecker } from '../providers/letterFactChecker';
 import type { RouteDeps } from './deps';
-import { letterConditions } from './letterVacancy';
 
-/** Письмо и тот же профиль, по которому оно пишется: закрытые факты и контакты в модель не идут. */
+/** Письмо и тот же профиль, по которому оно пишется: закрытые факты, контакты и условия поиска в модель не идут. */
 function factInput(deps: RouteDeps, candidateId: string, letter: string): LetterFactInput {
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   const facts = deps.candidateStore.profileChangeLog.factsForWriting(candidateId, snapshot);
   const draft = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
   const withheldEvidenceIds = new Set(facts.filter(({ sensitive }) => sensitive === true).map(({ id }) => id));
-  const conditions = letterConditions(deps, candidateId, draft.additional?.relocation);
-  const profile = [
-    letterPromptProfile({ draft, facts, withheldEvidenceIds }),
-    ...conditions.map((condition) => `Условие поиска: ${condition}`),
-  ].join('\n');
+  const profile = letterPromptProfile({ draft, facts, withheldEvidenceIds });
   const candidateName = draft.candidate.fullName;
   return letterFactInput(profile, letter, candidateName ? { candidateName } : {});
 }

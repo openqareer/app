@@ -5,7 +5,7 @@ import { awaitingOf, holdVacancy, keepHeld, recalledSms, type AnswerDeps } from 
 const question = (text: string, required = true) => ({ id: text, text, kind: 'choice', options: ['Да', 'Нет'], required });
 const CHECK = 'Are you willing to undergo a background check?';
 const DISPUTES = 'I agree to binding arbitration';
-const SMS = 'Do we have permission to text you?';
+const SMS = 'Do we have permission to text you about your application?';
 
 function source({ answers = {}, hasMandate = true, enabled = true }: { answers?: FormAnswers; hasMandate?: boolean; enabled?: boolean } = {}) {
   const item = (clusterId: string, platform = 'site') => ({ candidateId: 'alice', payload: { clusterId, platform } });
