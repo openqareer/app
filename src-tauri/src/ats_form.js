@@ -726,13 +726,26 @@
       });
   }
   // Several documents behind one tick: the first link does not speak for the rest.
-  function linksOf(node) {
-    var ids = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
-    var named = ids.map(function (id) {
+  function referred(node, name) {
+    var ids = (node.getAttribute(name) || '').split(/\s+/).filter(Boolean);
+    return ids.map(function (id) {
       return byId(node, id);
     });
-    return [node.closest('label'), labelFor(node), nearLabel(node)]
-      .concat(named)
+  }
+  // The box that holds this tick alone: a document named beside the words counts too.
+  function tickBox(node) {
+    var box = (node.closest('label') || node).parentElement;
+    var alone = box && box.tagName !== 'FORM' && box.querySelectorAll(CONTROLS).length === 1;
+    return alone ? box : null;
+  }
+  function linksOf(node, isOwn) {
+    var named = referred(node, 'aria-labelledby');
+    var own = [node.closest('label'), labelFor(node)].concat(named);
+    // A neighbour speaks for the tick only when the tick has no words of its own.
+    var near = isOwn && own.some(Boolean) ? null : nearLabel(node);
+    var beside = isOwn ? [] : referred(node, 'aria-describedby').concat(tickBox(node));
+    return own
+      .concat(near, beside)
       .reduce(function (all, holder) {
         if (!holder) return all;
         var around = holder.closest('a[href]');
@@ -753,7 +766,7 @@
     if (node.matches(DAYFORCE_AGREE)) {
       return location.origin + location.pathname.split('/jobs/')[0] + '/clientPrivacyPolicy';
     }
-    var link = linksOf(node)[0];
+    var link = linksOf(node, true)[0];
     return link ? link.href : null;
   }
   function optionsOf(node, kind, form) {
