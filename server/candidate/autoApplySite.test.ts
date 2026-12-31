@@ -293,7 +293,38 @@ describe('автоотклик через форму работодателя', 
     expect(harness.refunded).toEqual([]);
   });
 
-  it.each(['form_captcha', 'form_account_required'])(
+  it('проверка до нажатия снимает только этот отклик: лимит цел, следующий сайт уходит, повтора нет', async () => {
+    const harness = setup(ALL);
+    const first = queue(harness, 'site', '1');
+    queue(harness, 'site', '2');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(first.id, NOT_SUBMITTED('form_captcha'), 3);
+
+    expect(harness.actions.getReceipt('alice', first.id)).toMatchObject({ status: 'failed', failureCode: 'form_captcha' });
+    expect(harness.refunded).toEqual([first.id]);
+    expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+    const { schedulerRepository } = harness.repository;
+    expect(schedulerRepository.countDailyAttempts('alice', at(3).toISOString().slice(0, 10), 'site')).toBe(0);
+    const next = (await harness.claim(30, ALL)).task!;
+    expect(next).toMatchObject({ platform: 'site', vacancyId: '2' });
+    harness.settle(next.taskId, { outcome: 'sent' }, 31);
+    expect((await harness.claim(300, ALL)).task).toBeNull();
+    // Кандидат открывает его сам: прежняя попытка не выдаёт себя за возможную отправку.
+    expect(harness.service.takeByHand('alice', '1', false, at(301))).toBe('taken');
+  });
+
+  it('проверка после нажатия: отклик мог уйти, поэтому он не отдаётся как неотправленный', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, { outcome: 'failed', failureCode: 'form_captcha' }, 3);
+    expect(harness.actions.getReceipt('alice', item.id)?.status).toBe('attempted');
+    expect(harness.refunded).toEqual([]);
+  });
+
+  it.each(['form_account_required'])(
     '%s до нажатия: лимит возвращён, стоят только сайты, hh.ru идёт дальше',
     async (code) => {
       const harness = setup(ALL);

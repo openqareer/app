@@ -5,6 +5,7 @@ import type { MatchGeography } from './matchGeography';
 import type { GradeRange } from './titleParse/gradeRange';
 import { SEMANTIC_COVER_INDEX } from '../data/titleParseSchema';
 import { MATCH_FACTS_TABLE } from './matchFactsTable';
+import { leadCode, MATCH_LEAD_RANK, MATCH_LEAD_TABLE } from './matchLeadTable';
 import { matchField, matchPayload, matchSource, matchUrl, hasPoolRecord } from './matchRowTable';
 
 /**
@@ -34,6 +35,8 @@ export interface SemanticMatchQueryInput {
   readonly requireRecord?: boolean;
   /** B702: узкая таблица фактов перенесена целиком (`matchFactsTable`). */
   readonly facts?: boolean;
+  /** B702: таблица руководящих вакансий заполнена (`matchLeadTable`). */
+  readonly lead?: boolean;
   /** B839: `places` — только поля, нужные числам мест, а не вся запись. */
   readonly projection?: 'places';
 }
@@ -111,20 +114,22 @@ function buildFunctionBranch(
 function buildGeographyFilter(
   geography: MatchGeography | undefined,
   facts: boolean,
+  /** Псевдоним строки с местом и областью удалёнки. */
+  row = 'i',
 ): {
   sql: string;
   params: string[];
 } {
   if (!geography || geography.cityNames.length === 0) return { sql: '', params: [] };
   const placeSource = facts
-    ? `SELECT ${placeParts('i.location')} AS parts WHERE i.has_input = 1`
+    ? `SELECT ${placeParts(`${row}.location`)} AS parts WHERE ${row}.has_input = 1`
     : `SELECT ${placeParts(matchField('p.projection', 'location'))} AS parts
           FROM (SELECT ${matchSource('s.id')} AS projection) p WHERE p.projection IS NOT NULL`;
   const places = `EXISTS (SELECT 1 FROM (
           ${placeSource}
         ) place, json_each(CASE WHEN json_valid(place.parts) THEN place.parts ELSE '[]' END) part
         WHERE instr(?, char(1) || trim(part.value) || char(1)) > 0)`;
-  const remote = geography.remote ? [remoteCondition(geography.remoteAreas, facts)] : [];
+  const remote = geography.remote ? [remoteCondition(geography.remoteAreas, facts, row)] : [];
   const remoteParams =
     geography.remote && geography.remoteAreas.length > 0
       ? [JSON.stringify(geography.remoteAreas)]
@@ -173,13 +178,13 @@ function placeNameList(names: readonly string[]): string {
  * Область читается один раз на строку, коды идут одним JSON-параметром;
  * строка без посчитанной области проходит, как раньше.
  */
-function remoteCondition(areas: readonly string[], facts: boolean): string {
-  if (areas.length === 0) return 'i.is_remote = 1';
+function remoteCondition(areas: readonly string[], facts: boolean, row: string): string {
+  if (areas.length === 0) return `${row}.is_remote = 1`;
   const scopeSource = facts
-    ? 'SELECT i.remote_scope AS scope WHERE i.has_input = 1'
+    ? `SELECT ${row}.remote_scope AS scope WHERE ${row}.has_input = 1`
     : `SELECT ${matchField('p.projection', 'remoteScope')} AS scope
           FROM (SELECT ${matchSource('s.id')} AS projection) p WHERE p.projection IS NOT NULL`;
-  return `(i.is_remote = 1 AND EXISTS (SELECT 1 FROM (
+  return `(${row}.is_remote = 1 AND EXISTS (SELECT 1 FROM (
           ${scopeSource}
         ) remote WHERE remote.scope IS NULL OR remote.scope = 'global'
           OR EXISTS (SELECT 1 FROM json_each(?) area
@@ -240,12 +245,20 @@ function specialistTitlesOf(input: SemanticMatchQueryInput, code: FunctionCode):
   return input.levelRank === null ? [] : (input.functionSpecialistTitles?.[code] ?? []);
 }
 
+function levelFloorOf(
+  input: SemanticMatchQueryInput,
+  code: FunctionCode,
+  levelRank: number,
+): number {
+  return Math.min(
+    input.functionLevelFloors?.[code] ?? input.levelFloorRank ?? levelRank,
+    levelRank - 1,
+  );
+}
+
 function levelParamsOf(input: SemanticMatchQueryInput, code: FunctionCode): SQLInputValue[] {
   if (input.levelRank === null) return [];
-  const floor = Math.min(
-    input.functionLevelFloors?.[code] ?? input.levelFloorRank ?? input.levelRank,
-    input.levelRank - 1,
-  );
+  const floor = levelFloorOf(input, code, input.levelRank);
   const range = [floor, input.levelRank + 1];
   const titles = specialistTitlesOf(input, code);
   return titles.length ? [...range, floor, ...titles] : range;
@@ -260,34 +273,130 @@ function projectionOf({ projection: wanted, requireRecord }: SemanticMatchQueryI
         ${requireRecord ? `WHERE ${hasPoolRecord('s.id')}` : ''} LIMIT -1)`;
 }
 
+interface QueryPart {
+  readonly sql: string;
+  readonly params: readonly SQLInputValue[];
+}
+
+const freshParams = ({ window }: SemanticMatchQueryInput): readonly number[] => [
+  window.fromMs - STALE_SEMANTIC_DATE_SLACK_MS,
+  window.toMs,
+  window.fromMs,
+  window.toMs,
+];
+
+const gradeParams = ({ gradeRange }: SemanticMatchQueryInput): readonly number[] =>
+  gradeRange ? [gradeRange.min, gradeRange.max] : [];
+
+/** Функция, прочитанная из `vacancy_semantic`; `level` — условие уровня вместо обычного. */
+function semanticBranch(
+  input: SemanticMatchQueryInput,
+  code: FunctionCode,
+  placeOrder: string,
+  level: QueryPart = {
+    sql: levelFilterOf(input, specialistTitlesOf(input, code).length),
+    params: [...levelParamsOf(input, code), ...gradeParams(input)],
+  },
+): QueryPart {
+  const excluded = excludedFunctionCodesFor(input.functionCodes);
+  const geography = buildGeographyFilter(input.geography, Boolean(input.facts));
+  return {
+    sql: buildFunctionBranch(
+      level.sql,
+      buildExcludedFunctionFilter(excluded),
+      geography.sql,
+      input.functionCodes.includes(code),
+      placeOrder,
+      input.facts ? MATCH_FACTS_TABLE : 'vacancy_pool_index',
+    ),
+    params: [
+      code,
+      ...level.params,
+      ...excluded,
+      ...geography.params,
+      ...freshParams(input),
+      input.limit,
+    ],
+  };
+}
+
+/** Весь подбор кандидата лежит в `vacancy_match_lead`: ни одна функция не опускается ниже её ступени. */
+function readsLeadTable(input: SemanticMatchQueryInput): boolean {
+  const { levelRank } = input;
+  if (!input.lead || !input.facts || levelRank === null) return false;
+  return input.functionCodes.every(
+    (code) => levelFloorOf(input, code, levelRank) >= MATCH_LEAD_RANK,
+  );
+}
+
+/** Строки функции из `vacancy_match_lead`: те же условия, но без чтения других таблиц. */
+function leadRows(input: SemanticMatchQueryInput, code: FunctionCode): QueryPart {
+  const excluded = excludedFunctionCodesFor(input.functionCodes);
+  const geography = buildGeographyFilter(input.geography, true, 's');
+  const named = excluded.filter((item) => item === 'sales' || item === 'marketing');
+  return {
+    sql: `SELECT s.id AS id, s.semantic_ms AS p, s.is_remote AS remote, 1 AS target
+    FROM ${MATCH_LEAD_TABLE} s
+    WHERE s.function_code = ? ${levelFilterOf(input, 0)}
+      ${excluded.map(() => 'AND instr(s.codes, ?) = 0').join(' ')} ${buildExcludedTitleFilter(named)}
+      ${geography.sql}
+      AND s.semantic_ms BETWEEN ? AND ? AND s.published_ms BETWEEN ? AND ?
+      AND s.expired = 0 AND s.is_active = 1`,
+    params: [
+      code,
+      ...levelParamsOf(input, code).slice(0, 2),
+      ...gradeParams(input),
+      ...excluded.map(leadCode),
+      ...geography.params,
+      ...freshParams(input),
+    ],
+  };
+}
+
+/**
+ * Названная роль специалиста лежит ниже ступени таблицы: её строки добираются по индексу функции.
+ * Остальное читается подряд из `vacancy_match_lead`.
+ */
+function leadBranch(
+  input: SemanticMatchQueryInput,
+  code: FunctionCode,
+  placeOrder: string,
+): QueryPart {
+  const rows = leadRows(input, code);
+  const [floor, , , ...titles] = levelParamsOf(input, code);
+  const specialists = titles.length
+    ? semanticBranch(input, code, '', {
+        sql: `AND s.level_rank < ? AND (${titles.map(() => 'instr(s.title_key, ?) > 0').join(' OR ')})
+        ${input.gradeRange ? GRADE_FILTER : ''}`,
+        params: [floor!, ...titles, ...gradeParams(input)],
+      })
+    : null;
+  const all = specialists
+    ? `${rows.sql} UNION ALL SELECT id, p, remote, target FROM (${specialists.sql})`
+    : rows.sql;
+  return {
+    sql: `SELECT *, ROW_NUMBER() OVER (ORDER BY ${placeOrder}p DESC, id ASC) AS place FROM (
+    SELECT * FROM (${all}) ORDER BY p DESC, id ASC LIMIT ?
+  )`,
+    params: [...rows.params, ...(specialists?.params ?? []), input.limit],
+  };
+}
+
 export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
   sql: string;
   params: SQLInputValue[];
 } {
-  const excludedFunctions = excludedFunctionCodesFor(input.functionCodes);
-  const excludedFunctionFilter = buildExcludedFunctionFilter(excludedFunctions);
-  const geography = buildGeographyFilter(input.geography, Boolean(input.facts));
-  const factsTable = input.facts ? MATCH_FACTS_TABLE : 'vacancy_pool_index';
-  const queryFunctionCodes = queryFunctionCodesFor(input.functionCodes);
   const remoteOrder = '(CASE WHEN remote = 1 THEN 1 ELSE 0 END)';
   const remoteSelectionOrder = input.preferRemote ? `${remoteOrder} DESC, ` : '';
-  const branches = queryFunctionCodes
-    .map((code) =>
-      buildFunctionBranch(
-        levelFilterOf(input, specialistTitlesOf(input, code).length),
-        excludedFunctionFilter,
-        geography.sql,
-        input.functionCodes.includes(code),
-        remoteSelectionOrder,
-        factsTable,
-      ),
-    )
-    .join('\nUNION ALL\n');
+  const branch = readsLeadTable(input) ? leadBranch : semanticBranch;
+  const branches = queryFunctionCodesFor(input.functionCodes).map((code) =>
+    branch(input, code, remoteSelectionOrder),
+  );
   // Предел делится по очереди между функциями: строка берётся по её месту внутри
   // своей функции. Сплошная сортировка по удалёнке и дате отдавала окно массовой
   // функции (04.11: 4000 из 4000 удалённых, у роли руководителя 33 строки из 184).
   // Ниже предела набор тот же, а порядок задаёт внешний ORDER BY.
-  const sql = `WITH candidates AS (${branches}),
+  const sql = `WITH candidates AS (${branches.map((part) => part.sql).join('\nUNION ALL\n')}),
     selected AS (
       SELECT id, max(p) AS p, max(${remoteOrder}) AS r, max(target) AS t, min(place) AS place
       FROM candidates
@@ -297,16 +406,5 @@ export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
     ) SELECT ${projectionOf(input)} sel
       WHERE sel.projection IS NOT NULL
       ORDER BY sel.t DESC, ${input.preferRemote ? 'sel.r DESC, ' : ''}sel.p DESC, sel.id ASC`;
-  const params: SQLInputValue[] = [];
-  for (const code of queryFunctionCodes) {
-    params.push(code);
-    params.push(...levelParamsOf(input, code));
-    if (input.gradeRange) params.push(input.gradeRange.min, input.gradeRange.max);
-    params.push(...excludedFunctions);
-    params.push(...geography.params);
-    params.push(input.window.fromMs - STALE_SEMANTIC_DATE_SLACK_MS, input.window.toMs);
-    params.push(input.window.fromMs, input.window.toMs, input.limit);
-  }
-  params.push(input.limit);
-  return { sql, params };
+  return { sql, params: [...branches.flatMap((part) => part.params), input.limit] };
 }

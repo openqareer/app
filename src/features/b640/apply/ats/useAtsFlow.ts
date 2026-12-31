@@ -70,11 +70,14 @@ function useHeld(declined: boolean, step: ApplyStep): boolean {
 const hostOf = (url: string | null): string =>
   url && URL.canParse(url) ? new URL(url).hostname : '';
 
+const IN_APP_REASONS: ReadonlySet<ManualApplyReason> = new Set(['other', 'captcha']);
+
 /** Адрес формы для приложения; вакансии hh.ru уходят своим путём. */
 function useAddress(input: AtsFlowInput) {
   const { target, destination, head, manual } = input;
-  // «Отправить на сайте» ставит и веб, где формы нет; приложение читает такую форму само.
-  const queued = manual !== null && manual.reason !== 'other';
+  // «Отправить на сайте» ставит и веб, где формы нет, «Проверка на сайте» — автоотклик: такую форму
+  // приложение заполняет снова.
+  const queued = manual !== null && !IN_APP_REASONS.has(manual.reason);
   const open =
     isTauriEnvironment() &&
     !queued &&
@@ -122,6 +125,7 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
       void queue(reason, host || hostOf(head.url));
       setStep((now) => (now === 'form' ? 'send' : now));
     },
+    onCheck: (host) => void queue('captcha', host),
     // Причина остаётся на экране, отклик уходит в архив «вакансия закрыта».
     onClosed: () => {
       void closeManualApply(vacancyId, 'closed').catch(() => undefined);

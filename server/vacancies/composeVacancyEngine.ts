@@ -115,6 +115,8 @@ export interface ComposeVacancyEngineOptions {
   readonly collectorBuffer?: { readonly enabled: boolean; readonly log: CollectorLog };
   /** Подбор по смыслу вместо LIKE (B267 S3); по умолчанию старое поведение. */
   readonly matchMode?: 'legacy' | 'semantic';
+  /** B702: `false` — прежний запрос и при полной таблице руководящих вакансий. */
+  readonly matchLead?: boolean;
   /** Общий бюджет гостевого LinkedIn процесса (B622): тот же отдаётся резолверу B621. */
   readonly linkedinBudget?: LinkedinGuestBudget;
   /** B626: fetch для linkedin.com через ротацию Webshare. */
@@ -467,6 +469,7 @@ function openStores(options: ComposeVacancyEngineOptions) {
     ...(options.clusterWritePause ? { clusterWritePause: options.clusterWritePause } : {}),
     ...(options.absorbRedirects ? { absorbRedirects: options.absorbRedirects } : {}),
     ...(options.matchMode ? { matchMode: options.matchMode } : {}),
+    ...(options.matchLead === undefined ? {} : { matchLead: options.matchLead }),
   });
   const collector = options.collectorBuffer
     ? openCollectorIntake({

@@ -82,7 +82,7 @@ const BASE = '/api/v1/candidate/manual-applications';
 const VACANCY_ID_MAX_LENGTH = 200;
 /** Сбой письма повторяется сам, но не бесконечно: модель не зовётся на каждое открытие. */
 const MAX_ATTEMPTS = 3;
-const MAX_OPEN = 200;
+export const MAX_OPEN_MANUAL = 200;
 /** Прерванный сбор (перезапуск сервера) продолжает фоновый такт. */
 const TICK_MS = 60_000;
 const STALE_MS = 5 * 60_000;
@@ -337,7 +337,7 @@ const readItem: Handler = async (deps, request, reply) => {
   return { data: toItem(deps, who, item, letterOf), meta: { requestId: request.id } };
 };
 
-function vacancyFacts(
+export function vacancyFacts(
   cluster: VacancyCluster,
   reason: ManualApplyReason,
   host: string | undefined,
@@ -413,7 +413,7 @@ async function enqueueVacancy(
   { vacancyId, reason, host }: z.infer<typeof enqueueSchema>,
 ) {
   const { candidateId } = who;
-  // Тариф читаем до проверок: от `refuseWhenSent` и предела MAX_OPEN до `enqueue` `await` нет.
+  // Тариф читаем до проверок: от `refuseWhenSent` и предела MAX_OPEN_MANUAL до `enqueue` `await` нет.
   const quota = await prepareTariffQuota(deps, candidateId);
   const cluster = resolveSendableCluster(deps.multiSourceEngine, vacancyId);
   if (!cluster)
@@ -421,7 +421,7 @@ async function enqueueVacancy(
   if (refuseWhenSent(deps, request, reply, candidateId, vacancyId)) return reply;
   const known = deps.queue.get(candidateId, vacancyId);
   const facts = vacancyFacts(cluster, reason, host);
-  if (known?.status !== 'open' && deps.queue.listOpen(candidateId).length >= MAX_OPEN) {
+  if (known?.status !== 'open' && deps.queue.listOpen(candidateId).length >= MAX_OPEN_MANUAL) {
     return sendError(
       reply,
       request,

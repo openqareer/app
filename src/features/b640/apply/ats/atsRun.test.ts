@@ -434,7 +434,7 @@ describe('отклик формой работодателя', () => {
     [receipt({ outcome: 'code' }), 'code'],
     [receipt({ outcome: 'not_submitted', reason: 'already_submitted' }), 'unconfirmed'],
     [receipt({ outcome: 'rejected' }), 'refused'],
-    [receipt({ outcome: 'captcha', pressedAtMs: null }), 'manual'],
+    [receipt({ outcome: 'captcha', pressedAtMs: null }), 'captcha'],
     [receipt({ outcome: 'not_submitted', reason: 'off_target', pressedAtMs: null }), 'manual'],
     [
       receipt({ outcome: 'not_submitted', reason: 'attempt_unrecorded', pressedAtMs: null }),
@@ -443,6 +443,15 @@ describe('отклик формой работодателя', () => {
   ])('итог %#: %s', async (answer, kind) => {
     desktop.submitAtsForm.mockResolvedValue(answer);
     expect((await run(form(name))).kind).toBe(kind);
+  });
+
+  it('проверка до нажатия: у кандидата окно остаётся, автоотклик отдаёт отклик ему', async () => {
+    desktop.submitAtsForm.mockResolvedValue(receipt({ outcome: 'captcha', pressedAtMs: null }));
+    expect(await run(form(name))).toEqual({ kind: 'captcha', host: HOST, unpressed: true });
+    expect(await run(form(name, resume), { automatic: true })).toMatchObject({
+      kind: 'manual',
+      reason: 'captcha',
+    });
   });
 
   it.each(['submit_ambiguous', 'submit_disabled'] as const)(

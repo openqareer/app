@@ -69,7 +69,8 @@ export type AtsRunResult =
   | { readonly kind: 'unconfirmed'; readonly host: string }
   /** Окно формы ждёт кандидата: код из письма или проверка на сайте. */
   | { readonly kind: 'code'; readonly host: string }
-  | { readonly kind: 'captcha'; readonly host: string }
+  /** `unpressed` — форма заполнена, кнопку приложение не нажимало. */
+  | { readonly kind: 'captcha'; readonly host: string; readonly unpressed?: true }
   /** Появились вопросы, на которые отвечает кандидат. */
   | {
       readonly kind: 'ask';
@@ -434,12 +435,18 @@ const RETRY: ReadonlySet<string> = new Set([
 ]);
 const NO_BUTTON: ReadonlySet<string> = new Set(['submit_ambiguous', 'submit_disabled']);
 
-function resultOfReceipt(receipt: AtsReceipt, fallbackHost: string): AtsRunResult {
+function resultOfReceipt(
+  receipt: AtsReceipt,
+  fallbackHost: string,
+  automatic?: true,
+): AtsRunResult {
   const host = receipt.host || fallbackHost;
   if (receipt.outcome === 'confirmed') return { kind: 'sent', receipt: { ...receipt, host } };
   if (receipt.reason === 'already_submitted') return { kind: 'unconfirmed', host };
   if (receipt.outcome === 'rejected') return { kind: 'refused', host };
-  if (receipt.outcome === 'captcha' && receipt.pressedAtMs === null) return manual('captcha', host);
+  // Заполненное окно остаётся кандидату; без него автоотклик окно не держит.
+  if (receipt.outcome === 'captcha' && receipt.pressedAtMs === null)
+    return automatic ? manual('captcha', host) : { kind: 'captcha', host, unpressed: true };
   if (receipt.outcome === 'code' || receipt.outcome === 'captcha')
     return { kind: receipt.outcome, host };
   if (receipt.outcome !== 'not_submitted') return { kind: 'unconfirmed', host };
@@ -468,7 +475,7 @@ async function press(
   const letters = form.page.filter((field) => isCoverLetter(field) || isCoverLetterFile(field));
   if (!input.automatic && outcome === 'rejected' && letters.some(isLetter))
     return { kind: 'failed', rejected: 'letter_refused' };
-  return resultOfReceipt(result.receipt, form.host);
+  return resultOfReceipt(result.receipt, form.host, input.automatic);
 }
 
 /** Контакты кандидата на странице, которую при открытии формы ещё не было видно. */
