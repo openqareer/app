@@ -96,6 +96,8 @@ const RULES_SEGMENT =
   /^(?:(?:site|website|service|general|legal|candidate|applicant)-)?(?:terms|tos|terms-(?:and-)?conditions|terms-of-(?:use|service)|conditions-of-use|privacy|(?:data-)?privacy-(?:policy|notice|statement)|privacy-and-terms|terms-and-privacy|usloviya(?:-ispolzovaniya)?|pravila|politika(?:-konfidencialnosti|-konfidentsialnosti)?)$/u;
 /** Разделы, которые о документе ничего не говорят. Любой другой раздел — незнакомый документ. */
 const NEUTRAL_SEGMENT = /^(?:(?!hr$)[a-z]{2}(?:-[a-z]{2})?|legal|about|about-us|company|info|pages?|policies|policy|docs?|help|support)$/u;
+/** Поддомен вакансий, сайта или справки; `hr` и `staff` бывают страницами для сотрудников. */
+const NEUTRAL_LABEL = /^(?:www|careers?|jobs|boards|job-boards|apply|legal|privacy|help|support|(?!hr$)[a-z]{2})$/u;
 /** Метки перехода и язык: на то, какой документ открыт, они не влияют. */
 const NEUTRAL_PARAM = /^(?:utm_\w+|lang|language|locale|hl)$/u;
 /** Условия работы, договор и подобное — обязательства кандидата, а не правила сайта. */
@@ -134,8 +136,9 @@ export function linksToRules(link: string | null, host: string, employer: string
   const url = new URL(link);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
   const site = siteOf(url.hostname);
-  const isDutySite = OTHER_DUTY.test(url.hostname.slice(0, -site.length));
-  if (isDutySite || !isRulesPage(url)) return false;
+  const labels = url.hostname.slice(0, -site.length).split('.').filter(Boolean);
+  const isKnownPlace = url.hostname === host || labels.every((label) => NEUTRAL_LABEL.test(label));
+  if (!isKnownPlace || !isRulesPage(url)) return false;
   const company = words(employer);
   return site === siteOf(host) || (company.length > 2 && words(site.split('.')[0]!) === company);
 }

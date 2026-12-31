@@ -100,6 +100,8 @@ describe('B1012: какие обязательные галочки поруче
     ['https://acme.com/hr/terms', false],
     ['https://acme.com/jobs/terms', false],
     ['https://relocation.acme.com/terms', false],
+    ['https://hr.acme.com/terms', false],
+    ['https://staff.acme.com/terms', false],
     ['https://acme.com/training-repayment/terms', false],
     ['https://acme.com/en-us/legal/privacy', true],
     ['https://acme.com/terms-of-work', false],
