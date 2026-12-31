@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
@@ -5,6 +8,7 @@ import { removalGroup } from './listRemovalLimit';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
+import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 vi.mock('../connectors/publicHost', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../connectors/publicHost')>()),
@@ -91,11 +95,24 @@ const open = (engine: MultiSourceVacancyEngine) =>
     .items.map((item: UnifiedVacancy) => item.id.replace('ats-adpmyjobs-', ''))
     .sort();
 
+const closers: Array<() => void> = [];
+
+/** Настоящее хранилище: в нём пропавшие встают в очередь, а не удаляются. */
+function storedPool() {
+  const pool = new SqliteVacancyPoolStore({
+    databasePath: join(mkdtempSync(join(tmpdir(), 'oq-adp-token-')), 'main.db'),
+  });
+  closers.push(() => pool.close());
+  const openIds = () => pool.loadSourceLinks('ats-adpmyjobs-acme').map((link) => link.id);
+  return { pool, openIds };
+}
+
 beforeEach(() => {
   vi.stubEnv('OPENQAREER_ADP_LIST_REMOVAL', 'on');
 });
 
 afterEach(() => {
+  for (const close of closers.splice(0)) close();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -128,15 +145,20 @@ describe('B911: ADP MyJobs читает только опубликованно�
     expect(open(engine)).toHaveLength(3);
   });
 
-  it('пропала большая часть крупной доски — список с ключом всё равно полный', async () => {
+  it('пропала большая часть крупной доски: сам список никого не снимает', async () => {
     const site: Site = { org: ids(1, 260), boards: { acme: ids(1, 260) } };
     serve(site);
-    const engine = engineFor('acme');
+    const { pool, openIds } = storedPool();
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('acme')],
+      pool,
+      fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
+    });
     await engine.syncSource('ats-adpmyjobs-acme');
     site.boards = { acme: ids(1, 10) };
     await engine.syncSource('ats-adpmyjobs-acme');
 
-    expect(open(engine)).toHaveLength(10);
+    expect(openIds()).toHaveLength(260);
   });
 
   it('обрыв на второй странице ничего не снимает', async () => {
@@ -207,18 +229,19 @@ describe('B911: ADP MyJobs читает только опубликованно�
 describe('B911: пустой список доски сам по себе не снимает ни одной вакансии', () => {
   const HOUR = 3_600_000;
 
-  /** Доска показала три вакансии, потом трижды пустой список: сразу, через сутки и после проверки. */
-  async function emptied(status: number | undefined) {
+  /** Доска показала три вакансии, потом трижды пустой список: сразу, через сутки и после того. */
+  async function emptied() {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
     serve(site);
-    const probe = vi.fn(async () => ({ status: status ?? 200 }));
+    const probe = vi.fn(async () => ({ status: 404 }));
+    const { pool, openIds } = storedPool();
     const engine = new MultiSourceVacancyEngine({
       sources: [source('acme')],
-      pool: new MemoryVacancyPoolStore(),
+      pool,
       fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
-      ...(status ? { linkProbe: probe } : {}),
+      linkProbe: probe,
     });
     const start = Date.now();
     await engine.syncSource('ats-adpmyjobs-acme', undefined, start);
@@ -227,27 +250,14 @@ describe('B911: пустой список доски сам по себе не �
       await engine.syncSource('ats-adpmyjobs-acme', undefined, start + hour * HOUR);
       await engine.emptyBoardChecksIdle();
     }
-    return { engine, probe };
+    return { openIds, probe };
   }
 
-  it('count=0 без ответа страниц: ничего не снято и после повторных пустых чтений', async () => {
-    const { engine } = await emptied(undefined);
+  it('count=0 и повторно: ничего не снято, страницы доски не решают', async () => {
+    const { openIds, probe } = await emptied();
 
-    expect(open(engine)).toHaveLength(3);
-  });
-
-  it('страница каждой вакансии ответила, что её нет: снято', async () => {
-    const { engine, probe } = await emptied(404);
-
-    expect(probe).toHaveBeenCalled();
-    expect(open(engine)).toEqual([]);
-  });
-
-  it.each([403, 500, 200])('страница ответила %s: это не снятие', async (status) => {
-    const { engine, probe } = await emptied(status);
-
-    expect(probe).toHaveBeenCalled();
-    expect(open(engine)).toHaveLength(3);
+    expect(openIds()).toHaveLength(3);
+    expect(probe).not.toHaveBeenCalled();
   });
 });
 
