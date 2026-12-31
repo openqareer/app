@@ -47,6 +47,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_EXPIRED_PURGE_PER_DAY: '0',
   OPENQAREER_EXPIRED_PURGE_UNLINKED: '0',
   OPENQAREER_FOREIGN_SOURCES: 'count',
+  OPENQAREER_FORMS_TUNNEL_DISABLED: 'lever,jazzhr',
   OPENQAREER_GSC_SERVICE_ACCOUNT_B64: B64,
   OPENQAREER_HEAD_RECHECK: 'count',
   OPENQAREER_HH_WORK_FORMAT: 'off',
@@ -322,4 +323,29 @@ describe.each([
   it.each(['-1', '1.5', '07', 'all', ''])('не принимает %j', (value) => {
     expect(() => run(`${key}=${value}\n`, envFile())).toThrow(/unexpected shape/u);
   });
+});
+
+describe('openqareer-env-set: площадки мимо туннеля форм (B1011)', () => {
+  const KEY = 'OPENQAREER_FORMS_TUNNEL_DISABLED';
+
+  it.each([
+    'all',
+    '',
+    'smartrecruiters',
+    'greenhouse,ashby,lever,workable,smartrecruiters,paylocity,dayforce,manatal',
+    'recruitee,teamtailor,pinpoint,bamboohr,breezy,jazzhr,zoho,personio',
+  ])('принимает %j', (value) => {
+    const file = envFile();
+    expect(run(`${KEY}=${value}\n`, file)).toContain(`${KEY} set`);
+    expect(readFileSync(file, 'utf8')).toContain(`${KEY}=${value}\n`);
+  });
+
+  it.each(['ALL', 'none', 'indeed', 'lever;jazzhr', 'lever,', 'lever, jazzhr', 'all,lever'])(
+    'не принимает %j и файл не меняет',
+    (value) => {
+      const file = envFile();
+      expect(() => run(`${KEY}=${value}\n`, file)).toThrow(/unexpected shape/u);
+      expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+    },
+  );
 });
