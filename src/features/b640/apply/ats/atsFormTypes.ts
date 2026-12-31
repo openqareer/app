@@ -43,6 +43,8 @@ export interface AtsField {
   readonly namesEmployer?: true;
   /** Галочка только о политике конфиденциальности, и поручение кандидата её называет. */
   readonly isPolicyMandated?: true;
+  /** B1012: обязательная галочка из названных в поручении v1.4: правила, данные, верность сведений. */
+  readonly isTermsMandated?: true;
   /** Номер вопроса на самой доске (Teamtailor): тот же, что на её открытой странице. */
   readonly question?: string | null;
 }

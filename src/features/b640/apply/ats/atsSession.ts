@@ -6,7 +6,7 @@ import { isCoverLetterFile, isResumeFile } from './atsFieldPlan';
 import type { AtsConfirmation, AtsFile, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
 import { withKnownOptions } from './atsKnownOptions';
-import { hasApplyMandate, hasPolicyMandate } from './atsMandate';
+import { hasApplyMandate, mandateScope } from './atsMandate';
 import {
   allFields,
   formOf,
@@ -138,7 +138,7 @@ export async function readFormAt(
   try {
     const report = await desktop.openAtsForm(vacancyId, address.url);
     if (!report) throw new Error('ats_no_answer');
-    const form = formOf(report, address.host, employer, undefined, hasPolicyMandate(accepted));
+    const form = formOf(report, address.host, employer, undefined, mandateScope(accepted));
     if ('kind' in form) return form;
     // До поручения на отклик данные кандидата на сайте работодателя не набираются.
     if (!hasApplyMandate(accepted)) return { kind: 'form', form, facts };

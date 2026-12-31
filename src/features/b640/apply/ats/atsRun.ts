@@ -19,6 +19,8 @@ import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './a
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
+import { NO_SCOPE, type MandateScope } from './atsMandate';
+import { mandatedLabel } from './atsMandatedLabel';
 import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
@@ -39,8 +41,8 @@ export interface AtsForm {
   readonly step: 'next' | 'submit';
   /** Согласия, поставленные на текущей странице и ещё не записанные. */
   readonly consents: readonly AtsConsentRecord[];
-  /** Принятое поручение называет политику конфиденциальности работодателя. */
-  readonly hasPolicyMandate?: boolean;
+  /** Какие галочки называет принятое поручение. */
+  readonly scope?: MandateScope;
   /** Кандидат знает, что поля для письма в форме нет. */
   readonly isLetterless?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
@@ -108,7 +110,7 @@ export function formOf(
   fallbackHost: string,
   employer: string,
   before?: AtsForm,
-  hasPolicyMandate = before?.hasPolicyMandate === true,
+  scope = before?.scope ?? NO_SCOPE,
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
@@ -116,7 +118,8 @@ export function formOf(
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
-    ...(hasPolicyMandate && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+    ...(scope.policy && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+    ...(scope.terms && field.required && mandatedLabel(field.label) ? { isTermsMandated: true as const } : {}),
   }));
   const form: AtsForm = {
     adapter: report.adapter,
@@ -125,7 +128,7 @@ export function formOf(
     passed: before?.passed ?? [],
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
-    ...(hasPolicyMandate ? { hasPolicyMandate } : {}),
+    ...(scope.policy ? { scope } : {}),
     ...(before?.isLetterless ? { isLetterless: true as const } : {}),
     recorded: before?.recorded ?? [],
   };

@@ -218,7 +218,7 @@ describe('B922: галочку политики ставит только пор
     desktop.openAtsForm.mockResolvedValue({ ...READY, form });
     const opened = await openForm('v1', ADDRESS, 'Acme');
     if (opened.kind !== 'form') throw new Error(opened.kind);
-    return opened.form.page.flatMap((field) => (field.isPolicyMandated ? [field.key] : []));
+    return opened.form.page.flatMap((field) => (field.isPolicyMandated || field.isTermsMandated ? [field.key] : []));
   };
   const accepted = (versionId: string, revokedAt: string | null = null) =>
     consents.getAccountCapabilityConsents.mockResolvedValue([{ versionId, revokedAt }]);
@@ -228,7 +228,13 @@ describe('B922: галочку политики ставит только пор
     expect(await marks()).toEqual(['id:policy']);
   });
 
+  it('B1012: v1.4 — отмечены и условия', async () => {
+    accepted('actions_on_behalf-v1.4');
+    expect(await marks()).toEqual(['id:policy', 'id:mixed']);
+  });
+
   it.each([
+    ['actions_on_behalf-v1.4', '2026-12-31T10:00:00.000Z'],
     ['actions_on_behalf-v1.2', null],
     ['actions_on_behalf-v1.3', '2026-12-24T10:00:00.000Z'],
   ])('%s, отзыв %s — не отмечена', async (version, revokedAt) => {

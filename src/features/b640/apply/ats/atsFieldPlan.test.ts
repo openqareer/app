@@ -4,7 +4,7 @@ import { namesEmployer } from './atsOwnConsent';
 import { askedFields } from './atsQuestions';
 import type { AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import { manualCaseAfterSubmit, manualCaseBeforeSubmit } from './atsManualReason';
-import { hasApplyMandate, hasPolicyMandate } from './atsMandate';
+import { hasApplyMandate, mandateScope } from './atsMandate';
 
 const field = (key: string, label: string, extra: Partial<AtsField> = {}): AtsField => ({
   key,
@@ -305,10 +305,13 @@ describe('план заполнения формы работодателя', ()
 });
 
 describe('поручение и коды причин для очереди', () => {
-  it('политику конфиденциальности называет только v1.3', () => {
-    expect(hasPolicyMandate(['actions_on_behalf-v1.3'])).toBe(true);
-    for (const version of ['actions_on_behalf-v1.2', 'actions_on_behalf-v1.1'])
-      expect(hasPolicyMandate([version]), version).toBe(false);
+  it.each([
+    ['v1.4', { policy: true, terms: true }],
+    ['v1.3', { policy: true, terms: false }],
+    ['v1.2', { policy: false, terms: false }],
+    ['v1.1', { policy: false, terms: false }],
+  ])('какие галочки называет %s', (version, scope) => {
+    expect(mandateScope([`actions_on_behalf-${version}`])).toEqual(scope);
   });
 
   it('поручение на отклик по нажатию дают v1.1, v1.2 и v1.3, но не v1.0', () => {
@@ -445,6 +448,33 @@ describe('B922: форма уходит без нажатия кандидата
     expect(askedFields([policy])).toEqual([]);
     expect(plan([policy], false).entries).toEqual([]);
     expect(plan([{ ...policy, required: false }]).entries).toEqual([]);
+  });
+
+  it('B1012: поручённая галочка ставится с записью и не спрашивается, необязательная и без поручения — нет', () => {
+    const label = 'I certify that the information provided is true and complete';
+    const mandated = { ...box('id:x', label), isTermsMandated: true as const };
+    for (const automatic of [true, false]) {
+      const result = planForm([mandated], { ...facts, answers: {} }, { ...context(true), automatic });
+      expect(result.entries).toEqual([{ key: 'id:x', value: 'true' }]);
+      expect(result.consents).toMatchObject([{ key: 'id:x', text: label }]);
+    }
+    expect(askedFields([mandated])).toEqual([]);
+    expect(plan([mandated], false).entries).toEqual([]);
+    expect(plan([{ ...mandated, required: false }]).entries).toEqual([]);
+    expect(askedFields([box('id:x', label)])).toHaveLength(1);
+  });
+
+  it('B1012: список подтверждается только единственным вариантом без своих условий', () => {
+    const list = (...labels: string[]) => ({
+      ...field('id:s', 'Do you agree to the terms and conditions?', {
+        kind: 'radio',
+        options: labels.map((text) => ({ value: text, label: text })),
+      }),
+      isTermsMandated: true as const,
+    });
+    expect(plan([list('Yes', 'No')])).toMatchObject({ entries: [{ value: 'Yes' }], consents: [{ key: 'id:s' }] });
+    expect(plan([list('Yes, and send me offers', 'No')]).entries).toEqual([]);
+    expect(plan([list('Yes', 'I agree')]).entries).toEqual([]);
   });
 
   it('согласие списком: шире обработки — отвечает кандидат', () => {

@@ -12,7 +12,8 @@ import { fetchTariffQuotas, type TariffQuotaSummary } from '../../tariffs/tariff
 import { Icon, StatusLine, useIsMobile, useToast } from '../kit';
 import { AutoApplyNotice } from './AutoApplyNotice';
 import { AutomationSheet } from './AutomationSheet';
-import { mandateOutdated, RenewMandate } from './RenewMandate';
+import { mandateState, RenewMandate } from './RenewMandate';
+import { isTermsOfferSeen, TermsOffer } from './TermsOffer';
 import { useAsync } from './data/useAsync';
 import { buildAutomationView, type AutomationView } from './model/automationView';
 
@@ -20,15 +21,16 @@ interface AutomationData {
   readonly snapshot: CandidateAutomationSnapshot;
   readonly quotas: TariffQuotaSummary | null;
   readonly outdated: boolean;
+  readonly offersTerms: boolean;
 }
 
 async function loadAutomation(): Promise<AutomationData> {
-  const [snapshot, quotas, outdated] = await Promise.all([
+  const [snapshot, quotas, mandate] = await Promise.all([
     getCandidateAutomation(),
     fetchTariffQuotas().catch(() => null),
-    mandateOutdated().catch(() => false),
+    mandateState().catch(() => ({ outdated: false, lacksTerms: false })),
   ]);
-  return { snapshot, quotas, outdated };
+  return { snapshot, quotas, outdated: mandate.outdated, offersTerms: mandate.lacksTerms && !isTermsOfferSeen() };
 }
 
 interface SwitchState {
@@ -145,6 +147,7 @@ export function AutomationBar({ state, reload }: ReturnType<typeof useAutomation
           reload={reload}
         />
       )}
+      {view.on && snapshot.autoApply && state.data?.offersTerms ? <TermsOffer onDone={reload} /> : null}
       {sheet ? (
         <AutomationSheet
           open
