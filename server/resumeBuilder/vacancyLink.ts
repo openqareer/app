@@ -1,3 +1,5 @@
+import { parseVacancyPath } from '../../shared/vacancyCatalogRoutes';
+
 /**
  * B567: the pool id a vacancy link maps to without reading the pool. hh.ru
  * and LinkedIn records are keyed by the platform's own vacancy number (≈71 %
@@ -25,4 +27,48 @@ export function poolIdFromVacancyLink(raw: string): string | undefined {
     return id ? `src-linkedin-guest:${id}` : undefined;
   }
   return undefined;
+}
+
+function httpUrl(raw: string): URL | undefined {
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** B1018: the key of our own public card, in any language of the site (`/de/vacancies/job/…`). */
+export function catalogKeyFromLink(raw: string): string | undefined {
+  const url = httpUrl(raw);
+  const host = url?.hostname.toLowerCase();
+  if (!url || (host !== 'openqareer.com' && host !== 'www.openqareer.com')) return undefined;
+  const path = url.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/iu, '');
+  return parseVacancyPath(path)?.toLowerCase() ?? undefined;
+}
+
+/** The board name is typed in any case, the pool keeps the one it was added with. */
+function boardRecordIds(prefix: string, board: string, job: string): readonly string[] {
+  return [...new Set([board, board.toLowerCase()])].map((name) => `${prefix}${name}:${job}`);
+}
+
+/**
+ * B1018: pool ids of a SmartRecruiters or Dayforce vacancy. Both carry the board and the vacancy
+ * number in the address, so the lookup is by primary key; an unknown one is read as a page.
+ */
+export function boardIdsFromVacancyLink(raw: string): readonly string[] {
+  const url = httpUrl(raw);
+  if (!url) return [];
+  const host = url.hostname.toLowerCase();
+  if (host === 'jobs.smartrecruiters.com') {
+    const match = /^\/([\w-]+)\/(\d{6,})(?:-[^/]*)?\/?$/u.exec(url.pathname);
+    return match ? boardRecordIds('ats-smartrecruiters-', match[1]!, match[2]!) : [];
+  }
+  if (host === 'jobs.dayforcehcm.com') {
+    const match = /^\/(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+\/[\w-]+)\/jobs\/(\d+)\/?$/iu.exec(
+      url.pathname,
+    );
+    return match ? boardRecordIds('ats-dayforce-', match[1]!, match[2]!) : [];
+  }
+  return [];
 }

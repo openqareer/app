@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extractVacancyKeywords } from './vacancyKeywords';
-import { poolIdFromVacancyLink } from './vacancyLink';
+import { boardIdsFromVacancyLink, catalogKeyFromLink, poolIdFromVacancyLink } from './vacancyLink';
 
 describe('vacancy link → pool id (B567)', () => {
   it.each([
@@ -26,6 +26,47 @@ describe('vacancy link → pool id (B567)', () => {
     'ftp://hh.ru/vacancy/12345',
   ])('refuses %s', (link) => {
     expect(poolIdFromVacancyLink(link)).toBeUndefined();
+  });
+});
+
+describe('ссылка на вакансию каталога (B1018)', () => {
+  const card = 'vacancies/job/program-manager-at-endava-11jp0fy';
+
+  it.each([
+    [`https://openqareer.com/${card}`, '11jp0fy'],
+    [`https://www.openqareer.com/en/${card}/?utm_source=x`, '11jp0fy'],
+    [`https://openqareer.com/pt-br/${card}#apply`, '11jp0fy'],
+    [`https://evil.example/${card}`, undefined],
+    [`https://openqareer.com.evil.example/${card}`, undefined],
+    ['https://openqareer.com/vacancies/moscow/designer', undefined],
+    ['https://openqareer.com/vacancies/job/', undefined],
+  ])('карточка сайта %s', (link, key) => {
+    expect(catalogKeyFromLink(link)).toBe(key);
+  });
+
+  it.each([
+    [
+      'https://jobs.smartrecruiters.com/endava/744000169283909',
+      ['ats-smartrecruiters-endava:744000169283909'],
+    ],
+    [
+      'https://jobs.smartrecruiters.com/Endava/744000169283909-program-manager?trid=1',
+      ['ats-smartrecruiters-Endava:744000169283909', 'ats-smartrecruiters-endava:744000169283909'],
+    ],
+    [
+      'https://jobs.dayforcehcm.com/en-us/kestra/kestraholdings/jobs/9570',
+      ['ats-dayforce-kestra/kestraholdings:9570'],
+    ],
+    [
+      'https://jobs.dayforcehcm.com/kestra/KestraHoldings/jobs/9570/',
+      ['ats-dayforce-kestra/KestraHoldings:9570', 'ats-dayforce-kestra/kestraholdings:9570'],
+    ],
+    ['https://jobs.smartrecruiters.com/endava', []],
+    ['https://jobs.dayforcehcm.com/en-US/kestra/kestraholdings', []],
+    ['https://jobs.smartrecruiters.com.evil.example/endava/744000169283909', []],
+    ['не ссылка', []],
+  ])('доска %s', (link, ids) => {
+    expect(boardIdsFromVacancyLink(link)).toEqual(ids);
   });
 });
 
