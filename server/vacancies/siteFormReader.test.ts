@@ -284,6 +284,13 @@ describe('B922: форма Pinpoint', () => {
     ['блок с другим порядком атрибутов', `<script data-component-name="Shared::Form::Questions::Boolean2" class="js-react-on-rails-component">{"questionDetails":{"title":"a < b","required":true}}</script>`],
     ['другая обязательная галочка', '<input data-m="a>b" type="checkbox" required name="application[accept_terms]">'],
     ['обязательный список', '<select name="application[source]" aria-required="true"></select>'],
+    ['незнакомый блок без пометки', block('ConsentCheckbox', { labelText: 'I certify' })],
+    ['незнакомый блок, пометка глубже', block('Consent', { field: { required: true } })],
+    ['чужие данные формы', '<script type="application/json">{"questions":[{"required":true}]}</script>'],
+    ['галочка не полем', '<div role="checkbox" aria-required="true"></div>'],
+    ['знак > в атрибуте блока', `<script data-x="a>b" class="js-react-on-rails-component" data-component-name="Shared::Form::Questions::Boolean">{"questionDetails":{"title":"V","required":true}}</script>`],
+    ['атрибуты без пробела', '<input type="checkbox"/required name="c">'],
+    ['атрибут вплотную к имени', '<input name="c"required>'],
   ])('%s: форма остаётся кандидату', async (_, part) => {
     const known = new Set<LabelFact>(['firstName', 'email', 'phone']);
     const read = async (html: string) => (await readSiteForm(URL_, answering(html))) as RequiredFields;
@@ -291,6 +298,27 @@ describe('B922: форма Pinpoint', () => {
     const withPart = await read(page(part));
     expect(withPart).toHaveLength(4);
     expect(goesWithoutCandidate(withPart, known)).toBe(false);
+  });
+
+  it.each([
+    ['комментарий', '<!-- <script> --><input required name="application[x]">'],
+    ['сценарий в форме', '<script>draw()</script>'],
+    ['незакрытый сценарий', '<script type="application/json">{}'],
+    ['тег в значении атрибута', '<i title="<script"></i><input required name="x"><script type="application/json">{}</script>'],
+  ])('%s может скрыть вопрос: форма не читается', async (_, part) => {
+    expect(await readSiteForm(URL_, answering(page(part)))).toBe('unreadable');
+  });
+
+  it('необязательные блоки настоящей формы и сценарии после неё не мешают', async () => {
+    const named = (name: string) => block('x', { label: 'a' }).replace('Shared::Form::x', name);
+    const html = `${page(
+      '<script type="application/json" id="js-react-on-rails-context">{"locale":"en"}</script>',
+      block('Address', {}),
+      named('External::Jobs::Equalitymonitoring::Tsselect'),
+      named('External::Jobs::Applications::New'),
+      '<input class="required" aria-required="false" name="x">',
+    )}<script nonce="n">track()</script>`;
+    expect(await readSiteForm(URL_, answering(html))).toHaveLength(3);
   });
 
   it('уход на домен работодателя — не сбой площадки: форма остаётся кандидату', async () => {
