@@ -57,7 +57,9 @@ fn account_on<'a>(page: &'a FakePage<'a>) -> Account<'a, &'a FakePage<'a>> {
 }
 
 fn seen(stage: &str) -> Result<Value, String> {
-    Ok(json!({ "state": "looked", "stage": stage, "check": false, "complained": false }))
+    Ok(
+        json!({ "state": "looked", "stage": stage, "check": false, "complained": false, "left": stage == "other" }),
+    )
 }
 
 fn state(name: &str) -> Result<Value, String> {
@@ -182,6 +184,32 @@ async fn one_refused_password_is_not_tried_again() {
 }
 
 #[tokio::test]
+async fn a_check_beside_a_complaint_does_not_undo_the_refusal() {
+    let vault = vault_at(Step::Active);
+    let both =
+        Ok(json!({ "state": "looked", "stage": "login", "check": true, "complained": true }));
+    let page = page(
+        &vault,
+        vec![seen("login"), state("entered"), state("pressed"), both],
+    );
+    assert_eq!(account_on(&page).sign_in().await, Ok(Outcome::Complained));
+    assert_eq!(kept(&vault).unwrap().step, Step::Refused);
+}
+
+#[tokio::test]
+async fn a_half_loaded_page_is_not_a_success() {
+    let vault = vault_at(Step::Active);
+    let half = Ok(
+        json!({ "state": "looked", "stage": "other", "check": false, "complained": false, "left": false }),
+    );
+    let page = page(
+        &vault,
+        vec![seen("login"), state("entered"), state("pressed"), half],
+    );
+    assert_eq!(account_on(&page).sign_in().await, Ok(Outcome::Unconfirmed));
+}
+
+#[tokio::test]
 async fn signing_in_settles_an_account_nobody_confirmed() {
     let vault = vault_at(Step::Pressed);
     let page = page(
@@ -251,6 +279,8 @@ fn on_page(
     Some((answers, ran))
 }
 
+const LOADED: &str =
+    "Object.defineProperty(document, 'readyState', { value: 'complete', configurable: true })";
 const SIGNUP_URL: &str = "https://signin-us.ultipro.com/u/signup?state=x";
 
 #[test]
@@ -261,12 +291,12 @@ fn both_ukg_pages_are_told_apart() {
         (LOGIN, "consent", "other"),
     ] {
         let url = format!("https://{HOST}/u/{path}?state=x");
-        let Some((answers, _)) = on_page(html, &url, "", &[("look", stage)]) else {
+        let Some((answers, _)) = on_page(html, &url, LOADED, &[("look", stage)]) else {
             return;
         };
         assert_eq!(
             answers[0],
-            json!({ "state": "looked", "stage": stage, "check": false, "complained": false })
+            json!({ "state": "looked", "stage": stage, "check": false, "complained": false, "left": stage == "other" })
         );
     }
 }
@@ -294,6 +324,10 @@ fn the_script_enters_presses_once_and_returns_no_password() {
 fn nothing_is_typed_where_the_page_is_not_the_expected_one() {
     let elsewhere = "document.forms[0].setAttribute('action', 'https://evil.example/u/signup')";
     let revealed = "document.querySelector('#password').type = 'text'";
+    let redirected = "document.querySelector('[data-action-button-primary]').setAttribute('formaction', 'https://evil.example/')";
+    let based = "document.head.innerHTML = '<base href=\"https://evil.example/\">'; document.forms[0].setAttribute('action', '/u/signup')";
+    let in_address = "document.forms[0].setAttribute('method', 'get')";
+    let elsewhere_owned = "document.querySelector('#password').setAttribute('form', 'other')";
     let doubled = "document.forms[0].append(document.querySelector('#password').cloneNode())";
     for (url, setup, wanted) in [
         (
@@ -304,6 +338,10 @@ fn nothing_is_typed_where_the_page_is_not_the_expected_one() {
         ("http://signin-us.ultipro.com/u/signup", "", "off_host"),
         ("https://signin-us.ultipro.com/u/login", "", "form_missing"),
         (SIGNUP_URL, elsewhere, "form_missing"),
+        (SIGNUP_URL, redirected, "form_missing"),
+        (SIGNUP_URL, based, "form_missing"),
+        (SIGNUP_URL, in_address, "form_missing"),
+        (SIGNUP_URL, elsewhere_owned, "form_missing"),
         (SIGNUP_URL, revealed, "form_missing"),
         (SIGNUP_URL, doubled, "form_missing"),
     ] {

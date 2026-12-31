@@ -20,21 +20,34 @@
     return found.length === 1 ? found[0] : null;
   }
 
+  // Where the button would send the form: its own attributes win over those of the form.
+  // `form.action` may be a field of the form, so the attributes are read.
+  function staysHere(form, parts) {
+    var said = function (name) {
+      return parts.button.getAttribute('form' + name) || form.getAttribute(name) || '';
+    };
+    var target = new URL(said('action') || location.href, document.baseURI);
+    return (
+      target.origin === location.origin &&
+      said('method').toLowerCase() === 'post' &&
+      parts.button.form === form &&
+      parts.email.form === form &&
+      parts.password.form === form
+    );
+  }
+
   // The form of one stage: every part is there exactly once, or it is not that form.
   function partsOf(stage) {
     if (location.pathname !== stage.path) return null;
     var form = only(document, stage.form);
     if (!form) return null;
-    // `form.action` may be a field of the form: the attribute cannot be hidden by one.
-    var target = new URL(form.getAttribute('action') || location.href, location.href);
-    if (target.origin !== location.origin) return null;
     var parts = {
       email: only(form, stage.email),
       password: only(form, stage.password),
       button: only(form, stage.button),
     };
     if (!parts.email || !parts.password || !parts.button) return null;
-    return parts.password.type === 'password' ? parts : null;
+    return parts.password.type === 'password' && staysHere(form, parts) ? parts : null;
   }
 
   function look() {
@@ -43,6 +56,12 @@
     });
     return answer('looked', {
       stage: names.length === 1 ? names[0] : 'other',
+      // The page of another step, fully there: a half-loaded one proves nothing.
+      left:
+        document.readyState === 'complete' &&
+        Object.keys(ARG.stages).every(function (name) {
+          return location.pathname !== ARG.stages[name].path;
+        }),
       check: Array.prototype.some.call(document.querySelectorAll(CHECKS), shown),
       complained: Array.prototype.some.call(document.querySelectorAll(ARG.complaints), shown),
     });

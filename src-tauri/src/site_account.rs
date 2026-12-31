@@ -221,16 +221,15 @@ impl<P: Page> Account<'_, P> {
         }
     }
 
-    async fn outcome(&self, stage: &str) -> Outcome {
+    async fn outcome(&self) -> Outcome {
         let deadline = tokio::time::Instant::now() + self.wait;
         loop {
             match self.look().await {
-                Ok(seen) if seen["check"] == true => return Outcome::CheckNeeded,
+                // A complaint first: a check beside it does not undo a refused password.
                 Ok(seen) if seen["complained"] == true => return Outcome::Complained,
+                Ok(seen) if seen["check"] == true => return Outcome::CheckNeeded,
                 Ok(seen) if seen["state"] == "off_host" => return Outcome::Moved,
-                Ok(seen) if seen["state"] == "looked" && seen["stage"] != stage => {
-                    return Outcome::Moved
-                }
+                Ok(seen) if seen["left"] == true => return Outcome::Moved,
                 Ok(_) => {}
                 // The page is on its way to the next one.
                 Err(error) if is_transient_eval_error(&error) => {}
@@ -287,7 +286,7 @@ impl<P: Page> Account<'_, P> {
             }
             Err(_) => return Ok(Outcome::Unconfirmed),
         }
-        let outcome = self.outcome("signup").await;
+        let outcome = self.outcome().await;
         if outcome == Outcome::Moved {
             self.keep(&record, Step::Active)?;
         }
@@ -314,7 +313,7 @@ impl<P: Page> Account<'_, P> {
             }
             Err(_) => return Ok(Outcome::Unconfirmed),
         }
-        let outcome = self.outcome("login").await;
+        let outcome = self.outcome().await;
         match outcome {
             Outcome::Moved => self.keep(&record, Step::Active).map(|_| outcome),
             // The site asked for a check before it looked at the password.
@@ -426,11 +425,32 @@ pub async fn show(app: &AppHandle, request: AccountRequest) -> Result<(), String
     let site = site_of(&request.platform)?;
     let candidate = bound_account_key(app)?;
     let company = request.company.trim().to_string();
-    let shown = crate::site_password_show::show(app, company.clone(), move || {
-        let record = kept_record(&SystemVault, site, &candidate, &company)?;
-        Ok((record.email, record.password))
-    })
-    .await;
+    // Another candidate may sign in while the system question is open.
+    let still_same = {
+        let app = app.clone();
+        let candidate = candidate.clone();
+        move || match bound_account_key(&app)? == candidate {
+            true => Ok(()),
+            false => Err("account_changed".to_string()),
+        }
+    };
+    let read = {
+        let still_same = still_same.clone();
+        let company = company.clone();
+        move || {
+            still_same()?;
+            let record = kept_record(&SystemVault, site, &candidate, &company)?;
+            Ok((record.email, record.password))
+        }
+    };
+    let shown = crate::site_password_show::show(app, company, read)
+        .await
+        .and_then(|()| still_same())
+        .inspect_err(|code| {
+            if code == "account_changed" {
+                crate::site_password_show::close_open(app);
+            }
+        });
     note(
         app,
         "account-show",

@@ -81,6 +81,16 @@ fn later(app: &AppHandle, wait: Duration, act: impl FnOnce() + Send + 'static) {
     });
 }
 
+/// The cabinet of another candidate must not stand behind this one's password.
+pub fn close_open(app: &AppHandle) {
+    // The app is closing: its sheet closes with it.
+    let _ = app.run_on_main_thread(|| {
+        if let Some(alert) = OPEN.with_borrow(Clone::clone) {
+            close(&alert);
+        }
+    });
+}
+
 fn close(alert: &NSAlert) {
     let sheet = alert.window();
     if let Some(parent) = sheet.sheetParent() {
