@@ -100,6 +100,22 @@ describe('B1012: сверка письма с профилем', () => {
     expect(said('I am the Finance Director')).toBe('missing');
     expect(said('I work as CFO')).toBe('missing');
     expect(said('I work as Deputy CFO')).toBe('true');
+    expect(said('Генеральный директор поручил мне бюджетирование')).toBe('true');
+    expect(said('Работала вместе с финансовым директором')).toBe('true');
+    expect(said('I supported the CFO with budgeting')).toBe('true');
+    expect(said('Я — финансовый директор завода')).toBe('missing');
+  });
+
+  it('двойная должность читается по частям, «замдиректора» — заместитель', () => {
+    const said = (title: string, text: string) => {
+      const own = letterFactInput(`## ${title} | Завод | 2020-01 — now`, text, { now: NOW });
+      return letterFactVerdict(answer([{ text, lines: [1], ok: true }]), own).kind;
+    };
+    expect(said('Заместитель директора, руководитель проектного офиса', 'Работаю руководителем проектного офиса')).toBe('true');
+    expect(said('Deputy CEO and Head of Strategy', 'I was Head of Strategy')).toBe('true');
+    expect(said('Замдиректора по продажам', 'Работаю директором по продажам')).toBe('missing');
+    expect(said('Зам директора', 'Работаю директором')).toBe('missing');
+    expect(said('Coordinator', 'I was a director there')).toBe('true');
   });
 
   it('число профиля словами проходит', () => {
