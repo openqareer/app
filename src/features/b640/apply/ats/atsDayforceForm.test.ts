@@ -31,7 +31,12 @@ function readInfoPage() {
 describe('B1012: второй шаг Dayforce', () => {
   it('не уходит в ручной режим из-за обязательного способа связи', () => {
     const read = readInfoPage();
-    const report = { state: 'ready', adapter: 'dayforce', host: 'jobs.dayforcehcm.com', form: read };
+    const report = {
+      state: 'ready',
+      adapter: 'dayforce',
+      host: 'jobs.dayforcehcm.com',
+      form: read,
+    };
     const form = formOf(report as never, 'jobs.dayforcehcm.com', 'Acme');
     expect(form).not.toHaveProperty('kind');
     expect(form).toHaveProperty('page');

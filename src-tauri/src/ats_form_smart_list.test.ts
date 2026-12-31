@@ -69,8 +69,11 @@ function open() {
     throw new Error('job_timeout');
   };
   const city = () =>
-    (window.document.getElementById('city-host')!.shadowRoot!.getElementById('city') as HTMLInputElement)
-      .value;
+    (
+      window.document
+        .getElementById('city-host')!
+        .shadowRoot!.getElementById('city') as HTMLInputElement
+    ).value;
   return { run, done, city };
 }
 

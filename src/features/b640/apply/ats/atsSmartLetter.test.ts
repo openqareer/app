@@ -13,10 +13,13 @@ const script = readFileSync(join(root, 'ats_form.js'), 'utf8')
 
 /** Записанная форма SmartRecruiters на немецком, прочитанная скриптом приложения. */
 function readForm(): readonly AtsField[] {
-  const dom = new JSDOM(readFileSync(join(root, 'ats_fixtures/smartrecruiters_message.html'), 'utf8'), {
-    runScripts: 'outside-only',
-    url: 'https://jobs.smartrecruiters.com/Acme/1',
-  });
+  const dom = new JSDOM(
+    readFileSync(join(root, 'ats_fixtures/smartrecruiters_message.html'), 'utf8'),
+    {
+      runScripts: 'outside-only',
+      url: 'https://jobs.smartrecruiters.com/Acme/1',
+    },
+  );
   const { window } = dom;
   window.Element.prototype.getClientRects = () => [{}] as never;
   window.Element.prototype.getBoundingClientRect = () =>
