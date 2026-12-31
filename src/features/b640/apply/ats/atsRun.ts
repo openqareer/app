@@ -122,7 +122,9 @@ export function formOf(
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
-  const hasLetter = takesLetter([...(before?.passed ?? []), ...(report.form.fields ?? [])]);
+  // Что попросят следующие страницы, ещё не видно: письмо может оказаться там.
+  const hasLetter =
+    report.form.step === 'next' || takesLetter([...(before?.passed ?? []), ...(report.form.fields ?? [])]);
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),

@@ -232,14 +232,15 @@ describe('B922: галочку политики ставит только пор
     accepted('actions_on_behalf-v1.4');
     const truth = { ...policy, key: 'id:truth', label: 'I certify that the information provided is true' };
     const letter = { ...NAME, key: 'id:letter', label: 'Cover letter', kind: 'textarea' };
-    const read = async (fields: readonly object[]) => {
-      desktop.openAtsForm.mockResolvedValue({ ...READY, form: { fields, step: 'submit' } });
+    const read = async (fields: readonly object[], step = 'submit') => {
+      desktop.openAtsForm.mockResolvedValue({ ...READY, form: { fields, step } });
       const opened = await openForm('v1', ADDRESS, 'Acme');
       if (opened.kind !== 'form') throw new Error(opened.kind);
       return opened.form.page.find(({ key }) => key === 'id:truth');
     };
     expect(await read([NAME, letter, truth])).toMatchObject({ mandated: 'truth', isBesideLetter: true });
     expect(await read([NAME, truth])).not.toHaveProperty('isBesideLetter');
+    expect(await read([NAME, truth], 'next')).toMatchObject({ isBesideLetter: true });
   });
 
   it('B1012: v1.4 — отмечены и условия', async () => {
