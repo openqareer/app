@@ -193,42 +193,80 @@ const PINPOINT_QUESTION = 'Shared::Form::Questions::';
 const PINPOINT_CONTACT = /\[application\]\[(?:first_name|last_name|email|phone)\]$/u;
 const MAX_LABEL_HTML = 600;
 
-/** Разметка и сценарии страницы порознь: в JSON блоков встречаются любые теги. */
-function splitScripts(html: string): { readonly markup: string; readonly scripts: readonly string[] } {
-  const [first = '', ...rest] = html.split(/<script\b/iu);
-  const parts = rest.map((part) => {
-    const end = part.search(/<\/script/iu);
-    return end < 0 ? { script: part, after: '' } : { script: part.slice(0, end), after: part.slice(end) };
-  });
-  return { markup: [first, ...parts.map(({ after }) => after)].join(' '), scripts: parts.map(({ script }) => script) };
+/** Блоки, которые обязательного не спрашивают, если сами этого не говорят. Остальные незнакомы. */
+const PINPOINT_OPTIONAL: ReadonlySet<string> = new Set([
+  'Shared::Form::Address',
+  'External::Jobs::Equalitymonitoring::Tsselect',
+  'Shared::Thumbtack::Callout::Simplecallout',
+  'External::Jobs::Applications::New',
+]);
+
+interface Script {
+  readonly head: string;
+  readonly body: string;
 }
 
+/** Начало тега вместе с `>`: знак внутри кавычек его не закрывает. */
+const TAG_HEAD = /^(?:"[^"]*"|'[^']*'|[^"'>])*>/u;
+
+/**
+ * Разметка и сценарии страницы порознь: в JSON блоков встречаются любые теги. Комментарий, чужой
+ * сценарий внутри формы или незакрытый тег могут скрыть вопрос — такая страница не читается (`null`).
+ */
+function splitScripts(html: string): { readonly markup: string; readonly scripts: readonly Script[] } | null {
+  const [first = '', ...rest] = html.split(/<script\b/iu);
+  const markup = [first];
+  const scripts: Script[] = [];
+  let isFormOpen = !/<\/form\b/iu.test(first);
+  for (const part of rest) {
+    const head = TAG_HEAD.exec(part)?.[0];
+    const end = part.search(/<\/script\b/iu);
+    if (head === undefined || end < head.length) return null;
+    const isJson = /\stype=["']?application\/json\b/iu.test(head) || head.includes(PINPOINT_BLOCK);
+    if (!isJson && isFormOpen) return null;
+    if (isJson) scripts.push({ head, body: part.slice(head.length, end) });
+    const after = part.slice(end);
+    markup.push(after);
+    isFormOpen &&= !/<\/form\b/iu.test(after);
+  }
+  const joined = markup.join(' ');
+  return joined.includes('<!--') ? null : { markup: joined, scripts };
+}
+
+const PINPOINT_BLOCK = 'js-react-on-rails-component';
+const UNKNOWN_FIELD = field('', 'other');
+
 /** Блок страницы. Обязательное, что не распознано, остаётся в списке: ответит кандидат. */
-function pinpointBlock(script: string): RequiredField | null {
-  const head = script.slice(0, script.indexOf('>') + 1);
-  if (!head.includes('js-react-on-rails-component')) return null;
-  const name = /data-component-name=["']?([\w:]+)/u.exec(head)?.[1] ?? '';
-  const payload = JSON.parse(script.slice(head.length)) as unknown;
-  if (!isRecord(payload)) return field('', 'other');
+function pinpointBlock({ head, body }: Script): RequiredField | null {
+  // Общие настройки страницы: язык и адрес.
+  if (/\sid=["']js-react-on-rails-context["']/u.test(head)) return null;
+  const name = /\sdata-component-name=["']?([\w:]+)/u.exec(head)?.[1] ?? '';
+  const payload = JSON.parse(body) as unknown;
+  if (!isRecord(payload)) return UNKNOWN_FIELD;
   // Обязательность файла в блоке не указана: резюме приложение прикладывает всегда.
   if (name === 'Shared::Form::Filefield') return field(payload.labelText, 'file');
   // Обязательный телефон отмечен и подписью в разметке.
   if (name === 'Shared::Form::Phonenumberinput') return null;
-  const details = isRecord(payload.questionDetails) ? payload.questionDetails : null;
-  if (!details) return payload.required === true || name.startsWith(PINPOINT_QUESTION) ? field('', 'other') : null;
+  if (PINPOINT_OPTIONAL.has(name)) return (payload.required ?? false) === false ? null : UNKNOWN_FIELD;
+  const details = name.startsWith(PINPOINT_QUESTION) && isRecord(payload.questionDetails) ? payload.questionDetails : null;
+  if (!details) return UNKNOWN_FIELD;
   // Вопрос, который открывается ответом на другой, без него не показывают.
   if (details.required === false || payload.conditionalQuestionParentQuestionId) return null;
   return field(details.title, PINPOINT_TEXT.has(name.slice(PINPOINT_QUESTION.length)) ? 'text' : 'other');
 }
 
-/** Обязательные поля в самой разметке, кроме контактов: их назвали подписи. */
+/** Чужие значения в кавычках слова `required` не подменяют; важно только `aria-required="false"`. */
+const withoutValues = (tag: string): string =>
+  tag.replace(/"[^"]*"|'[^']*'/gu, (value) => (value.slice(1, -1) === 'false' ? '"false"' : '""'));
+
+/** Обязательные поля в самой разметке, какими бы тегами они ни были; контакты назвали подписи. */
 function pinpointControls(markup: string): RequiredFields {
   return markup
-    .split(/<(?=(?:input|select|textarea)\b)/iu)
+    .split(/<(?=[a-z])/iu)
     .slice(1)
-    .map((part) => /^(?:"[^"]*"|'[^']*'|[^"'>])*/u.exec(part)?.[0] ?? '')
-    .filter((tag) => /\s(?:aria-)?required\b(?!=["']?false)/iu.test(tag))
-    .map((tag) => /\sname=["']([^"']+)/iu.exec(tag)?.[1] ?? '')
+    .map((part) => TAG_HEAD.exec(part)?.[0] ?? part)
+    .filter((tag) => /[\s"'/](?:aria-required\b(?!=["']?false)|required\b)/iu.test(withoutValues(tag)))
+    .map((tag) => /[\s"'/]name=["']([^"']+)/iu.exec(tag)?.[1] ?? '')
     .filter((name) => !PINPOINT_CONTACT.test(name))
     .map((name) =>
       field(name === 'application[process_information]' ? 'Allow us to process your personal information' : name, 'other'),
@@ -239,7 +277,9 @@ function pinpointControls(markup: string): RequiredFields {
 export function pinpointRequired(html: string): RequiredFields | null {
   const start = html.indexOf('id="application-form"');
   if (start < 0) return null;
-  const { markup, scripts } = splitScripts(html.slice(start));
+  const page = splitScripts(html.slice(start));
+  if (!page) return null;
+  const { markup, scripts } = page;
   const contacts = markup
     .split('external-form__label--required')
     .slice(1)
