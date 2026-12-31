@@ -13,6 +13,8 @@
 #     bash openqareer-db-restore-drill full  < ключ-на-stdin
 #  Архив не сохраняется: rclone cat | sha256 | age -d | zstd -d | tar -x прямо в папку проверки.
 #
+#  mail (письма кандидатов и их исходники) — на прод-хосте, как users.
+#
 # Сверяет sha256 с манифестом, разворачивает, накатывает WAL, PRAGMA integrity_check (users)
 # или quick_check (full), печатает итог и всё удаляет. Живую базу не трогает.
 # Восстановление «по-настоящему» (одна команда, ключ age у владельца):
@@ -28,11 +30,11 @@ readonly ROOT="${OPENQAREER_DRILL_DIR:-/var/lib/openqareer-backup}"
 readonly BACKUP_ENV="${OPENQAREER_BACKUP_ENV:-/etc/openqareer/backup.env}"
 readonly LIB="${OPENQAREER_LIB:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")}"
 readonly GIB=$((1024 * 1024 * 1024))
-# Уровень: users (по умолчанию) или full — первый аргумент.
+# Уровень: users (по умолчанию) или full — первый аргумент; mail — письма.
 readonly TIER="${1:-users}"
 # `full verify`: без диска — sha256, age -d, zstd -t и tar -t потоком (архив читаем и не битый).
 readonly MODE="${2:-restore}"
-[[ "$TIER" == users || "$TIER" == full ]] || { printf 'tier: users or full\n' >&2; exit 1; }
+[[ "$TIER" == users || "$TIER" == full || "$TIER" == mail ]] || { printf 'tier: users, full or mail\n' >&2; exit 1; }
 # Полная база: quick_check (integrity_check по 33 ГБ — около 50 мин).
 readonly PRAGMA="$([[ "$TIER" == full ]] && printf quick_check || printf integrity_check)"
 
@@ -106,7 +108,12 @@ else
   actual="$(sha256sum "$drill/archive" | cut -d' ' -f1)"
   [[ "$expected" == "$actual" ]] || { printf 'sha256 mismatch\n' >&2; exit 1; }
   database="$drill/restored.db"
-  age -d -i <(printf '%s\n' "$identity") "$drill/archive" | nice -n 19 zstd -d -q -o "$database"
+  if [[ "$TIER" == mail ]]; then
+    database="$drill/mail.copy.db"
+    age -d -i <(printf '%s\n' "$identity") "$drill/archive" | nice -n 19 zstd -d -q | tar -x -C "$drill"
+  else
+    age -d -i <(printf '%s\n' "$identity") "$drill/archive" | nice -n 19 zstd -d -q -o "$database"
+  fi
   rm -f -- "$drill/archive"
   restored="$(date +%s)"
 fi
@@ -121,8 +128,14 @@ result="$(nice -n 19 ionice -c3 "$NODE" -e '
   const db = new DatabaseSync(process.argv[1], { readOnly: true });
   const check = db.prepare(`PRAGMA ${process.argv[2]}`).all().map((row) => Object.values(row)[0]).join("; ").slice(0, 300);
   const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
-  console.log(JSON.stringify({ check, users: count("users"), candidates: count("candidates"), applications: count("applications"), clusters: count("vacancy_clusters") }));' "$database" "$PRAGMA")"
+  if (process.argv[3] === "mail") {
+    const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type = \u0027table\u0027 AND name NOT LIKE \u0027sqlite_%\u0027 ORDER BY name").all();
+    console.log(JSON.stringify({ check, tables: Object.fromEntries(tables.map(({ name }) => [name, count(name)])) }));
+    process.exit(check === "ok" ? 0 : 1);
+  }
+  console.log(JSON.stringify({ check, users: count("users"), candidates: count("candidates"), applications: count("applications"), clusters: count("vacancy_clusters") }));' "$database" "$PRAGMA" "$TIER")"
 checked="$(date +%s)"
+if [[ "$TIER" == mail ]]; then printf 'mail raw files: %s\n' "$(find "$drill" -mindepth 2 -type f | wc -l | tr -d ' ')"; fi
 printf '{"key":"%s","sha256":"ok","bytes":%s,"downloadSec":%s,"decryptSec":%s,"checkSec":%s,"result":%s}\n' \
   "$key" "$(stat -c %s "$database" 2>/dev/null || stat -f %z "$database")" $((downloaded - started)) $((restored - downloaded)) \
   $((checked - restored)) "$result"
