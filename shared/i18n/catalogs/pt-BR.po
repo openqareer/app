@@ -3048,6 +3048,10 @@ msgid "Некорректный запрос."
 msgstr "Há algo errado com esta solicitação."
 
 #. js-lingui-explicit-id
+msgid "Отклик уже отправлен."
+msgstr "Esta candidatura já foi enviada."
+
+#. js-lingui-explicit-id
 msgid "Результат отклика не записался."
 msgstr "Não foi possível salvar o resultado desta candidatura."
 
@@ -4634,10 +4638,6 @@ msgstr "Confira a estratégia: de 3 a 5 temas, com frequência de uma vez por se
 #. js-lingui-explicit-id
 msgid "Хлебные крошки"
 msgstr "Caminho de navegação"
-
-#. js-lingui-explicit-id
-msgid "Отклик уже отправлен."
-msgstr "Esta candidatura já foi enviada."
 
 #. js-lingui-explicit-id
 msgid "Отклик уже отправляется через hh.ru."
@@ -23358,6 +23358,10 @@ msgstr "{selected} de {max} cargos selecionados"
 #. js-lingui-explicit-id
 msgid "Другие роли на {upgrade}"
 msgstr "Outros cargos no {upgrade}"
+
+#. js-lingui-explicit-id
+msgid "На Free роль можно менять раз в месяц"
+msgstr "No Free, você pode mudar de cargo uma vez por mês"
 
 #. js-lingui-explicit-id
 msgid "Сменить роль можно {day}"
