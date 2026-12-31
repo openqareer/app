@@ -134,6 +134,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_SMM_ENABLED
   OPENQAREER_SOURCE_QUEUE
   OPENQAREER_STALL_PROFILE
+  OPENQAREER_STORE_PACK
   OPENQAREER_TELEGRAM_BOT_TOKEN
   OPENQAREER_TELEGRAM_OWNER_CHAT_ID
   OPENQAREER_TEXT_BULK
@@ -251,6 +252,9 @@ readonly OLD_LIST_SHARE_PATTERN='^([1-9][0-9]?|100)?$'
 # Пока она идёт, запись в занятую базу получает отказ, не дождавшись busy_timeout.
 readonly CPU_PROFILE_KEY='^OPENQAREER_CPU_PROFILE$'
 readonly CPU_PROFILE_PATTERN='^[01]$'
+# Сжатие карточек компаний и журнала разбиений (B878): выключено, только счёт, запись или возврат.
+readonly STORE_PACK_KEY='^OPENQAREER_STORE_PACK$'
+readonly STORE_PACK_PATTERN='^(off|dry|on|back)$'
 # Предел WAL, МБ (B878): 1000–1800, копия людей прерывается при 2 ГБ; 0 — без паузы обслуживания.
 readonly WAL_LIMIT_KEY='^OPENQAREER_WAL_LIMIT_MB$'
 readonly WAL_LIMIT_PATTERN='^(0|1[0-7][0-9]{2}|1800)$'
@@ -437,6 +441,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $CPU_PROFILE_KEY ]]; then
     [[ "$value" =~ $CPU_PROFILE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $STORE_PACK_KEY ]]; then
+    [[ "$value" =~ $STORE_PACK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $WAL_LIMIT_KEY ]]; then
     [[ "$value" =~ $WAL_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $CARD_MERGE_KEY ]]; then

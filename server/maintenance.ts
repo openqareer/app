@@ -76,6 +76,8 @@ import {
 } from './vacancies/foreignSources/foreignSourceSchedule';
 import { createDiskSpaceAlert } from './maintenance/diskSpaceAlert';
 import { expiredPurgeMode, expiredPurgeLimit } from './vacancies/expiredPurge';
+import { storePackMode } from './storePack/packedFields';
+import { scheduleStorePack } from './storePack/storePackSchedule';
 import { scheduleExpiredPurge } from './vacancies/expiredPurgeSchedule';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
 import { SqliteLinkedinPoolRepository } from './linkedinPool/sqliteLinkedinPoolRepository';
@@ -642,8 +644,10 @@ try {
   const compactMode = poolCompactMode(process.env.OPENQAREER_POOL_COMPACT);
   const purgeMode = expiredPurgeMode(process.env.OPENQAREER_EXPIRED_PURGE);
   const twinRows = twinRowsMode(process.env.OPENQAREER_ORACLE_TWIN_ROWS);
+  const storePack = storePackMode(process.env.OPENQAREER_STORE_PACK);
   if (
     compactMode !== 'off' ||
+    storePack !== 'off' ||
     purgeMode !== 'off' ||
     twinRows.kind === 'on' ||
     twinRows.kind === 'back'
@@ -663,6 +667,10 @@ try {
       peopleElsewhere: config.usersDatabase?.kind === 'postgres',
       load: compactLoad.waiting,
     }),
+  );
+  // B878: сжатие карточек компаний и журнала разбиений; включает OPENQAREER_STORE_PACK=dry|on|back.
+  stopJobs.push(
+    scheduleStorePack(semanticDatabase, storePack, log, { load: compactLoad.waiting }),
   );
   // B891: признак «без текста» карточек каталога; включает OPENQAREER_HIDE_NO_TEXT=count|on.
   scheduleCatalogTextScan(

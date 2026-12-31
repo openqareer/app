@@ -18,6 +18,7 @@ import { companyKeyFromName, resolveCompanyFromAggregator } from '../server/comp
 import { atsPublicUrl, atsPublicUrlFromCareers } from '../server/companyDirectory/placement/placementWriter';
 import { runPlacementPublicUrlReconcileTick } from '../server/companyDirectory/placement/placementPublicUrlReconcile';
 import { PLACEMENT_TABLES } from '../server/companyDirectory/placement/placementSchema';
+import { readEvidence } from '../server/storePack/packedFields';
 import { matchField, matchSource } from '../server/vacancies/matchRowTable';
 import { ATS_PROVIDERS } from '../server/vacancies/atsBoardAdapters';
 import {
@@ -293,7 +294,7 @@ function freehireCandidateHasSource(database: DatabaseSync, companyName: string)
     const row = (select.get(key) ?? select.get(key.split('-')[0] ?? '')) as { evidence: string } | undefined;
     if (!row) continue;
     try {
-      const card = JSON.parse(row.evidence) as Record<string, unknown>;
+      const card = JSON.parse(readEvidence(row.evidence)) as Record<string, unknown>;
       const employerSite = card.employerSite && typeof card.employerSite === 'object'
         ? card.employerSite as Record<string, unknown>
         : {};

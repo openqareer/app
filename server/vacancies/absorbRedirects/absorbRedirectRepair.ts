@@ -5,6 +5,7 @@
  * `back` возвращает всё записанное по журналу.
  */
 import type { DatabaseSync } from 'node:sqlite';
+import { readJournalState, type JournalState } from '../../storePack/packedFields';
 import { readDiskCapacity } from '../diskCapacity';
 import { publicCatalogEntrySql } from '../catalogTextHidden';
 import { CRITICAL_FREE_MB, hasWriteRoomMb } from '../diskGuard';
@@ -35,22 +36,41 @@ export interface RepairStepResult {
   readonly ms: number;
 }
 
+interface OldPage {
+  readonly entry_key: string;
+  readonly source_url?: string;
+}
+
+/** Ссылка, которую показывал прежний адрес: первая страница с этим ключом в журнале шага. */
+function prepareOldPages(db: DatabaseSync): (step: string, key: string) => string | undefined {
+  const states = db.prepare(
+    `SELECT old_cluster_json, old_representative, old_keys_json, old_catalog_json
+       FROM cluster_split_journal WHERE step_id = ? ORDER BY id`,
+  );
+  return (step, key) => {
+    for (const row of states.iterate(step) as unknown as Iterable<JournalState>) {
+      const { catalog_entries: pages = [] } = JSON.parse(
+        readJournalState(row).old_catalog_json,
+      ) as { catalog_entries?: readonly OldPage[] };
+      const page = pages.find((entry) => entry.entry_key === key);
+      if (page) return page.source_url;
+    }
+    return undefined;
+  };
+}
+
 function prepareTargetSearch(db: DatabaseSync) {
   const holders = db.prepare(
     `SELECT cluster_id AS id, source_url AS url
        FROM vacancy_cluster_keys JOIN catalog_entries USING (cluster_id)
       WHERE kind = 'member' AND key = ? AND ${publicCatalogEntrySql()} ORDER BY 1`,
   );
-  const oldPage = db.prepare(
-    `SELECT json_extract(e.value, '$.source_url') AS url
-       FROM cluster_split_journal j, json_each(j.old_catalog_json, '$.catalog_entries') e
-      WHERE j.step_id = ? AND json_extract(e.value, '$.entry_key') = ? LIMIT 1`,
-  );
+  const oldUrl = prepareOldPages(db);
   return ({ new_cluster_id: goneId, step_id: step, old_key: key }: RedirectRow) => {
     const found = holders.all(goneId.slice(CLUSTER_PREFIX.length)) as { id: string; url: string }[];
     if (found.length === 0) return undefined;
-    const old = oldPage.get(step, key) as { url: string } | undefined;
-    return found.find((holder) => holder.id !== goneId && isSameAd(old?.url, holder.url))?.id;
+    const old = oldUrl(step, key);
+    return found.find((holder) => holder.id !== goneId && isSameAd(old, holder.url))?.id;
   };
 }
 

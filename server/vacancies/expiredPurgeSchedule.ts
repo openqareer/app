@@ -14,7 +14,7 @@ const AFTER_FAILURE_MS = 60 * 60_000;
 const FIRST_STEP_MS = 2 * 60_000;
 const REPORT_EVERY_STEPS = 500;
 /** Расчёт главной, карта сайта и отчёт рынка: читают диск минутами и держат WAL. */
-const YIELD_TO = ['landing-stats', 'catalog-sitemaps', 'market-report'] as const;
+export const YIELD_TO = ['landing-stats', 'catalog-sitemaps', 'market-report'] as const;
 
 interface PurgeLog {
   info(context: Record<string, unknown>, message: string): void;

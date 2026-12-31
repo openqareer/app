@@ -125,6 +125,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_SMM_CHAT_ID: '42',
   OPENQAREER_SMM_ENABLED: 'true',
   OPENQAREER_SOURCE_QUEUE: 'off',
+  OPENQAREER_STORE_PACK: 'dry',
   OPENQAREER_STALL_PROFILE: '1',
   OPENQAREER_TELEGRAM_BOT_TOKEN: '1:abc',
   OPENQAREER_TELEGRAM_OWNER_CHAT_ID: '42',
@@ -232,6 +233,20 @@ describe('openqareer-env-set: минута профиля процессора (
   it.each(['2', 'on', 'true', '01', ''])('не принимает %j и файл не меняет', (value) => {
     const file = envFile();
     expect(() => run(`OPENQAREER_CPU_PROFILE=${value}\n`, file)).toThrow(/unexpected shape/u);
+    expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
+  });
+});
+
+describe('openqareer-env-set: сжатие служебных хранилищ (B878)', () => {
+  it.each(['off', 'dry', 'on', 'back'])('принимает %s', (value) => {
+    expect(run(`OPENQAREER_STORE_PACK=${value}\n`, envFile())).toContain(
+      'OPENQAREER_STORE_PACK set',
+    );
+  });
+
+  it.each(['count', '1', 'ON', 'on ', ''])('не принимает %j и файл не меняет', (value) => {
+    const file = envFile();
+    expect(() => run(`OPENQAREER_STORE_PACK=${value}\n`, file)).toThrow(/unexpected shape/u);
     expect(readFileSync(file, 'utf8')).toBe('OPENQAREER_AI_MODEL=gpt-5.6-luna\n');
   });
 });

@@ -1,5 +1,6 @@
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { strictNameKey } from '../placement/aggregatorLinkage';
+import { readEvidence } from '../../storePack/packedFields';
 import { cardSources, sourceExamples, type CardObservation, type CardSource } from './cardSources';
 import { COMPANY_SOURCE_TABLES } from './companySourceSchema';
 
@@ -171,7 +172,7 @@ class CardReader {
       ({ slug }): Card => ({ slug, evidence: 'card' }),
     );
     const card = this.namesake.get(companyKey) as { evidence: string } | undefined;
-    return card && sameName(nameOnCard(card.evidence), company.name)
+    return card && sameName(nameOnCard(readEvidence(card.evidence)), company.name)
       ? [...owned, { slug: companyKey, evidence: 'card+name' }]
       : owned;
   }
@@ -186,7 +187,7 @@ class CardReader {
     return new Map(
       cards.flatMap(({ slug }) => {
         const row = this.evidence.get(slug) as { evidence: string } | undefined;
-        return row ? [...sourceExamples(row.evidence, sources)] : [];
+        return row ? [...sourceExamples(readEvidence(row.evidence), sources)] : [];
       }),
     );
   }

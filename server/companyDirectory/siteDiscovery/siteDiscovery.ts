@@ -7,6 +7,7 @@ import { recordCompanyPlacements } from '../placement/placementWriter';
 import type { DatabaseSync } from 'node:sqlite';
 import { isPublicHost, resolvesPublic } from '../../connectors/publicHost';
 import { guardWebFetch } from '../../connectors/publicFetch';
+import { evidenceHasBoardsSql } from '../../storePack/packedFields';
 import type { BoardCandidate } from './atsBoards';
 
 export interface PendingCompany {
@@ -126,7 +127,7 @@ export function readPendingPage(
         FROM company_directory d
         ${hasCards ? `LEFT JOIN freehire_company_source_candidates f
           ON f.slug = json_extract(d.evidence, '$.freehire.value')
-          AND json_array_length(f.evidence, '$.boards') > 0` : ''}
+          AND ${evidenceHasBoardsSql('f.evidence')}` : ''}
         WHERE d.company_key > ? AND ${PENDING_WHERE} AND ${eligible} ${directFilter}
           ${untilKey === undefined ? '' : 'AND d.company_key <= ?'} ORDER BY d.company_key LIMIT ?`,
     )

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { FreehirePagesClient } from './freehirePagesClient';
 import { SHARD } from './freehirePagesSchedule';
+import { countUnresolvedApplyUrlJobs } from './unresolvedApplyUrlJobs';
 
 interface CandidateSlugSnapshot {
   rowCount: number;
@@ -78,18 +79,7 @@ function readCandidateSlugSnapshot(databasePath: string): CandidateSlugSnapshot 
     const directorySlugsAdded = freehireDirectorySlugs.filter(
       (slug) => !candidateSlugs.has(slug),
     ).length;
-    const unresolvedApplyUrlJobs = (
-      database
-        .prepare(
-          `SELECT count(*) AS count
-          FROM freehire_company_source_candidates AS c,
-               json_each(c.evidence, '$.jobs') AS job
-          WHERE coalesce(json_extract(job.value, '$.applyUrl'), '') <> ''
-            AND coalesce(json_extract(job.value, '$.url'), '') = ''
-            AND coalesce(json_extract(job.value, '$.resolvedUrl'), '') = ''`,
-        )
-        .get() as { count: number }
-    ).count;
+    const unresolvedApplyUrlJobs = countUnresolvedApplyUrlJobs(database);
     if (slugs.length !== rowCount)
       throw new Error('Candidate table changed during worklist export');
     const freehireDirectoryRows = freehireDirectorySlugs.length;
