@@ -561,7 +561,7 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
 /** Шаг «Анкета»; форма сайта работодателя в приложении сначала читается (B787). */
 function FormBody({ body }: { readonly body: BodyProps }) {
   const { questionnaire, ask, ats } = body;
-  const kind = ats.apply?.state.kind;
+  const kind = ats.reads ? ats.apply?.state.kind : undefined;
   if (kind === 'reading') return <LoadingApply />;
   if (kind === 'read_failed' && ats.apply) {
     return <ReadFailed apply={ats.apply} url={body.head.url} />;
@@ -573,7 +573,7 @@ function FormBody({ body }: { readonly body: BodyProps }) {
       form={questionnaire.form}
       visibility={ask.visibility}
       rejected={ats.apply ? { host: ats.apply.host, answers: ats.apply.rejected } : undefined}
-      viaApp={kind ? (canSendAts(kind) ? 'open' : 'locked') : undefined}
+      viaApp={ats.apply ? (!kind || canSendAts(kind) ? 'open' : 'locked') : undefined}
       onSend={ask.sendWithForm}
     />
   );
@@ -644,12 +644,12 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     resumeOk: body.resumeOk,
     resume: body.resume,
     resumeSeen: body.resumeSeen,
-    onSite: Boolean(body.manual ?? body.ats.apply),
+    ...{ onSite: Boolean(body.manual ?? body.ats.apply), viaApp: body.ats.apply !== null },
     inline,
     ...siteLink(body, onHh, url),
     ...{ sentNote: body.sentNote, ...(onHh && vpn ? { hold: <HhVpnLine /> } : {}) },
     onApply: body.onLetterSend,
-    hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
+    hasForm: Boolean(flow.questionnaire.form ?? (body.ats.reads && body.ats.apply)),
     formFailed: body.ats.apply?.state.kind === 'read_failed',
     facts: (
       <LetterFacts

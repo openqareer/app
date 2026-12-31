@@ -97,6 +97,18 @@ test.describe('B787: отклик на сайте работодателя в п
     expect(calls).toContain('form submitted');
   });
 
+  test('B1018: письмо не одобрено — вечной загрузки и просьбы вставлять нет', async ({
+    page,
+  }, info) => {
+    await open(page, 'letter', { approved: false });
+    await expect(page.locator('[data-block="letter"]')).toBeVisible();
+    await expect(page.getByText(/^Загружаем отклик/u)).toHaveCount(0);
+    await expect(page.getByText('Резюме и письмо вставьте в форму на сайте')).toHaveCount(0);
+    expect(await commands(page, 'ats_form_open')).toHaveLength(0);
+    await expectLayout(page);
+    await shot(page, 'unapproved', info.project.name);
+  });
+
   test('«Отправка»: неотвеченный вопрос ведёт в анкету', async ({ page }, info) => {
     await open(page, 'send');
     await expect(page.getByRole('button', { name: 'Ответить · 1 вопрос' })).toBeVisible();
