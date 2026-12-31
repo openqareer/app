@@ -73,13 +73,15 @@ const yearsText = (months: number): string => `${(months / 12).toFixed(1)} years
 function withPeriods(lines: readonly string[], now: Date): readonly string[] {
   const spans = lines.flatMap((line) => [monthsOf(line, now)].filter((span) => span !== null));
   if (spans.length === 0) return lines;
+  // Какое место последнее, модель по датам не сверяет: отмечает сервер.
+  const latest = Math.max(...spans.map(([, end]) => end));
   const total = [...spans]
     .sort(([left], [right]) => left - right)
     .reduce(({ sum, until }, [start, end]) => ({ sum: sum + Math.max(0, end - Math.max(start, until)), until: Math.max(until, end) }), { sum: 0, until: 0 }).sum;
   return [
     ...lines.map((line) => {
       const span = monthsOf(line, now);
-      return span ? `${line} (${yearsText(span[1] - span[0])})` : line;
+      return span ? `${line} (${span[1] === latest ? 'latest job' : 'earlier job'}, ${yearsText(span[1] - span[0])})` : line;
     }),
     `Total length of all work: ${yearsText(total)}`,
   ];
@@ -101,7 +103,7 @@ For each claim give:
 - "lines": the numbers of the profile lines that state it;
 - "ok": true only if those lines state the same thing about the same place of work.
 
-"ok" is false when: the title is higher or different from the profile (manager is not director, participant is not head); the verb claims a bigger part than the profile (the profile says took part, helped or was responsible for one module, the letter says led, headed or implemented the whole); the company is not where it happened or is absent; the length or dates do not follow from the profile (the years in brackets and the total are already computed; a total is not the length of one role or one field); a number, unit, direction or what it measures differs; the result or skill is not in the profile; a goal, wish or training is presented as experience. If unsure, "ok" is false.
+"ok" is false when: the title is higher or different from the profile (manager is not director, participant is not head); the verb claims a bigger part than the profile (the profile says took part, helped or was responsible for one module, the letter says led, headed or implemented the whole); the company is not where it happened or is absent; the length or dates do not follow from the profile (the years in brackets and the total are already computed; a total is not the length of one role or one field); a number, unit, direction or what it measures differs, even when the number itself is in the profile (revenue, a credit line, a deal or savings is not a budget or P&L; clients, users or contractors are not a team); a job is called the most recent, last or current one ("most recently", "currently", "последнее место", "сейчас") but its line says "earlier job"; the result or skill is not in the profile; a goal, wish or training is presented as experience. If unsure, "ok" is false.
 
 "ok" is true for: a translation or transliteration, a synonym, a shortened or rounded wording that claims no more than the profile, a difference correctly computed from two numbers of the same profile line (from 90 to 60 is down by 30), a length of experience equal to or SHORTER than the computed years of the named place or field, it need not match them (computed 7.4 years: "five years" and "seven years" are true, "nine years" is false); "headed", "led", "ran" or "managed" when the profile title itself is the head, chief or manager of that same unit or project, or the profile says the candidate launched or managed it.
 
@@ -183,10 +185,23 @@ const yearsOf = (text: string): readonly number[] =>
 const YEARS_ROUNDING = 0.6;
 const COMPUTED = /([\d.]+) years\)?$/gmu;
 
-/** Стаж не длиннее дат в названных строках; без дат в них — не длиннее всей работы. */
+/** Заголовки мест, чья компания названа в тексте: основа слова без окончания. */
+function placesIn(text: string, source: string): string {
+  const said = plain(text);
+  return source
+    .split('\n')
+    .filter((line) => {
+      const words = (plain(line).split(/ [|·] /u)[1] ?? '').split(' ').filter((word) => word.length > 2);
+      return line.startsWith('## ') && line.endsWith(' years)') && words.length > 0 && words.every((word) => said.includes(word.slice(0, Math.max(4, word.length - 2))));
+    })
+    .join('\n');
+}
+
+/** Стаж не длиннее дат в названных строках; без дат в них — не длиннее всей работы. Общий срок компанию не подтверждает. */
 function isLengthBacked(text: string, source: string, profile: readonly NumberedLine[]): boolean {
-  const known = new Set(yearsOf(source));
-  const counted = [...source.matchAll(COMPUTED)].map(([, years]) => Number(years));
+  const dated = placesIn(text, source) || source;
+  const known = new Set(yearsOf(dated));
+  const counted = [...dated.matchAll(COMPUTED)].map(([, years]) => Number(years));
   const total = Number(/([\d.]+) years$/u.exec(profile.at(-1)?.text ?? '')?.[1] ?? 0);
   const limit = counted.length > 0 ? Math.min(total, counted.reduce((sum, one) => sum + one, 0)) : total;
   return yearsOf(text).every((years) => known.has(years) || years <= limit + YEARS_ROUNDING);
@@ -224,11 +239,67 @@ function withYearParts(text: string, sentence: string): string {
   });
 }
 
+const DEPUTY =
+  /(?<!\p{L})(?:зам(?:\.|(?:директор|руководител|начальник)\p{L}*|(?!\p{L}))|(?:заместител\p{L}*|помощник\p{L}*|и\. ?о\.|deputy|assistant|acting)(?!\p{L}))/iu;
+const ROLE =
+  /(?<!\p{L})(?:(директор)(?:ом)?|(руководител)(?:ь|ем)|(начальник)(?:ом)?|(director|head|chief|ceo|cfo|cio|cto|coo|cmo|manager))(?!\p{L})/giu;
+/** Перед должностью видно, что она чужая: «с финансовым директором». */
+const TOGETHER_BEFORE = /(?<!\p{L})(?:со?|под|перед|над) (?:\p{L}+(?:ым|им|ой) ){0,2}$/iu;
+/** «Заказчиком был директор», «supported the CFO», «Deputy CFO». */
+const OTHERS_BEFORE =
+  /(?<!\p{L})(?:(?:был|была) (?:\p{L}+(?:ый|ий) )?|(?:to|with|for|of|by|supported|assisted|advised|helped) (?:(?:an?|the|our|my|its) )?(?:(?!(?:as|and) )[\p{L}'’]+ ){0,2}|(?:deputy|assistant|acting) (?:\p{L}+ ){0,2})$/iu;
+/** «Я был директор», «promoted to Sales Director», «the position of CFO» — о себе. */
+const OWN_BEFORE =
+  /(?<!\p{L})(?:я (?:был|была) (?:\p{L}+ )?|(?:promoted to|(?:position|role|title|post) of) (?:(?:an?|the) )?(?:\p{L}+ ){0,2})$/iu;
+/** После должности — что этот человек сделал: «директор поручил мне», «the CFO requested»; «Director I approved» — о себе. */
+const OTHERS_AFTER =
+  /^(?: (?!(?:и|я|and|i) )\p{L}+){0,3}? (?:поручи|проси|попроси|назначи|довери|утверди|одобри|пригласи|постави|отмети|request|ask|approv|want|requir|entrust|appoint)\p{L}*/iu;
+const NEAR = 80;
+/** Равные должности на двух языках: письмо бывает английским при русском профиле. */
+const SAME_RANK = [
+  { any: /директор|(?<!\p{L})(?:director|chief|ceo|cfo|cio|cto|coo|cmo)(?!\p{L})/iu, own: /(?<!\p{L})(?:директор|director|chief|ceo|cfo|cio|cto|coo|cmo)(?!\p{L})/iu },
+  { any: /руководител|начальник|(?<!\p{L})(?:head|chief|manager)(?!\p{L})/iu, own: /(?<!\p{L})(?:руководитель|начальник|head|chief|manager)(?!\p{L})/iu },
+];
+
+/** Должности, которые фраза приписывает самому кандидату. */
+function ownRoles(sentence: string): readonly string[] {
+  return [...sentence.matchAll(ROLE)].flatMap((found) => {
+    const before = sentence.slice(Math.max(0, found.index - NEAR), found.index);
+    const after = sentence.slice(found.index + found[0].length, found.index + found[0].length + NEAR);
+    // «Был директором» — всегда о себе, если не «с директором».
+    const isOthers = /(?:ом|ем)$/iu.test(found[0])
+      ? TOGETHER_BEFORE.test(before)
+      : !OWN_BEFORE.test(before) && (OTHERS_AFTER.test(after) || OTHERS_BEFORE.test(before));
+    return isOthers ? [] : [(found.slice(1).find(Boolean) ?? '').toLocaleLowerCase()];
+  });
+}
+
+/** «Заместитель генерального и финансового директора» — заместитель у обоих, «Deputy CEO and Head of Strategy» — две должности. */
+function isOwnRank(title: string, own: RegExp): boolean {
+  if (!DEPUTY.test(title)) return true;
+  if (/(?<!\p{L})(?:deputy|assistant) to(?!\p{L})/iu.test(title)) return false;
+  return title.split(/,|\/|&| и | and /u).some((part) => own.test(part) && !DEPUTY.test(part));
+}
+
+/** «Заместитель директора» не подтверждает «директора». */
+function isRankBacked(text: string, sentence: string, source: string): boolean {
+  if (DEPUTY.test(text)) return true;
+  // Модель выделяет и одну должность, «CFO at Acme»: чья она, видно только из всего предложения.
+  const own = ownRoles(sentence.includes(text) ? sentence : text);
+  const role = ownRoles(text).find((one) => own.includes(one));
+  if (!role) return true;
+  const titles = source.split('\n').flatMap((line) => (line.startsWith('## ') ? [line.split(/ [|·] /u)[0] ?? ''] : []));
+  const same = SAME_RANK.filter(({ any }) => any.test(role)).flatMap((rank) =>
+    titles.filter((title) => rank.any.test(title)).map((title) => isOwnRank(title, rank.own)),
+  );
+  return same.length === 0 || same.includes(true);
+}
+
 function isBacked({ text: said, lines, ok }: Claim, sentence: string, profile: readonly NumberedLine[], differences: ReadonlySet<string>): boolean {
   if (!ok || lines.length === 0 || lines.some((n) => !profile[n - 1])) return false;
   const source = backing([...new Set(lines)], profile);
   const text = withYearParts(said, sentence);
-  if (!isLengthBacked(text, source, profile)) return false;
+  if (!isLengthBacked(text, source, profile) || !isRankBacked(said, sentence, source)) return false;
   // Число словами сервер сверяет так же, как цифрами.
   const known = new Set(digitsOf(`${source}\n${withWrittenNumbers(source)}`));
   return digitsOf(withWrittenNumbers(withoutYears(withWrittenYears(text)))).every((one) => known.has(one) || differences.has(one));
