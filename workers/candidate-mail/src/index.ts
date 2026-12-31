@@ -27,6 +27,8 @@ const SERVER_TIMEOUT_MS = 10_000;
 const RETRY_PAUSES_MS = [2_000, 5_000] as const;
 /** На бесплатном тарифе 10 мс процессора на письмо: большое тело не уложится и пропадёт без понятного отказа. */
 export const LETTER_MAX_BYTES = 10 * 1_024 * 1_024;
+/** Заголовки письма и письмо с кодом входят сюда целиком. То же число — в `server/candidateMail/mailSignature.ts`. */
+const SIGNED_HEAD_BYTES = 256 * 1_024;
 const RESULTS = ['stored', 'duplicate', 'unknown', 'closed', 'overflow'] as const;
 type Result = (typeof RESULTS)[number];
 /** Вид адреса кандидата — тот же, что в `server/candidateMail/mailAddress.ts`. Служебная почта на сервер не ходит. */
@@ -36,7 +38,7 @@ export const isCandidateAddress = (address: string): boolean => CANDIDATE_ADDRES
 
 const hex = (bytes: ArrayBuffer): string => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
-/** Подпись закрывает адреса, время и длину; отпечаток тела не считаем: на него ушёл бы весь запас процессора, тело защищает HTTPS. */
+/** Подпись закрывает адреса, время, длину и начало тела: отпечаток всего большого письма забрал бы весь запас процессора. */
 async function signedRequest(env: WorkerEnv, message: IncomingMessage): Promise<RequestInit> {
   const raw = await new Response(message.raw).arrayBuffer();
   const now = String(Date.now());
@@ -47,6 +49,7 @@ async function signedRequest(env: WorkerEnv, message: IncomingMessage): Promise<
     'x-oq-to': encodeURIComponent(message.to),
     'x-oq-from': encodeURIComponent(message.from),
     'x-oq-length': String(raw.byteLength),
+    'x-oq-head': hex(await crypto.subtle.digest('SHA-256', new Uint8Array(raw, 0, Math.min(raw.byteLength, SIGNED_HEAD_BYTES)))),
   };
   const secret = Uint8Array.from(atob(env.KEY), (char) => char.charCodeAt(0));
   const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
