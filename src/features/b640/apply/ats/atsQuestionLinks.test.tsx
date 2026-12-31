@@ -13,7 +13,8 @@ const field = (kind: AtsField['kind'], anchors: AtsField['anchors']): AtsField =
   kind,
   anchors,
 });
-const questions = (one: AtsField) => atsFormInput('https://jobs.lever.co/acme/1', [one], {}).questions;
+const questions = (one: AtsField) =>
+  atsFormInput('https://jobs.lever.co/acme/1', [one], {}).questions;
 
 let view: Mounted | null = null;
 afterEach(() => {
@@ -50,8 +51,8 @@ describe('B1012: ссылки у вопроса-согласия', () => {
       />,
     );
     const links = [...view.container.querySelectorAll('a')];
-    expect(links.map((link) => [link.textContent, link.getAttribute('href'), link.target])).toEqual([
-      ['Privacy Statement', POLICY, '_blank'],
-    ]);
+    expect(links.map((link) => [link.textContent, link.getAttribute('href'), link.target])).toEqual(
+      [['Privacy Statement', POLICY, '_blank']],
+    );
   });
 });

@@ -175,7 +175,10 @@ export function useQuestionnaire(vacancyId: string): QuestionnaireState {
       markQuestionnaireSubmitted(vacancyId)
         .then(() => setSubmitted({ kind: 'done' }))
         .catch((reason: unknown) =>
-          setSubmitted({ kind: 'error', text: apiErrorMessage(reason, t('Отметка не сохранилась.')) }),
+          setSubmitted({
+            kind: 'error',
+            text: apiErrorMessage(reason, t('Отметка не сохранилась.')),
+          }),
         );
     },
     ...formTakers(vacancyId, queue, replaceData),
@@ -237,16 +240,24 @@ function Question({ question, suggestion, hint, state, rejected }: QuestionProps
   const value = answerOf(state.draft, question.id);
   const badNumber = isBadNumber(question, value);
   const invalid = badNumber || rejected?.answers.get(question.id) === value;
-  const problem = badNumber ? numberRule(question) : t('{host} не принял ответ', { host: rejected?.host ?? '' });
+  const problem = badNumber
+    ? numberRule(question)
+    : t('{host} не принял ответ', { host: rejected?.host ?? '' });
   return (
     <li className="qa">
       <div className="qa-q">
-        <span>{inline && question.required ? `${shownQuestionText(question)} *` : shownQuestionText(question)}</span>
+        <span>
+          {inline && question.required
+            ? `${shownQuestionText(question)} *`
+            : shownQuestionText(question)}
+        </span>
         {suggestion && value === suggestion.text ? (
           <InfoTip label={t('Откуда ответ')} text={`${suggestion.source}: ${suggestion.text}`} />
         ) : null}
         {hint && !value.trim() ? <span className="tag part">{t('нужно ответить')}</span> : null}
-        {question.required || inline ? null : <span className="tag src">{t('необязательный')}</span>}
+        {question.required || inline ? null : (
+          <span className="tag src">{t('необязательный')}</span>
+        )}
       </div>
       <QuestionLinks links={question.links} />
       <div className="field">
@@ -330,7 +341,8 @@ function FormActions({ form, ready, state, onSend, declined }: ActionsProps) {
           onClick={() => focusField(`qa-${ready.nextRequired?.id}`)}
         >
           <span>
-            {t('Ответьте')}<span className="qa-must"> {t('на обязательные')}</span>
+            {t('Ответьте')}
+            <span className="qa-must"> {t('на обязательные')}</span>
             {` · ${ready.missingRequired}`}
           </span>
         </Button>
@@ -445,9 +457,15 @@ function FormSide(props: {
   return (
     <aside className="qa-side" aria-label={t('Готовность анкеты')}>
       <p className="qa-count">
-        {rich(t('<b>{answered} из {total}</b> готовы', { answered: props.ready.answered, total: props.ready.total }), {
-          b: (text) => <b className="num">{text}</b>,
-        })}
+        {rich(
+          t('<b>{answered} из {total}</b> готовы', {
+            answered: props.ready.answered,
+            total: props.ready.total,
+          }),
+          {
+            b: (text) => <b className="num">{text}</b>,
+          },
+        )}
       </p>
       <SiteLink form={props.form} onSend={props.onSend} />
     </aside>

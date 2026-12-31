@@ -42,7 +42,11 @@ function Chips({ question, value, onPick }: ItemProps & Pick<InlineQuestionsProp
     <li className="ap-q">
       <b>{questionTitle(question)}</b>
       <QuestionLinks links={question.links} />
-      <div className="chips" role="group" aria-label={t('Ваш ответ: {text}', { text: shownQuestionText(question) })}>
+      <div
+        className="chips"
+        role="group"
+        aria-label={t('Ваш ответ: {text}', { text: shownQuestionText(question) })}
+      >
         {shown.map((option, index) => (
           <button
             className="chip"
@@ -115,7 +119,9 @@ export function InlineQuestions(props: InlineQuestionsProps) {
     <section className="lead" aria-labelledby="qb-title">
       <div className="ap-sec-h">
         <h2 id="qb-title">{t('Вопросы работодателя')}</h2>
-        {questions.some((question) => question.required) ? <span>{t('* обязательные')}</span> : null}
+        {questions.some((question) => question.required) ? (
+          <span>{t('* обязательные')}</span>
+        ) : null}
       </div>
       <ul className="ap-qs">
         {questions.map((question) =>

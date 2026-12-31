@@ -647,11 +647,21 @@ describe('B787: форма работодателя из приложения', 
         },
       ],
     });
-    const read = await call(app, 'PUT', url('v1', '/ats-form'), flagged, form('https://acme.example/p'));
+    const read = await call(
+      app,
+      'PUT',
+      url('v1', '/ats-form'),
+      flagged,
+      form('https://acme.example/p'),
+    );
     expect(read.statusCode).toBe(200);
-    expect(read.json().data.questions[0].links).toEqual([{ url: 'https://acme.example/p', text: 'Privacy Statement' }]);
+    expect(read.json().data.questions[0].links).toEqual([
+      { url: 'https://acme.example/p', text: 'Privacy Statement' },
+    ]);
     for (const bad of ['http://acme.example/p', 'javascript:alert(1)'])
-      expect((await call(app, 'PUT', url('v1', '/ats-form'), flagged, form(bad))).statusCode).toBe(400);
+      expect((await call(app, 'PUT', url('v1', '/ats-form'), flagged, form(bad))).statusCode).toBe(
+        400,
+      );
   });
 
   it('не спрашивает второй раз то, что отвечено у другой вакансии', async () => {

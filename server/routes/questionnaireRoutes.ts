@@ -125,7 +125,6 @@ export const answersSchema = z
   })
   .strict();
 
-
 /** Вариантов во всей анкете: строка остаётся в пределах десятков килобайт. */
 const HH_FORM_MAX_OPTIONS = 600;
 
@@ -479,7 +478,11 @@ const putAnswers: Handler = async (deps, request, reply) => {
   const named = new Set(sent.map((answer) => answer.questionId));
   // Список вопросов мог смениться, пока форма открыта: о чём клиент не знал, то он и не стёр.
   const kept = stored.answers.filter((answer) => !named.has(answer.questionId));
-  const facts = profileFacts(deps, who, deps.candidateStore.decisionProfileRepo.get(who.candidateId));
+  const facts = profileFacts(
+    deps,
+    who,
+    deps.candidateStore.decisionProfileRepo.get(who.candidateId),
+  );
   const typed = markOwnCity(withoutLive(sent, shown), stored.questions, facts);
   const answers = answersToStore(stored.questions, [...kept, ...typed]);
   rememberWorkRights(deps, who, stored.questions, answers, shown);
@@ -567,8 +570,12 @@ const postSubmitted: Handler = async (deps, request, reply) => {
     const sent = questionnaireView(deps, who, stored, { state: 'ready', formUrl: null });
     if (sent.suggestions.some((item) => item.live)) {
       const cleared = stored.answers.filter((answer) => !answer.text);
-      const own = new Set(stored.answers.filter((answer) => answer.own).map(({ questionId }) => questionId));
-      const final = sent.answers.map((answer) => (own.has(answer.questionId) ? { ...answer, own: true as const } : answer));
+      const own = new Set(
+        stored.answers.filter((answer) => answer.own).map(({ questionId }) => questionId),
+      );
+      const final = sent.answers.map((answer) =>
+        own.has(answer.questionId) ? { ...answer, own: true as const } : answer,
+      );
       deps.forms.saveAnswers(who.candidateId, who.vacancyId, [...final, ...cleared]);
     }
   }

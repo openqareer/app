@@ -134,7 +134,9 @@ function linksOf({ kind, anchors = [] }: AtsField): Pick<QuestionnaireQuestion, 
   if (kind !== 'checkbox') return {};
   const links = anchors
     .map(({ url, text }) => ({ url, text: clip(tidy(text), OPTION_MAX) }))
-    .filter(({ url, text }) => text && url.startsWith('https://') && url.length <= FORM_URL_MAX_LENGTH)
+    .filter(
+      ({ url, text }) => text && url.startsWith('https://') && url.length <= FORM_URL_MAX_LENGTH,
+    )
     .slice(0, QUESTION_LINKS_MAX);
   return links.length > 0 ? { links } : {};
 }
