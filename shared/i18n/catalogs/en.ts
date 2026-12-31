@@ -784,6 +784,7 @@
 "Ссылка недействительна. Запросите новую.":["This link is no longer valid. Request a new one."],\
 "Текущий пароль указан неверно.":["The current password is incorrect."],\
 "Этот email уже связан с другим аккаунтом.":["This email is already linked to another account."],\
+"Проверьте роли, совпадение и площадки.":["Check the roles, match and job sites."],\
 "Исход отклика не записался.":["The application result wasn’t recorded."],\
 "Исход отклика уже записан.":["The result of this application is already saved."],\
 "Неверный запрос.":["Invalid request."],\
@@ -898,7 +899,6 @@
 "Передайте до 100 своих карточек с отказом.":["Send up to 100 of your rejected applications."],\
 "Проверьте действие очереди.":["Check the queue action."],\
 "Проверьте режим и обязательные согласия.":["Check the mode and the required consents."],\
-"Проверьте роли, совпадение и площадки.":["Check the roles, match and job sites."],\
 "Проверьте список вакансий и материалы.":["Check the job list and materials."],\
 "Проверьте текст письма.":["Check the letter text."],\
 "Проверьте фильтр и массовое действие.":["Check the filter and the bulk action."],\
@@ -5070,6 +5070,12 @@
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
+"Вам есть 18 лет?":["Are you 18 or older?"],\
+"Можно присылать вам SMS об отклике?":["Can employers text you about your application?"],\
+"Можно проверить вашу биографию и запросить отзыв у прежних работодателей?":["Can employers run a background check and contact your previous employers?"],\
+"Ответы для форм работодателей":["Answers for employer forms"],\
+"Принимаете правила компании и неразглашение на время отбора?":["Do you accept company rules and confidentiality during the hiring process?"],\
+"Согласны решать споры с работодателем в арбитраже, а не в суде?":["Do you agree to settle disputes with the employer in arbitration rather than in court?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," rejection"],"other":["#"," rejections"]}],": what to fix"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Offer"],"other":["Offers"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Auto-apply is counted separately. These numbers leave out ",["sent","plural",{"one":["#"," automatic application"],"other":["#"," automatic applications"]}]," and ",["answers","plural",{"one":["#"," reply"],"other":["#"," replies"]}]," to them."],\
@@ -5085,6 +5091,7 @@
 "Другой способ":["Another way"],\
 "Подготовиться к интервью":["Prepare for the interview"],\
 "Открываем…":["Opening…"],\
+"{count, plural, one {Под правило подходит # вакансия} few {Под правило подходят # вакансии} many {Под правило подходит # вакансий} other {Под правило подходит # вакансии}}":[["count","plural",{"one":["#"," job matches your rule"],"other":["#"," jobs match your rule"]}]],\
 "Добавить отклик":["Add application"],\
 "Добавить отклик вручную":["Add application manually"],\
 "Откликов пока нет":["No applications yet"],\
@@ -5156,11 +5163,13 @@
 "Не подходит":["Not a fit"],\
 "Отмечено: готово":["Saved: done"],\
 "Отмечено: не подходит":["Saved: not for me"],\
+"Обновите согласие, чтобы откликаться и там, где сайт просит принять его условия":["Update your consent to also apply where the site asks you to accept its terms"],\
 "Укажите страны, где у вас есть право на работу":["Add the countries where you have the right to work"],\
 "Заметки не загрузились.":["Notes didn’t load."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru didn’t confirm your application, check it on hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru accepted the application without a letter, check it on hh.ru"],\
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn didn’t confirm your application, check it on LinkedIn"],\
+"{company}: в письме есть факт, которого нет в профиле: «{fact}»":[["company"],": the cover letter states something your profile doesn’t: “",["fact"],"”"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": the form needs your consent, application not sent"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": the job is in another city, application not sent"],\
 "{company}: на сайте нужен вход, отклик не отправлен":[["company"],": the site requires signing in, application not sent"],\
@@ -5173,18 +5182,26 @@
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": your resume is hidden on hh.ru, application not sent"],\
 "{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": the site asks you to pass a check, application not sent"],\
 "{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": the employer’s site didn’t confirm your application, please check it"],\
+"{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}":[["count","plural",{"one":["#"," application needs"],"other":["#"," applications need"]}]," your answers for forms: ",["topics"]],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," application is"],"other":["#"," applications are"]}]," waiting to be sent: open the app on your computer"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["No reply yet to your last ","#"," automatic application"],"other":["No reply yet to your last ","#"," automatic applications"]}]],\
 "LinkedIn просит пройти проверку":["LinkedIn asks you to pass a check"],\
+"SMS об отклике":["texts about the application"],\
 "Автоотклики доступны на тарифе Max":["Auto-apply is available on Max"],\
 "Автоотклики ждут вашего согласия на отправку":["Auto-apply needs your consent to send applications"],\
 "Автоотклики этого месяца закончились":["You’ve used all automatic applications for this month"],\
+"арбитраж":["arbitration"],\
+"возраст":["age"],\
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Sign in to hh.ru to continue auto-apply"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Sign in to LinkedIn to continue auto-apply there"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Switch LinkedIn to English to continue auto-apply there"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Update the OpenQareer app to continue auto-apply"],\
 "Подтвердите резюме на hh.ru для автооткликов":["Confirm your hh.ru resume for auto-apply"],\
+"правила компании":["company rules"],\
+"проверка биографии":["background check"],\
 "Сайты работодателей":["Employer sites"],\
+"Подтверждение сведений":["Confirmation of accuracy"],\
+"Согласие с условиями сайта":["Agreement to the site’s terms"],\
 "Запись из приложения есть, {duration}.":["There’s a recording from the app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["There’s an uploaded recording, ",["duration"],"."],\
 "Вакансия на {platform}":["View job on ",["platform"]],\
@@ -6145,11 +6162,13 @@
 "С какими главными техническими вызовами или ограничениями сталкивается сейчас архитектура сервисов?":["What are the main technical problems or constraints in your service architecture right now?"],\
 "Что будет главным признаком успешного прохождения испытательного срока?":["What will show that the probation period went well?"],\
 "Аудит открытого профессионального следа":["Review of your public professional presence"],\
+"Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю.":["The accuracy of the information is confirmed only if the answers are taken from my profile or given by me, and the letter is written from my profile."],\
 "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени.":["You can withdraw this consent at any time. The platform will then immediately stop acting on your behalf."],\
 "Вы можете в любой момент отозвать это согласие в настройках профиля, что немедленно остановит любую фоновую активность.":["You can withdraw this consent at any time in your profile settings. All background activity will then stop immediately."],\
 "Действия от имени кандидата":["Actions on the candidate’s behalf"],\
 "Ищем открытые упоминания о вас: профили, публикации и выступления по имени, компаниям и городу. Что искать, вы выбираете до запуска. Так вы увидите то, что найдёт рекрутер, раньше него.":["We look for public mentions of you: profiles, publications and talks, by name, companies and city. You choose what to search for before it starts. That way you see what a recruiter would find before they do."],\
 "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем.":["We only read public pages. We don’t sign in to your accounts, don’t post anything and don’t ask for passwords, your phone number or ID details. We don’t search the internet using your profile photo."],\
+"На вопросы о проверке биографии, праве на работу, возрасте и других личных обязательствах сервис отвечает по моим сохранённым ответам.":["Questions about background checks, the right to work, age and other personal commitments are answered from my saved answers."],\
 "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся.":["Only you can see the findings. We don’t share them with employers without your separate consent. You can withdraw this consent: the check will stop and saved findings will be deleted."],\
 "Ни один отклик не направляется работодателю автоматически без вашего предварительного выбора вакансии и одобрения текста.":["No application is sent to an employer automatically unless you have first chosen the job and approved the text."],\
 "О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает.":["The app always asks me first about money, city, relocation, citizenship and the right to work. It does the same with anything that isn’t in my profile, and makes nothing up."],\
@@ -6162,9 +6181,11 @@
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and agreement to the employer’s privacy policy, and to tick those required boxes in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
+"Поручаю от моего имени ставить в форме отклика обязательные галочки: согласие на обработку моих данных, согласие с политикой конфиденциальности, правилами и условиями сайта, подтверждение, что сведения в отклике верны, и ставить моё имя как подпись под ними.":["I authorize OpenQareer to tick the required boxes in an application form on my behalf: consent to the processing of my data, agreement to the privacy policy, rules and terms of the site, confirmation that the information in the application is accurate, and to put my name as the signature beneath them."],\
 "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка.":["I authorise the app to answer the employer’s questions in the chat for my application on its own when the exact answer is in my profile: contacts, years of experience, language level."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["We check whether your email has appeared in known data breaches, so you can change your passwords in time. Your full address and password are never sent anywhere."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."],\
+"Согласия на рассылки, рекламу и передачу данных для чужой рекламы за меня не даются. Текст каждой отмеченной галочки сохраняется и доступен мне. Поручение можно отозвать в любой момент.":["Consent to mailings, advertising and the transfer of data for third-party advertising is not given for me. The text of every ticked box is saved and available to me. I can withdraw this authorization at any time."],\
 "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике.":["It cannot agree to meetings, offers or terms for me. I see every sent reply in the application."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Credentials and session data are stored encrypted and are never shared with third parties."],\
 "Фоновая активность в подключённом профиле":["Background activity in your connected profile"],\

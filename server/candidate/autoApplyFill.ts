@@ -1,3 +1,4 @@
+import { isLetterConfirmed, type LetterFactMark } from '../domain/letterFactCheck';
 import {
   autoApplyMinimumFit,
   autoApplyRuleKey,
@@ -47,7 +48,7 @@ export interface WaitingByHand {
 
 /** Площадки, где последнее нажатие за кандидатом: отклик готовится и сразу встаёт в его очередь. */
 export interface ByHandPorts {
-  readonly isFor: (vacancy: AutoApplyVacancy) => boolean;
+  readonly isFor: (candidateId: string, vacancy: AutoApplyVacancy) => boolean;
   readonly waiting: (candidateId: string) => WaitingByHand;
   readonly handOver: (candidateId: string, vacancy: AutoApplyVacancy, applicationId: string, now: Date) => boolean;
 }
@@ -72,6 +73,8 @@ export interface AutoApplyFillPorts {
   /** B909: площадка подтвердила, что вакансия снята: письмо и резюме к ней не готовятся. */
   readonly isGone?: (clusterId: string) => Promise<boolean>;
   readonly writeLetter: (candidateId: string, clusterId: string) => Promise<string | null>;
+  /** B1012: сверка письма с профилем; `null` — сейчас сверить нечем, вакансия ждёт следующего прохода. */
+  readonly checkLetter: (candidateId: string, clusterId: string, letter: string) => Promise<CheckedLetter | null>;
   /** B981: в письме осталась ошибка русского языка — само оно не уходит, а ждёт кандидата. */
   readonly letterWaits?: (candidateId: string, vacancy: AutoApplyVacancy, letter: string) => boolean;
   /** Площадка формы отказала или молчит: пока пауза, вакансию не трогаем и место в проходе не тратим. */
@@ -81,6 +84,12 @@ export interface AutoApplyFillPorts {
   /** Ответы и резюме собираются заранее, как у ручного отклика. */
   readonly prepareForm?: (candidateId: string, vacancy: AutoApplyVacancy) => Promise<void>;
   readonly byHand?: ByHandPorts;
+}
+
+/** Письмо, каким оно встанет в очередь, и итог его сверки с профилем. */
+export interface CheckedLetter {
+  readonly letter: string;
+  readonly mark: LetterFactMark;
 }
 
 function mayPrepare(
@@ -253,13 +262,13 @@ function startPass(ports: AutoApplyFillPorts, rule: Rule, now: Date): Pass {
   return { closed, added: [], byHandRoom: byHandRoom(ports, rule, waiting), written: 0, asked: 0 };
 }
 
-const isByHand = ({ byHand }: AutoApplyFillPorts, vacancy: AutoApplyVacancy): boolean =>
-  vacancy.platform === 'site' && byHand?.isFor(vacancy) === true;
+const isByHand = ({ byHand }: AutoApplyFillPorts, candidateId: string, vacancy: AutoApplyVacancy): boolean =>
+  vacancy.platform === 'site' && byHand?.isFor(candidateId, vacancy) === true;
 
 /** Подходит правилу, место для неё есть, и ею ещё никто не занят. */
 function isWanted(ports: AutoApplyFillPorts, { candidateId, settings }: Rule, room: Room, pass: Pass, vacancy: AutoApplyVacancy): boolean {
   const { platform, fit } = vacancy;
-  const left = isByHand(ports, vacancy)
+  const left = isByHand(ports, candidateId, vacancy)
     ? pass.byHandRoom
     : (room[platform] ?? 0) - pass.added.filter((one) => one === platform).length;
   if (left <= 0 || fit === null || fit < autoApplyMinimumFit(settings.rules.minimumMatchPercent)) return false;
@@ -271,26 +280,26 @@ function isWanted(ports: AutoApplyFillPorts, { candidateId, settings }: Rule, ro
 /** Вакансия открыта, и её форма не спросит того, что знает только кандидат. */
 async function goesFurther(ports: AutoApplyFillPorts, candidateId: string, pass: Pass, vacancy: AutoApplyVacancy): Promise<boolean> {
   // Форму, которую дозаполняет кандидат, заранее не читаем.
-  const readsForm = vacancy.platform === 'site' && !isByHand(ports, vacancy);
+  const readsForm = vacancy.platform === 'site' && !isByHand(ports, candidateId, vacancy);
   // Чтение формы письма не тратит, но и площадки за один проход все сразу не читаются.
   if (readsForm && (pass.asked >= AUTO_APPLY_FORMS_PER_PASS || ports.isFormPaused?.(vacancy))) return false;
   if (readsForm) pass.asked += 1;
   else pass.written += 1;
   if (await ports.isGone?.(vacancy.clusterId)) return false;
-  if (isByHand(ports, vacancy)) return true;
+  if (isByHand(ports, candidateId, vacancy)) return true;
   if (await ports.asksCandidate?.(candidateId, vacancy)) return false;
   if (readsForm) pass.written += 1;
   return true;
 }
 
 /** Письмо готово: отклик встаёт в автоотклики или сразу в очередь кандидата. */
-function putInQueue(ports: AutoApplyFillPorts, rule: Rule, pass: Pass, vacancy: AutoApplyVacancy, letter: string, now: Date): void {
-  if (isByHand(ports, vacancy)) {
+function putInQueue(ports: AutoApplyFillPorts, rule: Rule, pass: Pass, vacancy: AutoApplyVacancy, checked: CheckedLetter | null, now: Date): void {
+  if (isByHand(ports, rule.candidateId, vacancy)) {
     const applicationId = ports.saveCard(rule.candidateId, vacancy);
     if (!applicationId || !ports.byHand?.handOver(rule.candidateId, vacancy, applicationId, now)) return;
     pass.byHandRoom -= 1;
   } else {
-    if (!addItem(ports, rule, vacancy, letter, now)) return;
+    if (!checked || !addItem(ports, rule, vacancy, checked, now)) return;
     pass.added.push(vacancy.platform);
   }
   const company = companyStopKey(vacancy.company);
@@ -311,14 +320,18 @@ async function addVacancies(ports: AutoApplyFillPorts, rule: Rule, room: Room, n
     if (!isWanted(ports, rule, room, pass, vacancy)) continue;
     if (!(await goesFurther(ports, candidateId, pass, vacancy))) continue;
     const letter = await ports.writeLetter(candidateId, vacancy.clusterId);
-    if (letter?.trim()) await ports.prepareForm?.(candidateId, vacancy);
+    if (!letter?.trim()) continue;
+    // Отклик, который отправит сам кандидат, он и прочтёт.
+    const byHand = isByHand(ports, candidateId, vacancy);
+    const checked = byHand ? null : await ports.checkLetter(candidateId, vacancy.clusterId, letter);
+    if (checked || byHand) await ports.prepareForm?.(candidateId, vacancy);
     if (!isSameRule(ports, rule, now)) return added.length;
-    if (letter?.trim()) putInQueue(ports, rule, pass, vacancy, letter, now);
+    putInQueue(ports, rule, pass, vacancy, checked, now);
   }
   return added.length;
 }
 
-function addItem(ports: AutoApplyFillPorts, rule: Rule, vacancy: AutoApplyVacancy, letterText: string, now: Date): boolean {
+function addItem(ports: AutoApplyFillPorts, rule: Rule, vacancy: AutoApplyVacancy, { letter: letterText, mark }: CheckedLetter, now: Date): boolean {
   const applicationId = ports.saveCard(rule.candidateId, vacancy);
   if (!applicationId) return false;
   const { clusterId, platform, title, company, targetUrl, requirements, fit } = vacancy;
@@ -326,13 +339,13 @@ function addItem(ports: AutoApplyFillPorts, rule: Rule, vacancy: AutoApplyVacanc
     rule.candidateId,
     {
       clusterId, applicationId, platform, title, role: title, company, targetUrl, requirements,
-      letterText, materials: [], ruleKey: rule.key, ...(fit === null ? {} : { fit }),
+      letterText, letterFacts: mark, materials: [], ruleKey: rule.key, ...(fit === null ? {} : { fit }),
     },
     'today',
     rule.automatic,
     now.toISOString(),
   );
-  if (ports.letterWaits?.(rule.candidateId, vacancy, letterText)) {
+  if (!isLetterConfirmed(letterText, mark) || ports.letterWaits?.(rule.candidateId, vacancy, letterText)) {
     ports.repository.replaceLetter(rule.candidateId, clusterId, letterText, false, now.toISOString());
   }
   return true;

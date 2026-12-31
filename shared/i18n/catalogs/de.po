@@ -3148,6 +3148,10 @@ msgid "Этот email уже связан с другим аккаунтом."
 msgstr "Diese E-Mail-Adresse ist bereits mit einem anderen Konto verknüpft."
 
 #. js-lingui-explicit-id
+msgid "Проверьте роли, совпадение и площадки."
+msgstr "Prüfen Sie Rollen, Übereinstimmung und Jobportale."
+
+#. js-lingui-explicit-id
 msgid "Исход отклика не записался."
 msgstr "Das Ergebnis der Bewerbung wurde nicht erfasst."
 
@@ -3602,10 +3606,6 @@ msgstr "Prüfen Sie die Aktion der Warteschlange."
 #. js-lingui-explicit-id
 msgid "Проверьте режим и обязательные согласия."
 msgstr "Prüfen Sie den Modus und die erforderlichen Einwilligungen."
-
-#. js-lingui-explicit-id
-msgid "Проверьте роли, совпадение и площадки."
-msgstr "Prüfen Sie Rollen, Übereinstimmung und Jobportale."
 
 #. js-lingui-explicit-id
 msgid "Проверьте список вакансий и материалы."
@@ -20292,6 +20292,30 @@ msgid "Удалить отклик?"
 msgstr "Bewerbung löschen?"
 
 #. js-lingui-explicit-id
+msgid "Вам есть 18 лет?"
+msgstr "Sind Sie mindestens 18 Jahre alt?"
+
+#. js-lingui-explicit-id
+msgid "Можно присылать вам SMS об отклике?"
+msgstr "Darf man Ihnen SMS zu Ihrer Bewerbung schicken?"
+
+#. js-lingui-explicit-id
+msgid "Можно проверить вашу биографию и запросить отзыв у прежних работодателей?"
+msgstr "Darf man Ihren Werdegang prüfen und frühere Arbeitgeber um Referenzen bitten?"
+
+#. js-lingui-explicit-id
+msgid "Ответы для форм работодателей"
+msgstr "Antworten für Arbeitgeberformulare"
+
+#. js-lingui-explicit-id
+msgid "Принимаете правила компании и неразглашение на время отбора?"
+msgstr "Akzeptieren Sie die Unternehmensregeln und Vertraulichkeit während des Auswahlverfahrens?"
+
+#. js-lingui-explicit-id
+msgid "Согласны решать споры с работодателем в арбитраже, а не в суде?"
+msgstr "Stimmen Sie zu, Streitigkeiten mit dem Arbeitgeber vor einem Schiedsgericht statt vor Gericht zu klären?"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"
 msgstr "{count, plural, one {# Absage} other {# Absagen}}: was zu verbessern ist"
 
@@ -20350,6 +20374,10 @@ msgstr "Auf das Interview vorbereiten"
 #. js-lingui-explicit-id
 msgid "Открываем…"
 msgstr "Wird geöffnet…"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {Под правило подходит # вакансия} few {Под правило подходят # вакансии} many {Под правило подходит # вакансий} other {Под правило подходит # вакансии}}"
+msgstr "{count, plural, one {# Stelle passt zu Ihrer Regel} other {# Stellen passen zu Ihrer Regel}}"
 
 #. js-lingui-explicit-id
 msgid "Добавить отклик"
@@ -20636,6 +20664,10 @@ msgid "Отмечено: не подходит"
 msgstr "Gespeichert: passt nicht"
 
 #. js-lingui-explicit-id
+msgid "Обновите согласие, чтобы откликаться и там, где сайт просит принять его условия"
+msgstr "Aktualisieren Sie die Einwilligung, um sich auch dort zu bewerben, wo die Website die Annahme ihrer Bedingungen verlangt"
+
+#. js-lingui-explicit-id
 msgid "Укажите страны, где у вас есть право на работу"
 msgstr "Geben Sie die Länder an, in denen Sie arbeiten dürfen"
 
@@ -20654,6 +20686,10 @@ msgstr "{company}: hh.ru hat die Bewerbung ohne Anschreiben angenommen, prüfen 
 #. js-lingui-explicit-id
 msgid "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn"
 msgstr "{company}: LinkedIn hat die Bewerbung nicht bestätigt, prüfen Sie sie auf LinkedIn"
+
+#. js-lingui-explicit-id
+msgid "{company}: в письме есть факт, которого нет в профиле: «{fact}»"
+msgstr "{company}: Im Anschreiben steht etwas, das in Ihrem Profil fehlt: „{fact}“"
 
 #. js-lingui-explicit-id
 msgid "{company}: в форме нужно ваше согласие, отклик не отправлен"
@@ -20704,6 +20740,10 @@ msgid "{company}: сайт работодателя не подтвердил о
 msgstr "{company}: Die Website des Arbeitgebers hat die Bewerbung nicht bestätigt, bitte prüfen"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}"
+msgstr "{count, plural, one {# Bewerbung wartet} other {# Bewerbungen warten}} auf Ihre Antworten für Formulare: {topics}"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
 msgstr "{count, plural, one {# Bewerbung wartet} other {# Bewerbungen warten}} auf den Versand: Öffnen Sie die App auf Ihrem Computer"
 
@@ -20716,6 +20756,10 @@ msgid "LinkedIn просит пройти проверку"
 msgstr "LinkedIn verlangt eine Prüfung"
 
 #. js-lingui-explicit-id
+msgid "SMS об отклике"
+msgstr "SMS zur Bewerbung"
+
+#. js-lingui-explicit-id
 msgid "Автоотклики доступны на тарифе Max"
 msgstr "Auto-Bewerbungen gibt es mit Max"
 
@@ -20726,6 +20770,14 @@ msgstr "Auto-Bewerbungen warten auf Ihre Einwilligung zum Senden"
 #. js-lingui-explicit-id
 msgid "Автоотклики этого месяца закончились"
 msgstr "Die Auto-Bewerbungen dieses Monats sind aufgebraucht"
+
+#. js-lingui-explicit-id
+msgid "арбитраж"
+msgstr "Schiedsverfahren"
+
+#. js-lingui-explicit-id
+msgid "возраст"
+msgstr "Alter"
 
 #. js-lingui-explicit-id
 msgid "Войдите в hh.ru, чтобы автоотклики продолжились"
@@ -20748,8 +20800,24 @@ msgid "Подтвердите резюме на hh.ru для автооткли�
 msgstr "Bestätigen Sie Ihren hh.ru-Lebenslauf für Auto-Bewerbungen"
 
 #. js-lingui-explicit-id
+msgid "правила компании"
+msgstr "Unternehmensregeln"
+
+#. js-lingui-explicit-id
+msgid "проверка биографии"
+msgstr "Hintergrundprüfung"
+
+#. js-lingui-explicit-id
 msgid "Сайты работодателей"
 msgstr "Websites der Arbeitgeber"
+
+#. js-lingui-explicit-id
+msgid "Подтверждение сведений"
+msgstr "Bestätigung der Angaben"
+
+#. js-lingui-explicit-id
+msgid "Согласие с условиями сайта"
+msgstr "Zustimmung zu den Bedingungen der Website"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."
@@ -24592,6 +24660,10 @@ msgid "Аудит открытого профессионального след
 msgstr "Prüfung Ihrer öffentlichen Online-Präsenz"
 
 #. js-lingui-explicit-id
+msgid "Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю."
+msgstr "Die Richtigkeit der Angaben wird nur bestätigt, wenn die Antworten aus meinem Profil stammen oder von mir gegeben wurden und das Anschreiben auf meinem Profil beruht."
+
+#. js-lingui-explicit-id
 msgid "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени."
 msgstr "Sie können die Einwilligung jederzeit widerrufen. Die Plattform beendet dann sofort jede Handlung in Ihrem Namen."
 
@@ -24610,6 +24682,10 @@ msgstr "Wir suchen öffentliche Erwähnungen von Ihnen: Profile, Veröffentlichu
 #. js-lingui-explicit-id
 msgid "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем."
 msgstr "Wir lesen nur öffentliche Seiten: Wir melden uns nicht in Ihren Konten an, veröffentlichen nichts und fragen nicht nach Passwörtern, Telefonnummer oder Ausweisdaten. Mit Ihrem Profilfoto suchen wir nicht im Internet."
+
+#. js-lingui-explicit-id
+msgid "На вопросы о проверке биографии, праве на работу, возрасте и других личных обязательствах сервис отвечает по моим сохранённым ответам."
+msgstr "Fragen zu Hintergrundprüfung, Arbeitserlaubnis, Alter und anderen persönlichen Verpflichtungen werden anhand meiner gespeicherten Antworten beantwortet."
 
 #. js-lingui-explicit-id
 msgid "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся."
@@ -24660,6 +24736,10 @@ msgid "Поручаю от моего имени подтверждать сог
 msgstr "Ich beauftrage OpenQareer, in meinem Namen die Einwilligung in die Verarbeitung meiner Daten zur Prüfung einer Bewerbung zu bestätigen und dieses Pflichtfeld im Formular des Arbeitgebers anzukreuzen. Einwilligungen in Newsletter, Werbung und die Weitergabe von Daten an Dritte werden nicht für mich erteilt. Der Text der Einwilligung wird gespeichert und steht mir zur Verfügung."
 
 #. js-lingui-explicit-id
+msgid "Поручаю от моего имени ставить в форме отклика обязательные галочки: согласие на обработку моих данных, согласие с политикой конфиденциальности, правилами и условиями сайта, подтверждение, что сведения в отклике верны, и ставить моё имя как подпись под ними."
+msgstr "Ich beauftrage OpenQareer, in meinem Namen die Pflichtfelder im Bewerbungsformular anzukreuzen: die Einwilligung in die Verarbeitung meiner Daten, die Zustimmung zur Datenschutzerklärung, zu den Regeln und Bedingungen der Website, die Bestätigung, dass die Angaben in der Bewerbung richtig sind, und meinen Namen als Unterschrift darunter zu setzen."
+
+#. js-lingui-explicit-id
 msgid "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка."
 msgstr "Ich beauftrage die App, Fragen des Arbeitgebers im Chat zu meiner Bewerbung selbst zu beantworten, wenn die genaue Antwort in meinem Profil steht: Kontakte, Berufsjahre, Sprachniveau."
 
@@ -24670,6 +24750,10 @@ msgstr "Wir prüfen, ob Ihre E-Mail in bekannten Datenlecks aufgetaucht ist, dam
 #. js-lingui-explicit-id
 msgid "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили."
 msgstr "Wir sehen uns alte gespeicherte Versionen der von Ihnen gewählten Seiten an: Dort steht noch, was Sie inzwischen gelöscht oder korrigiert haben."
+
+#. js-lingui-explicit-id
+msgid "Согласия на рассылки, рекламу и передачу данных для чужой рекламы за меня не даются. Текст каждой отмеченной галочки сохраняется и доступен мне. Поручение можно отозвать в любой момент."
+msgstr "Einwilligungen in Newsletter, Werbung und die Weitergabe von Daten für fremde Werbung werden nicht für mich erteilt. Der Text jedes angekreuzten Feldes wird gespeichert und steht mir zur Verfügung. Ich kann den Auftrag jederzeit widerrufen."
 
 #. js-lingui-explicit-id
 msgid "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике."

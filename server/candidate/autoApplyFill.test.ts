@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import { autoApplyRuleKey } from '../domain/autoApply';
+import { letterTextHash } from '../domain/letterFactCheck';
 import {
   AUTO_APPLY_FORMS_PER_PASS,
   AUTO_APPLY_LETTERS_PER_PASS,
@@ -59,6 +60,7 @@ function setup(
       written.push(clusterId);
       return `Письмо ${clusterId}`;
     },
+    checkLetter: async (_candidateId, _clusterId, letter) => ({ letter, mark: { text: letterTextHash(letter), missing: [] } }),
     ...overrides,
   };
   const fill = (minutes = 0) => fillAutoApplyQueue(ports, 'alice', later(minutes));
@@ -90,6 +92,39 @@ describe('наполнение очереди автооткликов', () => {
     expect(harness.statuses()).toEqual(['1:approved', '2:approved', '3:approved']);
     expect(harness.repository.getQueueItemByCluster('alice', '1')?.payload).toMatchObject({ letterText: 'Моё письмо', approvalType: 'candidate' });
     expect(harness.repository.getQueueItemByCluster('alice', '2')?.payload.approvalType).toBe('automatic_consent');
+  });
+
+  it.each([
+    ['фразы нет в профиле', ['директор завода']],
+    ['сверить не получилось', null],
+  ])('B1012: %s — правило письмо не одобряет, итог сверки в очереди', async (_name, missing) => {
+    const text = 'Письмо переписано';
+    const harness = setup([vacancy('1'), vacancy('2')], 'automatic', {
+      checkLetter: async (_candidateId, clusterId, letter) =>
+        clusterId === '1' ? { letter, mark: { text: letterTextHash(letter), missing: [] } } : { letter: text, mark: { text: letterTextHash(text), missing } },
+    });
+    await harness.fill();
+    harness.repository.approveLetter('alice', '1', 'Моё письмо', later(5).toISOString());
+    await harness.fill(10);
+    expect(harness.repository.getQueueItemByCluster('alice', '2')).toMatchObject({
+      status: 'pending_approval', payload: { letterText: text, letterFacts: { missing } },
+    });
+  });
+
+  it('B1012: модели не отвечают — отклик не готовится до следующего прохода', async () => {
+    const harness = setup([vacancy('1')], 'automatic', { checkLetter: async () => null });
+    await harness.fill();
+    expect(harness.statuses()).toEqual([]);
+  });
+
+  it('B1012: итог сверки записывается только к тому же тексту', async () => {
+    const harness = setup([vacancy('1')]);
+    await harness.fill();
+    const facts = () => harness.repository.getQueueItemByCluster('alice', '1')?.payload.letterFacts;
+    harness.repository.markLetter('alice', '1', { text: letterTextHash('Другое письмо'), missing: ['нет'] });
+    expect(facts()?.missing).toEqual([]);
+    harness.repository.markLetter('alice', '1', { text: letterTextHash('Письмо 1'), missing: ['нет'] });
+    expect(facts()?.missing).toEqual(['нет']);
   });
 
   it('B952: письмо собрали заново — в очереди новый текст и прежний статус; одобренное кандидатом не меняется', async () => {
@@ -455,7 +490,7 @@ describe('площадки, где кнопку нажимает кандида�
     const handed: { id: string; company: string }[] = [];
     const harness = setup(vacancies, mode, {
       byHand: {
-        isFor: ({ targetUrl }) => targetUrl.includes('.bamboohr.com'),
+        isFor: (_candidateId, { targetUrl }) => targetUrl.includes('.bamboohr.com'),
         waiting: () => ({ companies: handed.map(({ company }) => company), free: free - handed.length }),
         handOver: (_candidateId, { clusterId, company }) => handed.push({ id: clusterId, company }) > 0,
       },

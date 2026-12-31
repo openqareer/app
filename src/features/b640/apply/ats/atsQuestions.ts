@@ -14,6 +14,7 @@ import {
   isCoverLetterFile,
   isOwnProcessing,
   isResumeFile,
+  mandatedValue,
 } from './atsFieldPlan';
 import type { AtsField, AtsOption } from './atsFormTypes';
 import { identityOf, type IdentityFacts } from './atsIdentity';
@@ -76,7 +77,7 @@ function optionsOf(field: AtsField): readonly AtsOption[] {
 function isAsked(field: AtsField): boolean {
   const category = categoryOf(field);
   if (field.kind === 'file' || field.kind === 'password' || category === 'marketing') return false;
-  if (isCoverLetter(field)) return false;
+  if (isCoverLetter(field) || field.signs || mandatedValue(field)) return false;
   if (field.kind === 'checkbox') {
     if (category === 'processing') return field.required && !isOwnProcessing(field);
     return category === 'fact' || category === 'composite' || field.required;
@@ -149,6 +150,10 @@ export function atsFormInput(
   };
 }
 
+/** Обязательная подписка или реклама. Вопрос про SMS об отклике, на который кандидат отвечает в «Настроить», — не она. */
+export const isMarketing = (field: AtsField): boolean =>
+  field.required && !field.saved && !field.waitsFor && categoryOf(field) === 'marketing';
+
 /** Форма, которую из приложения не отправить: нечем ответить или вопросы не помещаются. */
 export function isBeyondForm(fields: readonly AtsField[]): boolean {
   const asked = askedFields(fields);
@@ -168,10 +173,10 @@ export function isBeyondForm(fields: readonly AtsField[]): boolean {
     asked.some((field) => !tidy(field.label) || optionsOf(field).length > OPTIONS_MAX) ||
     fields.some(
       (field) =>
-        field.required &&
-        (categoryOf(field) === 'marketing' ||
-          field.kind === 'password' ||
-          (field.kind === 'file' && !isResumeFile(field) && !isCoverLetterFile(field))),
+        isMarketing(field) ||
+        (field.required &&
+          (field.kind === 'password' ||
+            (field.kind === 'file' && !isResumeFile(field) && !isCoverLetterFile(field)))),
     )
   );
 }
@@ -212,12 +217,15 @@ export function isOffList(field: AtsField, text: string): boolean {
   return picked.some((item) => Boolean(item) && !labels.includes(item));
 }
 
-/** Сколько вопросов ещё ждут кандидата. */
-export function missingAnswers(fields: readonly AtsField[], draft: AnswerDraft): number {
+/** Вопросы, которые ещё ждут кандидата. */
+export function openFields(fields: readonly AtsField[], draft: AnswerDraft): readonly AtsField[] {
   return askedFields(fields).filter((field) => {
     const text = answerOf(draft, questionIdOf(field)).trim();
     const numeric = isNumeric(field);
     const bad = isBadNumber({ numeric, limits: field.limits ?? undefined }, text);
     return (field.required && !text) || isOffList(field, text) || bad;
-  }).length;
+  });
 }
+
+export const missingAnswers = (fields: readonly AtsField[], draft: AnswerDraft): number =>
+  openFields(fields, draft).length;

@@ -57,6 +57,8 @@ export type QueuedLetterWriter = (
   request: Pick<FastifyRequest, 'log'>,
   candidateId: string,
   vacancyId: string,
+  /** B1012: написать заново с этой добавкой к запросу, а не взять готовое. */
+  wish?: string,
 ) => Promise<{ readonly text: string; readonly pitch: unknown } | null>;
 
 /** Письма очереди: собрать новое и прочитать то, что сейчас показывает экран. */

@@ -1,3 +1,4 @@
+import type { FormAnswers } from '../../shared/formAnswers';
 import type { VacancyRoleMatch } from '../../shared/vacancyMatchOrder';
 
 /** `site` — форма работодателя, которую приложение заполняет само (B922). */
@@ -21,6 +22,8 @@ export interface CandidateAutomationRules {
   readonly minimumMatchPercent: number;
   readonly platforms: readonly CandidateAutomationPlatform[];
   readonly excludeStopCompanies: boolean;
+  /** B1012: ответы на вопросы форм работодателей, данные один раз. */
+  readonly formAnswers?: FormAnswers;
 }
 
 export interface CandidateAutomationOpportunity {

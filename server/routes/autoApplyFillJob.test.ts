@@ -225,9 +225,9 @@ describe('вопросы формы работодателя', () => {
   const contact = { email: 'a@example.test', phone: '+7', links: [LINKEDIN] };
   const ports = (
     reading: SiteFormReading,
-    { questions = [], primaryUrl = FORM_URL, candidate = { fullName: 'Alice Doe', contact }, warn = vi.fn(), problem }: {
-      questions?: readonly unknown[]; primaryUrl?: string; candidate?: object;
-      warn?: ReturnType<typeof vi.fn>; problem?: SiteFormProblem;
+    { questions = [], primaryUrl = FORM_URL, candidate = { fullName: 'Alice Doe', contact }, warn = vi.fn(), problem, consents, answers = () => ({}) }: {
+      questions?: readonly unknown[]; primaryUrl?: string; candidate?: object; answers?: () => object;
+      warn?: ReturnType<typeof vi.fn>; problem?: SiteFormProblem; consents?: object;
     } = {},
   ) =>
     createAutoApplyFillPorts(
@@ -235,8 +235,9 @@ describe('вопросы формы работодателя', () => {
       {
         candidateStore: { listApplications: () => [], findSentApplication: () => null, getResumeCandidate: () => candidate },
         multiSourceEngine: { getActiveCluster: () => ({ ...row({ url: primaryUrl }).cluster }) },
+        capabilityConsentStore: consents,
       } as never,
-      { repository: {}, hh: { attemptsFor: () => [] }, forms: { get: () => ({ questions, answers: [] }) } } as never,
+      { repository: { getSettings: () => ({ rules: { formAnswers: answers() } }) }, hh: { attemptsFor: () => [] }, forms: { get: () => ({ questions, answers: [] }) } } as never,
       async () => null,
       async (_url, report) => {
         if (problem) report?.(problem);
@@ -267,6 +268,26 @@ describe('вопросы формы работодателя', () => {
     const fill = ports(reading);
     expect(await fill.asksCandidate!('alice', site)).toBe(true);
     expect(fill.isTaken('alice', site)).toBe(true);
+  });
+
+  it('B1012: не хватает ответа из «Настроить»: вакансия ждёт его и после ответа берётся снова', async () => {
+    const consents = { hasConsentVersion: () => true };
+    const form = [...contacts, { label: 'Are you willing to undergo a background check?', kind: 'other' as const }];
+    let answers: object = {};
+    const fill = ports(form, { consents, answers: () => answers });
+    expect(await fill.asksCandidate!('alice', site)).toBe(true);
+    expect(fill.isTaken('alice', site)).toBe(true);
+    answers = { background: true };
+    expect(fill.isTaken('alice', site)).toBe(false);
+    expect(await fill.asksCandidate!('alice', site)).toBe(false);
+  });
+
+  it('B1012: ответ «нет» или прежнее поручение: на такую форму откликается кандидат', async () => {
+    const form = [...contacts, { label: 'I agree to binding arbitration', kind: 'other' as const }];
+    const no = ports(form, { consents: { hasConsentVersion: () => true }, answers: () => ({ arbitration: false }) });
+    expect(await no.asksCandidate!('alice', site)).toBe(true);
+    const old = ports(form, { answers: () => ({ arbitration: true }) });
+    expect(await old.asksCandidate!('alice', site)).toBe(true);
   });
 
   it('сбой чтения: сейчас не уходит, в следующий проход читается снова', async () => {
@@ -303,7 +324,19 @@ describe('вопросы формы работодателя', () => {
     [FORM_URL, false],
     ['https://bamboohr.com.example.test/careers/42', false],
   ])('последнее нажатие за кандидатом: %s — %s', (primaryUrl, expected) => {
-    expect(ports(contacts, { primaryUrl }).byHand!.isFor(site)).toBe(expected);
+    expect(ports(contacts, { primaryUrl }).byHand!.isFor('alice', site)).toBe(expected);
+  });
+
+  it('B1012: условия и заверение в форме проходят только по новой редакции поручения', async () => {
+    const ticks = ['I agree to the terms and conditions & privacy policy', 'I certify that the information provided is true'];
+    const form = [...contacts, ...ticks.map((label) => ({ label, kind: 'other' as const }))];
+    const accepted = (version: string) => ({ hasConsentVersion: (_id: string, _kind: string, one: string) => one === `actions_on_behalf-${version}` });
+    expect(await ports(form, { consents: accepted('v1.4') }).asksCandidate!('alice', site)).toBe(false);
+    expect(await ports(form, { consents: accepted('v1.3') }).asksCandidate!('alice', site)).toBe(true);
+    expect(await ports(form).asksCandidate!('alice', site)).toBe(true);
+    const primaryUrl = 'https://www.careers-page.com/acme/job/63698R9W';
+    expect(ports(form, { primaryUrl, consents: accepted('v1.4') }).byHand!.isFor('alice', site)).toBe(false);
+    expect(ports(form, { primaryUrl, consents: accepted('v1.3') }).byHand!.isFor('alice', site)).toBe(true);
   });
 
   it('город из профиля закрывает обязательный вопрос о городе', async () => {

@@ -351,3 +351,13 @@ describe('openqareer-env-set: площадки мимо туннеля форм 
     },
   );
 });
+
+describe('openqareer-env-set: имена площадок туннеля форм (B1011)', () => {
+  it('совпадают со списком shared/formTunnelHosts.json', () => {
+    const inScript = /readonly FORMS_PLATFORM='\(([a-z|]+)\)'/u.exec(readFileSync(SCRIPT, 'utf8'));
+    const list = JSON.parse(
+      readFileSync(join(import.meta.dirname, '../shared/formTunnelHosts.json'), 'utf8'),
+    ) as { platforms: Record<string, unknown> };
+    expect(inScript?.[1]?.split('|').sort()).toEqual(Object.keys(list.platforms).sort());
+  });
+});

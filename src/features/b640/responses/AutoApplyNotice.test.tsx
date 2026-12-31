@@ -31,10 +31,11 @@ const CALM: AutoApplyState = { stop: null, unconfirmed: null, waiting: null, una
 let view: Mounted | null = null;
 const reload = vi.fn();
 const onSetup = vi.fn();
+const onAnswer = vi.fn();
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 const show = (state: Partial<AutoApplyState>) => {
   view?.unmount();
-  view = mount(<AutoApplyNotice state={{ ...CALM, ...state }} on onSetup={onSetup} reload={reload} />);
+  view = mount(<AutoApplyNotice state={{ ...CALM, ...state }} on onSetup={onSetup} onAnswer={onAnswer} reload={reload} />);
 };
 const text = () => view?.container.textContent ?? '';
 const labels = () => [...(view?.container.querySelectorAll('.re-line button, .re-line a') ?? [])].map((b) => b.textContent);

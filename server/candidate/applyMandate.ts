@@ -3,6 +3,7 @@ import {
   CAPABILITY_CONSENT_CURRENT_VERSION,
   MANUAL_APPLY_MANDATES,
 } from '../../src/features/legal/capabilityConsents';
+import { mandateScope, type MandateScope } from '../../src/features/b640/apply/ats/atsMandate';
 import type { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
 
 /** Действующая версия поручения: её принимают сейчас. */
@@ -28,6 +29,12 @@ export function acceptedMandate(store: ConsentVersions, candidateId: string): st
 export function hasApplyMandate(store: ConsentVersions, candidateId: string): boolean {
   return acceptedMandate(store, candidateId) !== null;
 }
+
+/** B1012: какие обязательные галочки названы в принятом поручении. */
+export const acceptedScope = (store: ConsentVersions, candidateId: string): MandateScope =>
+  mandateScope(
+    MANUAL_APPLY_MANDATES.filter((version) => store?.hasConsentVersion(candidateId, 'actions_on_behalf', version)),
+  );
 
 /** B922: отправка без нажатия — с v1.2: прежние говорят «по моей команде». */
 export function hasAutoApplyMandate(store: ConsentVersions, candidateId: string): boolean {

@@ -1,3 +1,4 @@
+import type { FormAnswerKey } from './formAnswers';
 import type { HhApplyOutcome, HhResumeSummary } from './hhCandidateSession';
 
 /** B922: лимит правила в день по карточке B452 — 20 по умолчанию, потолок 50. */
@@ -53,6 +54,8 @@ export interface SiteAutoApplyTask {
   readonly url: string;
   readonly company: string;
   readonly letter: string;
+  /** Письмо одобрил кандидат: под ним верность сведений подтверждает поручение. */
+  readonly isLetterFactual?: true;
   readonly resume: AutoApplyResume;
 }
 
@@ -126,6 +129,14 @@ export interface AutoApplyWaiting {
   readonly count: number;
   readonly company: string;
   readonly applicationId: string;
+  /** B1012: фраза письма, которой нет в профиле: из-за неё письмо само не ушло. */
+  readonly missingFact?: string;
+}
+
+/** B1012: отклики, которым не хватает ответов из «Настроить». */
+export interface AutoApplyAwaiting {
+  readonly count: number;
+  readonly keys: readonly FormAnswerKey[];
 }
 
 export interface AutoApplyState {
@@ -137,6 +148,9 @@ export interface AutoApplyState {
   readonly waitingForApp: number;
   /** Вакансии пропускаются: кандидат не назвал страны, где вправе работать. */
   readonly needsWorkCountries?: boolean;
+  readonly awaiting?: AutoApplyAwaiting;
+  /** Ответ про SMS, который кандидат уже дал в анкете: им начинается вопрос в «Настроить». */
+  readonly recalledSms?: boolean;
 }
 
 /**
@@ -156,6 +170,9 @@ export const AUTO_APPLY_FOR_CANDIDATE: ReadonlySet<string> = new Set([
  * из автооткликов выходит только этот отклик и встаёт в его очередь.
  */
 export const SITE_CHECK = 'form_captcha';
+
+/** B1012: форме нужны ответы, которых кандидат ещё не дал в «Настроить»: отклик ждёт их в очереди. */
+export const FORM_ANSWERS_NEEDED = 'form_answers_needed';
 
 /** B979: сайт работодателя не открылся: отказ, обрыв или таймаут. О вакансии это ничего не говорит. */
 export const SITE_NOT_OPENED = 'site_not_opened';

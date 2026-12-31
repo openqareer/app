@@ -12,8 +12,9 @@ export const BALANCE_RESERVE = 'balance_reserve';
 
 /**
  * Bulk tasks a candidate is waiting for: facts from his answer to the consultant, the steps of the
- * skill check and the check of an auto-apply letter, without which it is not sent. Letters, resumes and the consultant's turn have their own queue of models. Any
- * other task, a new one too, is background.
+ * skill check and the check of an auto-apply letter, without which it is not sent. Letters, resumes
+ * and the consultant's turn have their own queue of models. Any other task, a new one too, is
+ * background.
  */
 const CANDIDATE_TASKS: ReadonlySet<string> = new Set([
   'candidate-facts',

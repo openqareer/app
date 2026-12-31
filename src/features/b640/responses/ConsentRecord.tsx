@@ -1,6 +1,7 @@
 import { t } from '../../../../shared/i18n/t';
 import type { ApplyConsentEntry } from '../../../../shared/applyConsent';
 import { ConsentItems, ConsentTextLink } from '../account/consentParts';
+import { consentTitle } from './model/consentTitle';
 import { dateTime } from './model/responseRow';
 
 /**
@@ -18,7 +19,7 @@ export function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) 
     ...(label ? [t('Подпись у галочки: {label}', { label })] : []),
   ];
   return (
-    <ConsentTextLink title={t('Согласие на обработку данных')}>
+    <ConsentTextLink title={consentTitle(checkboxText)}>
       <p className="c5-lead">{entry.checkboxText}</p>
       <ul className="c5-list">
         {facts.map((fact) => (

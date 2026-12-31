@@ -1,3 +1,5 @@
+import type { FormAnswerKey } from '../../../../../shared/formAnswers';
+import type { MandatedLabel } from './atsMandatedLabel';
 import type { NumberLimits } from '../../../../../shared/questionnaireNumber';
 
 /** B787: форма работодателя, как её прочитало настольное приложение (src-tauri/src/ats_form.js). */
@@ -39,10 +41,22 @@ export interface AtsField {
   readonly limits?: NumberLimits | null;
   /** Ссылка из подписи галочки: обычно политика работодателя. */
   readonly link: string | null;
+  /** У галочки ссылки на разные страницы. */
+  readonly manyLinks?: boolean;
   /** Галочка говорит об обработке данных самим работодателем этой вакансии и называет его. */
   readonly namesEmployer?: true;
   /** Галочка только о политике конфиденциальности, и поручение кандидата её называет. */
   readonly isPolicyMandated?: true;
+  /** B1012: обязательная галочка из названных в поручении v1.4: правила, данные, верность сведений. */
+  readonly mandated?: MandatedLabel;
+  /** B1012: сюда ставится имя кандидата как подпись под «сведения верны». */
+  readonly signs?: true;
+  /** B1012: ответ, который кандидат дал один раз в «Настроить». */
+  readonly saved?: 'yes' | 'no';
+  /** Чего кандидат в «Настроить» ещё не сказал: отклик ждёт этих ответов. */
+  readonly waitsFor?: readonly FormAnswerKey[];
+  /** Рядом или на следующих страницах уходит письмо: верность сведений без кандидата не подтверждается. */
+  readonly isBesideLetter?: true;
   /** Номер вопроса на самой доске (Teamtailor): тот же, что на её открытой странице. */
   readonly question?: string | null;
 }

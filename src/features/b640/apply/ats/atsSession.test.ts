@@ -17,12 +17,13 @@ vi.mock('./atsFacts', () => ({
   loadAtsLetter,
 }));
 
-const { MANUAL_APPLY_MANDATES } = await import('../../../legal/capabilityConsents');
+const { MANUAL_APPLY_MANDATES, TERMS_MANDATES } = await import('../../../legal/capabilityConsents');
 const {
   closeCandidateWindow,
   inCandidateWindow,
   inWindow,
   isCandidateWindow,
+  mandateAccepted,
   openForm,
   releaseCandidateWindow,
   sendSession,
@@ -218,7 +219,7 @@ describe('B922: галочку политики ставит только пор
     desktop.openAtsForm.mockResolvedValue({ ...READY, form });
     const opened = await openForm('v1', ADDRESS, 'Acme');
     if (opened.kind !== 'form') throw new Error(opened.kind);
-    return opened.form.page.flatMap((field) => (field.isPolicyMandated ? [field.key] : []));
+    return opened.form.page.flatMap((field) => (field.isPolicyMandated || field.mandated ? [field.key] : []));
   };
   const accepted = (versionId: string, revokedAt: string | null = null) =>
     consents.getAccountCapabilityConsents.mockResolvedValue([{ versionId, revokedAt }]);
@@ -228,7 +229,41 @@ describe('B922: галочку политики ставит только пор
     expect(await marks()).toEqual(['id:policy']);
   });
 
+  it('B1012: форма с письмом помечает заверение, без письма — нет', async () => {
+    accepted('actions_on_behalf-v1.4');
+    const truth = { ...policy, key: 'id:truth', label: 'I certify that the information provided is true' };
+    const letter = { ...NAME, key: 'id:letter', label: 'Cover letter', kind: 'textarea' };
+    const read = async (fields: readonly object[], step = 'submit') => {
+      desktop.openAtsForm.mockResolvedValue({ ...READY, form: { fields, step } });
+      const opened = await openForm('v1', ADDRESS, 'Acme');
+      if (opened.kind !== 'form') throw new Error(opened.kind);
+      return opened.form.page.find(({ key }) => key === 'id:truth');
+    };
+    expect(await read([NAME, letter, truth])).toMatchObject({ mandated: 'truth', isBesideLetter: true });
+    expect(await read([NAME, truth])).not.toHaveProperty('isBesideLetter');
+    expect(await read([NAME, truth], 'next')).toMatchObject({ isBesideLetter: true });
+  });
+
+  it('B1012: «согласен с условиями» отмечается только со ссылкой на правила', async () => {
+    accepted('actions_on_behalf-v1.4');
+    const marked = async (link: string | null) => {
+      const bare = { ...policy, key: 'id:bare', label: 'I agree to the terms', link };
+      desktop.openAtsForm.mockResolvedValue({ ...READY, form: { fields: [NAME, bare], step: 'submit' } });
+      const opened = await openForm('v1', ADDRESS, 'Acme');
+      return opened.kind === 'form' && opened.form.page.some(({ mandated }) => mandated === 'terms');
+    };
+    expect(await marked('https://acme.com/terms')).toBe(true);
+    expect(await marked('https://acme.com/offer-terms')).toBe(false);
+    expect(await marked(null)).toBe(false);
+  });
+
+  it('B1012: v1.4 — отмечены и условия', async () => {
+    accepted('actions_on_behalf-v1.4');
+    expect(await marks()).toEqual(['id:policy', 'id:mixed']);
+  });
+
   it.each([
+    ['actions_on_behalf-v1.4', '2026-12-31T10:00:00.000Z'],
     ['actions_on_behalf-v1.2', null],
     ['actions_on_behalf-v1.3', '2026-12-24T10:00:00.000Z'],
   ])('%s, отзыв %s — не отмечена', async (version, revokedAt) => {
@@ -261,4 +296,15 @@ it('B922: одобренное резюме не прочиталось — фо
     ),
   ).rejects.toThrow('404');
   expect(loadAtsResume).toHaveBeenCalledWith(resume, 'Мила Пример');
+});
+
+it('B1012: разрешение на условия отозвали после чтения формы — отправка спрашивает поручение заново', async () => {
+  const accept = (...versions: readonly string[]) =>
+    consents.getAccountCapabilityConsents.mockResolvedValue(versions.map((versionId) => ({ versionId, revokedAt: null })));
+  const scope = { policy: true, terms: true };
+  accept(TERMS_MANDATES[0]!);
+  expect(await mandateAccepted(scope)).toBe(true);
+  accept(MANUAL_APPLY_MANDATES.find((version) => !TERMS_MANDATES.includes(version))!);
+  expect(await mandateAccepted(scope)).toBe(false);
+  expect(await mandateAccepted()).toBe(true);
 });

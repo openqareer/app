@@ -11,80 +11,87 @@ async function shot(page: Page, name: string) {
   });
 }
 
-for (const on of [true, false]) {
-  test(`B965: прежнее согласие, автоотклики ${on ? 'включены' : 'выключены'}`, async ({ page }) => {
-    await mockResponses(page, { automation: on, plan: 'max' });
-    await page.unroute('**/api/v1/candidate/automation**');
-    const consents = ['drafts', 'send_after_approval', 'notifications', 'automatic_submission'].map(
-      (key) => ({
-        id: key,
-        key,
-        version: '1',
-        text: '',
-        acceptedAt: '2026-12-01T10:00:00.000Z',
-        revokedAt: null,
-      }),
-    );
-    const window = { start: '09:00', end: '19:00' };
-    const schedule = {
-      timezone: 'Europe/Moscow',
-      dailyLimits: { hh: 20, linkedin: 10, site: 10 },
-      minPauseMinutes: 5,
-      maxPauseMinutes: 15,
-      sendWindows: { hh: window, linkedin: window, site: window },
-      quietWindows: [],
-      excludedDates: [],
-      breakAfterSent: 5,
-      breakMinutes: 30,
-      stopAfterErrors: 1,
-    };
-    await page.route('**/api/v1/candidate/automation**', (route) =>
-      route.fulfill({
-        json: {
-          data: {
-            settings: {
-              candidateId: 'candidate-fixture',
-              enabled: on,
-              mode: 'automatic',
-              pausedUntil: null,
-              updatedAt: null,
-              rules: {
-                roles: ['Руководитель разработки', 'Engineering Manager'],
-                minimumMatchPercent: 80,
-                platforms: ['hh', 'linkedin', 'site'],
-                excludeStopCompanies: true,
-              },
-            },
-            consents,
-            stopCompanies: [],
-            queueCounts: {},
-            deliveryStats: { sentToday: 0, failedWeek: 0, attemptedWeek: 0 },
-            schedule,
-            schedulerRuntime: { emergencyPaused: false },
-            linkedinPublishing: { enabled: false, reason: '' },
-            ...schedule,
-            autoApply: {
-              stop: { code: 'apply_mandate_required', company: null, applicationId: null },
-              unconfirmed: null,
-              waiting: null,
-              unanswered: 0,
-              waitingForApp: 0,
+/** «Отклики» с данным раньше согласием. */
+async function openWithConsent(page: Page, on: boolean, versionId: string) {
+  await mockResponses(page, { automation: on, plan: 'max' });
+  await page.unroute('**/api/v1/candidate/automation**');
+  const consents = ['drafts', 'send_after_approval', 'notifications', 'automatic_submission'].map(
+    (key) => ({
+      id: key,
+      key,
+      version: '1',
+      text: '',
+      acceptedAt: '2026-12-01T10:00:00.000Z',
+      revokedAt: null,
+    }),
+  );
+  const window = { start: '09:00', end: '19:00' };
+  const schedule = {
+    timezone: 'Europe/Moscow',
+    dailyLimits: { hh: 20, linkedin: 10, site: 10 },
+    minPauseMinutes: 5,
+    maxPauseMinutes: 15,
+    sendWindows: { hh: window, linkedin: window, site: window },
+    quietWindows: [],
+    excludedDates: [],
+    breakAfterSent: 5,
+    breakMinutes: 30,
+    stopAfterErrors: 1,
+  };
+  await page.route('**/api/v1/candidate/automation**', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          settings: {
+            candidateId: 'candidate-fixture',
+            enabled: on,
+            mode: 'automatic',
+            pausedUntil: null,
+            updatedAt: null,
+            rules: {
+              roles: ['Руководитель разработки', 'Engineering Manager'],
+              minimumMatchPercent: 80,
+              platforms: ['hh', 'linkedin', 'site'],
+              excludeStopCompanies: true,
             },
           },
+          consents,
+          stopCompanies: [],
+          queueCounts: {},
+          deliveryStats: { sentToday: 0, failedWeek: 0, attemptedWeek: 0 },
+          schedule,
+          schedulerRuntime: { emergencyPaused: false },
+          linkedinPublishing: { enabled: false, reason: '' },
+          ...schedule,
+          autoApply: {
+            stop: versionId.endsWith('1.1')
+              ? { code: 'apply_mandate_required', company: null, applicationId: null }
+              : null,
+            unconfirmed: null,
+            waiting: null,
+            unanswered: 0,
+            waitingForApp: 0,
+          },
         },
-      }),
-    );
-    const consent = {
-      id: 'c1',
-      capability: 'actions_on_behalf',
-      versionId: 'actions_on_behalf-v1.1',
-      grantedAt: '2026-12-01T10:00:00.000Z',
-      revokedAt: null,
-    };
-    await page.route('**/api/v1/me/consents**', (route) =>
-      route.fulfill({ json: { data: { consents: [consent] } } }),
-    );
-    await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
+      },
+    }),
+  );
+  const consent = {
+    id: 'c1',
+    capability: 'actions_on_behalf',
+    versionId: versionId,
+    grantedAt: '2026-12-01T10:00:00.000Z',
+    revokedAt: null,
+  };
+  await page.route('**/api/v1/me/consents**', (route) =>
+    route.fulfill({ json: { data: { consents: [consent] } } }),
+  );
+  await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
+}
+
+for (const on of [true, false]) {
+  test(`B965: прежнее согласие, автоотклики ${on ? 'включены' : 'выключены'}`, async ({ page }) => {
+    await openWithConsent(page, on, 'actions_on_behalf-v1.1');
     await expect(page.getByRole('switch', { name: 'Автоотклики' })).toBeVisible({
       timeout: 15_000,
     });
@@ -105,6 +112,26 @@ for (const on of [true, false]) {
     await shot(page, '5c-dannye');
   });
 }
+
+test('B1012: новая редакция согласия предлагается один раз, автоотклики не стоят', async ({
+  page,
+}) => {
+  await openWithConsent(page, true, 'actions_on_behalf-v1.3');
+  const offer = page.getByText('Обновите согласие, чтобы откликаться и там');
+  await expect(offer).toBeVisible({ timeout: 15_000 });
+  await shot(page, '1-otkliki');
+  await page.getByRole('button', { name: 'Обновить согласие' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('правилами и условиями сайта')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Дать согласие' })).toBeInViewport();
+  await shot(page, '2-soglasie');
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await page.getByRole('button', { name: 'Не сейчас' }).click();
+  await expect(offer).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'Автоотклики' })).toBeVisible({ timeout: 15_000 });
+  await expect(offer).toHaveCount(0);
+});
 
 test('B965: профиль изменили после одобрения — у кнопки сказано, почему резюме новое', async ({
   page,
