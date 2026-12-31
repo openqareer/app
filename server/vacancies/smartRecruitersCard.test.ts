@@ -60,4 +60,17 @@ describe('B911: SmartRecruiters спрашивается через открыт
     const result = await verdictFor(() => new Response('<html>', { status: 200 }));
     expect(result.verdict).toBe('unknown');
   });
+
+  it.each([
+    'https://jobs.smartrecruiters.com/DeliveryHero/sales-agent',
+    'https://jobs.smartrecruiters.com/oneclick-ui/company/DeliveryHero/publication/abc',
+    'http://careers.smartrecruiters.com/DeliveryHero',
+    'https://smrtr.smartrecruiters.com/x',
+  ])('%s: адрес без номера — неизвестно, страница не открывается', async (url) => {
+    const fetchImpl = vi.fn(async () => json(200, posting(false)));
+    const probe = createHttpLinkProbe({ fetchImpl: fetchImpl as unknown as typeof fetch });
+    const outcome = await probe(url);
+    expect(judgeLinkOutcome(outcome, url).verdict).toBe('unknown');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
 });

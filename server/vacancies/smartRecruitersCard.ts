@@ -5,7 +5,10 @@ import type { LinkProbe, LinkProbeOutcome } from './linkLivenessProbe';
  * поэтому открытость спрашивается у открытого API (замер 31.12: закрытые — `active: false`).
  */
 const POSTING_PAGE =
-  /^https:\/\/(?:jobs|careers)\.smartrecruiters\.com\/([^/?#]+)\/(\d{6,})(?:[-/?#]|$)/iu;
+  /^https?:\/\/(?:jobs|careers)\.smartrecruiters\.com\/([^/?#]+)\/(\d{6,})(?:[-/?#]|$)/iu;
+
+/** Любой другой адрес их сайта: номера не взять, а страницу читать нечем. */
+const ANY_SITE = /^https?:\/\/(?:(?!api\.)[\w-]+\.)*smartrecruiters\.com(?:[:/?#]|$)/iu;
 
 interface Posting {
   readonly active?: unknown;
@@ -42,7 +45,9 @@ export function viaSmartRecruitersApi(
 ): LinkProbe {
   return async (url) => {
     const [, company, number] = POSTING_PAGE.exec(url) ?? [];
-    if (!company || !number) return probe(url);
+    if (!company || !number) {
+      return ANY_SITE.test(url) ? { error: 'SmartRecruiters: в адресе нет номера' } : probe(url);
+    }
     try {
       const response = await get(
         `https://api.smartrecruiters.com/v1/companies/${company}/postings/${number}`,
