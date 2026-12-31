@@ -58,6 +58,7 @@ import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
 import { scheduleCatalogTextRecords } from './vacancies/catalogTextRecord';
 import { scheduleDeadCardCloser } from './vacancies/deadCardCloser';
+import { scheduleEmptiedCardCloser } from './vacancies/closeEmptiedCards';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
 import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
 import { createWalGate } from './vacancies/textFillGuard';
@@ -676,6 +677,8 @@ try {
   );
   // B891: основную вакансию склейки сняли — карточка берёт текст у живой, а без живых отмечается.
   stopJobs.push(scheduleCatalogTextRecords(semanticDatabase, composed.pool, log));
+  // B911: снятая по самой вакансии: опустевшую карточку убирает обслуживание, не сайт.
+  stopJobs.push(scheduleEmptiedCardCloser(semanticDatabase, composed.pool, log));
   // B891: отмеченную закрываем, когда её страницы отвечают «нет»; по флагу.
   scheduleDeadCardCloser(semanticDatabase, composed.pool, log);
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.
