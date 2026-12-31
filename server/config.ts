@@ -220,6 +220,20 @@ const configSchema = z.object({
     z.string().regex(/^[A-Za-z0-9_-]{12,64}$/),
   ),
   OPENQAREER_DESKTOP_TUNNEL_PROXY_PASSWORD: blankAsUnset(z.string().min(32).max(128)),
+  // B1011: the second restricted proxy, for employer forms. Written by
+  // deploy/bootstrap-forms-tunnel.sh; server, port and host key are the tunnel's.
+  OPENQAREER_FORMS_TUNNEL_SSH_USER: blankAsUnset(z.string().regex(/^[a-z_][a-z0-9_-]{2,31}$/)),
+  OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64: blankAsUnset(
+    z
+      .string()
+      .min(80)
+      .max(16_384)
+      .regex(/^[A-Za-z0-9+/=]+$/),
+  ),
+  OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME: blankAsUnset(z.string().regex(/^[A-Za-z0-9_-]{12,64}$/)),
+  OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD: blankAsUnset(z.string().min(32).max(128)),
+  // Set by hand: `all` or platform names through a comma go direct again.
+  OPENQAREER_FORMS_TUNNEL_DISABLED: blankAsUnset(z.string().regex(/^[a-z,\s]{1,300}$/)),
 });
 
 /**
@@ -380,7 +394,13 @@ export interface ServerConfig {
   /** B922: за кого приложение отправляет автоотклики; пусто — ни за кого, `*` — за всех. */
   autoApplyUsernames?: readonly string[];
   desktopTunnel?: DesktopTunnelConfig;
+  formsTunnel?: FormsTunnelConfig;
   robokassa?: RobokassaGatewayConfig;
+}
+
+interface FormsTunnelConfig {
+  config: DesktopTunnelConfig;
+  disabled: string;
 }
 
 interface DesktopTunnelConfig {
@@ -490,6 +510,8 @@ export function readServerConfig(
           throw new Error('complete desktop tunnel configuration is required');
         })();
 
+  const formsTunnel = readFormsTunnel(parsed, desktopTunnel);
+
   return {
     host: parsed.OPENQAREER_HOST,
     port: parsed.OPENQAREER_PORT,
@@ -561,6 +583,38 @@ export function readServerConfig(
     accountEmail,
     ...(robokassa ? { robokassa } : {}),
     desktopTunnel,
+    ...(formsTunnel ? { formsTunnel } : {}),
+  };
+}
+
+function readFormsTunnel(
+  parsed: z.infer<typeof configSchema>,
+  desktop: DesktopTunnelConfig | undefined,
+): FormsTunnelConfig | undefined {
+  const values = [
+    parsed.OPENQAREER_FORMS_TUNNEL_SSH_USER,
+    parsed.OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64,
+    parsed.OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME,
+    parsed.OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD,
+  ];
+  if (values.every((value) => value === undefined)) return undefined;
+  if (values.some((value) => value === undefined)) {
+    throw new Error('complete forms tunnel configuration is required');
+  }
+  if (!desktop) return undefined;
+  return {
+    config: {
+      remoteServer: desktop.remoteServer,
+      remotePort: desktop.remotePort,
+      sshUser: parsed.OPENQAREER_FORMS_TUNNEL_SSH_USER!,
+      sshPrivateKeyBase64: parsed.OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64!,
+      sshHostKeyBase64: desktop.sshHostKeyBase64,
+      proxyUsername: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME!,
+      proxyPassword: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD!,
+      localSocksPort: 10_888,
+      localHttpPort: 10_887,
+    },
+    disabled: parsed.OPENQAREER_FORMS_TUNNEL_DISABLED ?? '',
   };
 }
 

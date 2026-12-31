@@ -1,0 +1,72 @@
+use super::*;
+
+fn on(domains: &[&str], hosts: &[&str]) -> Bootstrap {
+    Bootstrap::On {
+        config: crate::tunnel_manager::tests_config(),
+        domains: domains.iter().map(|d| d.to_string()).collect(),
+        hosts: hosts.iter().map(|h| h.to_string()).collect(),
+    }
+}
+
+#[test]
+fn a_listed_platform_goes_through_the_tunnel() {
+    let route = on(&["lever.co"], &[]);
+    for host in ["lever.co", "jobs.lever.co"] {
+        assert_eq!(decide(host, &route, true), Ok(true), "{host}");
+    }
+}
+
+#[test]
+fn an_employer_s_own_site_and_a_switched_off_platform_go_direct() {
+    let route = on(&["lever.co"], &[]);
+    for host in ["careers.example.com", "notlever.co", "jobs.ashbyhq.com"] {
+        assert_eq!(decide(host, &route, true), Ok(false), "{host}");
+    }
+    assert_eq!(decide("jobs.lever.co", &Bootstrap::Off, true), Ok(false));
+    // A Mac older than 14 cannot give a window its own proxy.
+    assert_eq!(decide("jobs.lever.co", &route, false), Ok(false));
+}
+
+#[test]
+fn a_listed_platform_is_never_opened_directly_when_the_route_is_unknown() {
+    assert!(decide("jobs.lever.co", &Bootstrap::Unavailable, true).is_err());
+    assert_eq!(
+        decide("careers.example.com", &Bootstrap::Unavailable, true),
+        Ok(false)
+    );
+}
+
+#[test]
+fn every_platform_with_an_open_form_is_in_the_shared_list() {
+    for host in [
+        "boards.greenhouse.io",
+        "jobs.ashbyhq.com",
+        "jobs.lever.co",
+        "apply.workable.com",
+        "jobs.smartrecruiters.com",
+        "recruiting.paylocity.com",
+        "jobs.dayforcehcm.com",
+        "www.careers-page.com",
+        "acme.recruitee.com",
+        "acme.teamtailor.com",
+        "acme.pinpointhq.com",
+        "acme.bamboohr.com",
+        "acme.breezy.hr",
+        "acme.applytojob.com",
+        "acme.zohorecruit.eu",
+        "acme.jobs.personio.de",
+    ] {
+        assert!(listed(host), "{host}");
+    }
+    assert!(!listed("hh.ru") && !listed("www.linkedin.com") && !listed("openqareer.com"));
+}
+
+#[test]
+fn the_window_s_whole_traffic_goes_to_the_forms_proxy() {
+    let config = client_config(&crate::tunnel_manager::tests_config()).expect("config");
+    assert_eq!(config["inbounds"][0]["type"], "http");
+    assert_eq!(config["outbounds"][1]["server_port"], REMOTE_PORT);
+    assert_eq!(config["outbounds"][1]["detour"], "ssh-out");
+    assert_eq!(config["route"]["final"], "forms-out");
+    assert!(config["route"].get("rules").is_none());
+}

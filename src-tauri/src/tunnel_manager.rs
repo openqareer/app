@@ -19,7 +19,7 @@ use tokio::{
 const START_TIMEOUT: Duration = Duration::from_secs(45);
 const START_POLL: Duration = Duration::from_millis(150);
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TunnelConfig {
     pub remote_server: String,
@@ -158,6 +158,8 @@ async fn wait_until_listening(
 }
 
 pub struct TunnelManager {
+    /// B1011: the second sidecar, for employer forms; LinkedIn's is not touched by it.
+    forms: bool,
     config: Mutex<Option<TunnelConfig>>,
     state: Mutex<TunnelState>,
     child: Mutex<Option<CommandChild>>,
@@ -168,7 +170,16 @@ pub struct TunnelManager {
 
 impl TunnelManager {
     pub fn new() -> Arc<Self> {
+        Self::of_kind(false)
+    }
+
+    pub fn for_forms() -> Arc<Self> {
+        Self::of_kind(true)
+    }
+
+    fn of_kind(forms: bool) -> Arc<Self> {
         Arc::new(Self {
+            forms,
             config: Mutex::new(None),
             state: Mutex::new(TunnelState::Idle),
             child: Mutex::new(None),
@@ -252,8 +263,14 @@ impl TunnelManager {
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(|e| format!("tunnel_config_dir_failed: {e}"))?;
-        let path = dir.join(format!("tunnel-{}.json", std::process::id()));
-        let bytes = serde_json::to_vec_pretty(&generate_singbox_split_config(&config)?)
+        let prefix = if self.forms { "tunnel-forms" } else { "tunnel" };
+        let path = dir.join(format!("{prefix}-{}.json", std::process::id()));
+        let generated = if self.forms {
+            crate::ats_route::client_config(&config)?
+        } else {
+            generate_singbox_split_config(&config)?
+        };
+        let bytes = serde_json::to_vec_pretty(&generated)
             .map_err(|e| format!("tunnel_config_encode_failed: {e}"))?;
         tokio::fs::write(&path, bytes)
             .await
@@ -287,10 +304,17 @@ impl TunnelManager {
             .timeout(Duration::from_secs(15))
             .build()
             .map_err(|e| format!("tunnel_probe_client_failed: {e}"))?;
-        if let Err(error) = client.head("https://www.linkedin.com/").send().await {
-            return self
-                .fail(format!("tunnel_linkedin_probe_failed: {error}"))
-                .await;
+        // The forms proxy lets through only its list: a captcha script is always on it.
+        let (probe, failed) = if self.forms {
+            (
+                "https://www.recaptcha.net/recaptcha/api.js",
+                "tunnel_forms_probe_failed",
+            )
+        } else {
+            ("https://www.linkedin.com/", "tunnel_linkedin_probe_failed")
+        };
+        if let Err(error) = client.head(probe).send().await {
+            return self.fail(format!("{failed}: {error}")).await;
         }
         *self.state.lock().await = TunnelState::Running;
         *self.started_at.lock().await = Some(Utc::now().to_rfc3339());
@@ -304,8 +328,31 @@ impl TunnelManager {
         Ok(self.get_status().await)
     }
 
+    /// Running with exactly this access.
+    pub async fn serves(&self, config: &TunnelConfig) -> bool {
+        self.config.lock().await.as_ref() == Some(config) && self.is_running().await
+    }
+
     pub async fn is_running(&self) -> bool {
         self.get_status().await.state == TunnelState::Running
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn tests_config() -> TunnelConfig {
+    TunnelConfig {
+        remote_server: "openqareer.com".into(),
+        remote_port: 22,
+        ssh_user: "openqareer-forms".into(),
+        ssh_private_key_base64: BASE64.encode(
+            "-----BEGIN OPENSSH PRIVATE KEY-----\ntest\n-----END OPENSSH PRIVATE KEY-----\n",
+        ),
+        ssh_host_key_base64: BASE64
+            .encode("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAISyntheticHostKeyForTests"),
+        proxy_username: "synthetic_forms".into(),
+        proxy_password: "synthetic-password-that-is-long-enough".into(),
+        local_socks_port: 10_888,
+        local_http_port: 10_887,
     }
 }
 

@@ -1,0 +1,51 @@
+{
+  "platforms": {
+    "greenhouse": { "domains": ["greenhouse.io"] },
+    "ashby": { "domains": ["ashbyhq.com", "ashbyprd.com"] },
+    "lever": { "domains": ["lever.co"] },
+    "workable": {
+      "domains": ["workable.com"],
+      "hosts": ["workable-application-form.s3.amazonaws.com", "workablehr.s3.amazonaws.com"]
+    },
+    "smartrecruiters": { "domains": ["smartrecruiters.com"] },
+    "paylocity": { "domains": ["paylocity.com"] },
+    "dayforce": { "domains": ["dayforcehcm.com"] },
+    "manatal": {
+      "domains": ["careers-page.com"],
+      "hosts": [
+        "manatal-backend-static.s3.amazonaws.com",
+        "manatal-backend-public-assets.s3.amazonaws.com",
+        "cdnjs.cloudflare.com",
+        "cdn.jsdelivr.net"
+      ]
+    },
+    "recruitee": { "domains": ["recruitee.com", "recruiteecdn.com"] },
+    "teamtailor": { "domains": ["teamtailor.com", "teamtailor-cdn.com"] },
+    "pinpoint": { "domains": ["pinpointhq.com"] },
+    "bamboohr": { "domains": ["bamboohr.com"] },
+    "breezy": { "domains": ["breezy.hr"] },
+    "jazzhr": { "domains": ["applytojob.com"], "hosts": ["resumator.s3.amazonaws.com"] },
+    "zoho": {
+      "domains": [
+        "zohorecruit.com",
+        "zohorecruit.eu",
+        "zohorecruit.in",
+        "zohorecruit.com.au",
+        "zohocdn.com"
+      ]
+    },
+    "personio": { "domains": ["personio.de", "personio.com"] }
+  },
+  "checks": {
+    "domains": ["hcaptcha.com", "awswaf.com"],
+    "hosts": [
+      "www.google.com",
+      "www.recaptcha.net",
+      "www.gstatic.com",
+      "challenges.cloudflare.com",
+      "geo.captcha-delivery.com",
+      "ct.captcha-delivery.com",
+      "js.datadome.co"
+    ]
+  }
+}

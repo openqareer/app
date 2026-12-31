@@ -10,9 +10,13 @@ const validEnvironment = {
 
 describe('server configuration', () => {
   it('B859: база пользователей по умолчанию SQLite; PostgreSQL только по флагу и не на проде', () => {
-    expect(readServerConfig(validEnvironment, import.meta.url).usersDatabase).toEqual({ kind: 'sqlite' });
+    expect(readServerConfig(validEnvironment, import.meta.url).usersDatabase).toEqual({
+      kind: 'sqlite',
+    });
     const flagged = { ...validEnvironment, OPENQAREER_USERS_DB: 'postgres' };
-    expect(() => readServerConfig(flagged, import.meta.url)).toThrow(/OPENQAREER_USERS_POSTGRES_URLS/u);
+    expect(() => readServerConfig(flagged, import.meta.url)).toThrow(
+      /OPENQAREER_USERS_POSTGRES_URLS/u,
+    );
     expect(
       readServerConfig(
         { ...flagged, OPENQAREER_USERS_POSTGRES_URLS: 'postgres://a:1/db, postgres://b:1/db' },
@@ -327,6 +331,45 @@ describe('server configuration', () => {
     ).toThrow('complete account email configuration is required');
   });
 
+  it('adds the forms route to a configured tunnel only from its own complete set', () => {
+    const desktop = {
+      OPENQAREER_DESKTOP_TUNNEL_SERVER: 'openqareer.com',
+      OPENQAREER_DESKTOP_TUNNEL_PORT: '22',
+      OPENQAREER_DESKTOP_TUNNEL_SSH_USER: 'openqareer-tunnel',
+      OPENQAREER_DESKTOP_TUNNEL_SSH_PRIVATE_KEY_BASE64: 'a'.repeat(96),
+      OPENQAREER_DESKTOP_TUNNEL_SSH_HOST_KEY_BASE64: 'b'.repeat(48),
+      OPENQAREER_DESKTOP_TUNNEL_PROXY_USERNAME: 'synthetic_user',
+      OPENQAREER_DESKTOP_TUNNEL_PROXY_PASSWORD: 'p'.repeat(40),
+    };
+    const forms = {
+      OPENQAREER_FORMS_TUNNEL_SSH_USER: 'openqareer-forms',
+      OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64: 'c'.repeat(96),
+      OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME: 'synthetic_forms',
+      OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD: 'q'.repeat(40),
+    };
+    const read = (extra: Record<string, string>) =>
+      readServerConfig({ ...validEnvironment, ...extra }, import.meta.url).formsTunnel;
+
+    expect(read(desktop)).toBeUndefined();
+    expect(() =>
+      read({ ...desktop, OPENQAREER_FORMS_TUNNEL_SSH_USER: 'openqareer-forms' }),
+    ).toThrow('complete forms tunnel configuration is required');
+    expect(read(forms)).toBeUndefined();
+    expect(read({ ...desktop, ...forms, OPENQAREER_FORMS_TUNNEL_DISABLED: 'lever' })).toMatchObject(
+      {
+        disabled: 'lever',
+        config: {
+          remoteServer: 'openqareer.com',
+          remotePort: 22,
+          sshUser: 'openqareer-forms',
+          sshHostKeyBase64: 'b'.repeat(48),
+          proxyUsername: 'synthetic_forms',
+          localHttpPort: 10887,
+        },
+      },
+    );
+  });
+
   it('publishes desktop tunnel credentials only from a complete server-side set', () => {
     expect(readServerConfig(validEnvironment, import.meta.url).desktopTunnel).toBeUndefined();
 
@@ -459,9 +502,7 @@ describe.each([
 ] as const)('%s configuration', (key, field, byDefault) => {
   const read = (value?: string) =>
     readServerConfig(
-      value === undefined
-        ? validEnvironment
-        : { ...validEnvironment, [key]: value },
+      value === undefined ? validEnvironment : { ...validEnvironment, [key]: value },
       import.meta.url,
     )[field];
 
