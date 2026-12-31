@@ -47,14 +47,10 @@ async function handleRefusal(deps: RouteDeps, request: FastifyRequest, reply: Fa
 }
 
 export function registerFormsTunnelRoutes(app: FastifyInstance, deps: RouteDeps): void {
-  app.get(
-    '/api/v1/candidate/forms-tunnel',
-    { config: { rateLimit: { max: 60, timeWindow: '15 minutes' } } },
-    withDeps(deps, handleFormsTunnel),
-  );
+  app.get('/api/v1/candidate/forms-tunnel', withDeps(deps, handleFormsTunnel));
   app.post(
     '/api/v1/candidate/forms-tunnel/refused',
-    { config: { rateLimit: { max: 60, timeWindow: '15 minutes' } } },
+    { bodyLimit: 256 },
     withDeps(deps, handleRefusal),
   );
 }

@@ -65,10 +65,32 @@ fn every_platform_with_an_open_form_is_in_the_shared_list() {
 fn the_window_s_whole_traffic_goes_to_the_forms_proxy() {
     let config = client_config(&crate::tunnel_manager::tests_config()).expect("config");
     assert_eq!(config["inbounds"][0]["type"], "http");
-    assert_eq!(config["outbounds"][1]["server_port"], REMOTE_PORT);
-    assert_eq!(config["outbounds"][1]["detour"], "ssh-out");
-    assert_eq!(config["route"]["final"], "forms-out");
-    assert!(config["route"].get("rules").is_none());
+    assert_eq!(config["outbounds"][2]["server_port"], REMOTE_PORT);
+    assert_eq!(config["outbounds"][2]["detour"], "ssh-out");
+    assert_eq!(config["route"]["final"], "block-out");
+}
+
+// Names outside the list are refused here too, so that the journal can say which one.
+#[test]
+fn a_name_outside_the_list_is_refused_on_the_computer_and_named() {
+    let mut access = crate::tunnel_manager::tests_config();
+    access.allow_domains = vec!["lever.co".into()];
+    access.allow_hosts = vec!["www.google.com".into()];
+    let config = client_config(&access).expect("config");
+    let rule = &config["route"]["rules"][0];
+    assert_eq!(
+        rule["domain"],
+        serde_json::json!(["lever.co", "www.google.com"])
+    );
+    assert_eq!(rule["domain_suffix"], serde_json::json!([".lever.co"]));
+    assert_eq!(rule["outbound"], "forms-out");
+
+    let line = "+0300 ERROR [1 0ms] connection: open connection to files.example-cdn.com:443 using outbound/block[block-out]: operation not permitted";
+    assert_eq!(blocked_host(line).as_deref(), Some("files_example-cdn_com"));
+    assert_eq!(
+        blocked_host("connection to a.com:443 using outbound/direct[x]"),
+        None
+    );
 }
 
 // Redirects and lookups of one open may reach a platform the first address did not name.

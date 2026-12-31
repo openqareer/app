@@ -9,6 +9,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tauri::{AppHandle, Manager, Url};
+use tauri_plugin_shell::process::CommandEvent;
+use tokio::sync::mpsc::Receiver;
 
 /// The restricted forms proxy on the server: deploy/bootstrap-forms-tunnel.sh.
 pub const REMOTE_PORT: u16 = 18_082;
@@ -96,7 +98,37 @@ pub fn path(host: &str, route: &Bootstrap, up: bool) -> Path {
     }
 }
 
-/// Everything the form window loads goes to the server, which lets through only the list.
+fn allowed(c: &TunnelConfig) -> Vec<&String> {
+    c.allow_domains.iter().chain(&c.allow_hosts).collect()
+}
+
+fn suffixes(c: &TunnelConfig) -> Vec<String> {
+    c.allow_domains.iter().map(|d| format!(".{d}")).collect()
+}
+
+/// The name a form page asked for and did not get, as a journal code: no path, no address.
+pub fn blocked_host(line: &str) -> Option<String> {
+    let (destination, _) = line
+        .split_once("open connection to ")?
+        .1
+        .split_once(" using outbound/block")?;
+    let host = destination.rsplit_once(':')?.0.to_ascii_lowercase();
+    Some(host.replace('.', "_").chars().take(60).collect())
+}
+
+pub fn watch_refusals(app: AppHandle, mut events: Receiver<CommandEvent>) {
+    tauri::async_runtime::spawn(async move {
+        while let Some(event) = events.recv().await {
+            if let CommandEvent::Stderr(line) = event {
+                if let Some(host) = blocked_host(&String::from_utf8_lossy(&line)) {
+                    crate::ats_apply::note(&app, "forms-blocked", &host);
+                }
+            }
+        }
+    });
+}
+
+/// Everything the form window loads goes to the server; only the list is let through.
 pub fn client_config(c: &TunnelConfig) -> Result<serde_json::Value, String> {
     let decoded = |value: &str| {
         BASE64
@@ -109,13 +141,18 @@ pub fn client_config(c: &TunnelConfig) -> Result<serde_json::Value, String> {
       "log": {"level": "warn", "timestamp": true},
       "inbounds": [{"type": "http", "tag": "forms-in", "listen": "127.0.0.1", "listen_port": c.local_http_port}],
       "outbounds": [
+        {"type": "block", "tag": "block-out"},
         {"type": "ssh", "tag": "ssh-out", "server": c.remote_server, "server_port": c.remote_port, "user": c.ssh_user,
          "private_key": decoded(&c.ssh_private_key_base64)?, "host_key": [decoded(&c.ssh_host_key_base64)?],
          "host_key_algorithms": ["ssh-ed25519"]},
         {"type": "http", "tag": "forms-out", "server": "127.0.0.1", "server_port": REMOTE_PORT,
          "username": c.proxy_username, "password": c.proxy_password, "detour": "ssh-out"}
       ],
-      "route": {"final": "forms-out", "auto_detect_interface": true}
+      "route": {
+        "rules": [{"domain": allowed(c), "domain_suffix": suffixes(c), "outbound": "forms-out"}],
+        "final": "block-out",
+        "auto_detect_interface": true
+      }
     }))
 }
 
@@ -168,7 +205,18 @@ pub async fn prepare(app: &AppHandle, url: &str, route: &Bootstrap) -> Result<bo
         .unwrap_or_default();
     let needed = decide(&host, route, true);
     let up = match route {
-        Bootstrap::On { config, .. } => raise(app, config).await.is_ok(),
+        Bootstrap::On {
+            config,
+            domains,
+            hosts,
+        } => {
+            let access = TunnelConfig {
+                allow_domains: domains.clone(),
+                allow_hosts: hosts.clone(),
+                ..config.clone()
+            };
+            raise(app, &access).await.is_ok()
+        }
         _ => false,
     };
     remember(Some((route.clone(), up)));

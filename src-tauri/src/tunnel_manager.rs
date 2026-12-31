@@ -31,6 +31,11 @@ pub struct TunnelConfig {
     pub proxy_password: String,
     pub local_socks_port: u16,
     pub local_http_port: u16,
+    /// B1011, forms only: the names its window may reach, with their subdomains.
+    #[serde(default)]
+    pub allow_domains: Vec<String>,
+    #[serde(default)]
+    pub allow_hosts: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -316,6 +321,9 @@ impl TunnelManager {
         if let Err(error) = client.head(probe).send().await {
             return self.fail(format!("{failed}: {error}")).await;
         }
+        if self.forms {
+            crate::ats_route::watch_refusals(app.clone(), events);
+        }
         *self.state.lock().await = TunnelState::Running;
         *self.started_at.lock().await = Some(Utc::now().to_rfc3339());
         Ok(self.get_status().await)
@@ -353,6 +361,8 @@ pub(crate) fn tests_config() -> TunnelConfig {
         proxy_password: "synthetic-password-that-is-long-enough".into(),
         local_socks_port: 10_888,
         local_http_port: 10_887,
+        allow_domains: Vec::new(),
+        allow_hosts: Vec::new(),
     }
 }
 
@@ -373,6 +383,8 @@ mod tests {
             proxy_password: "synthetic-password-that-is-long-enough".into(),
             local_socks_port: 10_885,
             local_http_port: 10_886,
+            allow_domains: Vec::new(),
+            allow_hosts: Vec::new(),
         }
     }
     #[test]

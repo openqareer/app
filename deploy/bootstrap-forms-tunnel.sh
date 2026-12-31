@@ -25,6 +25,10 @@ readonly SECRET="/etc/sing-box/openqareer-forms-proxy.env"
 readonly UNIT="openqareer-forms-tunnel.service"
 readonly UNIT_FILE="/etc/systemd/system/$UNIT"
 readonly PORT=18082
+# Platforms that do not open from the candidate's network anyway: on from the start.
+# The rest are switched on one by one, as their resume upload is proven.
+readonly ON_FIRST="smartrecruiters paylocity dayforce breezy"
+readonly RELEASE_LOCK="/srv/openqareer/.deploy.lock"
 readonly SSHD_FILE="/etc/ssh/sshd_config.d/openqareer-forms.conf"
 readonly LINKEDIN_PORT=18081
 readonly ENV_PREFIX="OPENQAREER_FORMS_TUNNEL_"
@@ -40,15 +44,14 @@ stop_preflight() {
   preflight_pid=""
 }
 
-# Removes only what this script writes; the switch set by hand
-# (OPENQAREER_FORMS_TUNNEL_DISABLED) survives a reinstall.
+# Removes every line this script owns; the file is rewritten whole, so a copy of it
+# as it was, once a run, stays beside it.
 drop_env_values() {
-  # The file is rewritten whole: a copy of it as it was, once a run, stays beside it.
   if [[ -z "$env_copied" ]]; then
     cp -p "$ENV_FILE" "$ENV_FILE.bak-$(date -u +%Y%m%dT%H%M%SZ)"
     env_copied="yes"
   fi
-  awk -v prefix="$ENV_PREFIX" 'index($0, prefix) != 1 || index($0, prefix "DISABLED=") == 1' "$ENV_FILE" > "$TEMP_DIR/env"
+  awk -v prefix="$ENV_PREFIX" 'index($0, prefix) != 1' "$ENV_FILE" > "$TEMP_DIR/env"
   install -o root -g openqareer-deploy -m 0640 "$TEMP_DIR/env" "$ENV_FILE"
 }
 
@@ -97,11 +100,18 @@ trap finish EXIT
 # A dropped SSH session must end as a failure, or the previous state is not returned.
 trap 'exit 1' HUP INT TERM
 
+# A release reads and rewrites the same env file.
+exec 9>>"$RELEASE_LOCK"
+flock -n 9 || { printf 'a deploy or rollback is in progress, nothing changed\n' >&2; exit 1; }
+
 if [[ "${1:-}" == "--rollback" ]]; then
   remove_all
   printf 'forms_tunnel=removed\n'
   exit 0
 fi
+
+# With such a list the new account could not log in.
+! sshd -T 2>/dev/null | grep -Eiq '^(allowusers|allowgroups) ' || { printf 'sshd allows only listed logins, nothing changed\n' >&2; exit 1; }
 
 [[ -f "$HOSTS_JSON" && -f "$BUILD_CONFIG" ]] || { printf 'run from a repository checkout\n' >&2; exit 1; }
 command -v python3 >/dev/null || { printf 'python3 is missing\n' >&2; exit 1; }
@@ -112,7 +122,7 @@ install -d -m 0700 "$BACKUP"
 [[ ! -f "$CONFIG" ]] || cp -p "$CONFIG" "$BACKUP/config"
 [[ ! -f "$SSHD_FILE" ]] || cp -p "$SSHD_FILE" "$BACKUP/sshd"
 # Only this script's own lines: the rest of the production env is not copied anywhere.
-awk -v prefix="$ENV_PREFIX" 'index($0, prefix) == 1 && index($0, prefix "DISABLED=") != 1' "$ENV_FILE" > "$BACKUP/env"
+awk -v prefix="$ENV_PREFIX" 'index($0, prefix) == 1' "$ENV_FILE" > "$BACKUP/env"
 changed="yes"
 
 id "$USER_NAME" >/dev/null 2>&1 || useradd --system --user-group --home-dir "$USER_HOME" --create-home --shell /usr/sbin/nologin "$USER_NAME"
@@ -254,9 +264,17 @@ if [[ -f /etc/openqareer/desktop-tunnel-client-ed25519 ]]; then
   stop_preflight
 fi
 
-# Values for the site; nothing here is printed.
+# Values for the site; nothing here is printed. A switch set by hand stays.
+switch_line="$(awk -v key="${ENV_PREFIX}DISABLED=" 'index($0, key) == 1' "$ENV_FILE")"
+[[ -n "$switch_line" ]] || switch_line="${ENV_PREFIX}DISABLED=$(python3 -c '
+import json, sys
+names = json.load(open(sys.argv[1], encoding="utf-8"))["platforms"]
+print(",".join(n for n in names if n not in sys.argv[2].split()))' "$HOSTS_JSON" "$ON_FIRST")"
+others() { awk -v prefix="$ENV_PREFIX" 'index($0, prefix) != 1' "$1"; }
+others "$ENV_FILE" > "$TEMP_DIR/others"
 drop_env_values
 {
+  printf '%s\n' "$switch_line"
   printf '%sSSH_USER=%s\n' "$ENV_PREFIX" "$USER_NAME"
   printf '%sSSH_PRIVATE_KEY_BASE64=%s\n' "$ENV_PREFIX" "$(base64 -w 0 "$CLIENT_KEY")"
   printf '%sPROXY_USERNAME=%s\n' "$ENV_PREFIX" "$FORMS_USERNAME"
@@ -264,5 +282,6 @@ drop_env_values
 } >> "$ENV_FILE"
 chown root:openqareer-deploy "$ENV_FILE"
 chmod 0640 "$ENV_FILE"
+cmp -s "$TEMP_DIR/others" <(others "$ENV_FILE") || { printf 'check failed: other env lines changed\n' >&2; exit 1; }
 
 printf 'forms_tunnel=ready port=%s backup=%s\n' "$PORT" "$BACKUP"
