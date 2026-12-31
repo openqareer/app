@@ -5,8 +5,10 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "triggers": { "crons": ["* * * * *"] },
-  "r2_buckets": [{ "binding": "PENDING", "bucket_name": "oq-inbound-pending" }],
-  // Срок хранения задаётся правилом самого хранилища: `pending/` — 7 дней, `dead/` — 30 дней.
+  "r2_buckets": [{ "binding": "PENDING", "bucket_name": "oq-inbound-pending", "jurisdiction": "eu" }],
+  // Юрисдикция ЕС задаётся только при создании хранилища: `wrangler r2 bucket create oq-inbound-pending --jurisdiction eu`.
+  // Она обещает ЕС, не конкретную страну. Сам приём письма у Cloudflare местом не ограничен.
+  // Сроки ставятся правилами хранилища, выкладка их не создаёт: `pending/` — 7 дней, `dead/` — 7 дней.
   // KEY — секрет (`wrangler secret put KEY`). PREVIOUS_FORWARD_TO обязателен: адрес из прежнего правила
   // catch-all или `reject`. Он задаётся в панели, `keep_vars` не даёт выкладке его стереть.
   "keep_vars": true,
