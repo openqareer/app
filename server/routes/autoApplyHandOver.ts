@@ -1,7 +1,7 @@
 import type { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
 import type { AutoApplyVacancy, WaitingByHand } from '../candidate/autoApplyFill';
 import { resolveSendableCluster } from '../vacancies/recordLost';
-import { isByHandForm } from './autoApplySiteForm';
+import { byHandReason, type ByHandReason } from './autoApplySiteForm';
 import type { RouteDeps } from './deps';
 import { MAX_OPEN_MANUAL, vacancyFacts } from './manualApplyRoutes';
 import { sentApplicationFor } from './sentApplicationGuard';
@@ -10,7 +10,7 @@ type HandedVacancy = Pick<AutoApplyVacancy, 'clusterId' | 'targetUrl'>;
 type Queue = Pick<SqliteManualApplyRepository, 'get' | 'listOpen' | 'enqueue' | 'markPrepared'>;
 
 /**
- * B922: отклик, на котором сайт просит проверку, встаёт в очередь кандидата «Проверка на сайте». Письмо,
+ * B922: отклик, где последнее нажатие за кандидатом, встаёт в его очередь. Письмо,
  * резюме и ответы уже собраны для автоотклика, поэтому второй раз они не готовятся и лимит не тратят.
  * `false` — отдавать нечего: отклик уже отправлен, кандидат от него отказался или очередь полна.
  */
@@ -21,6 +21,7 @@ export function handToCandidate(
   { clusterId, targetUrl }: HandedVacancy,
   applicationId: string,
   now: Date,
+  reason: ByHandReason = 'captcha',
 ): boolean {
   const cluster = resolveSendableCluster(deps.multiSourceEngine, clusterId);
   if (!cluster || sentApplicationFor(deps, candidateId, clusterId, cluster)) return false;
@@ -29,7 +30,7 @@ export function handToCandidate(
   if (known && known.status !== 'open') return false;
   if (!known && queue.listOpen(candidateId).length >= MAX_OPEN_MANUAL) return false;
   queue.enqueue(candidateId, clusterId, {
-    ...vacancyFacts(cluster, 'captcha', new URL(targetUrl).hostname),
+    ...vacancyFacts(cluster, reason, new URL(targetUrl).hostname),
     url: targetUrl,
     applicationId,
     at: now.toISOString(),
@@ -45,7 +46,7 @@ export function handToCandidate(
 export function waitingForCheck(queue: Queue, candidateId: string): WaitingByHand {
   const open = queue.listOpen(candidateId);
   return {
-    companies: open.filter(({ reason, url }) => reason === 'captcha' || isByHandForm(url)).map(({ company }) => company),
+    companies: open.filter(({ reason, url }) => reason === 'captcha' || byHandReason(url) !== null).map(({ company }) => company),
     free: Math.max(0, MAX_OPEN_MANUAL - open.length),
   };
 }

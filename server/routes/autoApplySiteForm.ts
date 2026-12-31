@@ -1,5 +1,6 @@
 import type { LabelFact } from '../../shared/candidateField';
 import { splitName } from '../../shared/candidateName';
+import type { ManualApplyReason } from '../../shared/manualApply';
 import type { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { STANDARD_QUESTION_PREFIX } from '../domain/manualApplyQuestions';
 import type { ResumeCandidateInput } from '../domain/resumeDraft';
@@ -15,13 +16,27 @@ import type { RouteDeps } from './deps';
 const MISFILLED_HOSTS: ReadonlySet<string> = new Set(['apply.workable.com', 'jobs.ashbyhq.com']);
 
 /**
- * BambooHR, Breezy, JazzHR, Personio и Zoho проверяют, что форму отправляет человек: приложение её заполняет, а
- * проверку и кнопку нажимает кандидат. Те же площадки помечены `byHand` в форме приложения.
+ * Последнее нажатие за кандидатом: приложение форму заполняет, остальное делает он. `captcha` — площадка
+ * проверяет, что отправляет человек (у BambooHR, Breezy, JazzHR, Personio и Zoho это `byHand` в форме
+ * приложения). `other` — обязательны условия площадки, заверение или согласие на SMS: их ставит только сам
+ * кандидат.
  */
-const BY_HAND_HOSTS = /\.(?:bamboohr\.com|breezy\.hr|applytojob\.com|jobs\.personio\.(?:de|com)|zohorecruit\.(?:com|eu|in|com\.au))$/u;
+const HUMAN_CHECK =
+  /^(?:.+\.(?:bamboohr\.com|breezy\.hr|applytojob\.com|jobs\.personio\.(?:de|com)|zohorecruit\.(?:com|eu|in|com\.au))|jobs\.smartrecruiters\.com)$/u;
+const OWN_TERMS = /^(?:(?:www\.)?careers-page\.com|recruiting\.paylocity\.com|jobs\.dayforcehcm\.com)$/u;
 
-export const isByHandForm = (url: string | undefined): boolean =>
-  url !== undefined && URL.canParse(url) && BY_HAND_HOSTS.test(new URL(url).hostname);
+/** Условия площадок принимает только кандидат. Снимается, когда он сможет поручить это при настройке. */
+const TERMS_NEED_CANDIDATE = true;
+
+export type ByHandReason = Extract<ManualApplyReason, 'captcha' | 'other'>;
+
+/** Почему отклик сразу идёт в очередь кандидата; `null` — приложение отправит его само. */
+export function byHandReason(url: string | undefined): ByHandReason | null {
+  if (url === undefined || !URL.canParse(url)) return null;
+  const { hostname } = new URL(url);
+  if (HUMAN_CHECK.test(hostname)) return 'captcha';
+  return TERMS_NEED_CANDIDATE && OWN_TERMS.test(hostname) ? 'other' : null;
+}
 
 /** `candidate` — вопросы ждут кандидата или их не узнать заранее; `later` — сбой или пауза площадки. */
 export type SiteFormVerdict = 'goes' | 'candidate' | 'later';

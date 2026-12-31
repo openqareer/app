@@ -299,8 +299,7 @@ describe('вопросы формы работодателя', () => {
     ['https://acme.applytojob.com/apply/abc', true],
     ['https://acme.jobs.personio.de/job/1', true],
     ['https://acme.jobs.personio.com/job/1', true],
-    ['https://acme.zohorecruit.com/jobs/Careers/1', true],
-    ['https://acme.zohorecruit.com.au/jobs/Careers/1', true],
+    ['https://recruiting.paylocity.com/recruiting/jobs/Details/1/acme', true],
     [FORM_URL, false],
     ['https://bamboohr.com.example.test/careers/42', false],
   ])('последнее нажатие за кандидатом: %s — %s', (primaryUrl, expected) => {

@@ -6,11 +6,11 @@ import { questionTextKey } from './applicationQuestionnaire';
 
 /**
  * Переносится только то, что не зависит от вакансии: срок выхода, языки, стаж, ссылки,
- * образование. Всё прочее (согласия, право на работу, деньги, анкета о себе) спрашивается заново:
+ * образование, можно ли писать в SMS («да» или «нет» кандидат выбрал сам). Всё прочее (согласия, право на работу, деньги, анкета о себе) спрашивается заново:
  * при автоотклике ответ уходит без просмотра.
  */
 const PORTABLE =
-  /notice period|start date|available to start|when (?:can|could) you (?:start|join)|years?\b.*\bexperience|experience\b.*\byears?|(?:level|proficiency|fluency).*(?:english|german|french|spanish|portuguese|russian)|(?:english|german|french|spanish|portuguese|russian).*(?:level|proficiency|fluency)|linkedin|github|portfolio|highest (?:level of )?(?:education|degree)|срок отработки|когда .*(?:приступить|выйти)|уровень .*(?:язык|английск|немецк)|сколько лет|стаж|образование/iu;
+  /notice period|start date|available to start|when (?:can|could) you (?:start|join)|years?\b.*\bexperience|experience\b.*\byears?|(?:level|proficiency|fluency).*(?:english|german|french|spanish|portuguese|russian)|(?:english|german|french|spanish|portuguese|russian).*(?:level|proficiency|fluency)|linkedin|github|portfolio|highest (?:level of )?(?:education|degree)|срок отработки|когда .*(?:приступить|выйти)|уровень .*(?:язык|английск|немецк)|сколько лет|стаж|образование|permission to text you/iu;
 
 /** Уточнение к соседнему вопросу и всё, что привязано к компании, праву или согласию. */
 const BOUND =

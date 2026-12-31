@@ -33,7 +33,7 @@ import { hasMaxPlan, siteFormOf } from './autoApplyPorts';
 import { cardRowIds, closedRecords, createPlaceCheck, isRecordAt, isTargetRole, rowIdOf, suitableRecords } from './autoApplyRecord';
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
 import { handToCandidate, waitingForCheck } from './autoApplyHandOver';
-import { isByHandForm, siteFormVerdict } from './autoApplySiteForm';
+import { byHandReason, siteFormVerdict } from './autoApplySiteForm';
 import { createWorkRightFilter } from './autoApplyWorkRight';
 import { readCampaign } from './campaignContext';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
@@ -298,6 +298,19 @@ async function readVacancies(
   return found;
 }
 
+/** Отклики, где последнее нажатие за кандидатом: они ждут его в ручной очереди. */
+function byHandPorts(deps: RouteDeps, manual: SqliteManualApplyRepository): AutoApplyFillPorts['byHand'] {
+  const reasonOf = (clusterId: string) => byHandReason(siteFormOf(deps, clusterId)?.url);
+  return {
+    isFor: ({ clusterId }) => reasonOf(clusterId) !== null,
+    waiting: (candidateId) => waitingForCheck(manual, candidateId),
+    handOver: (candidateId, vacancy, applicationId, now) => {
+      const reason = reasonOf(vacancy.clusterId);
+      return reason !== null && handToCandidate(deps, manual, candidateId, vacancy, applicationId, now, reason);
+    },
+  };
+}
+
 export function createAutoApplyFillPorts(
   app: Pick<FastifyInstance, 'log'>,
   deps: ResumeEditDeps,
@@ -341,12 +354,7 @@ export function createAutoApplyFillPorts(
       await prepareFormAnswers(deps, forms, candidateId, { vacancyId: clusterId, url: targetUrl });
       await prepareAutoApplyResume(deps, candidateId, clusterId);
     },
-    byHand: {
-      isFor: ({ clusterId }) => isByHandForm(siteFormOf(deps, clusterId)?.url),
-      waiting: (candidateId) => waitingForCheck(manual, candidateId),
-      handOver: (candidateId, vacancy, applicationId, now) =>
-        handToCandidate(deps, manual, candidateId, vacancy, applicationId, now),
-    },
+    byHand: byHandPorts(deps, manual),
   };
 }
 

@@ -5,6 +5,7 @@ import { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
 import { APPLY_MANDATE_VERSION } from '../candidate/applyMandate';
 import { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { waitingForCheck } from './autoApplyHandOver';
+import { byHandReason } from './autoApplySiteForm';
 import { createB640Harness, poolItem } from '../testHelpers/b640VacancyHarness';
 import { seedResume } from '../testHelpers/letterApprovalHarness';
 
@@ -138,4 +139,18 @@ describe('кто ждёт последнего нажатия кандидата
     ];
     expect(waitingForCheck(queue(open), 'alice')).toEqual({ companies: ['А', 'Б'], free: 197 });
   });
+});
+
+describe('почему отклик сразу идёт кандидату', () => {
+  it.each([
+    [FORM, 'captcha'],
+    ['https://acme.zohorecruit.com.au/jobs/Careers/1', 'captcha'],
+    ['https://jobs.smartrecruiters.com/acme/1', 'captcha'],
+    ['https://www.careers-page.com/acme/job/63698R9W', 'other'],
+    ['https://recruiting.paylocity.com/recruiting/jobs/Details/1', 'other'],
+    ['https://jobs.dayforcehcm.com/en-US/acme/CANDIDATEPORTAL/jobs/1', 'other'],
+    ['https://jobs.lever.co/acme/1', null],
+    ['https://evil.example/recruiting.paylocity.com', null],
+    [undefined, null],
+  ])('%s — %s', (url, reason) => expect(byHandReason(url)).toBe(reason));
 });
