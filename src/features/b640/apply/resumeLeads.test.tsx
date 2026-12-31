@@ -82,3 +82,26 @@ describe.each([
     expect(place(html)).toBe(false);
   });
 });
+
+describe('подпись под «Откликнуться» на сайте работодателя', () => {
+  const PASTE = 'Резюме и письмо вставьте в форму на сайте';
+  const html = (viaApp: boolean, saved: object | null) =>
+    renderToStaticMarkup(
+      views[1440]({
+        ...props('open', null),
+        viaApp,
+        resumeOk: true,
+        letter: { approval: { saved }, draft: { text: '' } },
+      } as unknown as WideApplyProps),
+    );
+
+  it('форму заполняет приложение: вставлять не просим, называем неодобренное письмо', () => {
+    expect(html(true, null)).not.toContain(PASTE);
+    expect(html(true, null)).toContain('Осталось одобрить письмо');
+    expect(html(true, {})).not.toContain('Осталось одобрить');
+  });
+
+  it('форму заполняет кандидат: подпись прежняя', () => {
+    expect(html(false, null)).toContain(PASTE);
+  });
+});

@@ -35,6 +35,8 @@ const LETTER_FIELDS = [
 export const CITIES = ['Berlin, Germany', 'Berlin, New Hampshire, United States'];
 
 export interface Scenario {
+  /** `false` — письмо ещё не одобрено. */
+  readonly approved?: boolean;
   /** Форма с полем для письма и списком городов. */
   readonly letterForm?: boolean;
   readonly inApp?: boolean;
@@ -314,6 +316,10 @@ export async function openAts(
   if (scenario.inApp !== false) await installApp(page, scenario);
   await mockResponses(page, {});
   await mockVacancy(page, scenario);
+  if (scenario.approved === false)
+    await page.route('**/api/v1/candidate/vacancies/*/letter-approvals/latest', (route) =>
+      route.fulfill(json({ approval: null, draft: null })),
+    );
   await mockForm(page, calls);
   await mockSending(page, calls, scenario);
   await page.goto(`/app/responses/${VACANCY}/letter?step=${step}`, {

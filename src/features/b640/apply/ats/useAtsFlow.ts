@@ -34,6 +34,8 @@ export interface AtsFlowInput {
 export interface AtsFlow {
   /** Форма сайта работодателя отправляется из приложения; `null` — обычный отклик. */
   readonly apply: AtsApplyControls | null;
+  /** Форму уже начали читать. До этого «читается» на странице было бы вечным: ждать нечего. */
+  readonly reads: boolean;
   /** Отклик встаёт в очередь кандидата. */
   readonly queuing: boolean;
   readonly onSent: () => Promise<void>;
@@ -111,10 +113,12 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
     await markApplied({ vacancyId, head, sourceType, applicationId: approved.applicationId });
   };
   const kept = useKeptMark(onSent);
+  const wanted = (step === 'form' && !held) || onSend;
+  const reads = useOpened(wanted && address !== null);
   const apply = useAtsApply({
     vacancyId,
     address,
-    wanted: (step === 'form' && !held) || onSend,
+    wanted,
     employer: head.company,
     approved,
     letterText: input.letter.draft.text,
@@ -139,5 +143,5 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
     hostOf(head.url),
     queue,
   );
-  return { apply: active ? apply : null, queuing, onSent, kept };
+  return { apply: active ? apply : null, reads, queuing, onSent, kept };
 }

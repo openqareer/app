@@ -98,7 +98,7 @@ describe('applyWays', () => {
     expect(ways.map((way) => way.id)).toEqual(['hh', 'site']);
     expect(ways[1]).toMatchObject({
       title: 'Сайт компании',
-      action: { kind: 'external', label: 'Открыть на сайте работодателя', url: site.sourceUrl },
+      action: { kind: 'letter', label: 'Откликнуться' },
     });
   });
 
@@ -121,7 +121,7 @@ describe('applyWays', () => {
   it('сайт — проверенный адрес, а не первый источник склейки', () => {
     const own = 'https://ladoga.example/jobs/2';
     const urls = (part: Partial<WaysInput>) =>
-      applyWays(input({ sources: [site, hh], ...part })).flatMap((way) =>
+      applyWays(input({ sources: [site, hh], company: null, ...part })).flatMap((way) =>
         way.action?.kind === 'external' ? [way.action.url] : [],
       );
     expect(urls({ applyUrl: own })).toEqual([own]);
@@ -195,11 +195,11 @@ describe('applyWays: источник без сайта работодателя
     });
   });
 
-  it('с компанией сайт остаётся «Сайтом компании»', () => {
+  it('с компанией сайт остаётся «Сайтом компании» и ведёт в отклик, как строка списка', () => {
     const ways = applyWays({ sources: [site], primaryUrl: site.sourceUrl, company: 'Ладога' });
     expect(ways[0]).toMatchObject({
       title: 'Сайт компании',
-      action: { label: 'Открыть на сайте работодателя' },
+      action: { kind: 'letter', label: 'Откликнуться' },
     });
   });
 });
@@ -229,15 +229,15 @@ describe('applyWays: вакансия LinkedIn', () => {
     ]);
   });
 
-  it('похожий чужой адрес остаётся ссылкой', () => {
+  it('похожий чужой адрес не назван LinkedIn', () => {
     const url = 'https://linkedin.com.example.org/jobs/view/1';
     const [way] = applyWays({ sources: [], primaryUrl: url, company: 'Ладога' });
-    expect(way?.action).toMatchObject({ kind: 'external', url });
+    expect(way?.title).toBe('Сайт компании');
   });
 
   it('страница компании в LinkedIn — не вакансия', () => {
     const url = 'https://www.linkedin.com/company/smaile/';
     const [way] = applyWays({ sources: [], primaryUrl: url, company: 'Ладога' });
-    expect(way?.action?.kind).toBe('external');
+    expect(way?.title).toBe('Сайт компании');
   });
 });
