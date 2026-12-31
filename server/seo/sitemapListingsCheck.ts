@@ -36,7 +36,10 @@ export function qualifyingTotal(counts: readonly ListingCount[]): number {
   return counts.filter((row) => listingQualifies(row.count, row.role !== undefined)).length;
 }
 
-/** Null: строки нет, она повреждена или старше двух часов. */
+/**
+ * Null: строки нет, она повреждена или старше двух часов. Карта считает вакансию один раз, в главном
+ * городе, а `count` при разделах городов (B978) — во всех, поэтому сравнивается `mainCount`.
+ */
 function catalogTotal(database: DatabaseSync, now: Date): number | null {
   const exists = database
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_listings'")
@@ -46,7 +49,8 @@ function catalogTotal(database: DatabaseSync, now: Date): number | null {
     .prepare(
       `SELECT computed_at, CASE WHEN json_valid(listings_json) THEN
                 (SELECT count(*) FROM json_each(listings_json)
-                  WHERE value ->> 'count' >= iif(value ->> 'role' IS NULL, ?, ?)) END AS total
+                  WHERE coalesce(value ->> 'mainCount', value ->> 'count')
+                        >= iif(value ->> 'role' IS NULL, ?, ?)) END AS total
          FROM catalog_listings WHERE id = 1`,
     )
     .get(INDEXED_PLACE_MIN, INDEXED_PLACE_ROLE_MIN) as
@@ -58,22 +62,25 @@ function catalogTotal(database: DatabaseSync, now: Date): number | null {
 const within = (built: number, expected: number, tolerance: number): boolean =>
   Math.abs(built - expected) <= Math.max(ALWAYS_ALLOWED, expected * tolerance);
 
+export type ExpectedListings = Pick<ListingsCheck, 'against' | 'expected'>;
+
+/** Читается до подсчёта: разбор JSON каталога и таблица групп вместе не уложились бы в +100 МБ. */
+export function expectedListings(database: DatabaseSync, now: Date): ExpectedListings {
+  const catalog = catalogTotal(database, now);
+  if (catalog !== null) return { against: 'catalog', expected: catalog };
+  const previous = savedListingTotal(database, now.getTime());
+  return { against: previous === null ? 'none' : 'previous', expected: previous };
+}
+
 /** Бросает, если расхождение больше допуска: прежняя карта остаётся как есть. */
 export function checkListings(
-  database: DatabaseSync,
+  { against, expected }: ExpectedListings,
   counts: readonly ListingCount[],
-  now: Date,
 ): ListingsCheck {
-  const built = qualifyingTotal(counts);
-  const catalog = catalogTotal(database, now);
-  const expected = catalog ?? savedListingTotal(database, now.getTime());
-  if (expected === null) return { built, against: 'none', expected };
-  const check: ListingsCheck = {
-    built,
-    against: catalog === null ? 'previous' : 'catalog',
-    expected,
-  };
-  const tolerance = catalog === null ? PREVIOUS_TOLERANCE : CATALOG_TOLERANCE;
-  if (!within(built, expected, tolerance)) throw new SitemapListingsRejected(check);
+  const check: ListingsCheck = { built: qualifyingTotal(counts), against, expected };
+  const tolerance = against === 'catalog' ? CATALOG_TOLERANCE : PREVIOUS_TOLERANCE;
+  if (expected !== null && !within(check.built, expected, tolerance)) {
+    throw new SitemapListingsRejected(check);
+  }
   return check;
 }

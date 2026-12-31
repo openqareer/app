@@ -26,7 +26,7 @@ import {
 import type { LongestRead } from '../data/timedReads';
 import type { WindowTotals } from '../landing/landingWindows';
 import type { ListingRow } from './sitemapListingCounts';
-import { checkListings, type ListingsCheck } from './sitemapListingsCheck';
+import { checkListings, expectedListings, type ListingsCheck } from './sitemapListingsCheck';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
 import { file as sitemapFile, type SitemapFile, type SitemapUrl } from './sitemapXml';
@@ -48,7 +48,7 @@ export interface ListingsReport {
   readonly windows: WindowTotals;
   readonly countMs: number;
   /** Сколько запись набора держала замок. */
-  readonly writeMs: number;
+  readonly lockMs: number;
   readonly salaryRead?: LongestRead;
 }
 
@@ -117,6 +117,7 @@ function publishListings(
 } {
   const saved = savedListings(writer, now.getTime());
   if (saved) return { listings: saved };
+  const expected = expectedListings(writer, now);
   const started = Date.now();
   let counted: Pick<ListingsReport, 'check' | 'windows' | 'countMs'> | undefined;
   let counts: readonly ListingRow[] = [];
@@ -129,7 +130,7 @@ function publishListings(
     (rows, windows) => {
       const countMs = Date.now() - started;
       counts = rows;
-      counted = { check: checkListings(writer, rows, now), windows, countMs };
+      counted = { check: checkListings(expected, rows), windows, countMs };
     },
     (longest) => (salaryRead = longest),
   );
@@ -137,14 +138,12 @@ function publishListings(
   // В /sitemap.xml уходит только приоритетный набор.
   const published = priorityPublishedFiles(pages);
   const yandex = yandexListsFile(writer, counts, published);
-  const writeStarted = Date.now();
-  writeCatalogSitemaps(writer, [...published, yandex.file], now);
-  const writeMs = Date.now() - writeStarted;
+  const lockMs = writeCatalogSitemaps(writer, [...published, yandex.file], now);
   if (counted) saveListingTotal(writer, counted.check.built, now.getTime());
   saveListings(writer, listings, now.getTime());
   return {
     listings,
-    ...(counted ? { report: { ...counted, writeMs, ...(salaryRead ? { salaryRead } : {}) } } : {}),
+    ...(counted ? { report: { ...counted, lockMs, ...(salaryRead ? { salaryRead } : {}) } } : {}),
     ...(yandex.rejected ? { yandexRejected: yandex.rejected } : {}),
   };
 }

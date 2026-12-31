@@ -168,14 +168,19 @@ export function computeListingPages(
  * Весь набор одной транзакцией. Прод 30.12: в нём 4 файла и около 820 адресов (карточек вакансий с
  * 07.12 нет), и замок короткий. Файлы по одному оставляли после обрыва смесь двух сборок, а сайт,
  * запущенный после него, отдавал её.
+ * Возвращает, сколько мс держался замок записи, без ожидания своей очереди.
  */
 export function writeCatalogSitemaps(
   database: DatabaseSync,
   files: readonly SitemapFile[],
   now: Date,
-): void {
+): number {
   const at = now.toISOString();
+  const names = JSON.stringify(files.map((file) => file.name));
+  const signature = buildSignature(files, now);
+  let locked = 0;
   inWriteTransaction(database, () => {
+    locked = performance.now();
     database.exec(CATALOG_SITEMAPS_TABLE_SQL);
     // Created with its row: an empty build table would leave a restarted web server without files.
     database.exec(CATALOG_SITEMAPS_BUILD_TABLE_SQL);
@@ -190,11 +195,12 @@ export function writeCatalogSitemaps(
     }
     database
       .prepare('DELETE FROM catalog_sitemaps WHERE name NOT IN (SELECT value FROM json_each(?))')
-      .run(JSON.stringify(files.map((file) => file.name)));
+      .run(names);
     database
       .prepare('INSERT OR REPLACE INTO catalog_sitemaps_build (id, signature) VALUES (1, ?)')
-      .run(buildSignature(files, now));
+      .run(signature);
   });
+  return Math.round(performance.now() - locked);
 }
 
 /** Null when the maintenance process has not written the files yet. */

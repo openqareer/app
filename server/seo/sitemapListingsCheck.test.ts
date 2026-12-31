@@ -2,7 +2,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_LISTINGS_TABLE } from '../vacancies/catalogTotalsTable';
 import { saveListingTotal } from './catalogSitemapSteps';
-import { checkListings, SitemapListingsRejected } from './sitemapListingsCheck';
+import {
+  checkListings as compare,
+  expectedListings,
+  SitemapListingsRejected,
+} from './sitemapListingsCheck';
+import type { ListingCount } from './catalogListingHistory';
 
 const NOW = new Date('2026-12-30T12:00:00.000Z');
 const HOUR = 60 * 60_000;
@@ -35,6 +40,9 @@ function base(
   return database;
 }
 
+const checkListings = (database: DatabaseSync, counts: readonly ListingCount[], now: Date) =>
+  compare(expectedListings(database, now), counts);
+
 describe('сверка числа списков перед записью карты (B1000)', () => {
   it('свежий каталог: до 1 % проходит, больше — карта остаётся прежней', () => {
     const database = base({ total: 2_000 }, 1);
@@ -45,6 +53,20 @@ describe('сверка числа списков перед записью ка�
       expect.objectContaining({ name: 'SitemapListingsRejected' }),
     );
     expect(() => checkListings(database, lists(2_021), NOW)).toThrow(/2021 listings.*2000/u);
+  });
+
+  it('разделы городов (B978): сравнивается число по главному городу, а не по всем', () => {
+    const database = base({ total: 500 });
+    const cities = [
+      ...lists(500).map((row) => ({ ...row, mainCount: row.count, count: row.count * 3 })),
+      // По всем городам список на пороге, по главному — нет.
+      ...Array.from({ length: 100 }, (_, i) => ({ place: `c${i}`, count: 40, mainCount: 3 })),
+    ];
+    database.prepare('UPDATE catalog_listings SET listings_json = ?').run(JSON.stringify(cities));
+    expect(checkListings(database, lists(500), NOW)).toEqual({
+      ...{ built: 500, against: 'catalog', expected: 500 },
+    });
+    expect(() => checkListings(database, lists(602), NOW)).toThrow(SitemapListingsRejected);
   });
 
   it('каталог старше 2 часов: сверка с прошлой картой, до 5 %', () => {

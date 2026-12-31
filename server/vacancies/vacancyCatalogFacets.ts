@@ -38,6 +38,8 @@ export interface CatalogListingSummary {
   readonly roleLabel?: string;
   readonly path: string;
   readonly count: number;
+  /** B978: число по главному городу, если `count` считает и остальные; по нему сверяется карта сайта. */
+  readonly mainCount?: number;
 }
 
 /**

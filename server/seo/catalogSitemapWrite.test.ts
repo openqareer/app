@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, StatementSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runHeavyReadJob } from '../maintenance/heavyReads/heavyReadJobs';
 import { VACANCY_CATALOG_ENTRIES_TABLE, VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
@@ -10,6 +10,7 @@ import { CATALOG_LISTINGS_TABLE } from '../vacancies/catalogTotalsTable';
 import { recordListingHistory } from './catalogListingHistory';
 import { readCatalogSitemaps, writeCatalogSitemaps } from './catalogSitemapJob';
 import { sitemapFailure } from './catalogSitemapSchedule';
+import { computeAndWriteSitemaps } from './catalogSitemapWrite';
 
 const NOW = new Date('2026-11-24T12:00:00.000Z');
 const dirs: string[] = [];
@@ -105,6 +106,29 @@ describe('прод 24.11: карты сайта собирает поток со
     database.close();
   });
 
+  it('B1000: замок записи набора короче 300 мс и не считает ожидание', () => {
+    const database = catalogFile(0);
+    // На проде 4 файла и около 820 адресов; здесь 4 по 5 000.
+    const url = '<url><loc>https://openqareer.com/vacancies/berlin/accountant</loc></url>';
+    const files = ['a', 'b', 'c', 'd'].map((name) => ({
+      ...{ name, xml: url.repeat(5_000), urlCount: 5_000 },
+    }));
+    // Лучшая из трёх попыток: соседний прогон на той же машине не замок.
+    const locks = [0, 1, 2].map((n) => writeCatalogSitemaps(database, files, new Date(+NOW + n)));
+    expect(Math.min(...locks)).toBeLessThanOrEqual(300);
+    // Пока замок чужой, запись ждёт; это время в число не входит.
+    const clock = vi.spyOn(performance, 'now');
+    const exec = vi.spyOn(database, 'exec').mockImplementationOnce(() => {
+      expect(clock).not.toHaveBeenCalled();
+      DatabaseSync.prototype.exec.call(database, 'BEGIN IMMEDIATE');
+    });
+    writeCatalogSitemaps(database, files, new Date(+NOW + 3));
+    expect(clock).toHaveBeenCalledTimes(2);
+    exec.mockRestore();
+    clock.mockRestore();
+    database.close();
+  });
+
   it('B1000: обрыв посередине записи оставляет прежний набор и подпись', () => {
     const database = catalogFile(0);
     writeCatalogSitemaps(database, [xmlFile('a'), xmlFile('b')], NOW);
@@ -119,6 +143,43 @@ describe('прод 24.11: карты сайта собирает поток со
     database.close();
   });
 
+  it('B1000: обрыв посреди подсчёта оставляет прежнюю карту, следующая сборка выходит', async () => {
+    const database = catalogFile(60);
+    const reader = new DatabaseSync(database.location() ?? '', { readOnly: true });
+    const build = (at: number) => computeAndWriteSitemaps(reader, database, new Date(at));
+    await build(+NOW);
+    const state = () => ({
+      files: readCatalogSitemaps(database),
+      signature: signature(database),
+      history: database.prepare('SELECT * FROM catalog_listing_history').all(),
+      steps: database.prepare('SELECT * FROM catalog_sitemap_steps').all(),
+    });
+    const before = state();
+    expect(before.files?.length).toBeGreaterThan(0);
+    const { iterate } = StatementSync.prototype;
+    let read = 0;
+    const cut = vi.spyOn(StatementSync.prototype, 'iterate').mockImplementation(function* (
+      this: StatementSync,
+      ...params: never[]
+    ) {
+      for (const row of iterate.apply(this, params as unknown as Parameters<typeof iterate>)) {
+        if ((read += 1) > 30) throw new Error('cut');
+        yield row;
+      }
+      return undefined;
+    } as never);
+    await expect(build(+NOW + 1)).rejects.toThrow('cut');
+    cut.mockRestore();
+    expect(read).toBe(31);
+    expect(state()).toEqual(before);
+    // Чтение закрыто вместе с обрывом: контрольной точке ничего не мешает.
+    expect(database.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get()).toMatchObject({ busy: 0 });
+    await build(+NOW + 2);
+    expect(signature(database)).not.toBe(before.signature);
+    reader.close();
+    database.close();
+  });
+
   it('B1000: число списков не сошлось — карта, история и отметка прежние', async () => {
     const database = catalogFile(60);
     const build = (at: number) =>
@@ -127,7 +188,7 @@ describe('прод 24.11: карты сайта собирает поток со
     expect(first.listingsReport).toMatchObject({
       check: { built: 2, against: 'none' },
       windows: { slow: 0, longest: { table: 'catalog_entries' } },
-      writeMs: expect.any(Number),
+      lockMs: expect.any(Number),
     });
     expect((await build(+NOW + 1)).listingsReport?.check).toEqual({
       ...{ built: 2, against: 'previous', expected: 2 },

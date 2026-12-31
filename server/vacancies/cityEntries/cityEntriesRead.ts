@@ -225,6 +225,7 @@ export async function withCityCounts(
   }
   return listings.map((row) => ({
     ...row,
+    main_count: row.count,
     count: row.count + extra.get(listKey(row.place_slug, row.role_slug))!,
   }));
 }

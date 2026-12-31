@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
+import { countSitemapListings } from '../../seo/sitemapListingCounts';
+import { checkListings, expectedListings } from '../../seo/sitemapListingsCheck';
 import { countCatalogListingsInWindows } from '../catalogListingWindows';
 import { refreshDirtyCities } from '../cityPlacesTable';
 import { SqliteVacancyPoolStore } from '../sqliteVacancyPoolStore';
@@ -195,6 +197,31 @@ describe('B978: карточка в разделе каждого своего �
       expect(page({ limit: 50, place, ...(role ? { role } : {}) })).toHaveLength(count);
     }
     expect(listings.find((row) => row.place_slug === 'kazan' && !row.role_slug)?.count).toBe(6);
+    // B1000: рядом — число по главному городу, то же, что без разделов городов.
+    const { listings: main } = await countCatalogListingsInWindows(read, 1, false);
+    const mainOf = new Map(main.map((row) => [`${row.place_slug}|${row.role_slug}`, row.count]));
+    expect(main.every((row) => row.main_count === undefined)).toBe(true);
+    expect(listings.map((row) => row.main_count)).toEqual(
+      listings.map((row) => mainOf.get(`${row.place_slug}|${row.role_slug}`)),
+    );
+    expect(listings.some((row) => row.count > row.main_count!)).toBe(true);
+  });
+
+  it('B1000: карта сайта сверяется с каталогом по главному городу и сходится точно', async () => {
+    const more = Array.from({ length: 10 }, (_, i) => ({ n: 8 + i, cities: ['Москва', 'Казань'] }));
+    store.replaceSourceSlice('src-a', [...CARDS, ...more].flatMap(recordsOf));
+    store.saveClusters(more.map(clusterOf));
+    settle();
+    fillAll();
+    const now = new Date();
+    await store.recomputeCatalogTotalsInSlices(now.toISOString());
+    const kazan = store.loadCatalogListings().find((row) => row.path === '/vacancies/kazan');
+    // Без сверки по главному городу Казань прошла бы порог списка, а в карте её нет.
+    expect(kazan).toMatchObject({ count: 16, mainCount: 3 });
+    const { rows } = countSitemapListings(database, now);
+    const check = checkListings(expectedListings(database, now), rows);
+    expect(check).toEqual({ built: expect.any(Number), against: 'catalog', expected: check.built });
+    expect(check.built).toBeGreaterThan(0);
   });
 
   it('скрытая карточка без текста не показана и не посчитана', async () => {
