@@ -178,7 +178,9 @@ describe('письма кандидата (B1013)', () => {
     expect((await asAdmin('PATCH', '/api/v1/admin/users/u1', { email: 'other@example.com' })).statusCode).toBe(200);
     principal = { ...person, email: 'other@example.com' };
     expect((await call('GET', MAIL)).json().data).toMatchObject({ locked: true, letters: [] });
-    expect((await call('GET', '/api/v1/candidate/export')).json().data.mail.letters).toEqual([]);
+    const exported = await call('GET', '/api/v1/candidate/export');
+    expect(exported.json().data.mail).toMatchObject({ letters: [], registrations: [], forwardedTo: null });
+    expect(exported.body).not.toContain('maria@example.com');
     expect((await call('POST', `${MAIL}/claims`, claimBody)).statusCode).toBe(423);
 
     expect((await call('POST', `${MAIL}/unlock`)).statusCode).toBe(202);
@@ -207,22 +209,28 @@ describe('письма кандидата (B1013)', () => {
     expect((await inbound('support@openqareer.com', 'x')).json().data.result).toBe('unknown');
   });
 
-  it('место приёма освобождается и после обычных ответов, и после обрыва связи', async () => {
+  it('сумма принимаемых тел ограничена; обрыв связи её освобождает', async () => {
     await app.listen({ port: 0, host: '127.0.0.1' });
     const { port } = app.server.address() as AddressInfo;
-    const abort = () => new Promise<void>((resolve) => {
+    const SIZE = String(16 * 1_024 * 1_024);
+    const start = () => new Promise<() => void>((resolve) => {
       const headers: SignedHeaders = {
-        'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': '1', 'x-oq-to': 'a', 'x-oq-from': '', 'x-oq-length': '100', 'x-oq-sha256': 'aa',
+        'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': '1', 'x-oq-to': 'a', 'x-oq-from': '', 'x-oq-length': SIZE, 'x-oq-sha256': 'aa',
       };
       const client = request({ port, host: '127.0.0.1', path: INBOUND, method: 'POST', headers: {
-        ...headers, 'x-oq-signature': signRequest('POST', INBOUND, headers, secret), 'content-length': '100', 'content-type': 'application/octet-stream',
+        ...headers, 'x-oq-signature': signRequest('POST', INBOUND, headers, secret), 'content-length': SIZE, 'content-type': 'application/octet-stream',
       } });
-      client.on('error', () => resolve());
-      client.write('начало', () => setTimeout(() => client.destroy(new Error('обрыв')), 50));
+      client.on('error', () => undefined);
+      client.write('начало', () => resolve(() => client.destroy()));
     });
-    await Promise.all([abort(), abort(), abort(), abort()]);
-    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', 'x')).statusCode).toBe(200));
-    for (let count = 0; count < 6; count += 1) expect((await inbound('support@openqareer.com', 'x')).statusCode).toBe(200);
+    const big = 'x'.repeat(15 * 1_024 * 1_024);
+    const breakOff = await start();
+    // Первое тело ещё принимается: второе такое же получает отказ, а маленькое проходит.
+    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(503));
+    expect((await inbound('support@openqareer.com', 'x')).statusCode).toBe(200);
+    breakOff();
+    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200));
+    expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200);
   });
 
   it('пульс приёмника записывается, остальные маршруты по-прежнему читают JSON', async () => {

@@ -220,14 +220,23 @@ describe('письма в кабинете и пересылка', () => {
     expect(await store.letters('c1')).toEqual([]);
   });
   it('поток писем ограничен', async () => {
-    const count = vi.spyOn(store, 'lettersSince').mockResolvedValue(50);
+    const count = vi.spyOn(store, 'usage').mockResolvedValue({ letters: 50, textBytes: 0 });
     expect(await take(letter('a', { dmarc: 'fail' }))).toBe('overflow');
     expect(await take(letter('b'))).toBe('stored');
     expect(await forward(okFetch(), 2)).toBe(0);
-    count.mockResolvedValue(200);
+    count.mockResolvedValue({ letters: 200, textBytes: 0 });
     expect(await take(letter('c'))).toBe('overflow');
     await withAccount();
     expect(await take(letter('d'))).toBe('stored');
+  });
+  it('полный ящик хранит начало письма; объём текстов считается по всему ящику', async () => {
+    await take(letter('я'.repeat(5_000)));
+    const { letters, textBytes } = await store.usage('c1', at(DAY), true);
+    expect(letters).toBe(0);
+    expect(textBytes).toBeGreaterThan(5_000);
+    vi.spyOn(store, 'usage').mockResolvedValue({ letters: 1, textBytes: 50_000_000 });
+    await take(letter('ю'.repeat(5_000)), 2);
+    expect((await store.letters('c1'))[0].text).toHaveLength(1_000);
   });
   it('программы и закрытые архивы не пересылаются, об этом сказано', async () => {
     const zip = (name: string, flags = 0) => {

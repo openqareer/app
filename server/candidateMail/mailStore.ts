@@ -77,6 +77,10 @@ export interface ClaimUpdate {
   readonly senderDomain: string | null;
   readonly secret: MailClaim['secret'];
 }
+export interface MailUsage {
+  readonly letters: number;
+  readonly textBytes: number;
+}
 export interface MailPulse {
   readonly waiting: number;
   readonly oldestAt: Date | null;
@@ -103,8 +107,11 @@ export interface CandidateMailStore {
   accounts(candidateId: string): Promise<readonly SiteAccount[]>;
   deleteAccount(candidateId: string, accountId: string): Promise<boolean>;
 
-  /** Считает подтверждённые и неподтверждённые отдельно: поток подделок не вытесняет настоящие письма. */
-  lettersSince(candidateId: string, since: Date, verified: boolean): Promise<number>;
+  /**
+   * Сколько писем пришло с `since` и сколько байт занимают тексты всего ящика. Подтверждённые и
+   * неподтверждённые считаются отдельно: поток подделок не вытесняет настоящие письма.
+   */
+  usage(candidateId: string, since: Date, verified: boolean): Promise<MailUsage>;
   /** `false` — такое письмо уже было. Письмо и решение по заявкам пишутся вместе. */
   saveLetter(letter: NewLetter, updates: readonly ClaimUpdate[], now: Date): Promise<boolean>;
   /** Последние письма для кабинета; `all` — все до одного, для выгрузки. */

@@ -66,13 +66,14 @@ export async function exportCandidateMail(
   if (!store || !box) return {};
   const [accounts, claims, letters] = await Promise.all([
     store.accounts(candidate.id),
-    store.claims(candidate.id),
+    box.locked ? [] : store.claims(candidate.id),
     box.locked ? [] : store.letters(candidate.id, 'all'),
   ]);
   return {
     mail: {
       address: box.address,
-      forwardedTo: box.personalEmail,
+      // Письма закрыты: прежнюю личную почту не узнает и тот, кто вошёл с новым паролем.
+      forwardedTo: box.locked ? null : box.personalEmail,
       language: box.language,
       accounts,
       // Код, ссылка и отпечаток устройства — не для файла: поля перечислены явно.

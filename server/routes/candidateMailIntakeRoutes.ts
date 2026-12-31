@@ -10,8 +10,8 @@ const PULSE_PATH = `${LETTER_PATH}/pulse`;
 const LETTER_MAX_BYTES = 26 * 1_024 * 1_024;
 const PULSE_MAX_BYTES = 1_024;
 const LATE_MS = 15_000;
-/** Письма до 26 МБ читаются в память целиком; лишние приёмник повторит через минуту. */
-const AT_ONCE = 4;
+/** Письмо живёт в памяти в нескольких копиях, поэтому предел общий на процесс; лишние приёмник повторит через минуту. */
+const BODIES_MAX_BYTES = 30 * 1_024 * 1_024;
 const pulseSchema = z.object({
   waiting: z.number().int().min(0).max(1_000_000),
   oldestAt: z.number().int().positive().max(8_640_000_000_000_000).nullable(),
@@ -20,18 +20,19 @@ const pulseSchema = z.object({
 /** Свой участок маршрутов: только здесь тело читается целиком и только после проверки подписи. */
 export function registerCandidateMailIntake(app: FastifyInstance, deps: MailRouteDeps): void {
   const signed = new WeakMap<FastifyRequest, SignedHeaders>();
-  let active = 0;
+  let activeBytes = 0;
   void app.register(async (scope) => {
     scope.removeAllContentTypeParsers();
     scope.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
     scope.addHook('onRequest', async (request, reply) => {
       const headers = verifiedHeaders(request.method, request.url, request.headers, deps.mail.config.inboundKeys, Date.now());
       if (!headers || request.headers['content-length'] !== headers['x-oq-length']) return refuse(reply);
-      if (active >= AT_ONCE) return reply.code(503).send({ error: { code: 'busy' } });
-      active += 1;
+      const bytes = Number(headers['x-oq-length']);
+      if (activeBytes > 0 && activeBytes + bytes > BODIES_MAX_BYTES) return reply.code(503).send({ error: { code: 'busy' } });
+      activeBytes += bytes;
       // `close` приходит и при обрыве связи; после `onResponse` оборванный запрос держал бы место вечно.
       reply.raw.once('close', () => {
-        active -= 1;
+        activeBytes -= bytes;
       });
       signed.set(request, headers);
     });

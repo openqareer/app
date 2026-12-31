@@ -5,7 +5,7 @@ import { newMailAddress } from './mailAddress';
 import type { MailSeal } from './mailSeal';
 import type {
   CandidateMailStore, ClaimState, ClaimUpdate, DueForward, LetterContent, LetterKind, Mailbox, MailClaim, MailLetter,
-  MailPulse, NewClaim, NewLetter, SecretKind, SiteAccount,
+  MailPulse, MailUsage, NewClaim, NewLetter, SecretKind, SiteAccount,
 } from './mailStore';
 
 const DAY_MS = 86_400_000;
@@ -220,12 +220,14 @@ export class PostgresMailStore implements CandidateMailStore {
     return rows.length === 1;
   }
 
-  async lettersSince(candidateId: string, since: Date, verified: boolean): Promise<number> {
-    const [row] = await this.pool.query<{ total: number }>(
-      'SELECT count(*)::int AS total FROM candidate_mail_letters WHERE candidate_id = $1 AND stored_at > $2 AND verified = $3',
+  async usage(candidateId: string, since: Date, verified: boolean): Promise<MailUsage> {
+    const [row] = await this.pool.query<{ letters: number; text_bytes: number }>(
+      `SELECT (count(*) FILTER (WHERE stored_at > $2 AND verified = $3))::int AS letters,
+         COALESCE(sum(octet_length(content_sealed)), 0)::float8 AS text_bytes
+       FROM candidate_mail_letters WHERE candidate_id = $1`,
       [candidateId, since, verified],
     );
-    return row.total;
+    return { letters: row.letters, textBytes: row.text_bytes };
   }
 
   async saveLetter(letter: NewLetter, updates: readonly ClaimUpdate[], now: Date): Promise<boolean> {

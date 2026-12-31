@@ -19,6 +19,8 @@ const DAY_MS = 86_400_000;
 const FORWARDED_PER_DAY = 50;
 /** Письма от сайтов, где у кандидата есть аккаунт, не вытеснит поток от посторонних. */
 const STORED_PER_DAY = { unverified: 50, verified: 200, related: 500 } as const;
+const TEXTS_MAX_BYTES = 50_000_000;
+const SHORT_TEXT = 1_000;
 /** Код приложение забирает само; не забрало — письмо нужно человеку. */
 export const ACCESS_FORWARD_DELAY_MS = 10 * 60_000;
 
@@ -76,12 +78,14 @@ export async function takeLetter(
   const accounts = letter.verified ? accountsOf(letter.fromDomain, await store.accounts(candidateId)) : [];
   // Отправитель, которого кандидат ещё не подтвердил, связанным не считается.
   const isRelated = accounts.length > 0 || updates.some((update) => update.state === 'found');
-  const today = await store.lettersSince(candidateId, new Date(now.getTime() - DAY_MS), letter.verified);
-  if (today >= STORED_PER_DAY[isRelated || updates.length > 0 ? 'related' : letter.verified ? 'verified' : 'unverified']) return 'overflow';
+  const usage = await store.usage(candidateId, new Date(now.getTime() - DAY_MS), letter.verified);
+  if (usage.letters >= STORED_PER_DAY[isRelated || updates.length > 0 ? 'related' : letter.verified ? 'verified' : 'unverified']) return 'overflow';
 
   const { codes, links } = letter.verification;
+  // Полный ящик хранит начало письма: файл выгрузки остаётся посильным, письмо не теряется.
+  const text = usage.textBytes < TEXTS_MAX_BYTES ? letter.text : letter.text.slice(0, SHORT_TEXT);
   const isAccess = codes.length > 0 || links.length > 0;
-  const forward = forwardMode(letter, today, isRelated);
+  const forward = forwardMode(letter, usage.letters, isRelated);
   const saved = await store.saveLetter(
     {
       candidateId,
@@ -94,7 +98,7 @@ export async function takeLetter(
         fromName: letter.fromName,
         replyTo: letter.replyTo,
         subject: isAccess ? withoutSecrets(letter.subject, codes) : letter.subject,
-        text: isAccess ? withoutSecrets(letter.text, codes) : letter.text,
+        text: isAccess ? withoutSecrets(text, codes) : text,
         attachments: letter.attachments.map((attachment) => attachment.name),
       },
       raw: input.raw,
