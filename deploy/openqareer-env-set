@@ -48,6 +48,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_COLLECTOR_BUFFER
   OPENQAREER_COMPANY_SOURCES
   OPENQAREER_CPU_PROFILE
+  OPENQAREER_EMPTIED_CARDS
   OPENQAREER_EMPTY_BOARD_PAGES
   OPENQAREER_ENGLISH_USERNAMES
   OPENQAREER_EXA_API_KEY
@@ -135,6 +136,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_SMM_ENABLED
   OPENQAREER_SOURCE_QUEUE
   OPENQAREER_STALL_PROFILE
+  OPENQAREER_STORE_PACK
   OPENQAREER_TELEGRAM_BOT_TOKEN
   OPENQAREER_TELEGRAM_OWNER_CHAT_ID
   OPENQAREER_TEXT_BULK
@@ -252,6 +254,9 @@ readonly OLD_LIST_SHARE_PATTERN='^([1-9][0-9]?|100)?$'
 # Пока она идёт, запись в занятую базу получает отказ, не дождавшись busy_timeout.
 readonly CPU_PROFILE_KEY='^OPENQAREER_CPU_PROFILE$'
 readonly CPU_PROFILE_PATTERN='^[01]$'
+# Сжатие карточек компаний и журнала разбиений (B878): выключено, только счёт, запись или возврат.
+readonly STORE_PACK_KEY='^OPENQAREER_STORE_PACK$'
+readonly STORE_PACK_PATTERN='^(off|dry|on|back)$'
 # Предел WAL, МБ (B878): 1000–1800, копия людей прерывается при 2 ГБ; 0 — без паузы обслуживания.
 readonly WAL_LIMIT_KEY='^OPENQAREER_WAL_LIMIT_MB$'
 readonly WAL_LIMIT_PATTERN='^(0|1[0-7][0-9]{2}|1800)$'
@@ -300,6 +305,9 @@ readonly SF_CLOSED_PATTERN='^(off|count|on|undo)?$'
 # Страницы-списки, записанные вакансиями (B974): пусто — выключено; count только пишет список.
 readonly LIST_PAGE_KEY='^OPENQAREER_LIST_PAGE$'
 readonly LIST_PAGE_PATTERN='^(off|count|on|undo)?$'
+# Удаление опустевших карточек (B911): пусто — включено; off только останавливает удаление.
+readonly EMPTIED_CARDS_KEY='^OPENQAREER_EMPTIED_CARDS$'
+readonly EMPTIED_CARDS_PATTERN='^(on|off)$'
 # Снятий за сутки; пусто — 50.
 readonly SF_CLOSED_LIMIT_KEY='^OPENQAREER_SF_CLOSED_LIMIT$'
 readonly SF_CLOSED_LIMIT_PATTERN='^[0-9]{0,6}$'
@@ -429,6 +437,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $SF_CLOSED_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $LIST_PAGE_KEY ]]; then
     [[ "$value" =~ $LIST_PAGE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $EMPTIED_CARDS_KEY ]]; then
+    [[ "$value" =~ $EMPTIED_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SF_CLOSED_LIMIT_KEY ]]; then
     [[ "$value" =~ $SF_CLOSED_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $SILENT_ARCHIVE_KEY ]]; then
@@ -445,6 +455,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $REREAD_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $CPU_PROFILE_KEY ]]; then
     [[ "$value" =~ $CPU_PROFILE_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $STORE_PACK_KEY ]]; then
+    [[ "$value" =~ $STORE_PACK_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $WAL_LIMIT_KEY ]]; then
     [[ "$value" =~ $WAL_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $CARD_MERGE_KEY ]]; then

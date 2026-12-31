@@ -19,7 +19,7 @@ export function quotaLine(quota: B640ApplicationQuota | null): QuotaLineView | n
   const next = quota.plan ? NEXT_PLAN[quota.plan] : undefined;
   return {
     text: t(
-      'Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}',
+      '{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}}',
       { left },
     ),
     link: next ? t('Перейти на {plan}', { plan: next }) : t('Тарифы'),

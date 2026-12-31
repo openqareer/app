@@ -5,6 +5,7 @@ import { PLACEMENT_TABLES } from './placementSchema';
 import { recordCompanyPlacements } from './placementWriter';
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../../shared/privateEmployer';
 import { LATIN_LEGAL_FORMS, RUSSIAN_LEGAL_FORMS } from '../../domain/legalForms';
+import { readEvidence } from '../../storePack/packedFields';
 import { transliterateToLatin } from '../../outreach/recruiterIntelligenceService';
 
 export interface AggregatorCompanyCandidate {
@@ -111,7 +112,7 @@ function findFreehireSiteAndBoards(
     const row = select.get(k) as { evidence: string } | undefined;
     if (!row) continue;
     try {
-      const card = JSON.parse(row.evidence) as FreehireCardEvidence;
+      const card = JSON.parse(readEvidence(row.evidence)) as FreehireCardEvidence;
       if (typeof card.name !== 'string' || wholeName(card.name) !== wholeName(name)) continue;
       const site = cleanWebsite(card.website ?? null) ??
         cleanWebsite(card.employerSite?.origin ?? null) ??

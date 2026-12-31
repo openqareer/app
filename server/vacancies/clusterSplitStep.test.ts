@@ -1,7 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { vacancyKey } from '../../shared/vacancyCatalogRoutes';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { isPackedJournal, type JournalState } from '../storePack/packedFields';
+import { createStorePack } from '../storePack/storePack';
 import { revertAllClusterSplit } from './clusterSplitRevert';
 import { revertClusterSplitStep, splitClustersStep } from './clusterSplitStep';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
@@ -243,5 +245,40 @@ describe('cluster split step (B752)', () => {
     ]);
     revertClusterSplitStep(db, result.stepId!);
     expect(snapshot(db)).toEqual(before);
+  });
+});
+
+describe('откат разбиения по сжатому журналу (B878)', () => {
+  const packed = (db: DatabaseSync) =>
+    (db.prepare('SELECT * FROM cluster_split_journal').all() as unknown as JournalState[]).map(
+      isPackedJournal,
+    );
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['сжат переносом', 'записан сжатым'])(
+    'журнал %s: карточка возвращается побайтно',
+    (how) => {
+      if (how === 'записан сжатым') vi.stubEnv('OPENQAREER_STORE_PACK', 'on');
+      const { db } = seed();
+      const before = snapshot(db);
+      const { stepId } = splitClustersStep(db, { chunk: 200, now: 1_000 });
+      if (how === 'сжат переносом') {
+        const pack = createStorePack(db, 'on');
+        while (!pack.step(10).state.done);
+      }
+      expect(packed(db)).toEqual([true]);
+      expect(snapshot(db)).not.toEqual(before);
+
+      expect(revertClusterSplitStep(db, stepId!)).toBe(1);
+      expect(snapshot(db)).toEqual(before);
+    },
+  );
+
+  it('прежний выпуск на сжатой записи упал бы и ничего не записал', () => {
+    vi.stubEnv('OPENQAREER_STORE_PACK', 'on');
+    const { db } = seed();
+    splitClustersStep(db, { chunk: 200, now: 1_000 });
+    const row = db.prepare('SELECT * FROM cluster_split_journal').get() as unknown as JournalState;
+    expect(() => JSON.parse(row.old_keys_json)).toThrow(SyntaxError);
   });
 });

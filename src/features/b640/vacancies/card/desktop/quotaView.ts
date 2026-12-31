@@ -18,7 +18,7 @@ export function quotaView(quota: B640ApplicationQuota | null): QuotaView | null 
     return {
       kind: 'left',
       text: t(
-        'Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} в этом месяце',
+        '{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}} в этом месяце',
         { left },
       ),
     };

@@ -204,6 +204,7 @@ import {
 import { notePageAsked, takePagesRoom, takeRemovalRoom, emptyBoardsOff } from './emptyBoardBudget';
 import { removalGroup, takeListRemovalRoom } from './listRemovalLimit';
 import { adpRemovalsHeld, countAdpAbsent } from './adpMyJobsRemovals';
+import { retireConfirmed } from './closeEmptiedCards';
 import { addsOnly, isCareerSite } from './careerSites';
 import { isCareerPlugSource } from './redirectEvidence';
 import { logRemovalTally } from './removalTally';
@@ -2133,7 +2134,7 @@ export class MultiSourceVacancyEngine {
       pool: {
         loadVacanciesWithoutFullText: this.textCardReader(pool),
         mergeSourceSlice: (sourceId, vacancies) => pool.mergeSourceSlice(sourceId, vacancies),
-        markExpired: (ids, atIso) => pool.markExpired(ids, atIso),
+        markExpired: (ids, atIso) => retireConfirmed(pool, ids, atIso),
         sourcesWithPriority: (sinceMs) => pool.sourcesWithDetailTextPriority?.(sinceMs) ?? [],
         prioritySettled: pool.settleDetailTextPriority?.bind(pool),
         textArrived: (id) => pool.textArrived?.(id),
@@ -2430,7 +2431,7 @@ export class MultiSourceVacancyEngine {
       this.pool.markSelectionLivenessTried?.(vacancy.id, Date.now(), LIVENESS_REFUSED_RETRY_MS);
       return;
     }
-    if (answer === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
+    if (answer === 'gone') retireConfirmed(this.pool, [vacancy.id], new Date().toISOString());
     this.pool.markSelectionLivenessChecked?.(vacancy.id);
   }
 
@@ -2451,7 +2452,7 @@ export class MultiSourceVacancyEngine {
       : await this.checkLiveness(vacancy.id);
     // Нет ответа о вакансии — карточка не сверена: следующее открытие спросит снова.
     if (verdict !== 'open' && verdict !== 'gone') return;
-    if (verdict === 'gone') this.pool.markExpired([vacancy.id], new Date().toISOString());
+    if (verdict === 'gone') retireConfirmed(this.pool, [vacancy.id], new Date().toISOString());
     this.pool.markSelectionLivenessChecked?.(vacancy.id);
   }
 
@@ -2699,10 +2700,10 @@ export class MultiSourceVacancyEngine {
    * дочитывания идёт дальше (B304).
    */
   private retireArchivedVacancy(vacancy: UnifiedVacancy): VacancyDescriptionLoadResult {
-    // Только индекс: handleExpiredVacancies грузит все кластеры и в HTTP-процессе
-    // выбивал память (heap OOM на проде 29.09). Кластер сведёт воркер обслуживания.
+    // Не handleExpiredVacancies: он грузит все кластеры и в HTTP-процессе выбивал память
+    // (heap OOM на проде 29.09). Общий путь читает только свою карточку.
     try {
-      this.pool.markExpired([vacancy.id], new Date().toISOString());
+      retireConfirmed(this.pool, [vacancy.id], new Date().toISOString());
     } catch {
       // B756: база занята дольше busy_timeout — снять запись на следующем такте, как запись текста.
       return { vacancy, unavailable: true, status: 'failed', reason: 'write_failed' };

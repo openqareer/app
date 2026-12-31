@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 export const INVARIANT_TESTS = [
   // B912: walks the tree to see that only the catalog routes import the Yandex switch.
   'server/yandexIndexingRoute.test.ts',
+  // B911: читает весь server/: новый прямой markExpired оставляет карточку в каталоге.
+  'server/vacancies/markExpiredGuard.test.ts',
   // Reads the workflow file, which `--changed` cannot follow.
   'scripts/ci-diff-base.test.mjs',
   'scripts/ci-plan.test.mjs',
@@ -32,6 +34,8 @@ export const INVARIANT_TESTS = [
   'server/vacancies/expiredPurgeCoverage.test.ts',
   // B878: ищет по всему server/ чтения описаний пула в обход распаковки.
   'server/vacancies/poolText.test.ts',
+  // B878: чтения сжатых карточек компаний и журнала разбиений мимо общего модуля.
+  'server/storePack/packedFieldsGuard.test.ts',
   'server/routes/accountPurgeCoverage.test.ts',
   'src/features/admin/sourceCountLabel.test.ts',
   'src/features/b640/noSourceMark.test.ts',

@@ -5737,9 +5737,9 @@
 "Рынок роли: {range}":["Mercado del puesto: ",["range"]],\
 "Работодатель снял её {day}.":["La empresa la retiró el ",["day"],"."],\
 "Работодатель снял её.":["La empresa la retiró."],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}} в этом месяце":["Te ",["left","plural",{"one":["queda ","#"," candidatura"],"other":["quedan ","#"," candidaturas"]}]," este mes"],\
 "На тарифе выше откликов больше.":["Un plan superior te da más candidaturas."],\
 "Новые появятся {day}.":["Tendrás nuevas el ",["day"],"."],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} в этом месяце":["Te ",["left","plural",{"one":["queda ","#"," candidatura"],"other":["quedan ","#"," candidaturas"]}]," este mes"],\
 "Сначала проверьте страну: работодатель нанимает только жителей ЕС":["Comprueba primero el país: la empresa solo contrata a residentes de la UE"],\
 "Сначала проверьте страну. Работодатель нанимает только здесь: {countries}.":["Comprueba primero el país. La empresa solo contrata aquí: ",["countries"],"."],\
 "Письмо готово":["La carta de presentación está lista"],\
@@ -5768,7 +5768,7 @@
 "Шкала: {head}; ваши ожидания {mine} отмечены":["Escala: ",["head"],"; se marcan tus expectativas de ",["mine"]],\
 "Шкала: {head}; вилка вакансии и ваши ожидания {mine} отмечены":["Escala: ",["head"],"; se marcan el rango de la oferta y tus expectativas de ",["mine"]],\
 "Шкала: {head}; вилка вакансии отмечена":["Escala: ",["head"],"; se marca el rango de la oferta"],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["left","plural",{"one":["Queda ","#"," candidatura"],"other":["Quedan ","#"," candidaturas"]}]],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}}":[["left","plural",{"one":["Queda ","#"," candidatura"],"other":["Quedan ","#"," candidaturas"]}]],\
 "hh.ru — письмо и ваше резюме":["hh.ru: carta de presentación y tu currículum"],\
 "Откликнуться на hh.ru":["Postularme en hh.ru"],\
 "Открыть вакансию на {name}":["Abrir la oferta en ",["name"]],\

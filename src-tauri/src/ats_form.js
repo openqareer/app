@@ -273,6 +273,8 @@
   var DATE_MASK = /^(mm|dd|yyyy|\d{2})([./-])(mm|dd|yyyy|\d{2})\2(yyyy|dd|\d{2,4})$/i;
   var HELD_LEVELS = 8;
   var MENU_WAIT_MS = 120;
+  // One list's share of the reading: the app waits for all of them together.
+  var LIST_BUDGET_MS = 9000;
   var MENU_TRIES = 15;
   var ROLL_WAIT_MS = 40;
   // Paylocity saves an address whole and late: a field written sooner is lost.
@@ -1007,6 +1009,20 @@
       return link.href;
     });
   }
+  // The documents a tick names, to be opened by the candidate before agreeing.
+  function anchorsOf(node) {
+    if (node.matches(DAYFORCE_AGREE)) {
+      var named = ownLabel(node).replace(/^i agree to (the )?/i, '');
+      return [{ url: linkOf(node), text: named }];
+    }
+    var seen = {};
+    return linksOf(node, true).reduce(function (all, link) {
+      var words = text(link);
+      if (!words || seen[link.href]) return all;
+      seen[link.href] = true;
+      return all.concat({ url: link.href, text: words });
+    }, []);
+  }
   function hasManyLinks(node) {
     var links = linksOf(node);
     return links.some(function (link) {
@@ -1300,13 +1316,14 @@
         link: kind === 'checkbox' ? linkOf(node) : null,
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
         links: addressesAt(node, kind),
+        anchors: kind === 'checkbox' ? anchorsOf(node) : [],
         unread: isApart,
         question: questionNumber(form, node, asked),
       });
     });
     var lost = droppedKeys(form, all, offered, seen);
     found = null;
-    return { fields: fields, unkeyed: unkeyed + lost.length };
+    return { fields: fields, unkeyed: unkeyed + lost.length, lost: lost };
   }
   // The press that only shows the form: BambooHR and Zoho Recruit keep it back.
   // The buttons that open a form drawn on the job's own page.
@@ -1467,6 +1484,7 @@
     if (!drawn(form) || offered) base.state = 'loading';
     base.fields = result.fields;
     base.unkeyed = result.unkeyed;
+    base.lost = result.lost;
     base.submitButtons = buttons.length;
     base.submitLabel = buttons.length === 1 ? caption(buttons[0]) : '';
     base.step = nextButtons(form).length > 0 ? 'next' : 'submit';
@@ -1803,10 +1821,13 @@
   }
   // A long list draws only the rows in view: it is rolled to its end.
   async function rolled(node, seen) {
+    var until = Date.now() + LIST_BUDGET_MS;
     var first = menuOptions(node)[0];
     var box = first && first.closest(profile().listRoll);
     var labels = seen;
     for (var before = -1; box && box.scrollTop !== before && labels.length < MAX_OPTIONS;) {
+      // A list cut short would offer only its beginning: it is asked as a line instead.
+      if (Date.now() >= until) return [];
       before = box.scrollTop;
       box.scrollTop = before + box.clientHeight;
       fire(box, 'scroll');

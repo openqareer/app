@@ -14,21 +14,28 @@ interface SqliteFailure {
   readonly errstr?: string;
 }
 
-export interface PurgeFailure {
+export interface SqliteFailureReport {
   readonly errorName: string | undefined;
-  readonly stage: PurgeStage;
   readonly code: string | undefined;
   readonly sqliteCode: number | undefined;
   readonly sqliteError: string | undefined;
 }
 
-export function purgeFailure(error: unknown, stage: PurgeStage): PurgeFailure {
+export interface PurgeFailure extends SqliteFailureReport {
+  readonly stage: PurgeStage;
+}
+
+export function sqliteFailure(error: unknown): SqliteFailureReport {
   const { name, code, errcode, errstr } = error as SqliteFailure;
-  return { errorName: name, stage, code, sqliteCode: errcode, sqliteError: errstr };
+  return { errorName: name, code, sqliteCode: errcode, sqliteError: errstr };
+}
+
+export function purgeFailure(error: unknown, stage: PurgeStage): PurgeFailure {
+  return { ...sqliteFailure(error), stage };
 }
 
 /** Базу занял другой писатель: ждать час незачем. */
-export function isBusy(failure: PurgeFailure): boolean {
+export function isBusy(failure: SqliteFailureReport): boolean {
   const primary = (failure.sqliteCode ?? 0) & 0xff;
   return primary === SQLITE_BUSY || primary === SQLITE_LOCKED;
 }

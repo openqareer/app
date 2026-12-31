@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { readJournalState } from '../storePack/packedFields';
 import { dropAbsorbRedirect } from './absorbRedirects/absorbRedirects';
 import { forgetCatalogFirstSeen } from './catalogEntryWriter';
 import { CLUSTER_SPLIT_BUDGET_MS, CLUSTER_SPLIT_MAX_PIECES } from './clusterSplitContext';
@@ -184,7 +185,7 @@ function revertInTransaction(db: DatabaseSync, stepId: string, budget: Budget): 
     .prepare('SELECT * FROM cluster_split_journal WHERE step_id = ? ORDER BY id DESC')
     .all(stepId) as unknown as JournalRow[];
   for (const entry of entries) {
-    if (!revertEntry(db, entry, budget, result)) return result;
+    if (!revertEntry(db, readJournalState(entry), budget, result)) return result;
   }
   db.prepare('DELETE FROM vacancy_catalog_redirects WHERE step_id = ?').run(stepId);
   db.prepare('DELETE FROM cluster_split_pages WHERE step_id = ?').run(stepId);

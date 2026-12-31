@@ -1,6 +1,8 @@
 import {
   QUESTIONNAIRE_MAX_QUESTIONS,
   type AtsFormInput,
+  FORM_URL_MAX_LENGTH,
+  QUESTION_LINKS_MAX,
   type QuestionnaireQuestion,
 } from '../../../../../shared/applicationQuestionnaire';
 import { acceptedNumber, isBadNumber } from '../../../../../shared/questionnaireNumber';
@@ -127,6 +129,18 @@ function shapeOf(
 export const askedFields = (fields: readonly AtsField[]): readonly AtsField[] =>
   fields.filter(isAsked);
 
+/** Документы у галочки-согласия: только https, чтобы открыть их во внешнем браузере. */
+function linksOf({ kind, anchors = [] }: AtsField): Pick<QuestionnaireQuestion, 'links'> {
+  if (kind !== 'checkbox') return {};
+  const links = anchors
+    .map(({ url, text }) => ({ url, text: clip(tidy(text), OPTION_MAX) }))
+    .filter(
+      ({ url, text }) => text && url.startsWith('https://') && url.length <= FORM_URL_MAX_LENGTH,
+    )
+    .slice(0, QUESTION_LINKS_MAX);
+  return links.length > 0 ? { links } : {};
+}
+
 /** Вопросы для «Анкеты»; известное из профиля уже стоит ответом. */
 export function atsFormInput(
   url: string,
@@ -143,6 +157,7 @@ export function atsFormInput(
         text: clip(tidy(field.label), TEXT_MAX),
         required: field.required,
         ...shapeOf(field),
+        ...linksOf(field),
         ...(known ? { known } : {}),
       };
     }),
@@ -153,31 +168,75 @@ export function atsFormInput(
 export const isMarketing = (field: AtsField): boolean =>
   field.required && !field.saved && !field.waitsFor && categoryOf(field) === 'marketing';
 
-/** Форма, которую из приложения не отправить: нечем ответить или вопросы не помещаются. */
-export function isBeyondForm(fields: readonly AtsField[]): boolean {
+export interface BeyondForm {
+  readonly code: string;
+  readonly key?: string;
+}
+
+const isUnsupported = (field: AtsField): boolean =>
+  field.required &&
+  (field.kind === 'password' ||
+    (field.kind === 'file' && !isResumeFile(field) && !isCoverLetterFile(field)));
+
+const totalOptions = (fields: readonly AtsField[]): number =>
+  askedFields(fields).reduce((sum, field) => sum + optionsOf(field).length, 0);
+
+const hasNoOptions = (field: AtsField): boolean =>
+  ['select', 'radio', 'checkbox_group'].includes(field.kind) && optionsOf(field).length === 0;
+
+const hasLongOption = (field: AtsField): boolean =>
+  optionsOf(field).some((option) => tidy(option.label).length > OPTION_MAX);
+
+/** Первый вопрос, из-за которого анкета не собирается, и почему. */
+function askedBeyond(asked: readonly AtsField[]): BeyondForm | null {
+  const ids = asked.map(questionIdOf);
+  const rules: readonly (readonly [string, (field: AtsField, at: number) => boolean])[] = [
+    ['duplicate', (_, at) => ids.indexOf(ids[at]!) !== at],
+    ['no_options', hasNoOptions],
+    ['no_label', (field) => !tidy(field.label)],
+    ['long_option', hasLongOption],
+    ['too_many_options', (field) => optionsOf(field).length > OPTIONS_MAX],
+  ];
+  for (const [code, isBroken] of rules) {
+    const field = asked.find(isBroken);
+    if (field) return { code, key: field.key };
+  }
+  return null;
+}
+
+/** Почему форму из приложения не отправить: нечем ответить или вопросы не помещаются. */
+export function beyondForm(fields: readonly AtsField[]): BeyondForm | null {
   const asked = askedFields(fields);
-  const ids = new Set(asked.map(questionIdOf));
-  const options = asked.flatMap((field) => optionsOf(field));
-  const missingOptions = asked.some(
-    (field) =>
-      ['select', 'radio', 'checkbox_group'].includes(field.kind) && optionsOf(field).length === 0,
-  );
-  return (
-    asked.length === 0 ||
-    asked.length > QUESTIONNAIRE_MAX_QUESTIONS ||
-    ids.size !== asked.length ||
-    missingOptions ||
-    options.length > OPTIONS_TOTAL_MAX ||
-    options.some((option) => tidy(option.label).length > OPTION_MAX) ||
-    asked.some((field) => !tidy(field.label) || optionsOf(field).length > OPTIONS_MAX) ||
-    fields.some(
-      (field) =>
-        isMarketing(field) ||
-        (field.required &&
-          (field.kind === 'password' ||
-            (field.kind === 'file' && !isResumeFile(field) && !isCoverLetterFile(field)))),
-    )
-  );
+  if (asked.length === 0) return { code: 'no_questions' };
+  if (asked.length > QUESTIONNAIRE_MAX_QUESTIONS) return { code: 'too_many_questions' };
+  const broken = askedBeyond(asked);
+  if (broken) return broken;
+  if (totalOptions(fields) > OPTIONS_TOTAL_MAX) return { code: 'too_many_options' };
+  const marketing = fields.find(isMarketing);
+  if (marketing) return { code: 'marketing', key: marketing.key };
+  const unsupported = fields.find(isUnsupported);
+  return unsupported ? { code: 'unsupported_field', key: unsupported.key } : null;
+}
+
+export const isBeyondForm = (fields: readonly AtsField[]): boolean => beyondForm(fields) !== null;
+
+/**
+ * Список стран или штатов, не помещающийся в анкету, спрашивается строкой: значение
+ * приложение набирает в самом списке формы.
+ */
+export function fitOptions(
+  page: readonly AtsField[],
+  passed: readonly AtsField[],
+): readonly AtsField[] {
+  const long = page
+    .filter((field) => field.kind === 'combobox' && field.options.length > 0)
+    .sort((a, b) => b.options.length - a.options.length)[0];
+  if (!long) return page;
+  const isOver =
+    long.options.length > OPTIONS_MAX || totalOptions([...passed, ...page]) > OPTIONS_TOTAL_MAX;
+  if (!isOver) return page;
+  const next = page.map((field) => (field === long ? { ...field, options: [] } : field));
+  return fitOptions(next, passed);
 }
 
 function fieldValue(field: AtsField, text: string): string {

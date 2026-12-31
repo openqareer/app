@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { logConnectorDiagnostic } from '../../../connections/connectorSession';
+import { formOf } from './atsRun';
+import type { AtsField, AtsFormReport } from './atsFormTypes';
+
+vi.mock('../../../connections/connectorSession', () => ({ logConnectorDiagnostic: vi.fn() }));
+
+const field = (key: string, label: string, more: Partial<AtsField> = {}): AtsField => ({
+  key,
+  label,
+  kind: 'text',
+  role: null,
+  required: true,
+  options: [],
+  accept: null,
+  link: null,
+  ...more,
+});
+const options = (count: number, prefix: string) =>
+  Array.from({ length: count }, (_, n) => ({ value: `${prefix}${n}`, label: `${prefix}${n}` }));
+const open = (fields: readonly AtsField[], state: AtsFormReport['state'] = 'ready') =>
+  formOf(
+    { state, adapter: 'dayforce', host: 'h', form: { fields, step: 'next' } } as AtsFormReport,
+    'h',
+    'Acme',
+  );
+const noted = () => vi.mocked(logConnectorDiagnostic).mock.calls.map((call) => call.slice(1));
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('B1012: большие списки и причина ручного режима', () => {
+  it('списки стран и штатов сверх предела анкеты не уводят в ручной режим', () => {
+    const lists = ['code', 'country', 'state', 'past0', 'past1', 'past2'].map((name) =>
+      field(`id:${name}`, name, { kind: 'combobox', options: options(300, name) }),
+    );
+    const form = open([
+      ...lists,
+      field('id:source', 'Source', { kind: 'combobox', options: options(5, 's') }),
+    ]);
+    expect(form).toHaveProperty('page');
+    if (!('page' in form)) return;
+    const total = form.page.reduce((sum, one) => sum + one.options.length, 0);
+    expect(total).toBeLessThanOrEqual(1_500);
+    // Короткие списки остаются целиком, длинный спрашивается строкой.
+    expect(form.page.at(-1)!.options).toHaveLength(5);
+  });
+
+  it('причина и имя поля идут в журнал, значения — нет', () => {
+    open([field('id:Sections.0_Pick', 'Pick one', { kind: 'radio' })]);
+    expect(noted()).toEqual([['manual_no_options', 'sections-0_pick']]);
+  });
+
+  it('непрочитанная страница называется своим состоянием', () => {
+    open([], 'unreadable');
+    expect(noted()).toEqual([['manual_read_unreadable', undefined]]);
+  });
+});

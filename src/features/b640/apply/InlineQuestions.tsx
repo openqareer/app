@@ -5,6 +5,7 @@ import { Button } from '../kit';
 import { choiceValues, optionText, toggleChoice } from './model/choiceModel';
 import { answerOf, type AnswerDraft } from './model/formModel';
 import { shownQuestionText } from './model/standardQuestion';
+import { QuestionLinks } from './QuestionLinks';
 
 /** Столько вариантов видно сразу; остальные открывает «Ещё N». */
 const SHORT = 3;
@@ -40,7 +41,12 @@ function Chips({ question, value, onPick }: ItemProps & Pick<InlineQuestionsProp
   return (
     <li className="ap-q">
       <b>{questionTitle(question)}</b>
-      <div className="chips" role="group" aria-label={t('Ваш ответ: {text}', { text: shownQuestionText(question) })}>
+      <QuestionLinks links={question.links} />
+      <div
+        className="chips"
+        role="group"
+        aria-label={t('Ваш ответ: {text}', { text: shownQuestionText(question) })}
+      >
         {shown.map((option, index) => (
           <button
             className="chip"
@@ -113,7 +119,9 @@ export function InlineQuestions(props: InlineQuestionsProps) {
     <section className="lead" aria-labelledby="qb-title">
       <div className="ap-sec-h">
         <h2 id="qb-title">{t('Вопросы работодателя')}</h2>
-        {questions.some((question) => question.required) ? <span>{t('* обязательные')}</span> : null}
+        {questions.some((question) => question.required) ? (
+          <span>{t('* обязательные')}</span>
+        ) : null}
       </div>
       <ul className="ap-qs">
         {questions.map((question) =>

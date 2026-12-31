@@ -5,6 +5,7 @@ import type { UnifiedVacancy, VacancyCluster } from '../../domain/unifiedVacancy
 import { SqliteVacancyPoolStore } from '../sqliteVacancyPoolStore';
 import { createClusterFromVacancy, mergeVacancyIntoCluster } from '../vacancyDeduplicator';
 import type { AbsorbRedirectMode, AbsorbTally } from './absorbRedirects';
+import { createStorePack } from '../../storePack/storePack';
 import { repairAbsorbedTargets } from './absorbRedirectRepair';
 import { revertAbsorbRedirects } from './absorbRedirectRevert';
 import { isSameAd } from './sameAd';
@@ -254,6 +255,19 @@ describe('прежние переходы на поглощённые карто
       { reason: 'repaired', old_key: 'a', before_json: expect.stringContaining(card('gone')) },
     ]);
     expect(repairAbsorbedTargets(db, 'on', '')).toMatchObject({ checked: 1, fixable: 0 });
+  });
+
+  it('по сжатому журналу переставляет то же самое (B878)', () => {
+    const db = dangling();
+    db.prepare('UPDATE cluster_split_journal SET old_cluster_json = ?').run(
+      JSON.stringify({ text: 'описание '.repeat(100) }),
+    );
+    const pack = createStorePack(db, 'on');
+    let state = pack.step(10).state;
+    while (!state.done) state = pack.step(10).state;
+    expect(state.tallies[1]).toMatchObject({ converted: 3 });
+    expect(repairAbsorbedTargets(db, 'on', '')).toMatchObject({ checked: 2, fixable: 1, last: '' });
+    expect(redirects(db)).toEqual({ a: card('kept'), b: card('dead'), c: card('kept') });
   });
 
   it('идёт порциями с места остановки', () => {

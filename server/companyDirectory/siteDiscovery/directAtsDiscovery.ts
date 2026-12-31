@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { publicApiCounter } from '../freehire/freehireRepoCheck';
+import { readEvidence } from '../../storePack/packedFields';
 import { nameKey } from '../freehire/freehireImport';
 import type { PendingCompany } from './siteDiscovery';
 
@@ -187,7 +188,7 @@ export class DirectAtsDiscovery {
       const row = this.database
         .prepare('SELECT evidence FROM freehire_company_source_candidates WHERE slug = ?')
         .get(company.freehireSlug) as { evidence: string } | undefined;
-      const card = row && (JSON.parse(row.evidence) as { jobs?: { url?: string }[] });
+      const card = row && (JSON.parse(readEvidence(row.evidence)) as { jobs?: { url?: string }[] });
       for (const { url } of card?.jobs ?? []) {
         const candidate = url && directBoard(url, 'freehire');
         if (candidate) add(candidate);
