@@ -140,6 +140,19 @@ fn breezy(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     Some(target("breezy", host, &path, confirmation))
 }
 
+/// Zoho Recruit opens the form on the job's own page, after «I'm interested».
+fn zoho(host: &str, parts: &[&str]) -> Option<AtsTarget> {
+    let ["jobs", portal, job, rest @ ..] = parts else {
+        return None;
+    };
+    let number = !job.is_empty() && job.bytes().all(|byte| byte.is_ascii_digit());
+    if !number || rest.len() > 1 || !is_token(portal) {
+        return None;
+    }
+    let path = format!("/jobs/{portal}/{job}");
+    Some(target("zoho", host, &path, String::new()))
+}
+
 /// Personio keeps the form on the job's own page of the company's host.
 fn personio(host: &str, parts: &[&str]) -> Option<AtsTarget> {
     let ["job", job] = parts else {
@@ -321,6 +334,8 @@ pub fn resolve(url: &Url, board: Option<&str>) -> Option<Result<AtsTarget, Strin
         "jobs.dayforcehcm.com" => dayforce(host, &parts),
         "apply.workable.com" => workable(host, &parts, board),
         "careers-page.com" | "www.careers-page.com" => manatal(host, &parts),
+        _ if company(".zohorecruit.com") || company(".zohorecruit.eu") => zoho(host, &parts),
+        _ if company(".zohorecruit.in") || company(".zohorecruit.com.au") => zoho(host, &parts),
         _ if company(".applytojob.com") => jazzhr(host, &parts),
         _ if company(".jobs.personio.de") || company(".jobs.personio.com") => {
             personio(host, &parts)
@@ -381,6 +396,11 @@ mod tests {
                 "https://acme.jobs.personio.de/job/2732827?language=en".into(),
                 "personio",
                 "https://acme.jobs.personio.de/job/2732827".into(),
+            ),
+            (
+                "https://acme.zohorecruit.com/jobs/Careers/810857000001176059/Engineer?source=CareerSite".into(),
+                "zoho",
+                "https://acme.zohorecruit.com/jobs/Careers/810857000001176059".into(),
             ),
             (
                 "https://acme.recruitee.com/o/engineer-3".into(),
