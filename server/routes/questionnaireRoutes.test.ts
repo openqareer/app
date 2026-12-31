@@ -635,6 +635,25 @@ describe('B787: форма работодателя из приложения', 
     expect((await call(app, 'GET', url('v1'), other)).json().data.total).not.toBe(3);
   });
 
+  it('B1012: принимает ссылки у вопроса-согласия только по https', async () => {
+    const { app, seed } = await setup();
+    seed(flagged, 'v1');
+    const form = (link: string) => ({
+      ...ATS_FORM,
+      questions: [
+        {
+          ...{ id: 'ats-1', text: 'I agree to the Privacy Statement', required: true },
+          ...{ kind: 'choice', options: ['Да'], links: [{ url: link, text: 'Privacy Statement' }] },
+        },
+      ],
+    });
+    const read = await call(app, 'PUT', url('v1', '/ats-form'), flagged, form('https://acme.example/p'));
+    expect(read.statusCode).toBe(200);
+    expect(read.json().data.questions[0].links).toEqual([{ url: 'https://acme.example/p', text: 'Privacy Statement' }]);
+    for (const bad of ['http://acme.example/p', 'javascript:alert(1)'])
+      expect((await call(app, 'PUT', url('v1', '/ats-form'), flagged, form(bad))).statusCode).toBe(400);
+  });
+
   it('не спрашивает второй раз то, что отвечено у другой вакансии', async () => {
     const { app, seed } = await setup();
     seed(flagged, 'v1');

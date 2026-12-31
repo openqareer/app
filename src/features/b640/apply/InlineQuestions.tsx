@@ -5,6 +5,7 @@ import { Button } from '../kit';
 import { choiceValues, optionText, toggleChoice } from './model/choiceModel';
 import { answerOf, type AnswerDraft } from './model/formModel';
 import { shownQuestionText } from './model/standardQuestion';
+import { QuestionLinks } from './QuestionLinks';
 
 /** Столько вариантов видно сразу; остальные открывает «Ещё N». */
 const SHORT = 3;
@@ -40,6 +41,7 @@ function Chips({ question, value, onPick }: ItemProps & Pick<InlineQuestionsProp
   return (
     <li className="ap-q">
       <b>{questionTitle(question)}</b>
+      <QuestionLinks links={question.links} />
       <div className="chips" role="group" aria-label={t('Ваш ответ: {text}', { text: shownQuestionText(question) })}>
         {shown.map((option, index) => (
           <button

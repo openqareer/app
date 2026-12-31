@@ -118,7 +118,12 @@ export function atsQuestions(raw: AtsFormInput['questions']): readonly Questionn
       .map((option) => clip(option, OPTION_MAX_LENGTH))
       .filter(Boolean);
     if (!text || (item.kind === 'choice' && options.length === 0)) continue;
-    const base = { id: item.id, text, required: item.required };
+    const base = {
+      id: item.id,
+      text,
+      required: item.required,
+      ...(item.links?.length ? { links: item.links } : {}),
+    };
     byId.set(
       item.id,
       item.kind === 'text'

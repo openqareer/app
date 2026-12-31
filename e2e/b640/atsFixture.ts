@@ -32,11 +32,26 @@ const LETTER_FIELDS = [
   { ...text('id:cover_letter', 'Cover Letter'), kind: 'file', accept: '.pdf', required: false },
   { ...text('id:candidate-location', 'Location (City)'), kind: 'combobox' },
 ];
+/** Галочка Dayforce: текст политики рядом не вошёл в подпись, открыть его можно ссылкой. */
+const POLICY_URL = 'https://jobs.lever.co/acme/clientPrivacyPolicy';
+const CONSENT_FIELDS = [
+  ...FIELDS,
+  {
+    ...text('id:agree', 'I agree to the Privacy Statement'),
+    kind: 'checkbox',
+    unread: true,
+    link: POLICY_URL,
+    links: [POLICY_URL],
+    anchors: [{ url: POLICY_URL, text: 'Privacy Statement' }],
+  },
+];
 export const CITIES = ['Berlin, Germany', 'Berlin, New Hampshire, United States'];
 
 export interface Scenario {
   /** Форма с полем для письма и списком городов. */
   readonly letterForm?: boolean;
+  /** Обязательное согласие, которое за кандидата не ставят. */
+  readonly consent?: boolean;
   readonly inApp?: boolean;
   readonly outcome?: 'confirmed' | 'unconfirmed' | 'code' | 'captcha';
   /** Приложение заполнило форму и не нажимало: последнее нажатие за кандидатом. */
@@ -113,7 +128,7 @@ async function installApp(page: Page, scenario: Scenario): Promise<void> {
       };
     },
     {
-      fields: scenario.letterForm ? LETTER_FIELDS : FIELDS,
+      fields: scenario.letterForm ? LETTER_FIELDS : scenario.consent ? CONSENT_FIELDS : FIELDS,
       cities: CITIES,
       host: HOST,
       scenario,

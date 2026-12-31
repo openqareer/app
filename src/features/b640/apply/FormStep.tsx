@@ -26,6 +26,7 @@ import { VISIBILITY_QUESTION, type VisibilityState } from './visibilityQuestion'
 import { ChoiceField } from './ChoiceField';
 import { InlineApply } from './inlineApply';
 import { InlineQuestions } from './InlineQuestions';
+import { QuestionLinks } from './QuestionLinks';
 import {
   getQuestionnaire,
   markQuestionnaireSubmitted,
@@ -247,6 +248,7 @@ function Question({ question, suggestion, hint, state, rejected }: QuestionProps
         {hint && !value.trim() ? <span className="tag part">{t('нужно ответить')}</span> : null}
         {question.required || inline ? null : <span className="tag src">{t('необязательный')}</span>}
       </div>
+      <QuestionLinks links={question.links} />
       <div className="field">
         {/* У вопроса с выбором название несёт сама группа вариантов. */}
         {isChoice(question) ? null : (

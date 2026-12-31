@@ -5,6 +5,8 @@ import { z } from 'zod';
 import {
   QUESTIONNAIRE_ANSWER_MAX_LENGTH,
   QUESTIONNAIRE_MAX_QUESTIONS,
+  QUESTION_LINKS_MAX,
+  FORM_URL_MAX_LENGTH,
   type ApplicationQuestionnaire,
   type QuestionnaireAnswer,
   type QuestionnaireQuestion,
@@ -123,7 +125,6 @@ export const answersSchema = z
   })
   .strict();
 
-const FORM_URL_MAX_LENGTH = 2048;
 
 /** Вариантов во всей анкете: строка остаётся в пределах десятков килобайт. */
 const HH_FORM_MAX_OPTIONS = 600;
@@ -180,6 +181,17 @@ const atsFormSchema = z
             limits: numberLimitsSchema.optional(),
             options: z.array(z.string().min(1).max(200)).max(300).optional(),
             multiple: z.boolean().optional(),
+            links: z
+              .array(
+                z
+                  .object({
+                    url: z.string().max(FORM_URL_MAX_LENGTH).url().startsWith('https://'),
+                    text: z.string().min(1).max(200),
+                  })
+                  .strict(),
+              )
+              .max(QUESTION_LINKS_MAX)
+              .optional(),
             known: z.string().max(QUESTIONNAIRE_ANSWER_MAX_LENGTH).optional(),
           })
           .strict(),
