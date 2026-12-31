@@ -3,8 +3,8 @@ import { resumeHolds } from './resumeFacts';
 import type { ResumeDocument } from './resumeStudioTypes';
 import { documentLang } from './resumeTranslation';
 
-/** Разделы, которые резюме печатает списком: каждая запись сверяется сама по себе. */
-const LISTS = ['skills', 'education', 'languages', 'certifications', 'courses'] as const;
+/** Разделы, которые резюме печатает списком: каждая запись сверяется сама по себе. Навыки сверяет `resumeHolds`. */
+const LISTS = ['education', 'languages', 'certifications', 'courses'] as const;
 type List = (typeof LISTS)[number];
 
 /** Строка раздела такой, какой она стоит в файле. */

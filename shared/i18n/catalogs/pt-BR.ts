@@ -759,6 +759,7 @@
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Sua lista mudou. Atualize a página e tente de novo."],\
 "Для отклика от вашего имени нужно ваше согласие.":["Precisamos do seu consentimento para candidatar você em seu nome."],\
 "Некорректный запрос.":["Há algo errado com esta solicitação."],\
+"Отклик уже отправлен.":["Esta candidatura já foi enviada."],\
 "Результат отклика не записался.":["Não foi possível salvar o resultado desta candidatura."],\
 "Согласие по отклику не записалось.":["Não foi possível salvar seu consentimento para esta candidatura."],\
 "Такая запись уже есть.":["Este registro já existe."],\
@@ -1156,7 +1157,6 @@
 "Не удалось сохранить стратегию. Попробуйте позже.":["Não foi possível salvar a estratégia. Tente novamente mais tarde."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Confira a estratégia: de 3 a 5 temas, com frequência de uma vez por semana ou a cada 2 semanas."],\
 "Хлебные крошки":["Caminho de navegação"],\
-"Отклик уже отправлен.":["Esta candidatura já foi enviada."],\
 "Отклик уже отправляется через hh.ru.":["Esta candidatura já está sendo enviada pelo hh.ru."],\
 "Проверьте вакансию.":["Confira a vaga."],\
 "Сначала отправьте отклики из очереди.":["Envie primeiro as candidaturas da sua fila."],\
@@ -5837,6 +5837,7 @@
 "Все роли на {upgrade}":["Todos os cargos no ",["upgrade"]],\
 "Выбрано {selected} из {max} ролей":[["selected"]," de ",["max"]," cargos selecionados"],\
 "Другие роли на {upgrade}":["Outros cargos no ",["upgrade"]],\
+"На Free роль можно менять раз в месяц":["No Free, você pode mudar de cargo uma vez por mês"],\
 "Сменить роль можно {day}":["Você pode mudar de cargo em ",["day"]],\
 "дд.мм":["dd/mm"],\
 "Когда откликнулись, дд.мм":["Data da candidatura, dd/mm"],\

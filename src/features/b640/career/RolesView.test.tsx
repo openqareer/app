@@ -25,6 +25,8 @@ vi.mock('./careerApi', () => ({
   loadSkillStrip: vi.fn().mockResolvedValue(null),
 }));
 
+const quotas = vi.hoisted(() => vi.fn());
+vi.mock('../../tariffs/tariffQuotaApi', () => ({ fetchTariffQuotas: quotas }));
 vi.mock('./conditionsApi', () => ({ loadConditions: vi.fn().mockRejectedValue(new Error('нет')) }));
 
 const campaign = {
@@ -34,6 +36,7 @@ let view: Mounted | null = null;
 beforeEach(() => {
   vi.clearAllMocks();
   shell.search = '';
+  quotas.mockResolvedValue({ ladder: null });
   vi.mocked(api.loadSkillStrip).mockResolvedValue(null);
 });
 afterEach(() => {
@@ -155,5 +158,58 @@ describe('B792: «Карьера» частями', () => {
     );
     await act(async () => change!.click());
     expect(document.querySelector('.rs-dlg')?.textContent).toContain('Не удалось загрузить роли.');
+  });
+});
+
+describe('B1009: «Вакансии» у роли вне поиска открывает «Роли поиска»', () => {
+  const row = (title: string, origin: string) =>
+    ({ id: title, title, label: title, origin, wage: null, vacancies: 1 }) as never;
+  const open = async (roles: object | null, current = campaign) => {
+    quotas.mockResolvedValue({ ladder: roles ? { roles } : null });
+    vi.mocked(api.loadCampaign).mockResolvedValue(current);
+    vi.mocked(api.loadFreshCampaign).mockResolvedValue(current);
+    vi.mocked(api.loadRoles).mockResolvedValue({
+      rows: [row('Архитектор', 'search'), row('CTO', 'experience')],
+      searchTitles: ['Архитектор'],
+      campaign: current,
+    });
+    const page = await render();
+    const go = page.querySelector<HTMLElement>('.cr-rt [aria-label="Вакансии по роли «CTO»"]');
+    await act(async () => go!.click());
+    return [...document.querySelectorAll<HTMLInputElement>('.rs-set input')].map((b) => b.checked);
+  };
+  const free = { selected: 1, max: 1, canChange: true, changeAvailableFrom: null };
+
+  it('Free: новая роль стоит вместо прежней, до сохранения сказано про раз в месяц', async () => {
+    expect(await open(free)).toEqual([false, true]);
+    const dialog = document.querySelector('.rs-dlg')!;
+    expect(dialog.textContent).toContain('На Free роль можно менять раз в месяц');
+    expect(api.saveSearchRoles).not.toHaveBeenCalled();
+  });
+
+  it('Free: прежняя роль с названием не из строк уходит, а не остаётся второй', async () => {
+    vi.mocked(api.saveSearchRoles).mockResolvedValue(undefined as never);
+    const old = { ...campaign, roles: { ...campaign.roles, value: ['Solution Architect'] } };
+    await open(free, old);
+    const save = [...document.querySelectorAll('.rs-dlg button')].find((b) =>
+      b.textContent?.startsWith('Искать в роли'),
+    ) as HTMLElement;
+    await act(async () => save.click());
+    expect(api.saveSearchRoles).toHaveBeenCalledWith(['CTO'], ['Solution Architect']);
+  });
+
+  it('Free после смены: до сохранения названа дата', async () => {
+    const changeAvailableFrom = '2027-01-01T00:00:00.000Z';
+    await open({ ...free, canChange: false, changeAvailableFrom });
+    expect(document.querySelector('.rs-dlg')!.textContent).toContain('Сменить роль можно 1 января');
+  });
+
+  it('платный тариф: роль добавляется к прежним, предупреждения нет', async () => {
+    expect(await open({ ...free, max: 3 })).toEqual([true, true]);
+    expect(document.querySelector('.rs-dlg')!.textContent).not.toContain('раз в месяц');
+  });
+
+  it('предел не прочитался — окно всё равно открывается', async () => {
+    expect(await open(null)).toEqual([true, true]);
   });
 });

@@ -6,15 +6,16 @@ mod app_sign_in;
 mod ats_apply;
 mod ats_attempts;
 mod ats_boards;
+#[cfg(test)]
+mod ats_dayforce_scripts;
 mod ats_embed;
 mod ats_files;
 mod ats_form_scripts;
 mod ats_model;
 mod ats_opening;
 #[cfg(test)]
-mod ats_dayforce_scripts;
-#[cfg(test)]
 mod ats_paylocity_scripts;
+mod ats_route;
 mod ats_smartrecruiters;
 mod ats_steps;
 mod ats_target;
@@ -24,8 +25,8 @@ mod connector_session;
 mod desktop_notify;
 mod device_settings;
 mod hh_apply;
-mod hh_chat_send;
 mod hh_apply_scripts;
+mod hh_chat_send;
 #[cfg(test)]
 mod hh_jsdom_harness;
 mod hh_page_state;
@@ -66,12 +67,12 @@ use automation_worker::{execute_candidate_action_safely, LocalActionRequest, Loc
 use connector_session::{
     bind_candidate_account, clear_linkedin_pool_profile, close_managed_session_window,
     close_orphaned_session_windows, close_session_window, inspect_session_page,
-    inspect_session_page_for, is_managed_session_window_open, is_session_window_on_screen, is_session_window_open,
-    open_session_window, park_session_window, read_linkedin_pool_session_cookies,
-    read_session_page, reset_session_window, resize_session_window, resize_session_window_for,
-    should_route_through_tunnel, show_session_window, CandidateSessionAccount, PoolSessionCookie,
-    SessionInspectionReport, SessionLayout, SessionPageReport, SessionWindowReport,
-    SessionWindowRequest,
+    inspect_session_page_for, is_managed_session_window_open, is_session_window_on_screen,
+    is_session_window_open, open_session_window, park_session_window,
+    read_linkedin_pool_session_cookies, read_session_page, reset_session_window,
+    resize_session_window, resize_session_window_for, should_route_through_tunnel,
+    show_session_window, CandidateSessionAccount, PoolSessionCookie, SessionInspectionReport,
+    SessionLayout, SessionPageReport, SessionWindowReport, SessionWindowRequest,
 };
 use network_probe::{evaluate_network_environment, NetworkEnvironmentStatus};
 use serde::{Deserialize, Serialize};
@@ -919,6 +920,7 @@ fn install_signal_shutdown(app: &tauri::App) {
         }
         let tunnel = handle.state::<AppState>().tunnel.clone();
         let _ = tunnel.stop().await;
+        ats_route::release(&handle).await;
         handle.exit(0);
     });
 }
@@ -977,6 +979,7 @@ fn main() {
         .manage(app_state)
         .manage(CandidateSessionAccount::default())
         .manage(ats_apply::AtsFormState::default())
+        .manage(ats_route::FormsTunnel(TunnelManager::for_forms()))
         .manage(connector_session::SessionWindowsOnScreen::default())
         .manage(linkedin_read_guard::LinkedInReadGuardState::default())
         .manage(recording::RecordingState::default())
@@ -1094,8 +1097,10 @@ fn main() {
         }
         recording::abandon_on_exit(app_handle);
         let tunnel = app_handle.state::<AppState>().tunnel.clone();
+        let handle = app_handle.clone();
         tauri::async_runtime::block_on(async move {
             let _ = tunnel.stop().await;
+            ats_route::release(&handle).await;
         });
     });
 }
