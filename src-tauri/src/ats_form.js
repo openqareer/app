@@ -15,9 +15,11 @@
   function zohoScope(root) {
     return root && root.closest('form');
   }
-  // A row is named by its number; the list of skills takes no typed text.
+  // A row is named by its number: every consent's box is «checkbox», and the
+  // list of skills takes no typed text.
   function zohoKey(node) {
-    if (node.name && !node.closest('rec-skills-component')) return 'name:' + node.name;
+    var named = node.name && node.name !== 'checkbox';
+    if (named && !node.closest('rec-skills-component')) return 'name:' + node.name;
     var row = node.closest('[class*="crc-rec-form_"].crc-form-row');
     var number = row && /crc-rec-(form_\d+)/.exec(row.className);
     return number ? 'key:' + number[1] : '';
@@ -131,7 +133,8 @@
       ownFileLabel: true,
       hint: /^-None-$/,
       // The salutation and the calling code stand inside another question's row.
-      skip: 'lyte-drop-box, .cnl-firstname-row lyte-dropdown, .crux-country-droplist lyte-dropdown',
+      // The picture captcha's answer is typed in the window, not asked here.
+      skip: 'lyte-drop-box, .cnl-firstname-row lyte-dropdown, .crux-country-droplist lyte-dropdown, rec-captcha-component',
       // Skills become tags on Enter.
       tags: 'input#addSkills',
       tagNames: '.skl-selected-skill-li > span',
@@ -1025,29 +1028,29 @@
     return { fields: fields, unkeyed: unkeyed + lost.length };
   }
   // The press that only shows the form: BambooHR and Zoho Recruit keep it back.
-  function openerWords() {
+  // The buttons that open a form drawn on the job's own page.
+  function openers() {
     var path = location.pathname;
+    var found = function (selector) {
+      return Array.prototype.slice.call(document.querySelectorAll(selector)).filter(shown);
+    };
+    // Zoho words its button as the company likes, in its language; the class is its own.
     if (/(^|\.)zohorecruit\.[a-z.]+$/.test(location.hostname) && /^\/jobs\/[^/]+\/\d+/.test(path)) {
-      return /^i.m interested$/i;
+      return found('button.cw-aply-job-action');
     }
     var bamboo = /^\/careers\/\d+\/?$/.test(path);
-    return bamboo && document.querySelector('[data-fabric-component]')
-      ? /^apply for this job$/i
-      : null;
+    if (!bamboo || !document.querySelector('[data-fabric-component]')) return [];
+    return found('button, a, [role="button"]').filter(function (button) {
+      return /^apply for this job$/i.test(text(button));
+    });
   }
   function openForm() {
     if (!inPlace() || window.__oqAtsOpened) return;
-    var opener = openerWords();
-    if (!opener) return;
-    var openers = Array.prototype.slice
-      .call(document.querySelectorAll('button, a, [role="button"]'))
-      .filter(function (button) {
-        return shown(button) && opener.test(text(button));
-      });
+    var opener = openers();
     // The page repeats the same button at its top and bottom.
-    if (openers.length === 0) return;
+    if (opener.length === 0) return;
     window.__oqAtsOpened = true;
-    openers[0].click();
+    opener[0].click();
   }
   // The page draws its file fields after its scripts have come.
   function drawn(form) {
