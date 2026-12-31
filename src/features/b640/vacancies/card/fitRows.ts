@@ -9,6 +9,7 @@ import {
   requirementVerdict,
   wishRequirements,
 } from '../../../vacancies/vacancyRequirementChips';
+import { requirementName } from './requirementName';
 
 export type FitStatus = VacancyFitRequirementAssessment['status'];
 
@@ -74,7 +75,7 @@ export function fitRows(view: VacancyFitView | undefined): readonly FitRow[] {
     const { status, evidence, impliedRole } = requirementVerdict(view, requirement.id);
     return {
       id: requirement.id,
-      text: requirement.label?.trim() || requirement.text,
+      text: requirementName(requirement),
       status,
       evidence: evidenceText(status, quoteOf(view, requirement.id, evidence), impliedRole),
       canCheck: status === 'partial' || status === 'unknown',
@@ -89,7 +90,7 @@ export function wishRows(view: VacancyFitView | undefined): readonly FitRow[] {
     const partial = status === 'partial';
     return {
       id: requirement.id,
-      text: requirement.label?.trim() || requirement.text,
+      text: requirementName(requirement),
       status: partial ? status : ('unknown' as const),
       evidence: partial
         ? evidenceText(status, quoteOf(view, requirement.id, evidence), undefined)
