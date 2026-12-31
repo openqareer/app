@@ -118,6 +118,14 @@ describe('B1012: какие обязательные галочки поруче
     expect(linksToRules(link, 'jobs.lever.co', 'Acme')).toBe(result));
 
   it.each([
+    ['talent.acme.com', true],
+    ['relocation.acme.com', false],
+    ['hr.acme.com', false],
+    ['staff.acme.com', false],
+  ])('правила на адресе самой формы: %s → %s', (host, result) =>
+    expect(linksToRules(`https://${host}/terms`, host, 'Acme')).toBe(result));
+
+  it.each([
     ['https://evil.github.io/terms', 'acme.github.io'],
     ['https://evil.msk.ru/terms', 'acme.msk.ru'],
     ['https://evil.azurewebsites.net/terms', 'acme.azurewebsites.net'],
