@@ -287,10 +287,12 @@ function stepFor(
   context: PlanContext,
 ): Step {
   const answer = facts.answers[field.key];
+  // Ответ в этой анкете новее сохранённого в «Настроить».
+  const isAnswered = Boolean(answer) && field.saved !== undefined && !field.mandated;
   const category = categoryOf(field);
   if (field.kind === 'file') return fileStep(field, fields, facts);
   if (field.kind === 'password') return null;
-  const mandated = context.mandateAccepted ? (field.signs ? facts.fullName?.trim() : mandatedValue(field)) : null;
+  const mandated = context.mandateAccepted && !isAnswered ? (field.signs ? facts.fullName?.trim() : mandatedValue(field)) : null;
   if (mandated) {
     // Письмо автоотклика кандидат мог не читать: без его одобрения за верность отвечает он сам.
     if (context.automatic && field.isBesideLetter && !context.isLetterFactual) return { ask: 'fact_needed' };

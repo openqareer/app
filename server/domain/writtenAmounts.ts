@@ -49,3 +49,11 @@ function digitsOf(phrase: string): string {
 export function withWrittenAmounts(text: string): string {
   return text.replace(PHRASE, digitsOf);
 }
+
+const YEARS = String.raw`(?:с\s+лишним\s+|с\s+половиной\s+)?(?:лет|год\p{L}*|years?)(?!\p{L})`;
+const YEARS_PHRASE = new RegExp(String.raw`(?<!\p{L})${WORD}(?:${GAP}${WORD})*[\s-]+(?=${YEARS})`, 'giu');
+
+/** Стаж словами — такое же число: «двадцать пять лет» → «25 лет». */
+export function withWrittenYears(text: string): string {
+  return text.replace(YEARS_PHRASE, digitsOf);
+}

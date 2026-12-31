@@ -183,7 +183,11 @@ function unconfirmedNotice({ taskId, ...outcome }: AutoApplyUnconfirmed): AutoAp
   return { kind: 'unconfirmed', taskId, applicationId: outcome.applicationId, text: failedTextOf(outcome) };
 }
 
-function letterNotice({ count, company, applicationId }: AutoApplyWaiting): AutoApplyNotice {
+function letterNotice({ count, company, applicationId, missingFact }: AutoApplyWaiting): AutoApplyNotice {
+  if (missingFact) {
+    const text = t('{company}: в письме есть факт, которого нет в профиле: «{fact}»', { company, fact: missingFact });
+    return { kind: 'letter', applicationId, text };
+  }
   const text =
     count === 1
       ? t('{company}: письмо ждёт вашего одобрения', { company })

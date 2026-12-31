@@ -568,13 +568,22 @@ describe('B1012: сохранённые ответы кандидата', () => 
   const plan = (at: AtsForm) =>
     planForm(at.page, { answers: {} }, { host: HOST, mandateAccepted: true, now: new Date(0), automatic: true });
   const background = check('Are you willing to undergo a background check?', 'radio', YES_NO);
-  const sms = check('Do we have permission to text you?', 'select', YES_NO);
+  const sms = check('Do we have permission to text you about your application?', 'select', YES_NO);
 
   it('«да» ставится с записью в журнал, «нет» про SMS — без согласия', () => {
     const { entries, consents, questions } = plan(read({ background: true, sms: false }, name, background, sms));
     expect(entries).toEqual([{ key: background.key, value: 'Yes' }, { key: sms.key, value: 'No' }]);
     expect(consents.map(({ text }) => text)).toEqual([background.label]);
     expect(questions.map(({ key }) => key)).toEqual([name.key]);
+  });
+
+  it('ответ в этой анкете сильнее сохранённого', () => {
+    const { entries } = planForm(
+      read({ sms: false }, name, sms).page,
+      { answers: { [sms.key]: 'Yes' } },
+      { host: HOST, mandateAccepted: true, now: new Date(0) },
+    );
+    expect(entries).toEqual([{ key: sms.key, value: 'Yes' }]);
   });
 
   it('ответа нет — поле ждёт его, прежнее поручение не отвечает ничего', () => {

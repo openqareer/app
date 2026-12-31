@@ -5169,6 +5169,7 @@
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"]," : hh.ru n’a pas confirmé votre candidature, vérifiez-la sur hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"]," : hh.ru a accepté la candidature sans lettre, vérifiez-la sur hh.ru"],\
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"]," : LinkedIn n’a pas confirmé votre candidature, vérifiez-la sur LinkedIn"],\
+"{company}: в письме есть факт, которого нет в профиле: «{fact}»":[["company"]," : la lettre contient un fait absent de votre profil : « ",["fact"]," »"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"]," : le formulaire demande votre consentement, candidature non envoyée"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"]," : l’offre est dans une autre ville, candidature non envoyée"],\
 "{company}: на сайте нужен вход, отклик не отправлен":[["company"]," : le site demande de se connecter, candidature non envoyée"],\

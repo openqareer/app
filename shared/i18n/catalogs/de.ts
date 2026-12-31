@@ -5169,6 +5169,7 @@
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru hat die Bewerbung nicht bestätigt, prüfen Sie sie auf hh.ru"],\
 "{company}: hh.ru принял отклик без письма, проверьте его на hh.ru":[["company"],": hh.ru hat die Bewerbung ohne Anschreiben angenommen, prüfen Sie sie auf hh.ru"],\
 "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn":[["company"],": LinkedIn hat die Bewerbung nicht bestätigt, prüfen Sie sie auf LinkedIn"],\
+"{company}: в письме есть факт, которого нет в профиле: «{fact}»":[["company"],": Im Anschreiben steht etwas, das in Ihrem Profil fehlt: „",["fact"],"“"],\
 "{company}: в форме нужно ваше согласие, отклик не отправлен":[["company"],": Das Formular braucht Ihre Einwilligung, Bewerbung nicht gesendet"],\
 "{company}: вакансия в другом городе, отклик не отправлен":[["company"],": Die Stelle ist in einer anderen Stadt, Bewerbung nicht gesendet"],\
 "{company}: на сайте нужен вход, отклик не отправлен":[["company"],": Die Website verlangt eine Anmeldung, Bewerbung nicht gesendet"],\

@@ -17,6 +17,7 @@ import {
 import {
   ATS_DEPS,
   inWindow,
+  isAnswersUnread,
   isCandidateWindow,
   keepForCandidate,
   priorAttempt,
@@ -218,11 +219,12 @@ async function run(
   try {
     const address = knownAtsAddress(task.url);
     if (!address) return notSent('form_not_opened');
-    const opened = await sources.open(task.vacancyId, address, task.company);
+    const opened = await sources.open(task.vacancyId, address, task.company, true);
     return opened.kind === 'manual'
       ? manualResult(opened)
       : await fillAndSend(task, opened, maySend, sources);
   } catch (reason) {
+    if (isAnswersUnread(reason)) return notSent('not_started');
     if (!isSiteUnopened(reason)) return notSent('form_not_opened');
     // Нет сети у самого компьютера: сайт ни при чём, этот отклик уйдёт позже.
     return notSent(navigator.onLine === false ? 'not_started' : SITE_NOT_OPENED);

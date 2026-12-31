@@ -20688,6 +20688,10 @@ msgid "{company}: LinkedIn не подтвердил отклик, провер�
 msgstr "{company}: o LinkedIn não confirmou sua candidatura, confira no LinkedIn"
 
 #. js-lingui-explicit-id
+msgid "{company}: в письме есть факт, которого нет в профиле: «{fact}»"
+msgstr "{company}: a carta traz um fato que não está no seu perfil: “{fact}”"
+
+#. js-lingui-explicit-id
 msgid "{company}: в форме нужно ваше согласие, отклик не отправлен"
 msgstr "{company}: o formulário pede seu consentimento, candidatura não enviada"
 

@@ -19,8 +19,9 @@ import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { createAutoApplyService, type AutoApplyPorts, type AutoApplyService } from '../candidate/autoApplyDevice';
 import { platformStopOf } from '../candidate/autoApplyStops';
 import type { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
-import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
+import type { CandidateAutomationQueuePayload, SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { unansweredAutoApplies } from '../domain/autoApply';
+import { letterTextHash } from '../domain/letterFactCheck';
 import { hasConfirmedResume } from '../candidate/autoApplyLanes';
 import { awaitingOf, recalledSms } from './autoApplyFormAnswers';
 import { registerAutoApplyMatches } from './autoApplyMatches';
@@ -277,7 +278,8 @@ export function registerAutoApplyRoutes(
   const answers = { deps, repository, forms: stores.forms };
   return (candidateId, username) => {
     if (!autoApplyEnabled(deps.config, username)) return null;
-    const sms = recalledSms(stores.forms, candidateId);
+    const isSmsSaved = repository.getSettings(candidateId).rules.formAnswers?.sms !== undefined;
+    const sms = isSmsSaved ? null : recalledSms(stores.forms, candidateId);
     return {
       ...stateOf(ports, service, candidateId, awaitingOf(answers, candidateId)),
       ...(needsWorkCountries(deps, candidateId) ? { needsWorkCountries: true } : {}),
@@ -359,16 +361,22 @@ function waitingForApp({ repository, awaitsAnswers }: AutoApplyPorts, candidateI
 
 const SENT_SCAN_LIMIT = 500;
 
+/** Фраза письма без опоры в профиле; письмо с тех пор переписали — её больше нет. */
+const missingFactOf = ({ letterText, letterFacts }: CandidateAutomationQueuePayload): string | undefined =>
+  letterFacts?.text === letterTextHash(letterText) ? letterFacts.missing?.[0] : undefined;
+
 function waitingOf({ repository }: AutoApplyPorts, candidateId: string): AutoApplyWaiting | null {
   if (!repository.getSettings(candidateId).enabled) return null;
   const pending = repository
     .listQueue(candidateId, { status: 'pending_approval', limit: SENT_SCAN_LIMIT })
     .flatMap(({ applicationId, createdAt, payload }) =>
-      applicationId ? [{ applicationId, createdAt, company: payload.company }] : [],
+      applicationId ? [{ applicationId, createdAt, company: payload.company, missingFact: missingFactOf(payload) }] : [],
     )
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
   const [first] = pending;
-  return first ? { count: pending.length, company: first.company, applicationId: first.applicationId } : null;
+  if (!first) return null;
+  const { company, applicationId, missingFact } = first;
+  return { count: pending.length, company, applicationId, ...(missingFact ? { missingFact } : {}) };
 }
 
 function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: string, awaiting: AutoApplyAwaiting | null): AutoApplyState {

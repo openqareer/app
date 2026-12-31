@@ -129,6 +129,8 @@ export interface AutoApplyWaiting {
   readonly count: number;
   readonly company: string;
   readonly applicationId: string;
+  /** B1012: фраза письма, которой нет в профиле: из-за неё письмо само не ушло. */
+  readonly missingFact?: string;
 }
 
 /** B1012: отклики, которым не хватает ответов из «Настроить». */

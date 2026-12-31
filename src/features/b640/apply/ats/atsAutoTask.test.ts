@@ -103,6 +103,7 @@ describe('B922: автоотклик через форму работодате�
       'cluster-1',
       { url: URL_, host: 'jobs.lever.co' },
       'Acme',
+      true,
     );
     expect(from.send.mock.calls[0]![1]).toEqual({
       vacancyId: 'cluster-1',
@@ -413,6 +414,11 @@ describe('B922: автоотклик через форму работодате�
     expect(from.send).not.toHaveBeenCalled();
     expect(from.close).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
+  });
+
+  it('B1012: ответы из «Настроить» не прочитались — отклик уйдёт позже, кандидату не передаётся', async () => {
+    const from = sources(undefined, { open: vi.fn(async () => Promise.reject(new Error('form_answers_unread'))) });
+    expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('not_started'));
   });
 
   it('в окне форм кандидат: его форму автоотклик не трогает', async () => {

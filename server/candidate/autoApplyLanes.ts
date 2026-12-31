@@ -7,6 +7,7 @@ import {
 } from '../../shared/hhCandidateSession';
 import { linkedinJobId } from '../../shared/linkedinJobId';
 import { autoAttemptId, mayHaveSent, SITE_REFUSED, type SettledOutcome } from '../domain/autoApply';
+import { isLetterConfirmed } from '../domain/letterFactCheck';
 import { HH_COOLDOWN_MS, hhApplyGate } from '../domain/hhApplyGate';
 import { isBoardResting, noteBoardOutcome, noteBoardUnopened, type BoardPorts } from './autoApplyBoards';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
@@ -316,8 +317,8 @@ class SiteLane extends ReceiptLane implements AutoApplyLane {
       url,
       company: payload.company,
       letter: payload.letterText,
-      // B1012: под письмом, которое кандидат не одобрял, верность сведений подтверждает он сам.
-      ...(payload.approvalType === 'candidate' ? { isLetterFactual: true as const } : {}),
+      // B1012: верность сведений подтверждается, если письмо одобрил кандидат или оно сверено с профилем.
+      ...(payload.approvalType === 'candidate' || isLetterConfirmed(payload.letterText, payload.letterFacts) ? { isLetterFactual: true as const } : {}),
       resume,
     };
   }

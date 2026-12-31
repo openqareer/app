@@ -1,3 +1,4 @@
+import { isLetterConfirmed } from '../domain/letterFactCheck';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import { knownAtsForm, type AtsAddress } from '../../shared/atsForm';
@@ -136,7 +137,9 @@ export function createAutoApplyPorts(
     hh,
     plan: (candidateId) => planOf(deps, candidateId),
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
+    // B1012: без сверки с профилем письмо по правилу не уходит, откуда бы оно ни взялось.
     isLetterTrue: ({ candidateId, payload }) =>
+      isLetterConfirmed(payload.letterText, payload.letterFacts) &&
       isQueuedLetterTrue({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
     // hh.ru: выдача и так берёт только подтверждённое; у приложения сверяется то, с которым выдали.
     isResumeTrue: (item, claimedAt) =>

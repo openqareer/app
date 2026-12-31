@@ -11,7 +11,7 @@ describe('B1012: ответы, которые кандидат дал один �
     ['I agree to resolve any disputes through binding arbitration', ['arbitration']],
     ['Are you at least 18 years of age?', ['adult']],
     ['Are you 18 years or older?', ['adult']],
-    ['Do we have permission to text you?', ['sms']],
+    ['Do we have permission to text you about your application?', ['sms']],
     ['I agree to receive text messages about my application', ['sms']],
     ['I consent to a background check. I agree to binding arbitration.', ['background', 'arbitration']],
     ['I consent to a background check. I agree to the privacy policy.', ['background']],
@@ -25,6 +25,8 @@ describe('B1012: ответы, которые кандидат дал один �
     'Do you consent to receive text messages?',
     'Do you agree to receive SMS?',
     'May we text you?',
+    'Do we have permission to text you?',
+    'I authorize the company to contact my references',
     'I consent to a background check. I certify that all information provided is true.',
     'I agree to receive text messages about jobs and promotions',
     'Are you at least 21 years of age?',
@@ -43,6 +45,8 @@ describe('B1012: ответы, которые кандидат дал один �
 
   it('«нет» работодателю говорим только про SMS', () => {
     expect(savedAnswer('May we text you about your application?', { sms: false }, ALL)).toBe('no');
+    // Под утверждением «нет» не поставить: такую галочку решает кандидат.
+    expect(savedAnswer('I agree to receive text messages about my application', { sms: false }, ALL)).toBeNull();
     expect(savedAnswer('Are you at least 18 years of age?', { adult: false }, ALL)).toBeNull();
   });
 

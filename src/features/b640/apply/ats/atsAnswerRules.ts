@@ -9,7 +9,8 @@ import { isTicked, mandatedLabel, plainLabel } from './atsMandatedLabel';
 const LABEL_MAX = 600;
 
 const WHO = '(?:the (?:company|employer)|this (?:company|employer)|you|your company)';
-const CHECKS = '(?:a |any |all )?(?:(?:pre-?employment|employment|criminal|standard) )?(?:background|reference)(?: (?:and|&|or|/) (?:background|reference))? (?:checks?|screening|investigation)';
+// Запрос рекомендаций может касаться и нынешнего работодателя: на него отвечает кандидат.
+const CHECKS = '(?:a |any |all )?(?:(?:pre-?employment|employment|criminal|standard) )?background (?:checks?|screening|investigation)';
 const FORMER = '(?:my |all )?(?:previous|former|past|prior) employers?';
 const YEARS = '(?:18|eighteen)(?: \\(18\\))?(?: years?(?: of age| old)?)?(?: (?:or|and) (?:older|over))?(?: years?(?: of age| old)?)?';
 const DISPUTES = '(?:any |all )?(?:(?:employment|legal)(?:-related)? )?(?:disputes?|claims?)(?: (?:arising (?:out of|from)|related to|relating to) (?:my )?(?:application|employment)(?: (?:or|and) (?:application|employment))?)?';
@@ -43,7 +44,7 @@ const PATTERNS: Readonly<Record<FormAnswerKey, readonly string[]>> = {
     '(?:вам|мне) (?:уже )?(?:есть|исполнилось) 18(?: лет)?\\??',
   ],
   sms: [
-    '(?:do we|may we|can we) have (?:your )?permission to text you(?: about your application)?\\??',
+    `(?:do we|may we|can we) have (?:your )?permission to text you${ABOUT}\\??`,
     `(?:may|can) we (?:text|sms) you${ABOUT}\\??`,
     `do you (?:consent|agree) to (?:receive|receiving) ${TEXTS}${ABOUT}\\??`,
     `i (?:consent|agree) to (?:receive|receiving) ${TEXTS}(?: from ${WHO})? (?:about|regarding|related to|concerning) my (?:job )?application`,
@@ -76,6 +77,7 @@ export function savedAnswerKeys(label: string, scope: MandateScope): readonly Fo
 }
 
 /** `yes` и `no` — что ответить; `missing` — чего кандидат ещё не сказал; `null` — решает он сам. */
+const ASKS = /^(?:do|may|can) (?:we|you) /iu;
 export type SavedAnswer = 'yes' | 'no' | { readonly missing: readonly FormAnswerKey[] } | null;
 
 export function savedAnswer(label: string, answers: FormAnswers, scope: MandateScope): SavedAnswer {
@@ -84,6 +86,6 @@ export function savedAnswer(label: string, answers: FormAnswers, scope: MandateS
   const missing = keys.filter((key) => answers[key] === undefined);
   if (missing.length > 0) return { missing };
   if (keys.every((key) => answers[key])) return 'yes';
-  // Отказ сообщается работодателю, только если весь вопрос о SMS.
-  return keys.length === 1 && keys[0] === 'sms' ? 'no' : null;
+  // Отказ сообщается работодателю, только если весь вопрос о SMS; «нет» под утверждением решает кандидат.
+  return keys.length === 1 && keys[0] === 'sms' && ASKS.test(plainLabel(label)) ? 'no' : null;
 }

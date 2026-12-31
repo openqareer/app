@@ -34,6 +34,7 @@ import { cardRowIds, closedRecords, createPlaceCheck, isRecordAt, isTargetRole, 
 import { hasAutoApplyResume, prepareAutoApplyResume } from './autoApplyResume';
 import { handToCandidate, waitingForCheck } from './autoApplyHandOver';
 import { formAnswersOf, holdVacancy, isHeld, keepHeld } from './autoApplyFormAnswers';
+import { checkAutoApplyLetter, createLetterMarker, type LetterMarker } from './autoApplyLetterCheck';
 import { byHandReason, siteFormVerdict } from './autoApplySiteForm';
 import { createWorkRightFilter } from './autoApplyWorkRight';
 import { readCampaign } from './campaignContext';
@@ -257,9 +258,10 @@ async function safeLetter(
   writeLetter: AutoApplyLetterWriter,
   candidateId: string,
   clusterId: string,
+  wish?: string,
 ): Promise<string | null> {
   const letter = letterOf(
-    await writeLetter(deps, app, candidateId, clusterId).catch((error: unknown) => {
+    await writeLetter(deps, app, candidateId, clusterId, wish).catch((error: unknown) => {
       app.log.warn({ errorName: errorName(error), clusterId }, 'auto-apply-letter-failed');
       return null;
     }),
@@ -333,12 +335,37 @@ async function passVacancies(
   return found;
 }
 
+interface FormSource extends Pick<FillStores, 'repository' | 'forms'> {
+  readonly app: Pick<FastifyInstance, 'log'>;
+  readonly deps: ResumeEditDeps;
+  readonly readForm: SiteFormReader;
+  readonly retries: LetterRetries;
+}
+
+/** Форма спрашивает то, на что отвечает только кандидат. */
+async function asksCandidate(
+  { app, deps, repository, forms, readForm, retries }: FormSource,
+  candidateId: string,
+  { platform, clusterId }: AutoApplyVacancy,
+): Promise<boolean> {
+  if (platform !== 'site') return false;
+  const verdict = await siteFormVerdict(deps, forms, readForm, candidateId, clusterId, (problem) =>
+    app.log.warn({ clusterId, ...problem }, 'auto-apply-form-unread'),
+    formAnswersOf(repository, candidateId),
+  );
+  if (typeof verdict === 'object') holdVacancy(deps, candidateId, clusterId, verdict.waitsFor);
+  // Сбой чтения не откладывает вакансию: форма читается снова в следующий проход.
+  if (verdict === 'candidate') retries.postpone(candidateId, clusterId);
+  return verdict !== 'goes';
+}
+
 export function createAutoApplyFillPorts(
   app: Pick<FastifyInstance, 'log'>,
   deps: ResumeEditDeps,
   { repository, hh, forms, manual }: FillStores,
   writeLetter: AutoApplyLetterWriter,
   readForm: SiteFormReader = readSiteForm,
+  markLetter: LetterMarker = createLetterMarker(app, deps),
 ): AutoApplyFillPorts {
   const retries = new LetterRetries();
   return {
@@ -360,22 +387,18 @@ export function createAutoApplyFillPorts(
       if (!letter) retries.postpone(candidateId, clusterId);
       return letter;
     },
+    checkLetter: (candidateId, clusterId, letter) =>
+      checkAutoApplyLetter(
+        (text) => markLetter(candidateId, text),
+        (wish) => safeLetter(app, deps, writeLetter, candidateId, clusterId, wish),
+        letter,
+      ),
     letterWaits: (candidateId, { clusterId }, letter) => hasRussianProblems(deps, candidateId, clusterId, letter),
     isFormPaused: ({ clusterId }) => {
       const form = siteFormOf(deps, clusterId);
       return form !== null && isSiteFormPaused(form.url);
     },
-    asksCandidate: async (candidateId, { platform, clusterId }) => {
-      if (platform !== 'site') return false;
-      const verdict = await siteFormVerdict(deps, forms, readForm, candidateId, clusterId, (problem) =>
-        app.log.warn({ clusterId, ...problem }, 'auto-apply-form-unread'),
-        formAnswersOf(repository, candidateId),
-      );
-      if (typeof verdict === 'object') holdVacancy(deps, candidateId, clusterId, verdict.waitsFor);
-      // Сбой чтения не откладывает вакансию: форма читается снова в следующий проход.
-      if (verdict === 'candidate') retries.postpone(candidateId, clusterId);
-      return verdict !== 'goes';
-    },
+    asksCandidate: (candidateId, vacancy) => asksCandidate({ app, deps, repository, forms, readForm, retries }, candidateId, vacancy),
     prepareForm: async (candidateId, { platform, clusterId, targetUrl }) => {
       if (platform === 'hh') return;
       await prepareFormAnswers(deps, forms, candidateId, { vacancyId: clusterId, url: targetUrl });
@@ -448,6 +471,17 @@ export function goingLetterText(
   return item.payload.letterText.trim() ? item.payload.letterText : null;
 }
 
+/** Письмо собрали заново. Без итога сверки отклик по правилу не уходит, поэтому экран её не ждёт. */
+const replacedLetter =
+  (app: Pick<FastifyInstance, 'log'>, deps: ResumeEditDeps, repository: FillStores['repository'], markLetter: LetterMarker): AutoApplyLetters['replaced'] =>
+  (candidateId, clusterId, text) => {
+    const goes = goesAlone(deps, candidateId, clusterId, text) && !hasRussianProblems(deps, candidateId, clusterId, text);
+    if (!repository.replaceLetter(candidateId, clusterId, text, goes)) return;
+    void markLetter(candidateId, text)
+      .then((mark) => mark && repository.markLetter(candidateId, clusterId, mark))
+      .catch((error: unknown) => app.log.warn({ errorName: errorName(error), clusterId }, 'auto-apply-letter-check-failed'));
+  };
+
 /**
  * B922: наполнение очереди автооткликов. Без имён в `OPENQAREER_AUTO_APPLY_USERNAMES` ничего не
  * запускается и не открывается.
@@ -466,7 +500,8 @@ export function startAutoApplyFill(
     hh: new SqliteHhSessionRepository(options),
     forms: new SqliteQuestionnaireRepository(options),
   };
-  const ports = createAutoApplyFillPorts(app, deps, stores, writeLetter);
+  const markLetter = createLetterMarker(app, deps);
+  const ports = createAutoApplyFillPorts(app, deps, stores, writeLetter, readSiteForm, markLetter);
   let running: Promise<void> | null = null;
   const run = () => {
     running ??= runAutoApplyFill(app, deps, ports)
@@ -493,8 +528,6 @@ export function startAutoApplyFill(
     goingText: (candidateId, clusterId, applicationId) =>
       goingLetterText(stores.repository.getQueueItemByCluster(candidateId, clusterId), applicationId),
     resumeApproved: (candidateId, clusterId, text) => stores.repository.approveResume(candidateId, clusterId, text),
-    replaced: (candidateId, clusterId, text) =>
-      void stores.repository.replaceLetter(candidateId, clusterId, text,
-        goesAlone(deps, candidateId, clusterId, text) && !hasRussianProblems(deps, candidateId, clusterId, text)),
+    replaced: replacedLetter(app, deps, stores.repository, markLetter),
   };
 }
