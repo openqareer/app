@@ -95,10 +95,11 @@ const SIGNATURE = /^\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){1,3}\.?$/u;
 
 /** Имя, подпись на другом языке и контакты модели не нужны. */
 function withoutPerson(letter: string, name: string | undefined): string {
-  const lines = (name ? letter.split(name).join('') : letter).trimEnd().split('\n');
+  const nameless = name ? letter.split(name).join('') : letter;
+  const lines = nameless.split('\n').map(withoutContacts).join('\n').trimEnd().split('\n');
   const last = lines.at(-1)?.trim() ?? '';
   const isSigned = name !== undefined && SIGNATURE.test(last) && initials(last) === initials(name);
-  return (isSigned ? lines.slice(0, -1) : lines).map(withoutContacts).join('\n');
+  return (isSigned ? lines.slice(0, -1) : lines).join('\n');
 }
 
 /** Письмо и профиль строками для сверки. */
