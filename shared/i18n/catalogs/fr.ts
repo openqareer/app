@@ -759,6 +759,7 @@
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Votre liste a changé. Actualisez la page et réessayez."],\
 "Для отклика от вашего имени нужно ваше согласие.":["Nous avons besoin de votre consentement pour postuler en votre nom."],\
 "Некорректный запрос.":["Cette demande contient une erreur."],\
+"Отклик уже отправлен.":["Cette candidature a déjà été envoyée."],\
 "Результат отклика не записался.":["Impossible d’enregistrer le résultat de cette candidature."],\
 "Согласие по отклику не записалось.":["Impossible d’enregistrer votre consentement pour cette candidature."],\
 "Такая запись уже есть.":["Cet enregistrement existe déjà."],\
@@ -1156,7 +1157,6 @@
 "Не удалось сохранить стратегию. Попробуйте позже.":["Impossible d’enregistrer la stratégie. Réessayez plus tard."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Vérifiez la stratégie : de 3 à 5 thèmes, fréquence d’une fois par semaine ou toutes les 2 semaines."],\
 "Хлебные крошки":["Fil d’Ariane"],\
-"Отклик уже отправлен.":["Cette candidature a déjà été envoyée."],\
 "Отклик уже отправляется через hh.ru.":["Cette candidature est déjà en cours d’envoi via hh.ru."],\
 "Проверьте вакансию.":["Vérifiez l’offre."],\
 "Сначала отправьте отклики из очереди.":["Envoyez d’abord les candidatures de votre file."],\
@@ -5066,7 +5066,9 @@
 "хочу":["cible"],\
 "Число вакансий появится, когда подборка догрузится.":["Le nombre d’offres s’affichera une fois vos offres recommandées chargées."],\
 "Подпись у галочки: {label}":["Libellé de la case : ",["label"]],\
+"Подтверждение сведений":["Confirmation des informations"],\
 "Политика работодателя":["Politique de l’employeur"],\
+"Согласие с условиями сайта":["Acceptation des conditions du site"],\
 "«{name}» и вся его история исчезнут навсегда.":["« ",["name"]," » et tout son historique seront supprimés définitivement."],\
 "Не получилось удалить. Повторите.":["Impossible de supprimer. Réessayez."],\
 "Удалить отклик?":["Supprimer la candidature ?"],\
@@ -5156,6 +5158,7 @@
 "Не подходит":["Ne convient pas"],\
 "Отмечено: готово":["Enregistré : fait"],\
 "Отмечено: не подходит":["Enregistré : pas pour moi"],\
+"Обновите согласие, чтобы откликаться и там, где сайт просит принять его условия":["Mettez à jour votre consentement pour postuler aussi là où le site demande d’accepter ses conditions"],\
 "Укажите страны, где у вас есть право на работу":["Indiquez les pays où vous avez le droit de travailler"],\
 "Заметки не загрузились.":["Les notes ne se sont pas chargées."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"]," : hh.ru n’a pas confirmé votre candidature, vérifiez-la sur hh.ru"],\
@@ -6144,11 +6147,13 @@
 "С какими главными техническими вызовами или ограничениями сталкивается сейчас архитектура сервисов?":["Quels sont les principaux problèmes ou contraintes techniques de l’architecture de votre service en ce moment ?"],\
 "Что будет главным признаком успешного прохождения испытательного срока?":["Qu’est-ce qui montrera que la période d’essai s’est bien passée ?"],\
 "Аудит открытого профессионального следа":["Analyse de votre présence professionnelle publique"],\
+"Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной.":["L’exactitude des informations n’est confirmée que si les réponses proviennent de mon profil ou ont été données par moi."],\
 "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени.":["Vous pouvez retirer ce consentement à tout moment. La plateforme cessera alors immédiatement d’agir en votre nom."],\
 "Вы можете в любой момент отозвать это согласие в настройках профиля, что немедленно остановит любую фоновую активность.":["Vous pouvez retirer ce consentement à tout moment dans les réglages de votre profil. Toute activité en arrière-plan s’arrêtera alors immédiatement."],\
 "Действия от имени кандидата":["Actions au nom du candidat"],\
 "Ищем открытые упоминания о вас: профили, публикации и выступления по имени, компаниям и городу. Что искать, вы выбираете до запуска. Так вы увидите то, что найдёт рекрутер, раньше него.":["Nous cherchons les mentions publiques de vous : profils, publications et interventions, par nom, entreprises et ville. Vous choisissez ce qu’il faut chercher avant le lancement. Ainsi, vous voyez ce qu’un recruteur trouverait avant lui."],\
 "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем.":["Nous lisons uniquement des pages publiques. Nous ne nous connectons pas à vos comptes, ne publions rien et ne demandons ni mots de passe, ni numéro de téléphone, ni pièces d’identité. Nous ne faisons pas de recherche sur Internet à partir de votre photo de profil."],\
+"На вопросы о проверке биографии, праве на работу, возрасте и других личных обязательствах сервис отвечает по моим сохранённым ответам.":["Les questions sur la vérification des antécédents, le droit de travailler, l’âge et d’autres engagements personnels reçoivent mes réponses enregistrées."],\
 "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся.":["Vous seul pouvez voir les résultats. Nous ne les partageons pas avec des employeurs sans votre consentement distinct. Vous pouvez retirer ce consentement : la vérification s’arrêtera et les résultats enregistrés seront supprimés."],\
 "Ни один отклик не направляется работодателю автоматически без вашего предварительного выбора вакансии и одобрения текста.":["Aucune candidature n’est envoyée automatiquement à un employeur, sauf si vous avez d’abord choisi l’offre et validé le texte."],\
 "О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает.":["Pour l’argent, la ville, le déménagement, la nationalité et le droit au travail, l’application me demande toujours d’abord. Elle fait de même pour tout ce qui ne figure pas dans mon profil et n’invente rien."],\
@@ -6161,9 +6166,11 @@
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["J’autorise OpenQareer, sur ma demande, à envoyer une candidature à l’employeur que je choisis et à confirmer en mon nom le consentement au traitement de mes données pour l’examen de cette candidature sur hh, LinkedIn et le site de l’employeur ; le texte est conservé et me reste accessible."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["J’autorise OpenQareer à confirmer en mon nom le consentement au traitement de mes données pour l’examen d’une candidature et l’acceptation de la politique de confidentialité de l’employeur, et à cocher ces cases obligatoires dans le formulaire de l’employeur. Aucun consentement aux envois d’e-mails, à la publicité ou à la transmission de données à des tiers n’est donné en mon nom. Le texte du consentement est conservé et me reste accessible."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["J’autorise OpenQareer à confirmer en mon nom le consentement au traitement de mes données pour l’examen d’une candidature et à cocher cette case obligatoire dans le formulaire de l’employeur. Aucun consentement aux envois d’e-mails, à la publicité ou à la transmission de données à des tiers n’est donné en mon nom. Le texte du consentement est conservé et me reste accessible."],\
+"Поручаю от моего имени ставить в форме отклика обязательные галочки: согласие на обработку моих данных, согласие с политикой конфиденциальности, правилами и условиями сайта, подтверждение, что сведения в отклике верны, и ставить моё имя как подпись под ними.":["J’autorise OpenQareer à cocher en mon nom les cases obligatoires du formulaire de candidature : le consentement au traitement de mes données, l’acceptation de la politique de confidentialité, des règles et des conditions du site, la confirmation que les informations de la candidature sont exactes, et à apposer mon nom comme signature en dessous."],\
 "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка.":["Je charge l’application de répondre elle-même aux questions de l’employeur dans le chat de ma candidature lorsque la réponse exacte figure dans mon profil : coordonnées, années d’expérience, niveau de langue."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["Nous vérifions si votre e-mail est apparu dans des fuites de données connues, afin que vous puissiez changer vos mots de passe à temps. Votre adresse complète et votre mot de passe ne sont jamais envoyés nulle part."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["Nous consultons d’anciennes versions enregistrées des pages que vous choisissez : elles conservent encore ce que vous avez depuis supprimé ou corrigé."],\
+"Согласия на рассылки, рекламу и передачу данных для чужой рекламы за меня не даются. Текст каждой отмеченной галочки сохраняется и доступен мне. Поручение можно отозвать в любой момент.":["Aucun consentement aux envois d’e-mails, à la publicité ou à la transmission de données à des fins de publicité de tiers n’est donné en mon nom. Le texte de chaque case cochée est conservé et me reste accessible. Je peux révoquer cette autorisation à tout moment."],\
 "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике.":["Elle ne peut accepter pour moi ni réunions, ni offres, ni conditions. Je vois toutes les réponses envoyées dans la candidature."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Les identifiants et les données de session sont stockés chiffrés et ne sont jamais transmis à des tiers."],\
 "Фоновая активность в подключённом профиле":["Activité en arrière-plan dans votre profil connecté"],\

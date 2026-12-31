@@ -3048,6 +3048,10 @@ msgid "Некорректный запрос."
 msgstr "Something is wrong with this request."
 
 #. js-lingui-explicit-id
+msgid "Отклик уже отправлен."
+msgstr "This application has already been sent."
+
+#. js-lingui-explicit-id
 msgid "Результат отклика не записался."
 msgstr "We couldn’t save the result of this application."
 
@@ -4634,10 +4638,6 @@ msgstr "Check the strategy: 3 to 5 topics, posting once a week or every 2 weeks.
 #. js-lingui-explicit-id
 msgid "Хлебные крошки"
 msgstr "Breadcrumbs"
-
-#. js-lingui-explicit-id
-msgid "Отклик уже отправлен."
-msgstr "This application has already been sent."
 
 #. js-lingui-explicit-id
 msgid "Отклик уже отправляется через hh.ru."
@@ -20276,8 +20276,16 @@ msgid "Подпись у галочки: {label}"
 msgstr "Checkbox label: {label}"
 
 #. js-lingui-explicit-id
+msgid "Подтверждение сведений"
+msgstr "Confirmation of accuracy"
+
+#. js-lingui-explicit-id
 msgid "Политика работодателя"
 msgstr "Employer’s policy"
+
+#. js-lingui-explicit-id
+msgid "Согласие с условиями сайта"
+msgstr "Agreement to the site’s terms"
 
 #. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
@@ -20634,6 +20642,10 @@ msgstr "Saved: done"
 #. js-lingui-explicit-id
 msgid "Отмечено: не подходит"
 msgstr "Saved: not for me"
+
+#. js-lingui-explicit-id
+msgid "Обновите согласие, чтобы откликаться и там, где сайт просит принять его условия"
+msgstr "Update your consent to also apply where the site asks you to accept its terms"
 
 #. js-lingui-explicit-id
 msgid "Укажите страны, где у вас есть право на работу"
@@ -24588,6 +24600,10 @@ msgid "Аудит открытого профессионального след
 msgstr "Review of your public professional presence"
 
 #. js-lingui-explicit-id
+msgid "Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной."
+msgstr "The accuracy of the information is confirmed only if the answers are taken from my profile or given by me."
+
+#. js-lingui-explicit-id
 msgid "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени."
 msgstr "You can withdraw this consent at any time. The platform will then immediately stop acting on your behalf."
 
@@ -24606,6 +24622,10 @@ msgstr "We look for public mentions of you: profiles, publications and talks, by
 #. js-lingui-explicit-id
 msgid "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем."
 msgstr "We only read public pages. We don’t sign in to your accounts, don’t post anything and don’t ask for passwords, your phone number or ID details. We don’t search the internet using your profile photo."
+
+#. js-lingui-explicit-id
+msgid "На вопросы о проверке биографии, праве на работу, возрасте и других личных обязательствах сервис отвечает по моим сохранённым ответам."
+msgstr "Questions about background checks, the right to work, age and other personal commitments are answered from my saved answers."
 
 #. js-lingui-explicit-id
 msgid "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся."
@@ -24656,6 +24676,10 @@ msgid "Поручаю от моего имени подтверждать сог
 msgstr "I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."
 
 #. js-lingui-explicit-id
+msgid "Поручаю от моего имени ставить в форме отклика обязательные галочки: согласие на обработку моих данных, согласие с политикой конфиденциальности, правилами и условиями сайта, подтверждение, что сведения в отклике верны, и ставить моё имя как подпись под ними."
+msgstr "I authorize OpenQareer to tick the required boxes in an application form on my behalf: consent to the processing of my data, agreement to the privacy policy, rules and terms of the site, confirmation that the information in the application is accurate, and to put my name as the signature beneath them."
+
+#. js-lingui-explicit-id
 msgid "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка."
 msgstr "I authorise the app to answer the employer’s questions in the chat for my application on its own when the exact answer is in my profile: contacts, years of experience, language level."
 
@@ -24666,6 +24690,10 @@ msgstr "We check whether your email has appeared in known data breaches, so you 
 #. js-lingui-explicit-id
 msgid "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили."
 msgstr "We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."
+
+#. js-lingui-explicit-id
+msgid "Согласия на рассылки, рекламу и передачу данных для чужой рекламы за меня не даются. Текст каждой отмеченной галочки сохраняется и доступен мне. Поручение можно отозвать в любой момент."
+msgstr "Consent to mailings, advertising and the transfer of data for third-party advertising is not given for me. The text of every ticked box is saved and available to me. I can withdraw this authorization at any time."
 
 #. js-lingui-explicit-id
 msgid "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике."

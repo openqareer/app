@@ -29,7 +29,7 @@ describe('B787: поручение на отклик', () => {
     const text = CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf.items.join(' ');
     expect(text).toContain('правилами и условиями сайта');
     expect(text).toContain('только если ответы взяты из моего профиля или даны мной');
-    expect(text).toContain('рассылки, рекламу и передачу данных третьим лицам за меня не даются');
+    expect(text).toContain('рассылки, рекламу и передачу данных для чужой рекламы за меня не даются');
   });
 
   it('B1012: условия и верность сведений — только по действующей v1.4', () => {

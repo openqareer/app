@@ -22,7 +22,9 @@ const MISFILLED_HOSTS: ReadonlySet<string> = new Set(['apply.workable.com', 'job
  * отправляет человек (у BambooHR, Breezy, JazzHR, Personio и Zoho это `byHand` в форме приложения).
  */
 const HUMAN_CHECK =
-  /^(?:.+\.(?:bamboohr\.com|breezy\.hr|applytojob\.com|jobs\.personio\.(?:de|com)|zohorecruit\.(?:com|eu|in|com\.au))|jobs\.smartrecruiters\.com)$/u;
+  /^(?:.+\.(?:bamboohr\.com|breezy\.hr|applytojob\.com|jobs\.personio\.(?:de|com)|zohorecruit\.(?:com|eu|in|com\.au)))$/u;
+/** Временно: в обычном окне форма открылась без проверки. Снимается, когда её вопросы прочитает приложение. */
+const UNPROVEN_CHECK: ReadonlySet<string> = new Set(['jobs.smartrecruiters.com']);
 /** Каждая форма требует принять условия: без поручения v1.4 это делает кандидат (B1012). */
 const OWN_TERMS = /^(?:www\.)?careers-page\.com$/u;
 /** Обязательные вопросы этих форм заранее не читаются: среди них SMS, подпись словами, проверка прошлого. */
@@ -34,7 +36,7 @@ export type ByHandReason = Extract<ManualApplyReason, 'captcha' | 'other'>;
 export function byHandReason(url: string | undefined, hasTermsMandate = false): ByHandReason | null {
   if (url === undefined || !URL.canParse(url)) return null;
   const { hostname } = new URL(url);
-  if (HUMAN_CHECK.test(hostname)) return 'captcha';
+  if (HUMAN_CHECK.test(hostname) || UNPROVEN_CHECK.has(hostname)) return 'captcha';
   if (UNREAD_TERMS.test(hostname)) return 'other';
   return !hasTermsMandate && OWN_TERMS.test(hostname) ? 'other' : null;
 }

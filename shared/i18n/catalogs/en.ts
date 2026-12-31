@@ -759,6 +759,7 @@
 "Очередь изменилась. Обновите экран и попробуйте ещё раз.":["Your list has changed. Refresh the page and try again."],\
 "Для отклика от вашего имени нужно ваше согласие.":["We need your consent to apply on your behalf."],\
 "Некорректный запрос.":["Something is wrong with this request."],\
+"Отклик уже отправлен.":["This application has already been sent."],\
 "Результат отклика не записался.":["We couldn’t save the result of this application."],\
 "Согласие по отклику не записалось.":["We couldn’t save your consent for this application."],\
 "Такая запись уже есть.":["This record already exists."],\
@@ -1156,7 +1157,6 @@
 "Не удалось сохранить стратегию. Попробуйте позже.":["Couldn’t save the strategy. Try again later."],\
 "Проверьте стратегию: от 3 до 5 тем, частота — раз в неделю или раз в 2 недели.":["Check the strategy: 3 to 5 topics, posting once a week or every 2 weeks."],\
 "Хлебные крошки":["Breadcrumbs"],\
-"Отклик уже отправлен.":["This application has already been sent."],\
 "Отклик уже отправляется через hh.ru.":["This application is already being sent through hh.ru."],\
 "Проверьте вакансию.":["Check the job."],\
 "Сначала отправьте отклики из очереди.":["Send the applications in your queue first."],\
@@ -5066,7 +5066,9 @@
 "хочу":["target"],\
 "Число вакансий появится, когда подборка догрузится.":["The number of jobs will appear once your job matches load."],\
 "Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
+"Подтверждение сведений":["Confirmation of accuracy"],\
 "Политика работодателя":["Employer’s policy"],\
+"Согласие с условиями сайта":["Agreement to the site’s terms"],\
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
@@ -5156,6 +5158,7 @@
 "Не подходит":["Not a fit"],\
 "Отмечено: готово":["Saved: done"],\
 "Отмечено: не подходит":["Saved: not for me"],\
+"Обновите согласие, чтобы откликаться и там, где сайт просит принять его условия":["Update your consent to also apply where the site asks you to accept its terms"],\
 "Укажите страны, где у вас есть право на работу":["Add the countries where you have the right to work"],\
 "Заметки не загрузились.":["Notes didn’t load."],\
 "{company}: hh.ru не подтвердил отклик, проверьте его на hh.ru":[["company"],": hh.ru didn’t confirm your application, check it on hh.ru"],\
@@ -6144,11 +6147,13 @@
 "С какими главными техническими вызовами или ограничениями сталкивается сейчас архитектура сервисов?":["What are the main technical problems or constraints in your service architecture right now?"],\
 "Что будет главным признаком успешного прохождения испытательного срока?":["What will show that the probation period went well?"],\
 "Аудит открытого профессионального следа":["Review of your public professional presence"],\
+"Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной.":["The accuracy of the information is confirmed only if the answers are taken from my profile or given by me."],\
 "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени.":["You can withdraw this consent at any time. The platform will then immediately stop acting on your behalf."],\
 "Вы можете в любой момент отозвать это согласие в настройках профиля, что немедленно остановит любую фоновую активность.":["You can withdraw this consent at any time in your profile settings. All background activity will then stop immediately."],\
 "Действия от имени кандидата":["Actions on the candidate’s behalf"],\
 "Ищем открытые упоминания о вас: профили, публикации и выступления по имени, компаниям и городу. Что искать, вы выбираете до запуска. Так вы увидите то, что найдёт рекрутер, раньше него.":["We look for public mentions of you: profiles, publications and talks, by name, companies and city. You choose what to search for before it starts. That way you see what a recruiter would find before they do."],\
 "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем.":["We only read public pages. We don’t sign in to your accounts, don’t post anything and don’t ask for passwords, your phone number or ID details. We don’t search the internet using your profile photo."],\
+"На вопросы о проверке биографии, праве на работу, возрасте и других личных обязательствах сервис отвечает по моим сохранённым ответам.":["Questions about background checks, the right to work, age and other personal commitments are answered from my saved answers."],\
 "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся.":["Only you can see the findings. We don’t share them with employers without your separate consent. You can withdraw this consent: the check will stop and saved findings will be deleted."],\
 "Ни один отклик не направляется работодателю автоматически без вашего предварительного выбора вакансии и одобрения текста.":["No application is sent to an employer automatically unless you have first chosen the job and approved the text."],\
 "О деньгах, городе, переезде, гражданстве и праве на работу приложение всегда сначала спрашивает меня. Так же оно поступает со всем, чего в профиле нет, и ничего не придумывает.":["The app always asks me first about money, city, relocation, citizenship and the right to work. It does the same with anything that isn’t in my profile, and makes nothing up."],\
@@ -6161,9 +6166,11 @@
 "Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.":["I authorize OpenQareer, at my command, to send an application to the employer I choose and to confirm on my behalf consent to the processing of my data for the review of that application on hh, LinkedIn and the employer’s site; the text is saved and available to me."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and agreement to the employer’s privacy policy, and to tick those required boxes in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
 "Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.":["I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."],\
+"Поручаю от моего имени ставить в форме отклика обязательные галочки: согласие на обработку моих данных, согласие с политикой конфиденциальности, правилами и условиями сайта, подтверждение, что сведения в отклике верны, и ставить моё имя как подпись под ними.":["I authorize OpenQareer to tick the required boxes in an application form on my behalf: consent to the processing of my data, agreement to the privacy policy, rules and terms of the site, confirmation that the information in the application is accurate, and to put my name as the signature beneath them."],\
 "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка.":["I authorise the app to answer the employer’s questions in the chat for my application on its own when the exact answer is in my profile: contacts, years of experience, language level."],\
 "Проверяем, попадала ли ваша почта в известные утечки данных, чтобы вы успели сменить пароли. Полный адрес и пароль при этом никуда не передаются.":["We check whether your email has appeared in known data breaches, so you can change your passwords in time. Your full address and password are never sent anywhere."],\
 "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили.":["We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."],\
+"Согласия на рассылки, рекламу и передачу данных для чужой рекламы за меня не даются. Текст каждой отмеченной галочки сохраняется и доступен мне. Поручение можно отозвать в любой момент.":["Consent to mailings, advertising and the transfer of data for third-party advertising is not given for me. The text of every ticked box is saved and available to me. I can withdraw this authorization at any time."],\
 "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике.":["It cannot agree to meetings, offers or terms for me. I see every sent reply in the application."],\
 "Учётные данные и сессионные параметры хранятся в зашифрованном виде и никогда не передаются третьим лицам.":["Credentials and session data are stored encrypted and are never shared with third parties."],\
 "Фоновая активность в подключённом профиле":["Background activity in your connected profile"],\
