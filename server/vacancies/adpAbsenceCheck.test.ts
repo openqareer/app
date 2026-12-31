@@ -187,7 +187,7 @@ describe('пропавшие из списка ADP MyJobs', () => {
     site.pool
       .transactionDatabase()
       .prepare('INSERT INTO vacancy_absent_day VALUES (?, ?, ?)')
-      .run('myjobs.adp.com', day, 499);
+      .run('myjobs.adp.com', day, 1999);
     site.answers.set('1', 'open');
     site.list('1', '2', '3');
     site.clock.now += HOUR;

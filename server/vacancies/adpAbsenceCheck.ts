@@ -16,7 +16,7 @@ const BATCH_CARDS = 20;
 const SECOND_PASS_MS = 12 * 60 * 60_000;
 /** Столько молчаний подряд — площадка не отвечает, пачку не дожимаем: такт общий с Oracle. */
 const SILENT_IN_A_ROW = 3;
-const REMOVALS_PER_DAY = 500;
+const REMOVALS_PER_DAY = 2000;
 const CARD_PATH = /^\/([a-z0-9._-]+)\/cx\/job\/([a-z0-9_-]+)$/iu;
 
 async function ask(url: string, headers: Record<string, string>, tools: AbsenceTools) {
