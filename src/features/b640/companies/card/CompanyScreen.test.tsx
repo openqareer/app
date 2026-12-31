@@ -8,8 +8,9 @@ import { click, mount } from '../../kit/testDom';
 import type { CompanyCard } from '../companiesApi';
 import { CompanyScreen } from './CompanyScreen';
 
+let search = '';
 vi.mock('../../shell/ShellContext', () => ({
-  useShell: () => ({ navigate: () => undefined }),
+  useShell: () => ({ navigate: () => undefined, search }),
   useScreenChrome: () => undefined,
 }));
 vi.mock('../companiesApi', () => ({ getB640Company: vi.fn(), getB640CompanyPeople: vi.fn() }));
@@ -65,6 +66,7 @@ function card(patch: Partial<B640CompanyItem> = {}, roles = [vacancy('cl-1', 'Р
 
 const flush = () => act(async () => { await Promise.resolve(); await new Promise((resolve) => setTimeout(resolve, 0)); });
 afterEach(() => {
+  search = '';
   vi.clearAllMocks();
   mobile = false;
 });
@@ -203,9 +205,22 @@ describe('v10b: карточка компании', () => {
     vi.mocked(api.getB640Company).mockRejectedValue(new CoachApiError('нет', 'company_not_in_selection', false));
     const view = mount(<CompanyScreen companyId="ladogabank" />);
     await flush();
-    expect(api.getB640Company).toHaveBeenCalledWith('ladogabank', 0, expect.any(AbortSignal));
+    expect(api.getB640Company).toHaveBeenCalledWith('ladogabank', 0, expect.any(AbortSignal), undefined);
     expect(view.container.textContent).toContain('Подходящих вакансий в этой компании нет');
     expect(view.container.querySelector('.vl-empty a')!.getAttribute('href')).toBe('/app/vacancies/companies');
+    view.unmount();
+  });
+
+  it('прод 31.12: из открытой вакансии — её id уходит на сервер, «Другие вакансии» раскрыты', async () => {
+    search = '?vacancy=cl-9';
+    vi.mocked(api.getB640Company).mockResolvedValue(card({}, []));
+    people([]);
+    const view = mount(<CompanyScreen companyId="ladogabank" />);
+    await flush();
+    expect(api.getB640Company).toHaveBeenCalledWith('ladogabank', 0, expect.any(AbortSignal), 'cl-9');
+    expect(api.getB640CompanyPeople).toHaveBeenCalledWith('ladogabank', 0, expect.any(AbortSignal), 'cl-9');
+    expect(view.container.querySelector<HTMLDetailsElement>('.more-n')!.open).toBe(true);
+    expect(view.container.querySelector('.more-n')!.textContent).toContain('Аналитик данных');
     view.unmount();
   });
 

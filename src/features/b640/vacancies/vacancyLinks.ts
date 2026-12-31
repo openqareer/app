@@ -20,6 +20,7 @@ import {
 } from '../../applications/applicationsApi';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { useOnReveal } from '../kit/screenActive';
+import { noteSavedChange } from '../shell/savedChange';
 import { savedEntry } from './cityChoice';
 import { wasSent } from '../../../../shared/applicationSent';
 
@@ -228,13 +229,15 @@ export function useVacancyLinks(): VacancyLinks {
       const request = persist()
         .then((updated) => {
           setApplications((list) => replaceApplication(list, updated));
+          const before = applications.find(({ id }) => id === updated.id);
+          noteSavedChange(Number(isSaved(updated)) - Number(isSaved(before)));
           return updated;
         })
         .finally(() => inFlight.current.delete(clusterId));
       inFlight.current.set(clusterId, request);
       return request;
     },
-    [setApplications],
+    [applications, setApplications],
   );
 
   const toggleSaved = useCallback(

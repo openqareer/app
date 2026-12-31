@@ -26,6 +26,8 @@ export interface CompanyVacanciesProps {
   readonly total: number;
   readonly others: readonly MatchedVacancyItem[];
   readonly othersTotal: number;
+  /** Вакансия, с которой пришли: среди «Других» список сразу раскрыт. */
+  readonly openedId?: string;
   readonly applications: Readonly<Record<string, ApplicationStage>>;
   readonly moreBusy: boolean;
   readonly moreFailed: boolean;
@@ -138,14 +140,17 @@ export function OtherVacancies({
   others,
   total,
   rates,
+  openedId,
 }: {
   readonly others: readonly MatchedVacancyItem[];
   readonly total: number;
   readonly rates: CurrencyRates | undefined;
+  readonly openedId?: string;
 }) {
   if (total === 0) return null;
+  const opened = others.some((item) => item.cluster.id === openedId);
   return (
-    <details className="more-n">
+    <details className="more-n" open={opened}>
       <summary>
         <Icon name="down" />
         {t('Другие вакансии компании · {total}', { total: formatCount(total) })}
@@ -205,7 +210,12 @@ export function CompanyVacancies(props: CompanyVacanciesProps) {
       {moreFailed ? (
         <StatusLine state="err" text={t('Не удалось загрузить. Нажмите ещё раз.')} />
       ) : null}
-      <OtherVacancies others={props.others} total={props.othersTotal} rates={rates} />
+      <OtherVacancies
+        others={props.others}
+        total={props.othersTotal}
+        rates={rates}
+        openedId={props.openedId}
+      />
     </section>
   );
 }

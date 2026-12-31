@@ -127,3 +127,38 @@ describe('B677: GET b640/companies/:id', () => {
     ).toBe(404);
   });
 });
+
+describe('Прод 31.12: к компании пришли из открытой вакансии', () => {
+  async function setupOrigin() {
+    const opened = poolItem({ id: 'x-1', title: 'Program Manager', company: 'Endava' });
+    const harness = await createB640Harness({
+      pool: () => [poolItem({ id: 'c-1', title: 'Инженер данных', company: 'Ромашка' })],
+      engine: {
+        getActiveCluster: (id: string) => (id === 'x-1' ? opened.cluster : undefined),
+      },
+    });
+    closers.push(harness.close);
+    return harness;
+  }
+  const idsOf = (data: Record<string, { cluster: { id: string } }[]>) =>
+    [...data.roleVacancies!, ...data.otherVacancies!].map((item) => item.cluster.id);
+
+  it('вакансии нет в подборке — компания открывается с ней', async () => {
+    const h = await setupOrigin();
+    expect((await h.get(`${BASE}/endava`, 'flagged.test')).statusCode).toBe(404);
+    const response = await h.get(`${BASE}/endava?vacancy=x-1`, 'flagged.test');
+    expect(response.statusCode).toBe(200);
+    const { data } = response.json();
+    expect(data.company.name).toBe('Endava');
+    expect(idsOf(data)).toEqual(['x-1']);
+    const people = await h.get(`${BASE}/endava/people?vacancy=x-1`, 'flagged.test');
+    expect(people.statusCode).toBe(200);
+  });
+  it('вакансия другой компании и неизвестная не подставляются', async () => {
+    const h = await setupOrigin();
+    const romashka = `${BASE}/${encodeURIComponent('ромашка')}`;
+    const other = (await h.get(`${romashka}?vacancy=x-1`, 'flagged.test')).json().data;
+    expect(idsOf(other)).toEqual(['c-1']);
+    expect((await h.get(`${BASE}/endava?vacancy=nope`, 'flagged.test')).statusCode).toBe(404);
+  });
+});

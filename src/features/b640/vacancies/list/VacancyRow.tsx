@@ -103,9 +103,15 @@ export function MoneyCell({ item, env }: { item: MatchedVacancyItem; env: RowEnv
 }
 
 /** Компания строки: ссылка на карточку v10b, а без компании — текст. */
-export function CompanyName({ name }: { readonly name: string | null | undefined }) {
+export function CompanyName({
+  name,
+  vacancyId,
+}: {
+  readonly name: string | null | undefined;
+  readonly vacancyId: string;
+}) {
   const text = name?.trim() ?? '';
-  const path = companyNodePath(text);
+  const path = companyNodePath(text, vacancyId);
   return path ? (
     <Link className="vt-co" to={path}>
       {text}
@@ -118,7 +124,7 @@ export function CompanyName({ name }: { readonly name: string | null | undefined
 export function CompanyCell({ item, application }: { item: MatchedVacancyItem; application?: ApplicationView }) {
   return (
     <>
-      <CompanyName name={item.cluster.canonicalCompany} />
+      <CompanyName name={item.cluster.canonicalCompany} vacancyId={item.cluster.id} />
       {appliedOn(application) ? (
         <span
           className="tag ok va-tag"
