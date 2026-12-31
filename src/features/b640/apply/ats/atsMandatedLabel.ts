@@ -95,11 +95,11 @@ export const isBareTermsLabel = (label: string): boolean =>
 const RULES_SEGMENT =
   /^(?:(?:site|website|service|general|legal|candidate|applicant)-)?(?:terms|tos|terms-(?:and-)?conditions|terms-of-(?:use|service)|conditions-of-use|privacy|(?:data-)?privacy-(?:policy|notice|statement)|privacy-and-terms|terms-and-privacy|usloviya(?:-ispolzovaniya)?|pravila|politika(?:-konfidencialnosti|-konfidentsialnosti)?)$/u;
 /** Разделы, которые о документе ничего не говорят. Любой другой раздел — незнакомый документ. */
-const NEUTRAL_SEGMENT = /^(?:[a-z]{2}(?:-[a-z]{2})?|legal|about|about-us|company|info|pages?|policies|policy|docs?|help|support|careers|jobs)$/u;
+const NEUTRAL_SEGMENT = /^(?:(?!hr$)[a-z]{2}(?:-[a-z]{2})?|legal|about|about-us|company|info|pages?|policies|policy|docs?|help|support)$/u;
 /** Метки перехода и язык: на то, какой документ открыт, они не влияют. */
 const NEUTRAL_PARAM = /^(?:utm_\w+|lang|language|locale|hl)$/u;
 /** Условия работы, договор и подобное — обязательства кандидата, а не правила сайта. */
-const OTHER_DUTY = /employ(?!er)|offer|contract|arbitrat|nda|non-?disclos|non-?compet|background|salary|candidate-?agreement|dogovor|trudov/iu;
+const OTHER_DUTY = /employ(?!er)|offer|contract|arbitrat|nda|non-?disclos|non-?compet|background|salary|candidate-?agreement|relocat|repay|bond|solicit|dogovor|trudov/iu;
 const words = (text: string): string => text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Поддомены этих адресов раздают разным владельцам. */
@@ -133,8 +133,9 @@ export function linksToRules(link: string | null, host: string, employer: string
   if (!link || !URL.canParse(link)) return false;
   const url = new URL(link);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
-  if (!isRulesPage(url)) return false;
   const site = siteOf(url.hostname);
+  const isDutySite = OTHER_DUTY.test(url.hostname.slice(0, -site.length));
+  if (isDutySite || !isRulesPage(url)) return false;
   const company = words(employer);
   return site === siteOf(host) || (company.length > 2 && words(site.split('.')[0]!) === company);
 }

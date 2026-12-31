@@ -734,8 +734,11 @@
     return [node.closest('label'), labelFor(node), nearLabel(node)]
       .concat(named)
       .reduce(function (all, holder) {
+        if (!holder) return all;
+        var around = holder.closest('a[href]');
         return all.concat(
-          holder ? Array.prototype.slice.call(holder.querySelectorAll('a[href]')) : [],
+          around || [],
+          Array.prototype.slice.call(holder.querySelectorAll('a[href]')),
         );
       }, []);
   }
