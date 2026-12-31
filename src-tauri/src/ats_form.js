@@ -1903,6 +1903,13 @@
         !document.querySelector('form#application-form')
       );
     },
+    // The words change with the page's language; the tick in the form's place does not.
+    manatal: function (form) {
+      return !form && visible('.text-center > p.font-weight-bold + .fa.fa-check').length > 0;
+    },
+    zoho: function () {
+      return visible('#thanks-message').length > 0;
+    },
     bamboohr: function (form) {
       if (form) return false;
       return visible('h2').some(function (head) {

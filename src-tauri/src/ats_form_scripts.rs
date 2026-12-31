@@ -611,6 +611,7 @@ mod tests {
         let workable = r#"<div data-ui="successful-submit"><h3>Danke</h3></div>"#;
         let frame = r#"<turbo-frame id="application_form"><h2>Gracias</h2></turbo-frame>"#;
         let sent = "window.gtmFormSubmissionData = { id: 1 };";
+        let manatal_thanks = r#"<div class="text-center"><p class="font-weight-bold">¡Gracias!</p><div class="fa fa-check"></div></div>"#;
         let cases = [
             ("ashby", "/a", ashby, "", "confirmed"),
             ("ashby", "/b", ashby, "", "pending"),
@@ -623,6 +624,30 @@ mod tests {
             ("pinpoint", "/a", "<h1>Merci</h1>", sent, "confirmed"),
             ("pinpoint", "/a", "<h1>Merci</h1>", "", "pending"),
             ("lever", "/a", workable, sent, "pending"),
+            // Manatal puts its words in the form's place, in the page's language.
+            ("manatal", "/a", manatal_thanks, "", "confirmed"),
+            (
+                "manatal",
+                "/a",
+                "<p class=\"font-weight-bold\">Thank you for your application!</p>",
+                "",
+                "pending",
+            ),
+            // Zoho names the message it raises over the form.
+            (
+                "zoho",
+                "/a",
+                "<p id=\"thanks-message\">Bewerbung gesendet</p>",
+                "",
+                "confirmed",
+            ),
+            (
+                "zoho",
+                "/a",
+                "<p>Thank you. We will get back to you soon...</p>",
+                "",
+                "pending",
+            ),
         ];
         for (board, path, html, setup, state) in cases {
             let argument = json!({ "thanks": board, "thanksPaths": ["/a", "/applications"], "countedBefore": false });
