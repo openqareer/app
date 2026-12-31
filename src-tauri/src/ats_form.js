@@ -680,6 +680,8 @@
   }
   // While a form is being read its fields are found once, for every question.
   var found = null;
+  // The same controls before hidden ones are left out: words beside a tick end at the next one.
+  var walked = [];
   function controls(form) {
     return found || wanted(form).filter(isOffered);
   }
@@ -779,7 +781,9 @@
     });
   }
   function visibleControls(box) {
-    return findAll(box, CONTROLS).filter(painted).length;
+    return walked.filter(function (control) {
+      return box.contains(control) && painted(control);
+    }).length;
   }
   // A field nobody can see parts nothing on the page from the tick above it.
   function painted(control) {
@@ -818,7 +822,7 @@
     return found;
   }
   function holdsControl(node) {
-    return (node.matches(CONTROLS) && painted(node)) || visibleControls(node) > 0;
+    return visibleControls(node) > 0;
   }
   // A box without a frame of its own is seen when the box around it is.
   function isRead(node) {
@@ -1190,6 +1194,7 @@
     var all = wanted(form);
     var offered = all.filter(isOffered);
     found = offered;
+    walked = all;
     offered.forEach(function (node) {
       var kind = fieldKind(form, node);
       var key = keyOf(node, kind);

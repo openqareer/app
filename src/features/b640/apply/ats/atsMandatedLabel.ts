@@ -70,8 +70,8 @@ export const plainLabel = (label: string): string =>
   label
     .replace(/\s+/gu, ' ')
     .replace(/^ ?\((?:required|обязательно)\) ?/iu, '')
-    .replace(/[ *✱.]*(?:this field is required|\((?:required|обязательно)\))?[ *✱.]*$/iu, '')
-    .replace(/^[ *✱]+/gu, '');
+    .replace(/[ *\u2731.]*(?:this field is required|\((?:required|обязательно)\))?[ *\u2731.]*$/iu, '')
+    .replace(/^[ *\u2731]+/gu, '');
 
 /** «Terms and conditions» сами по себе бывают и условиями работы: документ сайта называет себя прямо. */
 const NAMES_SITE = /privacy|\bsite\b|website|service|of use|\p{Script=Cyrillic}/iu;
