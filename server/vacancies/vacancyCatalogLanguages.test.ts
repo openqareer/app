@@ -170,3 +170,10 @@ describe('B918: каталог на других языках', () => {
     expect(CYRILLIC.test(render('ru').list!)).toBe(true);
   });
 });
+
+it('B911: у архивной вакансии без даты строки «Опубликована» нет, а не 1970 год', () => {
+  const entry = { ...archived.entry, publishedAt: '1970-01-01T00:00:00.000Z' };
+  const html = renderArchivedVacancyDocument({ ...archived, entry, similar: [] });
+  expect(html).toContain('В архиве с');
+  expect(html).not.toContain('Опубликована');
+});

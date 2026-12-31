@@ -11371,6 +11371,20 @@ function extractUkgDetail(html: string): Record<string, unknown> | undefined {
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0;
 
+/**
+ * B911: у части досок ответ с ключом не называет дату публикации, без ключа называет (RK&K, NCP).
+ * Нет и там или площадка не ответила: дата неизвестна, вакансия остаётся.
+ */
+async function adpPostingDate(url: string, orgoid: string): Promise<string> {
+  try {
+    const result = await fetchJsonPayload({ url, headers: { orgoid } });
+    const rows = objectRecord(result.payload).jobRequisitions;
+    return Array.isArray(rows) ? gupyText(objectRecord(rows[0]).postingDate) : '';
+  } catch {
+    return '';
+  }
+}
+
 async function fetchAdpMyJobs(
   source: VacancySourceConfig,
   board: string,
@@ -11457,9 +11471,14 @@ async function fetchAdpMyJobs(
         const detail = Array.isArray(detailRows) ? objectRecord(detailRows[0]) : {};
         const description = gupyText(detail.jobDescription) || gupyText(posting.jobDescription);
         if (!description) detailFailed = true;
+        const postingDate =
+          gupyText(detail.postingDate) ||
+          gupyText(posting.postingDate) ||
+          (await adpPostingDate(listingUrl + '/' + encodeURIComponent(id), orgoid));
         records[index] = {
           ...posting,
           ...detail,
+          postingDate,
           reqId: id,
           jobTitle: gupyText(detail.jobTitle) || title,
           jobDescription: description || title,
