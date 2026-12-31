@@ -51,6 +51,7 @@ struct List {
 }
 
 fn covers(domains: &[String], hosts: &[String], host: &str) -> bool {
+    let host = host.trim_end_matches('.');
     hosts.iter().any(|known| known == host)
         || domains.iter().any(|domain| {
             host.strip_suffix(domain.as_str())

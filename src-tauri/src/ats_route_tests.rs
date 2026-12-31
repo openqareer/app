@@ -84,3 +84,8 @@ fn an_app_request_to_a_platform_never_slips_past_a_tunnel_that_is_not_up() {
     assert_eq!(path("careers.example.com", &route, false), Path::Direct);
     assert_eq!(path("jobs.lever.co", &Bootstrap::Off, false), Path::Direct);
 }
+
+#[test]
+fn a_name_written_with_the_closing_dot_is_the_same_platform() {
+    assert!(listed("jobs.lever.co."));
+}

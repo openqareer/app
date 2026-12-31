@@ -13,6 +13,9 @@ import os
 import sys
 
 
+INSIDE = ["0.0.0.0/8", "100.64.0.0/10", "::ffff:0:0/96", "64:ff9b::/96"]
+
+
 def listed(entries):
     """A domain covers itself and its subdomains, never a look-alike name."""
     groups = list(entries["platforms"].values()) + [entries["checks"]]
@@ -30,6 +33,9 @@ def build(entries, port, username, password, own_addresses):
     rules = [
         {**target, "action": "resolve"},
         {"ip_is_private": True, "action": "reject"},
+        # Not "private" to sing-box, yet they lead back inside: this host, carrier
+        # NAT, and IPv4 written as IPv6.
+        {"ip_cidr": INSIDE, "action": "reject"},
     ]
     if own:
         rules.append({"ip_cidr": own, "action": "reject"})

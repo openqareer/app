@@ -67,7 +67,8 @@ restore_previous() {
   if [[ -f "$BACKUP/unit" ]]; then
     cp -p "$BACKUP/unit" "$UNIT_FILE"
     cp -p "$BACKUP/config" "$CONFIG"
-    cp -p "$BACKUP/env" "$ENV_FILE"
+    drop_env_values
+    cat "$BACKUP/env" >> "$ENV_FILE"
     if [[ -f "$BACKUP/sshd" ]]; then cp -p "$BACKUP/sshd" "$SSHD_FILE"; else rm -f -- "$SSHD_FILE"; fi
     sshd -t && systemctl reload ssh
     systemctl daemon-reload
@@ -102,7 +103,8 @@ install -d -m 0700 "$BACKUP"
 [[ ! -f "$UNIT_FILE" ]] || cp -p "$UNIT_FILE" "$BACKUP/unit"
 [[ ! -f "$CONFIG" ]] || cp -p "$CONFIG" "$BACKUP/config"
 [[ ! -f "$SSHD_FILE" ]] || cp -p "$SSHD_FILE" "$BACKUP/sshd"
-cp -p "$ENV_FILE" "$BACKUP/env"
+# Only this script's own lines: the rest of the production env is not copied anywhere.
+awk -v prefix="$ENV_PREFIX" 'index($0, prefix) == 1 && index($0, prefix "DISABLED=") != 1' "$ENV_FILE" > "$BACKUP/env"
 changed="yes"
 
 id "$USER_NAME" >/dev/null 2>&1 || useradd --system --user-group --home-dir "$USER_HOME" --create-home --shell /usr/sbin/nologin "$USER_NAME"
