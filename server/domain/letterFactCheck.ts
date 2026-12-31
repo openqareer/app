@@ -254,8 +254,13 @@ const SAME_RANK = [
 ];
 
 /** «Заместитель директора» не подтверждает «директора»; двойная должность читается по частям. */
-function isRankBacked(text: string, source: string): boolean {
-  const role = DEPUTY.test(text) ? undefined : OWN_ROLE.map((own) => own.exec(text)?.[1]).find(Boolean);
+function isRankBacked(text: string, sentence: string, source: string): boolean {
+  // Модель выделяет и одну должность, «CFO at Acme»: чья она, видно только из всего предложения.
+  const role = DEPUTY.test(text)
+    ? undefined
+    : [text, sentence]
+        .flatMap((from) => OWN_ROLE.map((own) => own.exec(from)?.[1]))
+        .find((found) => found && plain(text).includes(found.toLocaleLowerCase()));
   if (!role) return true;
   const ranks = SAME_RANK.filter((rank) => rank.test(role));
   const titles = source
@@ -269,7 +274,7 @@ function isBacked({ text: said, lines, ok }: Claim, sentence: string, profile: r
   if (!ok || lines.length === 0 || lines.some((n) => !profile[n - 1])) return false;
   const source = backing([...new Set(lines)], profile);
   const text = withYearParts(said, sentence);
-  if (!isLengthBacked(text, source, profile) || !isRankBacked(said, source)) return false;
+  if (!isLengthBacked(text, source, profile) || !isRankBacked(said, sentence, source)) return false;
   // Число словами сервер сверяет так же, как цифрами.
   const known = new Set(digitsOf(`${source}\n${withWrittenNumbers(source)}`));
   return digitsOf(withWrittenNumbers(withoutYears(withWrittenYears(text)))).every((one) => known.has(one) || differences.has(one));

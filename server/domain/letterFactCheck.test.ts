@@ -106,6 +106,16 @@ describe('B1012: сверка письма с профилем', () => {
     expect(said('Я — финансовый директор завода')).toBe('missing');
   });
 
+  it('одна должность без «я» сверяется по всему предложению', () => {
+    const said = (sentence: string, text: string) => {
+      const own = letterFactInput('## Заместитель финансового директора | Завод | 2020-01 — now', sentence, { now: NOW });
+      return letterFactVerdict(answer([{ text, lines: [1], ok: true }]), own).kind;
+    };
+    expect(said('I was CFO at the plant.', 'CFO at the plant')).toBe('missing');
+    expect(said('Работаю финансовым директором завода.', 'финансовым директором завода')).toBe('missing');
+    expect(said('I supported the CFO at the plant.', 'the CFO at the plant')).toBe('true');
+  });
+
   it('двойная должность читается по частям, «замдиректора» — заместитель', () => {
     const said = (title: string, text: string) => {
       const own = letterFactInput(`## ${title} | Завод | 2020-01 — now`, text, { now: NOW });
