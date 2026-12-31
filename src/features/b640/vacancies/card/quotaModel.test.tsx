@@ -24,7 +24,7 @@ const quota = (patch: Partial<B640ApplicationQuota>): B640ApplicationQuota => ({
 describe('строка остатка откликов: модель', () => {
   it('склоняет слово «отклик»', () => {
     expect(quotaLine(quota({ remaining: 3 }))?.text).toBe('Осталось 3 отклика');
-    expect(quotaLine(quota({ remaining: 1 }))?.text).toBe('Осталось 1 отклик');
+    expect(quotaLine(quota({ remaining: 1 }))?.text).toBe('Остался 1 отклик');
     expect(quotaLine(quota({ remaining: 0 }))?.text).toBe('Осталось 0 откликов');
   });
 

@@ -5737,9 +5737,9 @@
 "Рынок роли: {range}":["Marché pour ce poste : ",["range"]],\
 "Работодатель снял её {day}.":["L’employeur l’a retirée le ",["day"],"."],\
 "Работодатель снял её.":["L’employeur l’a retirée."],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}} в этом месяце":[["left","plural",{"one":["#"," candidature restante"],"other":["#"," candidatures restantes"]}]," ce mois-ci"],\
 "На тарифе выше откликов больше.":["Un tarif supérieur vous donne plus de candidatures."],\
 "Новые появятся {day}.":["Vous en recevrez de nouvelles le ",["day"],"."],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} в этом месяце":[["left","plural",{"one":["#"," candidature restante"],"other":["#"," candidatures restantes"]}]," ce mois-ci"],\
 "Сначала проверьте страну: работодатель нанимает только жителей ЕС":["Vérifiez d’abord le pays : l’employeur n’embauche que des résidents de l’UE"],\
 "Сначала проверьте страну. Работодатель нанимает только здесь: {countries}.":["Vérifiez d’abord le pays. L’employeur n’embauche qu’ici : ",["countries"],"."],\
 "Письмо готово":["La lettre de motivation est prête"],\
@@ -5768,7 +5768,7 @@
 "Шкала: {head}; ваши ожидания {mine} отмечены":["Échelle : ",["head"]," ; votre cible de ",["mine"]," est marquée"],\
 "Шкала: {head}; вилка вакансии и ваши ожидания {mine} отмечены":["Échelle : ",["head"]," ; la fourchette de l’offre et votre cible de ",["mine"]," sont marquées"],\
 "Шкала: {head}; вилка вакансии отмечена":["Échelle : ",["head"]," ; la fourchette de l’offre est marquée"],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["left","plural",{"one":["#"," candidature restante"],"other":["#"," candidatures restantes"]}]],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}}":[["left","plural",{"one":["#"," candidature restante"],"other":["#"," candidatures restantes"]}]],\
 "hh.ru — письмо и ваше резюме":["hh.ru : lettre de motivation et votre CV"],\
 "Откликнуться на hh.ru":["Postuler sur hh.ru"],\
 "Открыть вакансию на {name}":["Ouvrir l’offre sur ",["name"]],\

@@ -5737,9 +5737,9 @@
 "Рынок роли: {range}":["Market for the role: ",["range"]],\
 "Работодатель снял её {day}.":["The employer took it down on ",["day"],"."],\
 "Работодатель снял её.":["The employer took it down."],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}} в этом месяце":[["left","plural",{"one":["#"," application"],"other":["#"," applications"]}]," left this month"],\
 "На тарифе выше откликов больше.":["A higher plan gives you more applications."],\
 "Новые появятся {day}.":["You’ll get new ones on ",["day"],"."],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} в этом месяце":[["left","plural",{"one":["#"," application"],"other":["#"," applications"]}]," left this month"],\
 "Сначала проверьте страну: работодатель нанимает только жителей ЕС":["Check the country first: the employer hires only EU residents"],\
 "Сначала проверьте страну. Работодатель нанимает только здесь: {countries}.":["Check the country first. The employer hires only here: ",["countries"],"."],\
 "Письмо готово":["Cover letter is ready"],\
@@ -5768,7 +5768,7 @@
 "Шкала: {head}; ваши ожидания {mine} отмечены":["Scale: ",["head"],"; your target of ",["mine"]," is marked"],\
 "Шкала: {head}; вилка вакансии и ваши ожидания {mine} отмечены":["Scale: ",["head"],"; the job’s range and your target of ",["mine"]," are marked"],\
 "Шкала: {head}; вилка вакансии отмечена":["Scale: ",["head"],"; the job’s range is marked"],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["left","plural",{"one":["#"," application"],"other":["#"," applications"]}]," left"],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}}":[["left","plural",{"one":["#"," application"],"other":["#"," applications"]}]," left"],\
 "hh.ru — письмо и ваше резюме":["hh.ru: cover letter and your resume"],\
 "Откликнуться на hh.ru":["Apply on hh.ru"],\
 "Открыть вакансию на {name}":["Open the job on ",["name"]],\
