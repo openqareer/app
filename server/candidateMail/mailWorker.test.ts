@@ -65,21 +65,25 @@ describe('приёмник писем', () => {
     const headers = verifiedHeaders('POST', PATH, server.mock.calls[0][1]!.headers as Record<string, string>, new Map([['k1', secret]]), Date.now());
     expect(headers && bodyMatches(headers, big)).toBe(true);
   });
-  it.each(['stored', 'unknown', 'closed'])('ответ %s отправителю не виден, в журнале нет адреса', async (result) => {
+  it('закрытый и незнакомый адрес отправитель не различит: отказ один и тот же, в журнале нет адреса', async () => {
     const log = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    vi.stubGlobal('fetch', answer(result));
-    const incoming = message(address);
-    await worker.email(incoming, setup('reject'));
-    expect(incoming.setReject).not.toHaveBeenCalled();
-    expect(log.mock.calls).toEqual(result === 'stored' ? [] : [['candidate-mail-dropped', result]]);
+    const refusals: unknown[] = [];
+    for (const result of ['closed', 'unknown']) {
+      vi.stubGlobal('fetch', answer(result));
+      const incoming = message(address);
+      await worker.email(incoming, setup('reject'));
+      refusals.push(incoming.setReject.mock.calls);
+    }
+    expect(refusals).toEqual([[['Address not found']], [['Address not found']]]);
+    expect(log.mock.calls).toEqual([['candidate-mail-not-taken', 'closed'], ['candidate-mail-not-taken', 'unknown']]);
   });
-  it('незнакомый адрес уходит прежней почте, закрытый — нет', async () => {
+  it('принятое письмо не отклоняется; незнакомый адрес уходит прежней почте, закрытый — нет', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    for (const [result, times] of [['unknown', 1], ['closed', 0]] as const) {
+    for (const [result, forwarded, refused] of [['stored', 0, 0], ['unknown', 1, 0], ['closed', 0, 1]] as const) {
       vi.stubGlobal('fetch', answer(result));
       const incoming = message(address);
       await worker.email(incoming, setup('owner@example.com'));
-      expect(incoming.forward).toHaveBeenCalledTimes(times);
+      expect([incoming.forward.mock.calls.length, incoming.setReject.mock.calls.length]).toEqual([forwarded, refused]);
     }
   });
   it('прежняя почта не приняла незнакомый адрес: ошибка наружу, отправитель повторит', async () => {

@@ -31,7 +31,7 @@ let adminCalls: string[];
 let authService: SessionAuth & Required<Pick<SessionAuth, 'getUser'>>;
 const resend = vi.fn<typeof fetch>(async () => Response.json({ id: '1' }));
 
-async function build(enabled = true): Promise<App> {
+async function build(enabled = true, logDestination?: { write(line: string): void }): Promise<App> {
   authService = {
     ...noSessions,
     authenticate: async () => principal,
@@ -41,8 +41,10 @@ async function build(enabled = true): Promise<App> {
     updateUserByAdmin: async () => { adminCalls.push('update'); return {} as never; },
   };
   return buildApp({
+    ...(logDestination ? { logDestination } : {}),
     config: {
       ...baseConfig,
+      ...(logDestination ? { logLevel: 'error' as const } : {}),
       cabinetB640Usernames: ['*'],
       telegramBotToken: 'test-bot',
       telegramOwnerChatId: '1',
@@ -210,6 +212,21 @@ describe('письма кандидата (B1013)', () => {
     const response = await app.inject({ method: 'POST', url: '/api/v1/admin/users/u1/reset-password', headers: { origin, cookie: 's=1' }, payload: { newPassword: 'a-long-enough-password' } });
     expect(response.statusCode).toBeGreaterThanOrEqual(400);
     expect(adminCalls).toEqual([]);
+  });
+
+  it('отказы в подписи пишутся в журнал не чаще раза в минуту, с числом пропущенных', async () => {
+    const lines: string[] = [];
+    await app.close();
+    app = await build(true, { write: (line) => void lines.push(line) });
+    const clock = vi.spyOn(Date, 'now');
+    const start = Date.now();
+    for (const afterMs of [0, 1_000, 59_000, 61_000]) {
+      clock.mockReturnValue(start + afterMs);
+      expect((await inbound('a', 'x', { 'x-oq-key': 'k2' })).statusCode).toBe(401);
+    }
+    clock.mockRestore();
+    const refused = lines.map((line) => JSON.parse(line) as { msg: string; skipped?: number }).filter(({ msg }) => msg === 'candidate-mail-refused');
+    expect(refused.map(({ skipped }) => skipped)).toEqual([0, 2]);
   });
 
   it('чужая подпись, подменённый адрес и лишняя длина — отказ', async () => {

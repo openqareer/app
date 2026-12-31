@@ -70,6 +70,10 @@ describe.each(MAIL_STORES)('письма, хранилище %s', (_name, openSt
       expect([await take(code, 1, known), await take(again, 2, known)]).toEqual(['stored', 'duplicate']);
       expect(await store.claim('c1', claim.id)).toMatchObject({ state: 'found', secret: { kind: 'code', value: '482913' } });
       expect(await take(letter('Your verification code is 482914'), 3, known)).toBe('stored');
+      // Номер письма задаёт отправитель: одного его для повтора мало.
+      const numbered = (text: string) => Buffer.concat([Buffer.from('Message-ID: <1@ats.example>\r\n'), letter(text)]);
+      expect([await take(numbered('first'), 4, known), await take(numbered('second'), 5, known), await take(numbered('second'), 6, known)])
+        .toEqual(['stored', 'stored', 'duplicate']);
     });
     it('известный отправитель: код найден; после использования стёрт и письмо не пересылается', async () => {
       const claim = await claimFor();
