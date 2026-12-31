@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { savedAnswer, savedAnswerKeys } from './atsAnswerRules';
+
+describe('B1012: ответы, которые кандидат дал один раз', () => {
+  it.each([
+    ['Are you willing to undergo a background check? *', ['background']],
+    ['I authorize the company to contact my previous employers', ['background']],
+    ["I agree to comply with the company's policies", ['companyRules']],
+    ['I agree to resolve any disputes through binding arbitration', ['arbitration']],
+    ['Are you at least 18 years of age?', ['adult']],
+    ['Are you 18 years or older?', ['adult']],
+    ['Do we have permission to text you?', ['sms']],
+    ['I agree to receive text messages about my application', ['sms']],
+    ['I consent to a background check. I agree to binding arbitration.', ['background', 'arbitration']],
+    ['I consent to a background check. I agree to the privacy policy.', ['background']],
+  ])('%s → %j', (label, keys) => expect(savedAnswerKeys(label)).toEqual(keys));
+
+  it.each([
+    'I consent to a background check and to receive offers',
+    'I consent to a background check. I agree to relocate.',
+    'May we contact your current employer?',
+    'I agree to receive text messages',
+    'I agree to receive text messages about jobs and promotions',
+    'Are you at least 21 years of age?',
+    'I agree to a non-compete agreement',
+    'I agree to the privacy policy',
+    'I agree to comply with the company policies and to waive my right to a jury trial',
+    '',
+  ])('незнакомое решает кандидат: %s', (label) => expect(savedAnswerKeys(label)).toBeNull());
+
+  it('составная подпись ставится, только если разрешены все части', () => {
+    const label = 'I consent to a background check. I agree to binding arbitration.';
+    expect(savedAnswer(label, { background: true, arbitration: true })).toBe('yes');
+    expect(savedAnswer(label, { background: true })).toEqual({ missing: ['arbitration'] });
+    expect(savedAnswer(label, { background: true, arbitration: false })).toBeNull();
+  });
+
+  it('«нет» работодателю говорим только про SMS', () => {
+    expect(savedAnswer('May we text you about your application?', { sms: false })).toBe('no');
+    expect(savedAnswer('Are you at least 18 years of age?', { adult: false })).toBeNull();
+  });
+});

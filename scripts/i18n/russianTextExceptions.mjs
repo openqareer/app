@@ -61,6 +61,7 @@ const REASONS = {
     'shared/deviceLabelText.ts#deviceLabelText',
     'src/features/b640/account/tariffGrid.ts#LIMIT_ROWS',
     'src/features/b640/apply/ats/atsMandatedLabel.ts',
+    'src/features/b640/apply/ats/atsAnswerRules.ts',
     'src/features/b640/apply/ats/atsOwnConsent.ts',
     'src/features/b640/apply/ats/atsQuestions.ts#{NO,YES}',
     'src/features/b640/apply/model/choiceModel.ts#optionText',

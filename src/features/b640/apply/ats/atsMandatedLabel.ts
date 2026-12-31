@@ -66,7 +66,7 @@ const KINDS = [
 export type MandatedLabel = (typeof KINDS)[number][0];
 
 /** Подпись без пометок формы об обязательном поле. */
-const plain = (label: string): string =>
+export const plainLabel = (label: string): string =>
   label
     .replace(/\s+/gu, ' ')
     .replace(/^ ?\((?:required|обязательно)\) ?/iu, '')
@@ -79,7 +79,7 @@ const NAMES_SITE = /privacy|\bsite\b|website|service|of use|\p{Script=Cyrillic}/
 /** Что поручено подтвердить этой подписью; `null` — решает кандидат. */
 export function mandatedLabel(label: string): MandatedLabel | null {
   if (label.length > LABEL_MAX) return null;
-  const text = plain(label);
+  const text = plainLabel(label);
   if (isOwnProcessingLabel(text)) return 'processing';
   const kind = KINDS.find(([, patterns]) => patterns.some((pattern) => pattern.test(text)))?.[0] ?? null;
   return kind === 'terms' && !NAMES_SITE.test(text) ? null : kind;
@@ -89,7 +89,7 @@ const BARE = whole(BARE_TERMS);
 
 /** Подпись говорит только «согласен с условиями» или «terms and conditions»: чьи это условия, видно по ссылке. */
 export const isBareTermsLabel = (label: string): boolean =>
-  label.length <= LABEL_MAX && BARE.some((pattern) => pattern.test(plain(label)));
+  label.length <= LABEL_MAX && BARE.some((pattern) => pattern.test(plainLabel(label)));
 
 /** Часть адреса целиком называет документ сайта: `terms-of-employment` сюда не входит. */
 const RULES_SEGMENT =
