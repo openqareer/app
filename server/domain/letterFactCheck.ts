@@ -241,33 +241,50 @@ function withYearParts(text: string, sentence: string): string {
 
 const DEPUTY =
   /(?<!\p{L})(?:зам(?:\.|(?:директор|руководител|начальник)\p{L}*|(?!\p{L}))|(?:заместител\p{L}*|помощник\p{L}*|и\. ?о\.|deputy|assistant|acting)(?!\p{L}))/iu;
-/** Роль самого кандидата: «работал директором», «I was CFO», а не «директор поручил» и не «с директором». */
-const OWN_ROLE = [
-  /(?<!(?<!\p{L})(?:со?|под|перед|над) (?:\p{L}+ ){0,2})(?<!\p{L})(директор|руководител|начальник)(?:ом|ем)(?!\p{L})/iu,
-  /(?<!\p{L})я ?[—–-]? ?(?:\p{L}+ ){0,3}(директор|руководител|начальник)ь?(?!\p{L})/iu,
-  /(?<!\p{L})(?:i (?:am|was)|i['’]m|as) (?:(?:an?|the) )?(?:\p{L}+ ){0,3}?(director|head|chief|ceo|cfo|cio|cto|coo|cmo|manager)(?!\p{L})/iu,
-];
+const ROLE =
+  /(?<!\p{L})(?:(директор)(?:ом)?|(руководител)(?:ь|ем)|(начальник)(?:ом)?|(director|head|chief|ceo|cfo|cio|cto|coo|cmo|manager))(?!\p{L})/giu;
+/** Перед должностью видно, что она чужая: «с финансовым директором», «заказчиком был директор», «supported the CFO». */
+const OTHERS_BEFORE =
+  /(?<!\p{L})(?:(?:со?|под|перед|над) (?:\p{L}+(?:ым|им|ой) ){0,2}|(?:был|была) (?:\p{L}+(?:ый|ий) )?|(?:to|with|for|of|by|supported|assisted|advised|helped) (?:(?:an?|the|our|my|its) )?(?:(?!(?:as|and) )\p{L}+ ){0,2}|(?:deputy|assistant|acting) (?:\p{L}+ ){0,2})$/iu;
+/** После должности — что этот человек сделал: «директор поручил мне», «the CFO requested». */
+const OTHERS_AFTER =
+  /^(?: \p{L}+){0,3}? (?:поручи|проси|попроси|назначи|довери|утверди|одобри|пригласи|постави|request|ask|approv|want|requir|entrust|appoint)\p{L}*/iu;
+const NEAR = 80;
 /** Равные должности на двух языках: письмо бывает английским при русском профиле. */
 const SAME_RANK = [
-  /директор|(?<!\p{L})(?:director|chief|ceo|cfo|cio|cto|coo|cmo)(?!\p{L})/iu,
-  /руководител|начальник|(?<!\p{L})(?:head|chief|manager)(?!\p{L})/iu,
+  { any: /директор|(?<!\p{L})(?:director|chief|ceo|cfo|cio|cto|coo|cmo)(?!\p{L})/iu, own: /(?<!\p{L})(?:директор|director|chief|ceo|cfo|cio|cto|coo|cmo)(?!\p{L})/iu },
+  { any: /руководител|начальник|(?<!\p{L})(?:head|chief|manager)(?!\p{L})/iu, own: /(?<!\p{L})(?:руководитель|начальник|head|chief|manager)(?!\p{L})/iu },
 ];
 
-/** «Заместитель директора» не подтверждает «директора»; двойная должность читается по частям. */
+/** Должности, которые фраза приписывает самому кандидату. */
+function ownRoles(sentence: string): readonly string[] {
+  return [...sentence.matchAll(ROLE)].flatMap((found) => {
+    const before = sentence.slice(Math.max(0, found.index - NEAR), found.index);
+    const after = sentence.slice(found.index + found[0].length, found.index + found[0].length + NEAR);
+    const isOthers = OTHERS_AFTER.test(after) || (OTHERS_BEFORE.test(before) && !/(?<!\p{L})я (?:был|была) (?:\p{L}+ )?$/iu.test(before));
+    return isOthers ? [] : [(found.slice(1).find(Boolean) ?? '').toLocaleLowerCase()];
+  });
+}
+
+/** «Заместитель генерального и финансового директора» — заместитель у обоих, «Deputy CEO and Head of Strategy» — две должности. */
+function isOwnRank(title: string, own: RegExp): boolean {
+  if (!DEPUTY.test(title)) return true;
+  if (/(?<!\p{L})(?:deputy|assistant) to(?!\p{L})/iu.test(title)) return false;
+  return title.split(/,|\/|&| и | and /u).some((part) => own.test(part) && !DEPUTY.test(part));
+}
+
+/** «Заместитель директора» не подтверждает «директора». */
 function isRankBacked(text: string, sentence: string, source: string): boolean {
+  if (DEPUTY.test(text)) return true;
   // Модель выделяет и одну должность, «CFO at Acme»: чья она, видно только из всего предложения.
-  const role = DEPUTY.test(text)
-    ? undefined
-    : [text, sentence]
-        .flatMap((from) => OWN_ROLE.map((own) => own.exec(from)?.[1]))
-        .find((found) => found && plain(text).includes(found.toLocaleLowerCase()));
+  const own = ownRoles(sentence.includes(text) ? sentence : text);
+  const role = ownRoles(text).find((one) => own.includes(one));
   if (!role) return true;
-  const ranks = SAME_RANK.filter((rank) => rank.test(role));
-  const titles = source
-    .split('\n')
-    .flatMap((line) => (line.startsWith('## ') ? (line.split(/ [|·] /u)[0] ?? '').split(/,|\/|&| и | and /u) : []))
-    .filter((title) => ranks.some((rank) => rank.test(title)));
-  return titles.length === 0 || titles.some((title) => !DEPUTY.test(title));
+  const titles = source.split('\n').flatMap((line) => (line.startsWith('## ') ? [line.split(/ [|·] /u)[0] ?? ''] : []));
+  const same = SAME_RANK.filter(({ any }) => any.test(role)).flatMap((rank) =>
+    titles.filter((title) => rank.any.test(title)).map((title) => isOwnRank(title, rank.own)),
+  );
+  return same.length === 0 || same.includes(true);
 }
 
 function isBacked({ text: said, lines, ok }: Claim, sentence: string, profile: readonly NumberedLine[], differences: ReadonlySet<string>): boolean {

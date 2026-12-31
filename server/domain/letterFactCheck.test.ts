@@ -116,6 +116,26 @@ describe('B1012: сверка письма с профилем', () => {
     expect(said('I supported the CFO at the plant.', 'the CFO at the plant')).toBe('true');
   });
 
+  it.each([
+    ['Заместитель директора', 'С января работал директором по продажам', 'missing'],
+    ['Заместитель директора', 'С апреля являюсь директором', 'missing'],
+    ['Заместитель директора', 'Директор по продажам в Acme с 2020 года', 'missing'],
+    ['Заместитель директора', 'Я уже 4 года директор', 'missing'],
+    ['Заместитель директора', 'Я, как директор, отвечаю за продажи', 'missing'],
+    ['Deputy Sales Director', 'I have been Sales Director', 'missing'],
+    ['Deputy Sales Director', 'I held the Sales Director role', 'missing'],
+    ['Deputy Sales Director', 'Sales Director at Acme since 2020', 'missing'],
+    ['Заместитель генерального и финансового директора', 'Работал финансовым директором', 'missing'],
+    ['Assistant to the CEO & CFO', 'I was CFO', 'missing'],
+    ['Deputy CFO', 'Worked for Acme as CFO', 'missing'],
+    ['Deputy CFO', 'As the CFO requested, I built the model', 'true'],
+    ['Заместитель директора', 'Моим заказчиком был директор завода', 'true'],
+    ['Заместитель директора', 'Работал под руководством директора', 'true'],
+  ])('должность «%s», фраза «%s»: %s', (title, text, kind) => {
+    const own = letterFactInput(`## ${title} | Завод | 2020-01 — now`, text, { now: NOW });
+    expect(letterFactVerdict(answer([{ text, lines: [1], ok: true }]), own).kind).toBe(kind);
+  });
+
   it('двойная должность читается по частям, «замдиректора» — заместитель', () => {
     const said = (title: string, text: string) => {
       const own = letterFactInput(`## ${title} | Завод | 2020-01 — now`, text, { now: NOW });
