@@ -128,4 +128,14 @@ describe('B1012: согласие не шире своей подписи', () =
     expect(ticks(`I agree to the ${link('https://arbitration.acme.com/terms', 'terms of service')}`)).toBe(false);
     expect(ticks(`I agree to the ${link('https://bond-nda.com/terms', 'terms of service')}`)).toBe(true);
   });
+
+  it('сохранённый ответ не подписывает обязательство из ссылки, о котором он не спрашивал', () => {
+    const saved = (text: string) =>
+      fieldsOf(box(text), 'Acme', { companyRules: true, arbitration: true }).find((one) => one.kind === 'checkbox')?.saved;
+    const rules = (href: string) => `I agree to comply with ${link(href, "the company's policies")}`;
+    expect(saved(rules('/policies'))).toBe('yes');
+    expect(saved(rules('/legal/arbitration-agreement'))).toBeUndefined();
+    expect(saved(`I agree to ${link('/legal/arbitration-agreement', 'binding arbitration')}`)).toBe('yes');
+    expect(saved(`I agree to ${link('/legal/non-compete-arbitration', 'binding arbitration')}`)).toBeUndefined();
+  });
 });

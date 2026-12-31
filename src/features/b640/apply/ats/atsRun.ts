@@ -19,10 +19,10 @@ import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './a
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isMarketing, isNumeric, missingAnswers, openFields } from './atsQuestions';
-import { savedAnswer } from './atsAnswerRules';
-import type { FormAnswers } from '../../../../../shared/formAnswers';
+import { savedAnswer, savedAnswerKeys } from './atsAnswerRules';
+import type { FormAnswerKey, FormAnswers } from '../../../../../shared/formAnswers';
 import { NO_SCOPE, type MandateScope } from './atsMandate';
-import { isBareTermsLabel, leadsToOtherDuty, linksToRules, mandatedLabel, signsTruth } from './atsMandatedLabel';
+import { isBareTermsLabel, leadsToOtherDuty, linksToRules, otherDuties, mandatedLabel, signsTruth } from './atsMandatedLabel';
 import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
@@ -129,8 +129,16 @@ function mandateOf(
   return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };
 }
 
+/** Каким обязательством из адреса ссылки ведает сохранённый ответ. */
+const DUTY_OF_ANSWER: Partial<Record<FormAnswerKey, string>> = { arbitration: 'arbitrat', background: 'background' };
+
 /** B1012: вопрос, на который кандидат отвечает один раз в «Настроить». */
-function savedOf({ label, required }: AtsField, answers: FormAnswers, scope: MandateScope): Pick<AtsField, 'saved' | 'waitsFor'> {
+function savedOf(field: AtsField, answers: FormAnswers, scope: MandateScope): Pick<AtsField, 'saved' | 'waitsFor'> {
+  const { label, required, kind } = field;
+  // Ссылка у галочки может обязывать к тому, о чём сохранённый ответ не спрашивал.
+  const keys = savedAnswerKeys(label, scope) ?? [];
+  const isCovered = (duty: string) => keys.some((key) => duty.toLowerCase().startsWith(DUTY_OF_ANSWER[key] ?? ' '));
+  if (kind === 'checkbox' && !otherDuties(field).every(isCovered)) return {};
   const answer = required ? savedAnswer(label, answers, scope) : null;
   if (!answer) return {};
   return typeof answer === 'string' ? { saved: answer } : { waitsFor: answer.missing };

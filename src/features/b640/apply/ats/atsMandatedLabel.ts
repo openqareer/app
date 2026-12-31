@@ -131,24 +131,33 @@ function isRulesPage(url: URL): boolean {
   return RULES_SEGMENT.test(last) && parts.slice(0, -1).every((part) => NEUTRAL_SEGMENT.test(part));
 }
 
-/** Адрес говорит о другом обязательстве путём или поддоменом; имя самой компании в домене не в счёт. */
-function isOtherDuty(link: string): boolean {
-  if (!URL.canParse(link)) return false;
+/** Что в адресе (путь или поддомен) называет другое обязательство; имя компании в домене не в счёт. */
+function dutiesOf(link: string): readonly string[] {
+  if (!URL.canParse(link)) return [];
   const { hostname, pathname, search, hash } = new URL(link);
   const labels = hostname.slice(0, -siteOf(hostname).length).split('.').filter(Boolean);
-  if (labels.some((label) => STAFF_LABEL.test(label) || OTHER_DUTY.test(label))) return true;
+  let address: string;
   try {
-    return OTHER_DUTY.test(decodeURIComponent(pathname + search + hash));
+    address = decodeURIComponent(pathname + search + hash);
   } catch {
-    return true;
+    return [link];
   }
+  const staff = labels.filter((label) => STAFF_LABEL.test(label));
+  const named = [...labels, address].flatMap((part) => part.match(new RegExp(OTHER_DUTY, 'giu')) ?? []);
+  return [...staff, ...named];
 }
 
-/** Подпись называет документ, а хоть одна ссылка у неё ведёт на другие обязательства: решает кандидат. */
-export const leadsToOtherDuty = (field: {
+interface Linked {
   readonly link?: string | null;
   readonly links?: readonly string[];
-}): boolean => [field.link, ...(field.links ?? [])].some((link) => Boolean(link) && isOtherDuty(link!));
+}
+
+/** Все другие обязательства из всех ссылок у галочки. */
+export const otherDuties = (field: Linked): readonly string[] =>
+  [field.link, ...(field.links ?? [])].flatMap((link) => (link ? dutiesOf(link) : []));
+
+/** Подпись называет документ, а ссылка у неё ведёт на другие обязательства: решает кандидат. */
+export const leadsToOtherDuty = (field: Linked): boolean => otherDuties(field).length > 0;
 
 /** Ссылка ведёт на правила или политику площадки, где стоит форма, либо самого работодателя. */
 export function linksToRules(link: string | null, host: string, employer: string): boolean {
