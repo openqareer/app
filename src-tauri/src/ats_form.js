@@ -732,18 +732,38 @@
       return byId(node, id);
     });
   }
-  // The box that holds this tick alone: a document named beside the words counts too.
-  function tickBox(node) {
-    var box = (node.closest('label') || node).parentElement;
-    var alone = box && box.tagName !== 'FORM' && box.querySelectorAll(CONTROLS).length === 1;
-    return alone ? box : null;
+  function visibleControls(box) {
+    return findAll(box, CONTROLS).filter(function (control) {
+      return control.type !== 'hidden';
+    }).length;
+  }
+  // What stands beside the tick up to the next field: a document named there counts too.
+  function besideTick(node) {
+    var inner = node.closest('label') || node;
+    var box = inner.parentElement;
+    while (box && box.tagName !== 'FORM' && box !== document.body && visibleControls(box) === 1) {
+      inner = box;
+      box = inner.parentElement;
+    }
+    return [inner].concat(
+      neighbours(inner, 'previousElementSibling'),
+      neighbours(inner, 'nextElementSibling'),
+    );
+  }
+  function neighbours(node, side) {
+    var found = [];
+    for (var next = node[side]; next && !holdsControl(next); next = next[side]) found.push(next);
+    return found;
+  }
+  function holdsControl(node) {
+    return (node.matches(CONTROLS) && node.type !== 'hidden') || visibleControls(node) > 0;
   }
   function linksOf(node, isOwn) {
     var named = referred(node, 'aria-labelledby');
     var own = [node.closest('label'), labelFor(node)].concat(named);
     // A neighbour speaks for the tick only when the tick has no words of its own.
     var near = isOwn && own.some(Boolean) ? null : nearLabel(node);
-    var beside = isOwn ? [] : referred(node, 'aria-describedby').concat(tickBox(node));
+    var beside = isOwn ? [] : referred(node, 'aria-describedby').concat(besideTick(node));
     return own
       .concat(near, beside)
       .reduce(function (all, holder) {

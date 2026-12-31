@@ -94,6 +94,25 @@ describe('письмо файлом', () => {
     expect(read(linked, 'Includes the <a href="/nda">NDA</a>')).toMatchObject({ manyLinks: true });
   });
 
+  it('B1012: второй документ рядом с галочкой виден при любой вложенности', () => {
+    const tick = '<input id="c" type="checkbox" required>';
+    const label = '<label for="c">I agree to the <a href="/terms">terms</a></label>';
+    const nda = '<p>Includes the <a href="/nda">NDA</a></p>';
+    const name = '<div><label for="n">Name</label><input id="n" name="n" required></div>';
+    const read = (inner: string) =>
+      open(`<form>${name}${inner}<button type="submit">Submit</button></form>`)('read', PLACE).fields?.find(
+        ({ kind }) => kind === 'checkbox',
+      );
+    const twin = '<input type="hidden" name="c" value="0">';
+    expect(read(`<div>${twin}${tick}${label}</div>`)).toMatchObject({ manyLinks: false });
+    expect(read(`<div>${twin}${tick}${label}${nda}</div>`)).toMatchObject({ manyLinks: true });
+    expect(read(`<div><div><div>${tick}${label}</div></div>${nda}</div>`)).toMatchObject({ manyLinks: true });
+    expect(read(`${tick}${label}${nda}`)).toMatchObject({ manyLinks: true });
+    expect(read(`<div>${tick}${label}</div>${nda}`)).toMatchObject({ manyLinks: true });
+    const other = '<div><a href="/news">News</a><input id="o" type="checkbox"><label for="o">News</label></div>';
+    expect(read(`<div>${tick}${label}</div>${other}`)).toMatchObject({ manyLinks: false });
+  });
+
   it('оба файла встают в свои поля, и перечитанная перед нажатием форма держит письмо', async () => {
     const run = open(GREENHOUSE, TAKES_FILES);
     const entries = [
