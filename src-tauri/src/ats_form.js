@@ -147,6 +147,8 @@
       deep: true,
       title: 'label',
       skip: 'oc-easy-apply, oc-avatar, spl-dropdown-search',
+      // A row that opens a form of its own, not a place.
+      notRow: '[value="goToManualLocationMode"]',
       section: 'oc-resume-upload',
       submit: '[data-test="footer-submit"]',
       next: '[data-test="footer-next"]',
@@ -1647,9 +1649,12 @@
       (menuId && byId(node, menuId)) ||
       node.closest('.select-shell, .select, .react-select') ||
       document;
+    var skipped = profile().notRow;
     return Array.prototype.slice
       .call(findAll(scope, '[role="option"], [class*="select__option"]'))
-      .filter(shown);
+      .filter(function (row) {
+        return shown(row) && !(skipped && up(row, skipped));
+      });
   }
   function press(node) {
     ['mousedown', 'mouseup'].forEach(function (type) {

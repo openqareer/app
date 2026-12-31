@@ -44,6 +44,11 @@ const SETUP = `(() => {
         menu.replaceChildren();
       });
     }
+    // Последней строкой площадка предлагает вписать город руками.
+    const manual = document.createElement('spl-select-option');
+    manual.setAttribute('value', 'goToManualLocationMode');
+    menu.append(manual);
+    tree(manual, '<div role="option">Cannot find your city? Click here to fill in manually</div>');
   });
 })()`;
 
