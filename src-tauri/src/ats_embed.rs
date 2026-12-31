@@ -330,7 +330,7 @@ async fn resolves_publicly(url: &Url) -> Option<bool> {
 }
 
 fn client(redirects: reqwest::redirect::Policy, url: &Url) -> Option<reqwest::Client> {
-    crate::ats_route::through(reqwest::Client::builder(), url.as_str())
+    crate::ats_route::through(reqwest::Client::builder(), url.as_str())?
         .timeout(WAIT)
         .redirect(redirects)
         .user_agent(concat!("openqareer/", env!("CARGO_PKG_VERSION")))

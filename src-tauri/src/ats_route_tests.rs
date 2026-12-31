@@ -70,3 +70,17 @@ fn the_window_s_whole_traffic_goes_to_the_forms_proxy() {
     assert_eq!(config["route"]["final"], "forms-out");
     assert!(config["route"].get("rules").is_none());
 }
+
+// Redirects and lookups of one open may reach a platform the first address did not name.
+#[test]
+fn an_app_request_to_a_platform_never_slips_past_a_tunnel_that_is_not_up() {
+    let route = on(&["lever.co"], &[]);
+    assert_eq!(path("jobs.lever.co", &route, true), Path::Tunnel);
+    assert_eq!(path("jobs.lever.co", &route, false), Path::Refused);
+    assert_eq!(
+        path("jobs.lever.co", &Bootstrap::Unavailable, false),
+        Path::Refused
+    );
+    assert_eq!(path("careers.example.com", &route, false), Path::Direct);
+    assert_eq!(path("jobs.lever.co", &Bootstrap::Off, false), Path::Direct);
+}

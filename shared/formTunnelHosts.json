@@ -37,15 +37,12 @@
     "personio": { "domains": ["personio.de", "personio.com"] }
   },
   "checks": {
-    "domains": ["hcaptcha.com", "awswaf.com"],
+    "domains": ["hcaptcha.com", "awswaf.com", "captcha-delivery.com", "datadome.co"],
     "hosts": [
       "www.google.com",
       "www.recaptcha.net",
       "www.gstatic.com",
-      "challenges.cloudflare.com",
-      "geo.captcha-delivery.com",
-      "ct.captcha-delivery.com",
-      "js.datadome.co"
+      "challenges.cloudflare.com"
     ]
   }
 }

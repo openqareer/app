@@ -22,6 +22,7 @@ readonly SECRET="/etc/sing-box/openqareer-forms-proxy.env"
 readonly UNIT="openqareer-forms-tunnel.service"
 readonly UNIT_FILE="/etc/systemd/system/$UNIT"
 readonly PORT=18082
+readonly SSHD_FILE="/etc/ssh/sshd_config.d/openqareer-forms.conf"
 readonly LINKEDIN_PORT=18081
 readonly ENV_PREFIX="OPENQAREER_FORMS_TUNNEL_"
 readonly BACKUP="/var/backups/openqareer-forms-tunnel/$(date -u +%Y%m%dT%H%M%SZ)"
@@ -42,12 +43,20 @@ drop_env_values() {
   install -o root -g openqareer-deploy -m 0640 "$TEMP_DIR/env" "$ENV_FILE"
 }
 
+# Access goes first: the key, the account and its live sessions, then the rest.
 remove_all() {
+  rm -f -- "$USER_HOME/.ssh/authorized_keys"
+  if id "$USER_NAME" >/dev/null 2>&1; then
+    usermod --lock --expiredate 1 "$USER_NAME"
+    pkill -KILL -u "$USER_NAME" || true
+    sleep 1
+    userdel --remove "$USER_NAME"
+  fi
   systemctl disable --now "$UNIT" 2>/dev/null || true
-  rm -f -- "$UNIT_FILE" "$CONFIG" "$SECRET" "$CLIENT_KEY" "$CLIENT_KEY.pub"
+  rm -f -- "$UNIT_FILE" "$CONFIG" "$SECRET" "$CLIENT_KEY" "$CLIENT_KEY.pub" "$SSHD_FILE"
   systemctl daemon-reload
+  systemctl reload ssh
   drop_env_values
-  ! id "$USER_NAME" >/dev/null 2>&1 || userdel --remove "$USER_NAME"
 }
 
 # A failed update returns to the files that worked; a failed install leaves nothing.
@@ -93,6 +102,24 @@ changed="yes"
 id "$USER_NAME" >/dev/null 2>&1 || useradd --system --user-group --home-dir "$USER_HOME" --create-home --shell /usr/sbin/nologin "$USER_NAME"
 install -d -o "$USER_NAME" -g "$USER_NAME" -m 0700 "$USER_HOME/.ssh"
 [[ -f "$CLIENT_KEY" ]] || ssh-keygen -q -t ed25519 -N '' -C openqareer-forms-tunnel -f "$CLIENT_KEY"
+# `restrict` and `permitopen` alone still allow listening on the server and forwarding
+# to its Unix sockets; sshd forbids both for this account only.
+cat > "$TEMP_DIR/sshd.conf" <<SSHD
+Match User $USER_NAME
+    AllowTcpForwarding local
+    PermitOpen 127.0.0.1:$PORT
+    PermitListen none
+    AllowStreamLocalForwarding no
+    GatewayPorts no
+    PermitTTY no
+    X11Forwarding no
+    AllowAgentForwarding no
+Match all
+SSHD
+grep -Eq '^Include /etc/ssh/sshd_config.d/' /etc/ssh/sshd_config || { printf 'sshd_config.d is not included\n' >&2; exit 1; }
+install -o root -g root -m 0644 "$TEMP_DIR/sshd.conf" "$SSHD_FILE"
+sshd -t
+systemctl reload ssh
 # The key forwards to the forms proxy and to nothing else.
 printf 'restrict,port-forwarding,permitopen="127.0.0.1:%s" %s\n' "$PORT" "$(<"$CLIENT_KEY.pub")" > "$TEMP_DIR/authorized_keys"
 install -o "$USER_NAME" -g "$USER_NAME" -m 0600 "$TEMP_DIR/authorized_keys" "$USER_HOME/.ssh/authorized_keys"
@@ -192,6 +219,15 @@ grep -qi 'administratively prohibited\|open failed\|rejected' "$TEMP_DIR/preflig
   exit 1
 }
 stop_preflight
+# The account may not listen on the server nor reach its Unix sockets.
+for forward in "-R 127.0.0.1:0:127.0.0.1:22" "-R /tmp/openqareer-forms-check.$$.sock:127.0.0.1:22"; do
+  # shellcheck disable=SC2086
+  if timeout 8 ssh -i "$CLIENT_KEY" -o BatchMode=yes -o StrictHostKeyChecking=no \
+    -o UserKnownHostsFile=/dev/null -o ExitOnForwardFailure=yes $forward \
+    -N "$USER_NAME@127.0.0.1" >/dev/null 2>&1; then status=0; else status=$?; fi
+  # 124 means the session stayed open with the forward accepted.
+  [[ $status -ne 124 && $status -ne 0 ]] || { printf 'check failed: remote forwarding allowed\n' >&2; exit 1; }
+done
 # Nor the LinkedIn key this proxy. Its files are only read.
 if [[ -f /etc/openqareer/desktop-tunnel-client-ed25519 ]]; then
   start_preflight 11886 "$PORT" "$FORMS_PASSWORD" openqareer-tunnel /etc/openqareer/desktop-tunnel-client-ed25519

@@ -6,10 +6,7 @@ use serde::Deserialize;
 use serde_json::json;
 use std::{
     collections::BTreeMap,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    },
+    sync::{Arc, Mutex},
 };
 use tauri::{AppHandle, Manager, Url};
 
@@ -35,8 +32,8 @@ const LOCAL_PORT: u16 = 10_887;
 /// The engine's own store of a tunnelled window: a proxy set on a store stays on it.
 const STORE_MASK: u8 = 0xa5;
 
-/// The form on screen is served by the tunnel: its own requests go there too.
-static ACTIVE: AtomicBool = AtomicBool::new(false);
+/// The route of the open form and whether its tunnel is up: the app's own requests follow it.
+static OPEN: Mutex<Option<(Bootstrap, bool)>> = Mutex::new(None);
 
 pub struct FormsTunnel(pub Arc<TunnelManager>);
 
@@ -82,6 +79,22 @@ pub fn decide(host: &str, route: &Bootstrap, supported: bool) -> Result<bool, ()
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum Path {
+    Direct,
+    Tunnel,
+    Refused,
+}
+
+/// Where one of the app's own requests goes.
+pub fn path(host: &str, route: &Bootstrap, up: bool) -> Path {
+    match decide(host, route, true) {
+        Ok(false) => Path::Direct,
+        Ok(true) if up => Path::Tunnel,
+        _ => Path::Refused,
+    }
+}
+
 /// Everything the form window loads goes to the server, which lets through only the list.
 pub fn client_config(c: &TunnelConfig) -> Result<serde_json::Value, String> {
     let decoded = |value: &str| {
@@ -119,28 +132,50 @@ fn supported() -> bool {
     true
 }
 
-/// Chooses the route of the form at `url` and raises the tunnel when it needs one.
-/// A tunnel that did not come up reads as a site that did not open: the application waits.
+async fn raise(app: &AppHandle, config: &TunnelConfig) -> Result<(), ()> {
+    let manager = app.try_state::<FormsTunnel>().ok_or(())?.0.clone();
+    if manager.serves(config).await {
+        return Ok(());
+    }
+    manager.start(app, config.clone()).await.map_err(|error| {
+        // Only the code: the text after it may name addresses.
+        let code = error.split(':').next().unwrap_or_default();
+        crate::ats_apply::note(app, "forms-tunnel", code);
+    })?;
+    Ok(())
+}
+
+fn remember(open: Option<(Bootstrap, bool)>) {
+    if let Ok(mut held) = OPEN.lock() {
+        *held = open;
+    }
+}
+
+/// Chooses the route of the form at `url` and says whether its window is tunnelled.
+/// The tunnel is raised for any form while the route is on: an employer's page may
+/// lead on to a platform. A tunnel that did not come up reads as a site that did
+/// not open — the application waits — unless the form is the employer's own.
 pub async fn prepare(app: &AppHandle, url: &str, route: &Bootstrap) -> Result<bool, String> {
     const NOT_OPENED: &str = "page_not_loaded";
+    if !supported() {
+        remember(None);
+        return Ok(false);
+    }
     let host = Url::parse(url)
         .ok()
         .and_then(|url| url.host_str().map(str::to_string))
         .unwrap_or_default();
-    let tunnelled = decide(&host, route, supported()).map_err(|()| NOT_OPENED)?;
-    if let (true, Bootstrap::On { config, .. }) = (tunnelled, route) {
-        let manager = app.try_state::<FormsTunnel>().ok_or(NOT_OPENED)?.0.clone();
-        if !manager.serves(config).await {
-            manager.start(app, config.clone()).await.map_err(|error| {
-                // Only the code: the text after it may name addresses.
-                let code = error.split(':').next().unwrap_or_default();
-                crate::ats_apply::note(app, "forms-tunnel", code);
-                NOT_OPENED.to_string()
-            })?;
-        }
+    let needed = decide(&host, route, true);
+    let up = match route {
+        Bootstrap::On { config, .. } => raise(app, config).await.is_ok(),
+        _ => false,
+    };
+    remember(Some((route.clone(), up)));
+    match needed {
+        Ok(true) if up => Ok(true),
+        Ok(false) => Ok(false),
+        _ => Err(NOT_OPENED.to_string()),
     }
-    ACTIVE.store(tunnelled, Ordering::SeqCst);
-    Ok(tunnelled)
 }
 
 pub fn window_proxy() -> Option<Url> {
@@ -154,21 +189,27 @@ pub fn window_store(mut identifier: [u8; 16], tunnelled: bool) -> [u8; 16] {
     identifier
 }
 
-/// The app's own requests about the form on screen take the same route as its window.
-pub fn through(builder: reqwest::ClientBuilder, url: &str) -> reqwest::ClientBuilder {
-    let on_the_list = Url::parse(url)
-        .ok()
-        .is_some_and(|url| url.host_str().is_some_and(listed));
-    let proxy = format!("http://127.0.0.1:{LOCAL_PORT}");
-    match reqwest::Proxy::all(proxy) {
-        Ok(proxy) if on_the_list && ACTIVE.load(Ordering::SeqCst) => builder.proxy(proxy),
-        _ => builder,
+/// The app's own requests about the form take the same route as its window.
+/// `None`: this address must not be asked directly and the tunnel is not there.
+pub fn through(builder: reqwest::ClientBuilder, url: &str) -> Option<reqwest::ClientBuilder> {
+    let host = Url::parse(url).ok()?.host_str()?.to_string();
+    let chosen = match OPEN.lock().ok()?.as_ref() {
+        Some((route, up)) => path(&host, route, *up),
+        None => Path::Direct,
+    };
+    match chosen {
+        Path::Direct => Some(builder),
+        Path::Tunnel => {
+            let proxy = format!("http://127.0.0.1:{LOCAL_PORT}");
+            Some(builder.proxy(reqwest::Proxy::all(proxy).ok()?))
+        }
+        Path::Refused => None,
     }
 }
 
 /// Stops the tunnel once the form window is gone for good.
 pub async fn release(app: &AppHandle) {
-    ACTIVE.store(false, Ordering::SeqCst);
+    remember(None);
     if let Some(tunnel) = app.try_state::<FormsTunnel>() {
         let _ = tunnel.0.stop().await;
     }
