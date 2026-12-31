@@ -274,22 +274,6 @@ describe('B1012: согласие не шире своей подписи', () =
     expect(mandatedValue({ ...agree!, saved: 'yes' })).toBeNull();
   });
 
-  it('у согласия есть открываемые ссылки с названиями работодателя', () => {
-    const [two] = fieldsOf(
-      box(
-        `I accept the ${link('/privacy', 'Privacy Policy')} and ${link('/notice', 'Candidate Notice')}`,
-      ),
-    ).filter((one) => one.kind === 'checkbox');
-    expect(two?.anchors).toEqual([
-      { url: `https://${HOST}/privacy`, text: 'Privacy Policy' },
-      { url: `https://${HOST}/notice`, text: 'Candidate Notice' },
-    ]);
-    const [dayforce] =
-      fieldsOf(`<div test-id="manual-application-dayforce-jobs"><h1>Candidate Info</h1></div>
-      <div role="dialog"><label><input type="checkbox" name="agree" test-id="client-privacy-policy-modal-agree-checkbox"> I agree to the Privacy Statement</label></div>`);
-    expect(dayforce?.anchors).toEqual([{ url: dayforce?.link, text: 'Privacy Statement' }]);
-  });
-
   const STATEMENT = 'By submitting you certify that the facts set forth above are true.';
   const tick = (above: string) =>
     `<div>${above}<input id="a" type="checkbox" name="ack" required><label for="a">${STATEMENT} I accept the above acknowledgement</label></div>`;
@@ -306,5 +290,21 @@ describe('B1012: согласие не шире своей подписи', () =
     const label = labelOf(more)!;
     expect(label).toContain('You waive any right to a jury.');
     expect(label.split(STATEMENT)).toHaveLength(2);
+  });
+
+  it('у согласия есть открываемые ссылки с названиями работодателя', () => {
+    const [two] = fieldsOf(
+      box(
+        `I accept the ${link('/privacy', 'Privacy Policy')} and ${link('/notice', 'Candidate Notice')}`,
+      ),
+    ).filter((one) => one.kind === 'checkbox');
+    expect(two?.anchors).toEqual([
+      { url: `https://${HOST}/privacy`, text: 'Privacy Policy' },
+      { url: `https://${HOST}/notice`, text: 'Candidate Notice' },
+    ]);
+    const [dayforce] =
+      fieldsOf(`<div test-id="manual-application-dayforce-jobs"><h1>Candidate Info</h1></div>
+      <div role="dialog"><label><input type="checkbox" name="agree" test-id="client-privacy-policy-modal-agree-checkbox"> I agree to the Privacy Statement</label></div>`);
+    expect(dayforce?.anchors).toEqual([{ url: dayforce?.link, text: 'Privacy Statement' }]);
   });
 });

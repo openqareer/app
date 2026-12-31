@@ -18,6 +18,15 @@ const BUSY: readonly VacancyFitView['state'][] = [
   'refreshing',
 ];
 
+/** Условие поиска, которое закрыло счёт; `null` — условия ни при чём. Одно для строки и карточки. */
+export function closedConditionText(view: VacancyFitView | undefined): string | null {
+  if (view?.state === 'no_requirements') return null;
+  const gate = VACANCY_FIT_GATE_NAMES.find(
+    (name) => view?.result?.gates[name]?.status === 'blocked',
+  );
+  return gate ? GATE_TEXT[gate] : null;
+}
+
 /**
  * B676 (прод 23.11): без счёта раскрытие своей вакансии всегда говорит почему — в колонке
  * стоит «—», и без строки кандидат не понимает, что не так. Пока считаем — строки нет.
@@ -29,8 +38,8 @@ export function ownNoScoreReason(view: VacancyFitView): string | null {
   const result = view.result;
   if (view.state === 'failed' || !result) return t('Не удалось посчитать совпадение');
   // Условие поиска не совпало — это и есть ответ, даже когда требования нашлись (B645, прод 23.11).
-  const gate = VACANCY_FIT_GATE_NAMES.find((name) => result.gates[name]?.status === 'blocked');
-  if (gate) return GATE_TEXT[gate];
+  const closed = closedConditionText(view);
+  if (closed) return closed;
   if (result.status === 'assessed' && result.coverage.total > 0) return null;
   if (result.reason === 'no_eligible_facts') return t('Загрузите резюме — посчитаем совпадение.');
   if (result.reason === 'assessment_unavailable') return t('Не удалось посчитать совпадение');

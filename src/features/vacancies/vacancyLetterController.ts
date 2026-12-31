@@ -42,6 +42,10 @@ export interface LetterDraftState {
   readonly loading: boolean;
   readonly error: string;
   readonly retry: () => void;
+  /** B1015: письмо ещё не заказывали: ждёт нажатия. */
+  readonly unordered?: boolean;
+  /** B1015: заказать письмо. */
+  readonly order?: () => void;
 }
 
 export interface ApprovalState {
@@ -123,6 +127,22 @@ function useCircleSelection(
   return { circle, setCircle, selectedPathId, setSelectedPathId, selectedPath, result };
 }
 
+function pitchPayload(input: {
+  readonly tone: PitchTone;
+  readonly language: 'auto' | PitchLanguage;
+  readonly recipient?: VacancyPitchPayload['recipient'];
+  readonly regenerate: boolean;
+  readonly onlyReady: boolean;
+}): VacancyPitchPayload {
+  return {
+    tone: input.tone,
+    ...(input.language === 'auto' ? {} : { language: input.language }),
+    ...(input.recipient ? { recipient: input.recipient } : {}),
+    ...(input.regenerate ? { regenerate: true } : {}),
+    ...(input.onlyReady ? { readyOnly: true } : {}),
+  };
+}
+
 function beginLetterPitchRequest(input: {
   readonly vacancyId: string;
   readonly circle: ConnectionCircleNumber;
@@ -130,6 +150,8 @@ function beginLetterPitchRequest(input: {
   readonly language: 'auto' | PitchLanguage;
   readonly recipient?: VacancyPitchPayload['recipient'];
   readonly regenerate: boolean;
+  readonly onlyReady: boolean;
+  readonly setUnordered: (unordered: boolean) => void;
   readonly requestSequence: { current: number };
   readonly setPitch: (pitch: VacancyPitchResult | null) => void;
   readonly setWorkplaces: (workplaces: readonly CandidateWorkplaceForLetter[]) => void;
@@ -143,15 +165,15 @@ function beginLetterPitchRequest(input: {
   input.setLoading(true);
   input.setError('');
   input.setPitch(null);
-  const payload: VacancyPitchPayload = {
-    tone: input.tone,
-    ...(input.language === 'auto' ? {} : { language: input.language }),
-    ...(input.recipient ? { recipient: input.recipient } : {}),
-    ...(input.regenerate ? { regenerate: true } : {}),
-  };
-  void requestVacancyPitch(input.vacancyId, payload)
+  input.setUnordered(false);
+  void requestVacancyPitch(input.vacancyId, pitchPayload(input))
     .then((result) => {
       if (!active || input.requestSequence.current !== sequence) return;
+      if (input.onlyReady && !result) {
+        input.setText('');
+        input.setUnordered(true);
+        return;
+      }
       input.setPitch(result);
       input.setWorkplaces(result.candidateWorkplaces ?? []);
       input.setText(letterBodyForCircle(input.circle, result));
@@ -178,6 +200,7 @@ interface PitchRequestState {
   readonly loading: boolean;
   readonly error: string;
   readonly retry: () => void;
+  readonly unordered: boolean;
 }
 
 interface PitchRequestInput {
@@ -191,6 +214,8 @@ interface PitchRequestInput {
   readonly language: 'auto' | PitchLanguage;
   readonly enabled: boolean;
   readonly resetWhenDisabled: boolean;
+  readonly onlyReady: boolean;
+  readonly setUnordered: (unordered: boolean) => void;
   readonly setWorkplaces: (workplaces: readonly CandidateWorkplaceForLetter[]) => void;
   readonly setPitch: (pitch: VacancyPitchResult | null) => void;
   readonly setText: (text: string) => void;
@@ -215,6 +240,8 @@ function runPitchRequestEffect(
     language: input.language,
     recipient,
     regenerate: input.takeRegenerate(),
+    onlyReady: input.onlyReady,
+    setUnordered: input.setUnordered,
     requestSequence,
     setPitch: input.setPitch,
     setWorkplaces: input.setWorkplaces,
@@ -242,7 +269,13 @@ function usePitchRequestEffect(input: PitchRequestInput): void {
 
 type PitchGenerationInput = Omit<
   PitchRequestInput,
-  'requestKey' | 'takeRegenerate' | 'setPitch' | 'setText' | 'setLoading' | 'setError'
+  | 'requestKey'
+  | 'takeRegenerate'
+  | 'setPitch'
+  | 'setText'
+  | 'setLoading'
+  | 'setError'
+  | 'setUnordered'
 >;
 
 /** B869: сервер отдаёт уже написанное письмо, пока кандидат сам не попросит новое. */
@@ -265,6 +298,7 @@ function usePitchGeneration(input: PitchGenerationInput): PitchRequestState {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const [unordered, setUnordered] = useState(false);
   const { takeRegenerate, askRegenerate } = useRegenerateAsk();
   const requestInput = useMemo(
     () => ({
@@ -275,6 +309,7 @@ function usePitchGeneration(input: PitchGenerationInput): PitchRequestState {
       setText,
       setLoading,
       setError,
+      setUnordered,
     }),
     [
       input.vacancyId,
@@ -284,6 +319,7 @@ function usePitchGeneration(input: PitchGenerationInput): PitchRequestState {
       input.language,
       input.enabled,
       input.resetWhenDisabled,
+      input.onlyReady,
       input.setWorkplaces,
       retryKey,
     ],
@@ -293,7 +329,8 @@ function usePitchGeneration(input: PitchGenerationInput): PitchRequestState {
     askRegenerate();
     setRetryKey((current) => current + 1);
   }, [askRegenerate]);
-  return { pitch, text, setText, loading, error, retry };
+  // Заказ только что разрешён: прежний ответ «не заказано» уже не в силе.
+  return { pitch, text, setText, loading, error, retry, unordered: unordered && input.onlyReady };
 }
 
 function useLetterDraft({
@@ -304,7 +341,9 @@ function useLetterDraft({
   language,
   enabled,
   resetWhenDisabled,
+  onlyReady,
 }: {
+  readonly onlyReady: boolean;
   readonly vacancyId: string;
   readonly circle: ConnectionCircleNumber;
   readonly path?: ConnectionCirclePath;
@@ -322,6 +361,7 @@ function useLetterDraft({
     language,
     enabled,
     resetWhenDisabled,
+    onlyReady,
     setWorkplaces,
   });
   return { ...pitchState, workplaces };
@@ -330,6 +370,8 @@ function useLetterDraft({
 export interface LetterControllerOptions {
   /** Черновик не просить: письмо уже одобрено, его текст придёт из одобрения. */
   readonly holdDraft?: boolean;
+  /** B1015: экран открыт посмотреть: берём только уже написанное письмо. */
+  readonly onlyReady?: boolean;
   /** Версия резюме, которую кандидат открывал у письма. */
   readonly shownVersionId?: () => string | null;
 }
@@ -359,6 +401,7 @@ export function useVacancyLetterController(
       (circle.circle === 3 || Boolean(circle.selectedPath)),
     resetWhenDisabled:
       !held && !circles.loading && !circles.error && circle.circle !== 3 && !circle.selectedPath,
+    onlyReady: options.onlyReady === true,
   });
   const approval = useLetterApproval({
     vacancyId,

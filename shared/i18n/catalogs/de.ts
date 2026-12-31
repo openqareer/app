@@ -2681,6 +2681,7 @@
 "Письмо не собралось":["Das Anschreiben wurde nicht erstellt"],\
 "Письмо не собралось.":["Das Anschreiben konnte nicht verfasst werden."],\
 "по вакансии":["wie in der Anzeige"],\
+"Подготовить письмо":["Anschreiben vorbereiten"],\
 "Правка не сохранилась":["Die Änderung wurde nicht gespeichert"],\
 "Приложить общее резюме":["Allgemeinen Lebenslauf anhängen"],\
 "Проверьте письмо":["Anschreiben prüfen"],\
@@ -2710,6 +2711,7 @@
 "Резюме, письмо и ответы":["Lebenslauf, Anschreiben und Antworten"],\
 "Сопроводительное письмо":["Anschreiben"],\
 "На основе резюме: {baseResume}":["Basierend auf Lebenslauf: ",["baseResume"]],\
+"Не подготовлено":["Noch nicht vorbereitet"],\
 "Одобрено":["Freigegeben"],\
 "Осталось одобрить письмо":["Geben Sie das Anschreiben frei, um fortzufahren"],\
 "Осталось одобрить письмо и резюме":["Geben Sie Anschreiben und Lebenslauf frei, um fortzufahren"],\
@@ -2717,6 +2719,7 @@
 "Письмо и резюме":["Anschreiben und Lebenslauf"],\
 "Резюме и письмо вставьте в форму на сайте":["Fügen Sie Lebenslauf und Anschreiben im Formular auf der Website ein"],\
 "Резюме под эту вакансию":["Lebenslauf für diese Stelle"],\
+"Сначала подготовим письмо":["Zuerst bereiten wir das Anschreiben vor"],\
 "Закрыть":["Schließen"],\
 "{answered, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}":[["answered","plural",{"one":["#"," Antwort"],"other":["#"," Antworten"]}]],\
 "{interview, plural, other {# интервью}}":[["interview","plural",{"one":["#"," Interview"],"other":["#"," Interviews"]}]],\
@@ -5619,7 +5622,6 @@
 " · есть пропуски":[" · mit Lücken"],\
 " · подходит":[" · passt"],\
 "Общее резюме, PDF":["Allgemeiner Lebenslauf, PDF"],\
-"Подготовить письмо":["Anschreiben vorbereiten"],\
 "Резюме hh.ru «{hhTitle}»{value}":["hh.ru-Lebenslauf „",["hhTitle"],"“",["value"]],\
 "Резюме hh.ru не выбрано":["Kein hh.ru-Lebenslauf gewählt"],\
 "ваши ожидания":["Ihre Erwartung"],\

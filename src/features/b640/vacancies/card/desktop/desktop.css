@@ -275,6 +275,12 @@
       font-size: var(--career-text-sm);
       color: var(--career-text);
     }
+    /* Место под две строки причины. */
+    .b640 .vc2-notice.is-steady p {
+      display: grid;
+      align-content: center;
+      min-block-size: calc(2 * 1.5 * var(--career-text-sm));
+    }
     .b640 .vc2-notice h2 {
       margin: 0;
       font-size: var(--career-text-sm);

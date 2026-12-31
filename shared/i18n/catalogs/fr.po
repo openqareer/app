@@ -10736,6 +10736,10 @@ msgid "по вакансии"
 msgstr "comme l’offre"
 
 #. js-lingui-explicit-id
+msgid "Подготовить письмо"
+msgstr "Préparer une lettre de motivation"
+
+#. js-lingui-explicit-id
 msgid "Правка не сохранилась"
 msgstr "La modification n’a pas été enregistrée"
 
@@ -10852,6 +10856,10 @@ msgid "На основе резюме: {baseResume}"
 msgstr "Basé sur le CV : {baseResume}"
 
 #. js-lingui-explicit-id
+msgid "Не подготовлено"
+msgstr "Pas encore préparée"
+
+#. js-lingui-explicit-id
 msgid "Одобрено"
 msgstr "Validé"
 
@@ -10878,6 +10886,10 @@ msgstr "Ajoutez votre CV et votre lettre au formulaire sur le site"
 #. js-lingui-explicit-id
 msgid "Резюме под эту вакансию"
 msgstr "CV pour cette offre"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовим письмо"
+msgstr "Nous préparons d’abord la lettre"
 
 #. js-lingui-explicit-id
 msgid "Закрыть"
@@ -22486,10 +22498,6 @@ msgstr " · bonne compatibilité"
 #. js-lingui-explicit-id
 msgid "Общее резюме, PDF"
 msgstr "CV général, PDF"
-
-#. js-lingui-explicit-id
-msgid "Подготовить письмо"
-msgstr "Préparer une lettre de motivation"
 
 #. js-lingui-explicit-id
 msgid "Резюме hh.ru «{hhTitle}»{value}"

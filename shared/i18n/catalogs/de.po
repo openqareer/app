@@ -10736,6 +10736,10 @@ msgid "по вакансии"
 msgstr "wie in der Anzeige"
 
 #. js-lingui-explicit-id
+msgid "Подготовить письмо"
+msgstr "Anschreiben vorbereiten"
+
+#. js-lingui-explicit-id
 msgid "Правка не сохранилась"
 msgstr "Die Änderung wurde nicht gespeichert"
 
@@ -10852,6 +10856,10 @@ msgid "На основе резюме: {baseResume}"
 msgstr "Basierend auf Lebenslauf: {baseResume}"
 
 #. js-lingui-explicit-id
+msgid "Не подготовлено"
+msgstr "Noch nicht vorbereitet"
+
+#. js-lingui-explicit-id
 msgid "Одобрено"
 msgstr "Freigegeben"
 
@@ -10878,6 +10886,10 @@ msgstr "Fügen Sie Lebenslauf und Anschreiben im Formular auf der Website ein"
 #. js-lingui-explicit-id
 msgid "Резюме под эту вакансию"
 msgstr "Lebenslauf für diese Stelle"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовим письмо"
+msgstr "Zuerst bereiten wir das Anschreiben vor"
 
 #. js-lingui-explicit-id
 msgid "Закрыть"
@@ -22486,10 +22498,6 @@ msgstr " · passt"
 #. js-lingui-explicit-id
 msgid "Общее резюме, PDF"
 msgstr "Allgemeiner Lebenslauf, PDF"
-
-#. js-lingui-explicit-id
-msgid "Подготовить письмо"
-msgstr "Anschreiben vorbereiten"
 
 #. js-lingui-explicit-id
 msgid "Резюме hh.ru «{hhTitle}»{value}"

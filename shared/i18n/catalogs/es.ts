@@ -2681,6 +2681,7 @@
 "Письмо не собралось":["No se creó la carta de presentación"],\
 "Письмо не собралось.":["No pudimos escribir la carta."],\
 "по вакансии":["como la oferta"],\
+"Подготовить письмо":["Preparar una carta de presentación"],\
 "Правка не сохранилась":["No se guardó la edición"],\
 "Приложить общее резюме":["Adjuntar el currículum general"],\
 "Проверьте письмо":["Revisa la carta"],\
@@ -2710,6 +2711,7 @@
 "Резюме, письмо и ответы":["Currículum, carta y respuestas"],\
 "Сопроводительное письмо":["Carta de presentación"],\
 "На основе резюме: {baseResume}":["Basado en el currículum: ",["baseResume"]],\
+"Не подготовлено":["Sin preparar"],\
 "Одобрено":["Aprobado"],\
 "Осталось одобрить письмо":["Solo falta aprobar la carta"],\
 "Осталось одобрить письмо и резюме":["Solo falta aprobar la carta y el currículum"],\
@@ -2717,6 +2719,7 @@
 "Письмо и резюме":["Carta y currículum"],\
 "Резюме и письмо вставьте в форму на сайте":["Añade tu currículum y tu carta al formulario del sitio"],\
 "Резюме под эту вакансию":["Currículum para esta oferta"],\
+"Сначала подготовим письмо":["Primero prepararemos la carta"],\
 "Закрыть":["Cerrar"],\
 "{answered, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}":[["answered","plural",{"one":["#"," respuesta"],"other":["#"," respuestas"]}]],\
 "{interview, plural, other {# интервью}}":[["interview","plural",{"one":["#"," entrevista"],"other":["#"," entrevistas"]}]],\
@@ -5619,7 +5622,6 @@
 " · есть пропуски":[" · con carencias"],\
 " · подходит":[" · encaja"],\
 "Общее резюме, PDF":["Currículum general, PDF"],\
-"Подготовить письмо":["Preparar una carta de presentación"],\
 "Резюме hh.ru «{hhTitle}»{value}":["Currículum de hh.ru «",["hhTitle"],"»",["value"]],\
 "Резюме hh.ru не выбрано":["No hay currículum de hh.ru seleccionado"],\
 "ваши ожидания":["tus expectativas"],\

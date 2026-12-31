@@ -1,6 +1,6 @@
 import { OWN_VACANCY_MAX, OWN_VACANCY_TEXT_MAX, OWN_VACANCY_TITLE_MAX, type OwnVacancyCreateResult } from '../../../shared/b640OwnVacancy';
 import type { NewOwnVacancy, SqliteOwnVacancyStore } from '../../data/sqliteOwnVacancyStore';
-import { poolIdFromVacancyLink } from '../../resumeBuilder/vacancyLink';
+import { boardIdsFromVacancyLink, catalogAddressesFromLink, catalogKeyFromLink, poolIdFromVacancyLink } from '../../resumeBuilder/vacancyLink';
 import type { RouteDeps } from '../../routes/deps';
 import { resolvePoolVacancyCluster } from '../poolVacancyCluster';
 import { extractVacancyPage } from './extractVacancyPage';
@@ -32,12 +32,35 @@ function hostOf(link: string): URL | null {
   }
 }
 
+/** B1018: вакансия нашего каталога по ссылке на карточку сайта или на доску работодателя. */
+function catalogOutcome(deps: RouteDeps, link: string): LinkOutcome | undefined {
+  const engine = deps.multiSourceEngine;
+  const key = catalogKeyFromLink(link);
+  if (key) {
+    const entry = engine.getPublicCatalogEntry(key);
+    const cluster = entry && resolvePoolVacancyCluster(engine, entry.clusterId);
+    // Снятую не открываем: страница архива стала бы «своей вакансией».
+    return { result: cluster ? { outcome: 'in_pool', clusterId: cluster.id } : { outcome: 'unreadable', reason: 'failed' } };
+  }
+  for (const id of boardIdsFromVacancyLink(link)) {
+    const cluster = resolvePoolVacancyCluster(engine, id);
+    if (cluster) return { result: { outcome: 'in_pool', clusterId: cluster.id } };
+  }
+  for (const address of catalogAddressesFromLink(link)) {
+    const cluster = engine.getActiveClusterByMemberKey(address);
+    if (cluster) return { result: { outcome: 'in_pool', clusterId: cluster.id } };
+  }
+  return undefined;
+}
+
 async function fromLink(deps: RouteDeps, candidateId: string, link: string, onTrace?: (trace: PageReadTrace) => void): Promise<LinkOutcome> {
   const poolId = poolIdFromVacancyLink(link);
   if (poolId) {
     const cluster = resolvePoolVacancyCluster(deps.multiSourceEngine, poolId);
     return { result: cluster ? { outcome: 'in_pool', clusterId: cluster.id } : { outcome: 'unreadable', reason: 'site_closed' } };
   }
+  const known = catalogOutcome(deps, link);
+  if (known) return known;
   const url = hostOf(link);
   if (url && isClosedSite(url)) return { result: { outcome: 'unreadable', reason: 'site_closed' } };
   const slot = takeLinkReadSlot(candidateId);

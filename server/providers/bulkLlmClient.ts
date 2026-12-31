@@ -43,6 +43,8 @@ export interface BulkLlmInput {
   patientVertex?: boolean;
   /** The model asked first after Vertex, ahead of the chain; one of `BULK_LANE_PINS`. */
   firstLane?: string;
+  /** The candidate opened this himself: the balance kept for candidates pays for it. */
+  forCandidate?: boolean;
   /** Only the answer of Vertex counts: when it gives none the call fails and nothing later is asked. */
   onlyVertex?: boolean;
   /**
@@ -357,7 +359,8 @@ export class BulkLlmClient {
     if (input.onlyVertex)
       throw new Error(`Vertex gave no answer: ${vertex?.failure ?? 'no_stage'}`);
     // Not an outage: no stage cools and the owner hears of it from the balance check.
-    if (this.ledger.heldForCandidates(input.task)) throw new BulkChannelUnavailable(BALANCE_RESERVE);
+    if (!input.forCandidate && this.ledger.heldForCandidates(input.task))
+      throw new BulkChannelUnavailable(BALANCE_RESERVE);
     let failure: BulkStageError | undefined;
     let rejected: Error | undefined;
     let asked = 0;

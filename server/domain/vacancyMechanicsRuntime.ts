@@ -18,6 +18,7 @@ import { assessVacancyFit, isSkillRequirement, sourcedRequirements, type Vacancy
 import { assessmentFailureLine, BACKUP_MODEL, createVacancyFitAssessor } from './vacancyFitAssessor';
 import { BULK_BUDGET_EXCEEDED, BulkChannelUnavailable, BulkInputTooLarge, type BulkLlmClient } from '../providers/bulkLlmClient';
 import { measuredBulkClient, type BulkCompletion } from './measuredBulkClient';
+import { ensureBalanceTable, heldForCandidates } from '../providers/openRouterReserve';
 import {
   addMassRecount, ensureMassRecountTable, massRecountAllowance, massRecountLimit, massRecountQueued, takeMassRecountSlot, utcDay,
   FIT_SHADOW_DAY_LIMIT, MASS_FIT_DAY_LIMIT, MASS_FIT_REFRESH_DAY_LIMIT, MASS_REQUIREMENTS_DAY_LIMIT, type MassRecountKind,
@@ -143,6 +144,7 @@ export class VacancyMechanicsRuntime {
     this.requirements = new SqliteVacancyRequirementsStore(this.database);
     this.fit = new SqliteVacancyFitStore(this.database, new SealedText(encryptionKey));
     ensureMassRecountTable(this.database);
+    ensureBalanceTable(this.database);
   }
   view(input: VacancyFitInput, { queueRequirements = true }: { readonly queueRequirements?: boolean } = {}): VacancyFitView {
     const extracted = this.requirements.getLatestOrLegacy(input.vacancyId, vacancyDescriptionHash(input.description));
@@ -193,6 +195,14 @@ export class VacancyMechanicsRuntime {
     try {
       writeBriefly(this.database, () =>
         this.requirements.enqueue({ vacancyId: input.vacancyId, description: input.description }, { titleStrategyPriority: SHOWN_PAGE_PRIORITY }));
+    } catch (error) {
+      if (!isSqliteBusy(error)) throw error;
+    }
+  }
+  /** The candidate reads the count of one card; a taken write lock leaves the mark to the next poll. */
+  cardOpened(input: VacancyFitInput): void {
+    try {
+      writeBriefly(this.database, () => this.fit.markOpened(input));
     } catch (error) {
       if (!isSqliteBusy(error)) throw error;
     }
@@ -253,7 +263,7 @@ export class VacancyMechanicsRuntime {
    * under the day's ceiling; a page or a card the candidate opened passes none.
    * B702: one short lock for the four writes; throws `SQLITE_BUSY`, the caller waits off the loop.
    */
-  enqueue(input: VacancyFitInput, options: FitEnqueueOptions & { readonly reviveSlot?: () => boolean; readonly retryUnanswered?: boolean; readonly explicit?: boolean } = {}) {
+  enqueue(input: VacancyFitInput, options: FitEnqueueOptions & { readonly reviveSlot?: () => boolean; readonly retryUnanswered?: boolean; readonly explicit?: boolean; readonly opened?: boolean } = {}) {
     const requirementInput = { vacancyId: input.vacancyId, description: input.description };
     return writeBriefly(this.database, () => {
       // This method is reached only by an explicit authenticated POST, never by the worker retry loop.
@@ -262,7 +272,9 @@ export class VacancyMechanicsRuntime {
       this.fit.retryFailed(input, undefined, options);
       if (this.lostItsResult(input) && (options.reviveSlot?.() ?? true)) this.fit.reviveCompleted(input, undefined, options);
       else if (options.retryUnanswered && this.unansweredNow(input)) this.fit.reviveCompleted(input, undefined, options);
-      return this.fit.enqueue(input, undefined, options);
+      const queued = this.fit.enqueue(input, undefined, options);
+      if (options.opened) this.fit.markOpened(input);
+      return queued;
     });
   }
   /**
@@ -311,14 +323,18 @@ export class VacancyMechanicsRuntime {
   close() { this.database.close(); }
 
   async runNext(rawClient: BulkLlmClient | null, workerId = 'vacancy-mechanics'): Promise<boolean> {
-    const client = rawClient ? measuredBulkClient(rawClient, () => this.stats) : null;
+    // 31.12: the last dollars of the balance count only the cards candidates open themselves.
+    const openedOnly = rawClient !== null && heldForCandidates(this.database, 'vacancy-fit');
+    const payer: BulkCompletion | null = openedOnly ? { complete: (request) => rawClient.complete({ ...request, forCandidate: true }) } : rawClient;
+    const client = payer ? measuredBulkClient(payer, () => this.stats) : null;
     const runId = workerDayRunId(workerId);
     // Work a candidate waits for first: shown-page labels, then a queued fit; the background
     // tail of requirements only when no fit is waiting (before, every fit paid one tail call).
-    const shown = await this.extractNextRequirements(client, runId, workerId, SHOWN_PAGE_PRIORITY);
+    const shown = !openedOnly && (await this.extractNextRequirements(client, runId, workerId, SHOWN_PAGE_PRIORITY));
     // B556 for the fit call too (01.11): no fit job is claimed for a call the budget would refuse.
     if (client && Date.now() < Math.max(this.budgetPausedUntil, this.channelPausedUntil)) return shown;
-    const job = this.fit.claim({ leaseMs: 300000 });
+    const job = this.fit.claim({ leaseMs: 300000, openedOnly });
+    if (!job && openedOnly) return false;
     if (!job) return shown || (await this.extractNextRequirements(client, runId, workerId, undefined, true));
     const extracted = shown;
     this.stats.claimed += 1;
@@ -330,7 +346,7 @@ export class VacancyMechanicsRuntime {
         // first, so on prod every one of 442 queued fits was deferred once (~90 min) before any finished.
         const dependency = this.requirements.enqueue(requirementsInput, { titleStrategyPriority: FIT_DEPENDENCY_PRIORITY, freshAt: Date.now() });
         if (dependency.state === 'queued') {
-          await this.extractNextRequirements(client, runId, workerId);
+          await this.extractNextRequirements(client, runId, workerId, openedOnly ? FIT_DEPENDENCY_PRIORITY : undefined);
           requirements = this.requirements.getLatest(job.input.vacancyId, vacancyDescriptionHash(job.input.description));
         }
       }

@@ -2681,6 +2681,7 @@
 "Письмо не собралось":["The cover letter wasn’t created"],\
 "Письмо не собралось.":["We couldn’t write the letter."],\
 "по вакансии":["same as job post"],\
+"Подготовить письмо":["Prepare a cover letter"],\
 "Правка не сохранилась":["The edit wasn’t saved"],\
 "Приложить общее резюме":["Attach general resume"],\
 "Проверьте письмо":["Review the letter"],\
@@ -2710,6 +2711,7 @@
 "Резюме, письмо и ответы":["Resume, letter, and answers"],\
 "Сопроводительное письмо":["Cover letter"],\
 "На основе резюме: {baseResume}":["Based on resume: ",["baseResume"]],\
+"Не подготовлено":["Not prepared yet"],\
 "Одобрено":["Approved"],\
 "Осталось одобрить письмо":["Approve the letter to continue"],\
 "Осталось одобрить письмо и резюме":["Approve the letter and resume to continue"],\
@@ -2717,6 +2719,7 @@
 "Письмо и резюме":["Cover letter and resume"],\
 "Резюме и письмо вставьте в форму на сайте":["Add your resume and letter to the form on the site"],\
 "Резюме под эту вакансию":["Resume for this job"],\
+"Сначала подготовим письмо":["First we’ll prepare the letter"],\
 "Закрыть":["Close"],\
 "{answered, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}":[["answered","plural",{"one":["#"," reply"],"other":["#"," replies"]}]],\
 "{interview, plural, other {# интервью}}":[["interview","plural",{"one":["#"," interview"],"other":["#"," interviews"]}]],\
@@ -5619,7 +5622,6 @@
 " · есть пропуски":[" · some gaps"],\
 " · подходит":[" · good fit"],\
 "Общее резюме, PDF":["General resume, PDF"],\
-"Подготовить письмо":["Prepare a cover letter"],\
 "Резюме hh.ru «{hhTitle}»{value}":["hh.ru resume “",["hhTitle"],"”",["value"]],\
 "Резюме hh.ru не выбрано":["No hh.ru resume selected"],\
 "ваши ожидания":["your target"],\

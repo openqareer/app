@@ -44,7 +44,7 @@ export async function registerVacancyFitRoutes(app: FastifyInstance, deps: Route
         const versionBump = view.state === 'refreshing' && (runtime.hasPreviousVersionResult?.(input) ?? false);
         const { refusal, ticket } = admitFitCalculation(deps, candidate.id, input, unanswered ? 'failed' : view.state, versionBump);
         if (refusal) return sendFitRefusal(reply, request, refusal);
-        const queued = await retryOnSqliteBusy(() => runtime.enqueue(input, { retryUnanswered: true, explicit: pressedRetry(request.body) })).then(
+        const queued = await retryOnSqliteBusy(() => runtime.enqueue(input, { retryUnanswered: true, explicit: pressedRetry(request.body), opened: true })).then(
           (result) => {
             if (result.status === 'failed') warnIfNotReleased(request, ticket.release());
             return result;
@@ -57,6 +57,7 @@ export async function registerVacancyFitRoutes(app: FastifyInstance, deps: Route
         );
         return reply.code(202).send({ data: { ...runtime.view(input), state: queued.status === 'failed' ? 'failed' : 'processing' } });
       }
+      if (view.state !== 'ready') runtime.cardOpened?.(input);
       return { data: await vacancyFitCitedView(deps, reply, candidate.id, view) };
     },
   });

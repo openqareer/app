@@ -358,6 +358,8 @@
       align-content: start;
       gap: var(--career-space-3);
       overflow-y: auto;
+      /* Обводка первого поля листа не режется верхним краем прокрутки. */
+      padding-block-start: var(--career-space-1);
       padding-block-end: var(--career-space-4);
     }
     /* Действие листа видно без прокрутки: полоса кнопок липнет к низу. */

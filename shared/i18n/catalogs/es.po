@@ -10736,6 +10736,10 @@ msgid "по вакансии"
 msgstr "como la oferta"
 
 #. js-lingui-explicit-id
+msgid "Подготовить письмо"
+msgstr "Preparar una carta de presentación"
+
+#. js-lingui-explicit-id
 msgid "Правка не сохранилась"
 msgstr "No se guardó la edición"
 
@@ -10852,6 +10856,10 @@ msgid "На основе резюме: {baseResume}"
 msgstr "Basado en el currículum: {baseResume}"
 
 #. js-lingui-explicit-id
+msgid "Не подготовлено"
+msgstr "Sin preparar"
+
+#. js-lingui-explicit-id
 msgid "Одобрено"
 msgstr "Aprobado"
 
@@ -10878,6 +10886,10 @@ msgstr "Añade tu currículum y tu carta al formulario del sitio"
 #. js-lingui-explicit-id
 msgid "Резюме под эту вакансию"
 msgstr "Currículum para esta oferta"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовим письмо"
+msgstr "Primero prepararemos la carta"
 
 #. js-lingui-explicit-id
 msgid "Закрыть"
@@ -22486,10 +22498,6 @@ msgstr " · encaja"
 #. js-lingui-explicit-id
 msgid "Общее резюме, PDF"
 msgstr "Currículum general, PDF"
-
-#. js-lingui-explicit-id
-msgid "Подготовить письмо"
-msgstr "Preparar una carta de presentación"
 
 #. js-lingui-explicit-id
 msgid "Резюме hh.ru «{hhTitle}»{value}"

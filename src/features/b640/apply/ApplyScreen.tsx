@@ -86,6 +86,7 @@ interface FlowProps {
   readonly held: boolean;
   readonly press: () => void;
   readonly cluster: ApplyCluster;
+  readonly pressed: boolean;
 }
 
 type ApplyCluster =
@@ -506,10 +507,10 @@ function useNamedHead(sources: Parameters<typeof buildHead>[0]): ApplyHead {
 }
 
 /** Состояние единого отклика: шаг, письмо, анкета и остаток откликов. */
-function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): FlowState {
+function useApplyFlow({ target, cluster, manual, press, pressed, ...rest }: FlowProps): FlowState {
   const { search } = useShell();
   const [step, setStep] = useState(() => parseStep(search, manual ? 'send' : 'letter'));
-  const { letter, variants, approvalPending, shownResume } = useApplyLetter(target.vacancyId);
+  const { letter, variants, approvalPending, shownResume } = useApplyLetter(target.vacancyId, pressed);
   const quota = useExhaustedQuota(letter);
   const questionnaire = useQuestionnaire(target.vacancyId);
   const ask = useSendAsk(questionnaire, setStep, press);
@@ -561,7 +562,7 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
 /** Шаг «Анкета»; форма сайта работодателя в приложении сначала читается (B787). */
 function FormBody({ body }: { readonly body: BodyProps }) {
   const { questionnaire, ask, ats } = body;
-  const kind = ats.apply?.state.kind;
+  const kind = ats.reads ? ats.apply?.state.kind : undefined;
   if (kind === 'reading') return <LoadingApply />;
   if (kind === 'read_failed' && ats.apply) {
     return <ReadFailed apply={ats.apply} url={body.head.url} />;
@@ -573,7 +574,7 @@ function FormBody({ body }: { readonly body: BodyProps }) {
       form={questionnaire.form}
       visibility={ask.visibility}
       rejected={ats.apply ? { host: ats.apply.host, answers: ats.apply.rejected } : undefined}
-      viaApp={kind ? (canSendAts(kind) ? 'open' : 'locked') : undefined}
+      viaApp={ats.apply ? (!kind || canSendAts(kind) ? 'open' : 'locked') : undefined}
       onSend={ask.sendWithForm}
     />
   );
@@ -644,12 +645,12 @@ function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: 
     resumeOk: body.resumeOk,
     resume: body.resume,
     resumeSeen: body.resumeSeen,
-    onSite: Boolean(body.manual ?? body.ats.apply),
+    ...{ onSite: Boolean(body.manual ?? body.ats.apply), viaApp: body.ats.apply !== null },
     inline,
     ...siteLink(body, onHh, url),
     ...{ sentNote: body.sentNote, ...(onHh && vpn ? { hold: <HhVpnLine /> } : {}) },
     onApply: body.onLetterSend,
-    hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
+    hasForm: Boolean(flow.questionnaire.form ?? (body.ats.reads && body.ats.apply)),
     formFailed: body.ats.apply?.state.kind === 'read_failed',
     facts: (
       <LetterFacts
@@ -769,14 +770,11 @@ function WithManual({
   target,
   cluster,
   early,
-}: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press'> & {
+}: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press' | 'pressed'> & {
   readonly early?: TakeEarlyRead;
 }) {
-  const { manual, queue, declined, held, press } = useManualApply(
-    target,
-    applyRoute({ application: target.application, cluster }).source,
-    early,
-  );
+  const source = applyRoute({ application: target.application, cluster }).source;
+  const { manual, queue, declined, held, ...pressing } = useManualApply(target, source, early);
   if (manual === 'loading') {
     return (
       <Pending loading fallbacks={textsOf({ target, cluster })}>
@@ -792,7 +790,7 @@ function WithManual({
       queue={queue}
       declined={declined}
       held={held}
-      press={press}
+      {...pressing}
     />
   );
 }
