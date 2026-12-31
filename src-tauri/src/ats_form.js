@@ -1228,6 +1228,7 @@
         limits: limitsOf(node, kind),
         link: kind === 'checkbox' ? linkOf(node) : null,
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
+        links: kind === 'checkbox' ? linksOf(node).map(function (link) { return link.href; }) : [],
         question: questionNumber(form, node, asked),
       });
     });

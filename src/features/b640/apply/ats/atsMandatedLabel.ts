@@ -131,16 +131,24 @@ function isRulesPage(url: URL): boolean {
   return RULES_SEGMENT.test(last) && parts.slice(0, -1).every((part) => NEUTRAL_SEGMENT.test(part));
 }
 
-/** Подпись называет документ, а ссылка ведёт на другие обязательства: решает кандидат. */
-export function leadsToOtherDuty(link: string | null): boolean {
-  if (!link || !URL.canParse(link)) return false;
-  const { pathname, search, hash } = new URL(link);
+/** Адрес говорит о другом обязательстве путём или поддоменом; имя самой компании в домене не в счёт. */
+function isOtherDuty(link: string): boolean {
+  if (!URL.canParse(link)) return false;
+  const { hostname, pathname, search, hash } = new URL(link);
+  const labels = hostname.slice(0, -siteOf(hostname).length).split('.').filter(Boolean);
+  if (labels.some((label) => STAFF_LABEL.test(label) || OTHER_DUTY.test(label))) return true;
   try {
     return OTHER_DUTY.test(decodeURIComponent(pathname + search + hash));
   } catch {
     return true;
   }
 }
+
+/** Подпись называет документ, а хоть одна ссылка у неё ведёт на другие обязательства: решает кандидат. */
+export const leadsToOtherDuty = (field: {
+  readonly link?: string | null;
+  readonly links?: readonly string[];
+}): boolean => [field.link, ...(field.links ?? [])].some((link) => Boolean(link) && isOtherDuty(link!));
 
 /** Ссылка ведёт на правила или политику площадки, где стоит форма, либо самого работодателя. */
 export function linksToRules(link: string | null, host: string, employer: string): boolean {

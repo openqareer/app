@@ -1,5 +1,6 @@
 import type { AtsEntry, AtsField, AtsFile, AtsOption } from './atsFormTypes';
 import { identityOf, type IdentityFacts } from './atsIdentity';
+import { leadsToOtherDuty } from './atsMandatedLabel';
 import { isOwnProcessingLabel } from './atsOwnConsent';
 
 /**
@@ -87,6 +88,7 @@ export const isOwnProcessing = (field: AtsField): boolean =>
   field.kind === 'checkbox' &&
   field.required &&
   categoryOf(field) === 'processing' &&
+  !leadsToOtherDuty(field) &&
   (isOwnProcessingLabel(field.label) ||
     field.isPolicyMandated === true ||
     field.namesEmployer === true);

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { isOwnProcessing } from '../../src/features/b640/apply/ats/atsFieldPlan';
 import { formOf } from '../../src/features/b640/apply/ats/atsRun';
 import type { FormAnswers } from '../../shared/formAnswers';
 import type { AtsField, AtsFormReport } from '../../src/features/b640/apply/ats/atsFormTypes';
@@ -106,5 +107,25 @@ describe('B1012: согласие не шире своей подписи', () =
     expect(ticked(text, 'Globex')).toBe(false);
     expect(ticked(`${text} You also agree to join our talent pool.`, employer)).toBe(false);
     expect(ticked(text.replace(employer, `${employer} and its partners`), employer)).toBe(false);
+  });
+
+  /** Приложение поставит галочку хоть одним из путей: по поручению или как согласие на обработку. */
+  const ticks = (text: string): boolean =>
+    fieldsOf(box(text)).some((field) => Boolean(field.mandated) || isOwnProcessing(field));
+  const link = (href: string, text: string) => `<a href="${href}">${text}</a>`;
+
+  it('ссылка на другие обязательства отдаёт кандидату и галочку об обработке данных', () => {
+    expect(ticks(`I consent to the processing of my personal data in accordance with the ${link('/legal/arbitration-agreement', 'privacy policy')}`)).toBe(false);
+    expect(ticks(`I consent to the processing of my personal data in accordance with the ${link('/privacy', 'privacy policy')}`)).toBe(true);
+  });
+
+  it('проверяются все ссылки подписи, а не первая', () => {
+    expect(ticks(`I agree to the ${link('/privacy', 'privacy policy')} and ${link('/arbitration-agreement', 'terms of service')}`)).toBe(false);
+    expect(ticks(`I agree to the ${link('/privacy', 'privacy policy')} and ${link('/terms', 'terms of service')}`)).toBe(true);
+  });
+
+  it('обязательство в имени поддомена тоже видно, а название компании в домене не мешает', () => {
+    expect(ticks(`I agree to the ${link('https://arbitration.acme.com/terms', 'terms of service')}`)).toBe(false);
+    expect(ticks(`I agree to the ${link('https://bond-nda.com/terms', 'terms of service')}`)).toBe(true);
   });
 });

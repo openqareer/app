@@ -121,7 +121,7 @@ function mandateOf(
   if (field.kind === 'text' && signsTruth(field.label))
     return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
   // Вокруг радио, списка и «да/нет» текст страницы не читается: такое согласие остаётся кандидату.
-  if (field.kind !== 'checkbox' || leadsToOtherDuty(field.link)) return {};
+  if (field.kind !== 'checkbox' || leadsToOtherDuty(field)) return {};
   if (isEmployerTemplate(field.label, employer)) return { mandated: 'processing' };
   const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
   const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);

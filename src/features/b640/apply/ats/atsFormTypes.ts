@@ -43,6 +43,8 @@ export interface AtsField {
   readonly link: string | null;
   /** У галочки ссылки на разные страницы. */
   readonly manyLinks?: boolean;
+  /** Все ссылки у галочки: другие обязательства ищутся в каждой. */
+  readonly links?: readonly string[];
   /** Галочка говорит об обработке данных самим работодателем этой вакансии и называет его. */
   readonly namesEmployer?: true;
   /** Галочка только о политике конфиденциальности, и поручение кандидата её называет. */
