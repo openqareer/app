@@ -47,7 +47,11 @@ export function startOwnVacancyComparison(deps: RouteDeps, candidateId: string, 
   if (input.requirements.length === 0 || !runtime) return;
   const { refusal, ticket } = admitFitCalculation(deps, candidateId, input, 'not_requested');
   if (refusal) return;
-  enqueueTicketed(ticket, () => runtime.fit.enqueue(input));
+  enqueueTicketed(ticket, () => {
+    const queued = runtime.fit.enqueue(input);
+    runtime.fit.markOpened(input);
+    return queued;
+  });
 }
 
 /** Дата обновления, если расчёты этого периода исчерпаны (биллинг включён); иначе `null`. */
