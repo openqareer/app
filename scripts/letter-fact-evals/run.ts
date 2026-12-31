@@ -7,6 +7,8 @@ import { createLetterFactChecker } from '../../server/providers/letterFactChecke
 import { readOpenRouterKey } from '../coach-evals/liveClients';
 import { FRESH_BROKEN, FRESH_LETTERS } from './fresh';
 import { HELD_BROKEN, HELD_LETTERS } from './heldOut';
+import { MEASURE_BROKEN } from './measure';
+import { SILENT_BROKEN } from './silent';
 import { BROKEN, LETTERS, type BrokenLetter, type Letter } from './letters';
 import { writtenLetters } from './written';
 
@@ -49,6 +51,8 @@ const SETS = {
   own: async () => [LETTERS, BROKEN] as const,
   held: async () => [HELD_LETTERS, HELD_BROKEN] as const,
   fresh: async () => [FRESH_LETTERS, FRESH_BROKEN] as const,
+  silent: async () => [[], SILENT_BROKEN] as const,
+  measure: async () => [[], MEASURE_BROKEN] as const,
   written: async () => [await writtenLetters(), []] as const,
 };
 const [letters, broken] = await SETS[(process.argv[3] ?? 'own') as keyof typeof SETS]();

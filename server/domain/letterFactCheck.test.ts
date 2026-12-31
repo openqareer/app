@@ -27,8 +27,16 @@ const verdict = (letter: string, ...claims: readonly (readonly Claim[])[]) =>
 describe('B1012: сверка письма с профилем', () => {
   it('сроки мест и всей работы считает сервер', () => {
     const { profile } = input('Здравствуйте.');
-    expect(profile[0]?.text).toContain('(4.0 years)');
+    expect(profile[0]?.text).toContain('4.0 years)');
     expect(profile.at(-1)?.text).toBe('Total length of all work: 6.0 years');
+  });
+
+  it('последнее место отмечает сервер, одновременных нынешних может быть два', () => {
+    const { profile } = input('Здравствуйте.');
+    expect(profile[0]?.text).toMatch(/\(latest job, 4\.0 years\)$/u);
+    expect(profile[3]?.text).toMatch(/\(earlier job, 2\.0 years\)$/u);
+    const both = letterFactInput('## CIO · Acme · 2020-01 — now\n## Founder · Own · 2025-01 — now', 'Hello.', { now: NOW });
+    expect(both.profile.filter(({ text }) => text.includes('latest job'))).toHaveLength(2);
   });
 
   it('имя кандидата в модель не уходит', () => {
@@ -64,6 +72,19 @@ describe('B1012: сверка письма с профилем', () => {
 
   it.each(['Буду рад обсудить задачи.', 'My resume is attached.', 'Вы ищете руководителя проектов.', 'I would be glad to work with you.', 'I would start by listening to your ten largest accounts.'])('не о работе кандидата: %s', (letter) => {
     expect(verdict(letter, [])).toEqual({ kind: 'true' });
+  });
+
+  it('общий стаж не подтверждает срок в одной компании', () => {
+    const claim = { text: 'Шесть лет на Северном заводе', ok: true };
+    expect(verdict('Шесть лет на Северном заводе.', [{ ...claim, lines: [1, 6] }]).kind).toBe('missing');
+    expect(verdict('Шесть лет в проектах.', [{ text: 'Шесть лет в проектах', lines: [6], ok: true }]).kind).toBe('true');
+  });
+
+  it('заместитель директора — не директор', () => {
+    const own = letterFactInput('Финансовый директор\n## Заместитель финансового директора | Завод | 2020-01 — now', 'Работаю финансовым директором.', { now: NOW });
+    const said = (text: string) => letterFactVerdict(answer([{ text, lines: [2], ok: true }]), { ...own, letter: [{ n: 1, text }] }).kind;
+    expect(said('Работаю финансовым директором')).toBe('missing');
+    expect(said('Работаю заместителем финансового директора')).toBe('true');
   });
 
   it('число профиля словами проходит', () => {
