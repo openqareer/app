@@ -47,7 +47,7 @@ export interface WaitingByHand {
 
 /** Площадки, где последнее нажатие за кандидатом: отклик готовится и сразу встаёт в его очередь. */
 export interface ByHandPorts {
-  readonly isFor: (vacancy: AutoApplyVacancy) => boolean;
+  readonly isFor: (candidateId: string, vacancy: AutoApplyVacancy) => boolean;
   readonly waiting: (candidateId: string) => WaitingByHand;
   readonly handOver: (candidateId: string, vacancy: AutoApplyVacancy, applicationId: string, now: Date) => boolean;
 }
@@ -253,13 +253,13 @@ function startPass(ports: AutoApplyFillPorts, rule: Rule, now: Date): Pass {
   return { closed, added: [], byHandRoom: byHandRoom(ports, rule, waiting), written: 0, asked: 0 };
 }
 
-const isByHand = ({ byHand }: AutoApplyFillPorts, vacancy: AutoApplyVacancy): boolean =>
-  vacancy.platform === 'site' && byHand?.isFor(vacancy) === true;
+const isByHand = ({ byHand }: AutoApplyFillPorts, candidateId: string, vacancy: AutoApplyVacancy): boolean =>
+  vacancy.platform === 'site' && byHand?.isFor(candidateId, vacancy) === true;
 
 /** Подходит правилу, место для неё есть, и ею ещё никто не занят. */
 function isWanted(ports: AutoApplyFillPorts, { candidateId, settings }: Rule, room: Room, pass: Pass, vacancy: AutoApplyVacancy): boolean {
   const { platform, fit } = vacancy;
-  const left = isByHand(ports, vacancy)
+  const left = isByHand(ports, candidateId, vacancy)
     ? pass.byHandRoom
     : (room[platform] ?? 0) - pass.added.filter((one) => one === platform).length;
   if (left <= 0 || fit === null || fit < autoApplyMinimumFit(settings.rules.minimumMatchPercent)) return false;
@@ -271,13 +271,13 @@ function isWanted(ports: AutoApplyFillPorts, { candidateId, settings }: Rule, ro
 /** Вакансия открыта, и её форма не спросит того, что знает только кандидат. */
 async function goesFurther(ports: AutoApplyFillPorts, candidateId: string, pass: Pass, vacancy: AutoApplyVacancy): Promise<boolean> {
   // Форму, которую дозаполняет кандидат, заранее не читаем.
-  const readsForm = vacancy.platform === 'site' && !isByHand(ports, vacancy);
+  const readsForm = vacancy.platform === 'site' && !isByHand(ports, candidateId, vacancy);
   // Чтение формы письма не тратит, но и площадки за один проход все сразу не читаются.
   if (readsForm && (pass.asked >= AUTO_APPLY_FORMS_PER_PASS || ports.isFormPaused?.(vacancy))) return false;
   if (readsForm) pass.asked += 1;
   else pass.written += 1;
   if (await ports.isGone?.(vacancy.clusterId)) return false;
-  if (isByHand(ports, vacancy)) return true;
+  if (isByHand(ports, candidateId, vacancy)) return true;
   if (await ports.asksCandidate?.(candidateId, vacancy)) return false;
   if (readsForm) pass.written += 1;
   return true;
@@ -285,7 +285,7 @@ async function goesFurther(ports: AutoApplyFillPorts, candidateId: string, pass:
 
 /** Письмо готово: отклик встаёт в автоотклики или сразу в очередь кандидата. */
 function putInQueue(ports: AutoApplyFillPorts, rule: Rule, pass: Pass, vacancy: AutoApplyVacancy, letter: string, now: Date): void {
-  if (isByHand(ports, vacancy)) {
+  if (isByHand(ports, rule.candidateId, vacancy)) {
     const applicationId = ports.saveCard(rule.candidateId, vacancy);
     if (!applicationId || !ports.byHand?.handOver(rule.candidateId, vacancy, applicationId, now)) return;
     pass.byHandRoom -= 1;

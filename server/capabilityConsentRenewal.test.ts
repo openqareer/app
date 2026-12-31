@@ -12,7 +12,7 @@ import { SqliteCandidateAutomationRepository } from './candidate/sqliteCandidate
 import { SqliteCandidateStore } from './data/sqliteCandidateStore';
 
 const CAPABILITY = 'actions_on_behalf';
-const CURRENT = 'actions_on_behalf-v1.3';
+const CURRENT = 'actions_on_behalf-v1.4';
 const version = (short: string) => `${CAPABILITY}-${short}`;
 
 describe('«Обновить согласие» на отклики', () => {
@@ -78,14 +78,14 @@ describe('«Обновить согласие» на отклики', () => {
       .filter((item) => item.revokedAt === null)
       .map((item) => item.versionId);
 
-  it.each(['v1.0', 'v1.1', 'v1.2'])('%s заменяется действующей редакцией', async (short) => {
+  it.each(['v1.0', 'v1.1', 'v1.2', 'v1.3'])('%s заменяется действующей редакцией', async (short) => {
     accept(short);
     expect((await renew()).statusCode).toBe(200);
     expect(active()).toEqual([CURRENT]);
   });
 
-  it('v1.3 остаётся одной записью', async () => {
-    accept('v1.3');
+  it('v1.4 остаётся одной записью', async () => {
+    accept('v1.4');
     expect((await renew()).statusCode).toBe(200);
     expect(consents.listConsents(userId, CAPABILITY)).toHaveLength(1);
   });
@@ -128,10 +128,11 @@ describe('«Обновить согласие» на отклики', () => {
   });
 
   it.each([
-    ['включённые', true],
-    ['выключенные', false],
-  ])('v1.2: %s автоотклики остаются как были', async (_name, enabled) => {
-    accept('v1.2');
+    ['v1.2', true],
+    ['v1.2', false],
+    ['v1.3', true],
+  ])('%s, автоотклики включены: %s — остаются как были', async (short, enabled) => {
+    accept(short);
     const before = autoApply(enabled);
     expect((await renew()).statusCode).toBe(200);
     expect(automation.getSettings(candidateId)).toEqual(before);

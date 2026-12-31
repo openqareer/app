@@ -25,7 +25,7 @@ export const DISCLAIMER_EN: readonly LegalSection[] = [
     blocks: [
       {
         kind: 'paragraph',
-        text: `The service does not act in the candidate's accounts on platforms without the candidate's confirmation in the interface. Connection is performed in the desktop application through a browser session that the candidate opens themselves.`,
+        text: `The service does not act in the candidate's accounts on platforms without the candidate's confirmation or instruction given in the interface. Connection is performed in the desktop application through a browser session that the candidate opens themselves.`,
       },
       {
         kind: 'paragraph',

@@ -1,3 +1,4 @@
+import type { MandatedLabel } from './atsMandatedLabel';
 import type { NumberLimits } from '../../../../../shared/questionnaireNumber';
 
 /** B787: форма работодателя, как её прочитало настольное приложение (src-tauri/src/ats_form.js). */
@@ -39,10 +40,16 @@ export interface AtsField {
   readonly limits?: NumberLimits | null;
   /** Ссылка из подписи галочки: обычно политика работодателя. */
   readonly link: string | null;
+  /** У галочки ссылки на разные страницы. */
+  readonly manyLinks?: boolean;
   /** Галочка говорит об обработке данных самим работодателем этой вакансии и называет его. */
   readonly namesEmployer?: true;
   /** Галочка только о политике конфиденциальности, и поручение кандидата её называет. */
   readonly isPolicyMandated?: true;
+  /** B1012: обязательная галочка из названных в поручении v1.4: правила, данные, верность сведений. */
+  readonly mandated?: MandatedLabel;
+  /** Рядом или на следующих страницах уходит письмо: верность сведений без кандидата не подтверждается. */
+  readonly isBesideLetter?: true;
   /** Номер вопроса на самой доске (Teamtailor): тот же, что на её открытой странице. */
   readonly question?: string | null;
 }

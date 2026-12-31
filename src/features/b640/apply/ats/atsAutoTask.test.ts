@@ -116,6 +116,12 @@ describe('B922: автоотклик через форму работодате�
     expect(from.close).toHaveBeenCalledTimes(1);
   });
 
+  it.each([true, undefined] as const)('B1012: сверка письма доходит до формы: %s', async (isLetterFactual) => {
+    const from = sources();
+    await sendSiteTask({ ...TASK, ...(isLetterFactual ? { isLetterFactual } : {}) }, async () => true, from);
+    expect((from.send.mock.calls[0]![1] as { isLetterFactual?: true }).isLetterFactual).toBe(isLetterFactual);
+  });
+
   it('последняя проверка сервера не разрешила: кнопка не нажата', async () => {
     const from = sources();
     expect(await sendSiteTask(TASK, async () => false, from)).toEqual(NOT_SENT('not_started'));

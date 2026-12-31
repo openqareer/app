@@ -455,7 +455,7 @@ describe('площадки, где кнопку нажимает кандида�
     const handed: { id: string; company: string }[] = [];
     const harness = setup(vacancies, mode, {
       byHand: {
-        isFor: ({ targetUrl }) => targetUrl.includes('.bamboohr.com'),
+        isFor: (_candidateId, { targetUrl }) => targetUrl.includes('.bamboohr.com'),
         waiting: () => ({ companies: handed.map(({ company }) => company), free: free - handed.length }),
         handOver: (_candidateId, { clusterId, company }) => handed.push({ id: clusterId, company }) > 0,
       },

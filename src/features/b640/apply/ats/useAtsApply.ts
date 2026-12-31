@@ -304,7 +304,7 @@ async function sendNow(core: Core, open: () => Promise<void>): Promise<void> {
   let result: AtsRunResult = { kind: 'failed' };
   let isTaken = false;
   try {
-    if (!(await mandateAccepted())) return show({ kind: 'mandate' });
+    if (!(await mandateAccepted(current.form.scope))) return show({ kind: 'mandate' });
     const taken = await takeFromAutoApply(vacancyId, core.repeat.current);
     if (taken === 'sent' || taken === 'unknown') {
       core.dropSession();

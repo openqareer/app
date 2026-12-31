@@ -54,6 +54,14 @@ describe('запись согласия в карточке отклика', () 
       expect(text).not.toContain(hidden);
   });
 
+  it.each([
+    ['I agree to the terms and conditions', 'Согласие с условиями сайта'],
+    ['I certify that the information provided is true', 'Подтверждение сведений'],
+    [ENTRY.checkboxText, 'Согласие на обработку данных'],
+  ])('название говорит, что подтверждено: %s', (checkboxText, title) => {
+    expect(open({ checkboxText }).querySelector('h2')?.textContent).toBe(title);
+  });
+
   it('подпись, равная тексту согласия, не повторяется', () => {
     expect(open({ checkboxLabel: ` ${ENTRY.checkboxText} ` }).textContent).not.toContain('Подпись у галочки');
   });

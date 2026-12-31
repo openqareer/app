@@ -19,6 +19,8 @@ import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './a
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
+import { NO_SCOPE, type MandateScope } from './atsMandate';
+import { isBareTermsLabel, linksToRules, mandatedLabel } from './atsMandatedLabel';
 import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
@@ -39,8 +41,8 @@ export interface AtsForm {
   readonly step: 'next' | 'submit';
   /** Согласия, поставленные на текущей странице и ещё не записанные. */
   readonly consents: readonly AtsConsentRecord[];
-  /** Принятое поручение называет политику конфиденциальности работодателя. */
-  readonly hasPolicyMandate?: boolean;
+  /** Какие галочки называет принятое поручение. */
+  readonly scope?: MandateScope;
   /** Кандидат знает, что поля для письма в форме нет. */
   readonly isLetterless?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
@@ -102,21 +104,39 @@ const manual = (reason: ManualApplyReason, host: string): AtsManual => ({
   host,
 });
 
+/** B1012: что поручено подтвердить этой обязательной галочкой. */
+function mandateOf(
+  field: AtsField,
+  hasLetter: boolean,
+  host: string,
+  employer: string,
+): Pick<AtsField, 'mandated' | 'isBesideLetter'> {
+  if (!field.required) return {};
+  const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
+  const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
+  if (!mandated) return {};
+  return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };
+}
+
 /** Прочитанная страница: форма — или почему её отправляет кандидат сам. */
 export function formOf(
   report: AtsFormReport,
   fallbackHost: string,
   employer: string,
   before?: AtsForm,
-  hasPolicyMandate = before?.hasPolicyMandate === true,
+  scope = before?.scope ?? NO_SCOPE,
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
+  // Что попросят следующие страницы, ещё не видно: письмо может оказаться там.
+  const hasLetter =
+    report.form.step === 'next' || takesLetter([...(before?.passed ?? []), ...(report.form.fields ?? [])]);
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
-    ...(hasPolicyMandate && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+    ...(scope.policy && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+    ...(scope.terms ? mandateOf(field, hasLetter, host, employer) : {}),
   }));
   const form: AtsForm = {
     adapter: report.adapter,
@@ -125,7 +145,7 @@ export function formOf(
     passed: before?.passed ?? [],
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
-    ...(hasPolicyMandate ? { hasPolicyMandate } : {}),
+    ...(scope.policy ? { scope } : {}),
     ...(before?.isLetterless ? { isLetterless: true as const } : {}),
     recorded: before?.recorded ?? [],
   };
@@ -160,6 +180,7 @@ export interface AtsRunInput {
   readonly draft: AnswerDraft;
   /** B922: отклик по правилам кандидата, без его нажатия. */
   readonly automatic?: true;
+  readonly isLetterFactual?: true;
   readonly now: () => Date;
 }
 
@@ -365,6 +386,7 @@ async function fillPage(
     mandateAccepted: true,
     now: input.now(),
     automatic: input.automatic,
+    isLetterFactual: input.isLetterFactual,
   };
   const place = letterFilePlace(form);
   if (place && input.letter.trim() && !(input.letterFile && acceptsPdf(place)))

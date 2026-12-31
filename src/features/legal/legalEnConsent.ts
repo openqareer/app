@@ -109,6 +109,14 @@ export const CONSENT_EN: readonly LegalSection[] = [
             `Germany, China, the Netherlands`,
             `the same data as for text processing, if my request is processed by a contractor in these countries`,
           ],
+          [
+            `Germany and the USA: servers of the operator`,
+            `IP address, website address and time of connection, for connecting the application to LinkedIn`,
+          ],
+          [
+            `Germany: server of the operator`,
+            `IP address, website address and time of connection, for connecting the application to employers' websites`,
+          ],
         ],
       },
       {

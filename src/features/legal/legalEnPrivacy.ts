@@ -157,6 +157,10 @@ export const PRIVACY_EN: readonly LegalSection[] = [
         kind: 'paragraph',
         text: `The operator stores only the profile information that the user has imported into the service, and a service record of the fact and time of connection.`,
       },
+      {
+        kind: 'paragraph',
+        text: `The desktop application may connect to LinkedIn through the operator's servers in Germany and the USA, and to employers' websites through the operator's server in Germany. The contents of secure pages, application forms and passwords are not visible to these servers. Your IP address, the website address and the time of connection are visible.`,
+      },
     ],
   },
   {
@@ -274,6 +278,14 @@ export const PRIVACY_EN: readonly LegalSection[] = [
           [
             `Germany, China, the Netherlands`,
             `the same data as for text processing providers, if the user's request is processed by a contractor in these countries`,
+          ],
+          [
+            `Germany and the USA: servers of the operator`,
+            `IP address, website address and time of connection, for connecting the application to LinkedIn`,
+          ],
+          [
+            `Germany: server of the operator`,
+            `IP address, website address and time of connection, for connecting the application to employers' websites`,
           ],
         ],
       },

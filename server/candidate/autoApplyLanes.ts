@@ -298,6 +298,8 @@ class SiteLane extends ReceiptLane implements AutoApplyLane {
       url,
       company: payload.company,
       letter: payload.letterText,
+      // B1012: под письмом, которое кандидат не одобрял, верность сведений подтверждает он сам.
+      ...(payload.approvalType === 'candidate' ? { isLetterFactual: true as const } : {}),
       resume,
     };
   }

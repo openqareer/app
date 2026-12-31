@@ -12,6 +12,8 @@ const FOR_THIS =
  * её кандидату. Правило одно и для автоотклика, и для отклика по нажатию.
  */
 const OWN_PROCESSING_LABELS: readonly RegExp[] = [
+  // Pinpoint: одна и та же подпись у всех его форм.
+  '(?:\\(required\\) ?)?allow us to process your personal (?:information|data)',
   `i (?:hereby )?(?:agree to|consent to|give my consent to|accept) the (?:processing|collection and processing) of ${DATA}${FOR_THIS}(?: (?:in accordance with|according to|as described in) ${POLICY})?`,
   `(?:я )?(?:даю (?:сво[её] )?согласие|согласен|согласна|согласен ?\\(на\\)|согласен ?\\(согласна\\)|согласен ?/ ?согласна|соглашаюсь|согласие) на обработку (?:моих |своих )?персональных данных(?: для рассмотрения (?:моего |этого )?отклика)?(?: (?:в соответствии с|согласно) (?:${POLICY_RU}|${LAW_RU}))?`,
 ].map((pattern) => new RegExp(`^${pattern}$`, 'iu'));

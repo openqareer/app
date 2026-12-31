@@ -94,8 +94,8 @@ afterEach(() => {
 describe('«Обновить согласие» в строке «Отклики»', () => {
   it.each([
     ['не дано', []],
-    ['v1.3', accepted('v1.3')],
-    ['v1.3, а следом v1.2 из старого приложения', accepted('v1.3', 'v1.2')],
+    ['v1.4', accepted('v1.4')],
+    ['v1.4, а следом v1.2 из старого приложения', accepted('v1.4', 'v1.2')],
     ['v1.1 отозвана', revoked('v1.1')],
     ['v1.2 отозвана', revoked('v1.2')],
     ['редакция новее этой страницы', accepted('v9.9')],
@@ -115,7 +115,7 @@ describe('«Обновить согласие» в строке «Отклики
     expect(root.querySelectorAll('.set-renew')).toHaveLength(1);
   });
 
-  it.each(['v1.0', 'v1.1', 'v1.2'])('действует %s: согласие можно обновить', async (version) => {
+  it.each(['v1.0', 'v1.1', 'v1.2', 'v1.3'])('действует %s: согласие можно обновить', async (version) => {
     api.consents.mockResolvedValue(accepted(version));
     expect(renew(await open())).not.toBeNull();
   });
@@ -128,7 +128,7 @@ describe('«Обновить согласие» в строке «Отклики
     await settle();
     expect(api.grant).toHaveBeenCalledExactlyOnceWith(
       'actions_on_behalf',
-      'actions_on_behalf-v1.3',
+      'actions_on_behalf-v1.4',
       { renew: false },
     );
   });
@@ -138,16 +138,16 @@ describe('«Обновить согласие» в строке «Отклики
     const root = await open();
     act(() => click(renew(root)));
     const dialog = document.querySelector('.pf-dialog')!;
-    expect(dialog.textContent).toContain('согласие с политикой конфиденциальности работодателя');
+    expect(dialog.textContent).toContain('правилами и условиями сайта');
     expect(api.grant).not.toHaveBeenCalled();
 
-    api.consents.mockResolvedValue(accepted('v1.2', 'v1.3'));
+    api.consents.mockResolvedValue(accepted('v1.2', 'v1.4'));
     act(() => click(button(dialog, 'Дать согласие')));
     await settle();
     await settle();
     expect(api.grant).toHaveBeenCalledExactlyOnceWith(
       'actions_on_behalf',
-      'actions_on_behalf-v1.3',
+      'actions_on_behalf-v1.4',
       { renew: true },
     );
     expect(api.revoke).not.toHaveBeenCalled();

@@ -6,7 +6,7 @@ import { isCoverLetterFile, isResumeFile } from './atsFieldPlan';
 import type { AtsConfirmation, AtsFile, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
 import { withKnownOptions } from './atsKnownOptions';
-import { hasApplyMandate, hasPolicyMandate } from './atsMandate';
+import { hasApplyMandate, mandateScope, NO_SCOPE, type MandateScope } from './atsMandate';
 import {
   allFields,
   formOf,
@@ -138,7 +138,7 @@ export async function readFormAt(
   try {
     const report = await desktop.openAtsForm(vacancyId, address.url);
     if (!report) throw new Error('ats_no_answer');
-    const form = formOf(report, address.host, employer, undefined, hasPolicyMandate(accepted));
+    const form = formOf(report, address.host, employer, undefined, mandateScope(accepted));
     if ('kind' in form) return form;
     // До поручения на отклик данные кандидата на сайте работодателя не набираются.
     if (!hasApplyMandate(accepted)) return { kind: 'form', form, facts };
@@ -186,8 +186,11 @@ async function acceptedVersions(): Promise<readonly string[]> {
   return consents.filter((item) => item.revokedAt === null).map((item) => item.versionId);
 }
 
-export async function mandateAccepted(): Promise<boolean> {
-  return hasApplyMandate(await acceptedVersions());
+/** Поручение действует и сейчас разрешает всё, что разрешало при чтении формы. */
+export async function mandateAccepted(read: MandateScope = NO_SCOPE): Promise<boolean> {
+  const accepted = await acceptedVersions();
+  const now = mandateScope(accepted);
+  return hasApplyMandate(accepted) && (now.terms || !read.terms) && (now.policy || !read.policy);
 }
 
 export interface AtsSendInput {
@@ -198,6 +201,8 @@ export interface AtsSendInput {
   readonly draft: AnswerDraft;
   /** B922: отклик без нажатия кандидата; без файла резюме он не отправляется. */
   readonly automatic?: true;
+  /** B1012: письмо автоотклика сверено с профилем. */
+  readonly isLetterFactual?: true;
 }
 
 /** Заполнить открытую форму и нажать её кнопку. */
@@ -207,7 +212,7 @@ const nameOf = (resume: AtsFile | null, facts: IdentityFacts): string =>
 
 export async function sendSession(
   { form, facts }: AtsSession,
-  { vacancyId, employer, approved, letterText, draft, automatic }: AtsSendInput,
+  { vacancyId, employer, approved, letterText, draft, automatic, isLetterFactual }: AtsSendInput,
   deps: AtsRunDeps = ATS_DEPS,
 ): Promise<AtsRunResult> {
   // Teamtailor дорисовывает поле файла позже, а у формы в несколько страниц оно бывает дальше.
@@ -235,6 +240,7 @@ export async function sendSession(
     letterFile,
     draft,
     ...(automatic ? { automatic } : {}),
+    ...(isLetterFactual ? { isLetterFactual } : {}),
     now: () => new Date(),
   };
   return runAtsForm(form, input, deps);
