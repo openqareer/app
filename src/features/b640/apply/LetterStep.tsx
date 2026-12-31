@@ -8,6 +8,8 @@ import type { LetterVariantsState } from './useLetterVariants';
 import { VariantButton, VariantSwitch } from './VariantControls';
 import { InlineApply, WideApplyView } from './inlineApply';
 import { InlineLetterActions, InlineLetterHead } from './InlineLetter';
+import { LetterFactsNote } from './LetterFactsNote';
+import { useLetterFacts } from './useLetterFacts';
 import {
   COLD_RECIPIENT,
   recipientOptions,
@@ -447,6 +449,42 @@ interface EmployerLetterProps extends LetterStepProps {
   readonly recipient: ReactNode;
 }
 
+interface LetterTextProps extends ApprovalProps {
+  readonly saved: boolean;
+  readonly rebuilding: boolean;
+}
+
+/** Текст письма и то, что с ним сделать. */
+function LetterText({ letter, variants, onSend, saved, rebuilding }: LetterTextProps) {
+  const { draft, approval } = letter;
+  const failed = !saved && Boolean(draft.error);
+  const facts = useLetterFacts(draft.text, !saved && !draft.loading && !failed && !approval.busy);
+  return (
+    <>
+      <textarea
+        ref={facts.field}
+        className="letter full ap-letter"
+        aria-label={t('Текст письма')}
+        value={draft.text}
+        readOnly={saved || rebuilding}
+        onChange={(event) => draft.setText(event.currentTarget.value)}
+      />
+      {rebuilding ? (
+        <p className="ls-state" role="status">
+          {t('Пересобираем письмо…')}
+        </p>
+      ) : failed ? (
+        <DraftFailure letter={letter} />
+      ) : (
+        <>
+          <LetterFactsNote facts={facts} />
+          <Approval letter={letter} variants={variants} onSend={onSend} />
+        </>
+      )}
+    </>
+  );
+}
+
 /** Письмо работодателю: тон и язык, текст и одобрение. */
 function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterProps) {
   const { draft, circles, approval } = letter;
@@ -478,22 +516,13 @@ function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterP
       {!pending && !unordered && (!failed || kept) ? (
         <>
           {saved || inline ? null : <VariantSwitch variants={variants} />}
-          <textarea
-            className="letter full ap-letter"
-            aria-label={t('Текст письма')}
-            value={draft.text}
-            readOnly={saved || rebuilding}
-            onChange={(event) => draft.setText(event.currentTarget.value)}
+          <LetterText
+            letter={letter}
+            variants={variants}
+            onSend={onSend}
+            saved={saved}
+            rebuilding={rebuilding}
           />
-          {rebuilding ? (
-            <p className="ls-state" role="status">
-              {t('Пересобираем письмо…')}
-            </p>
-          ) : failed ? (
-            <DraftFailure letter={letter} />
-          ) : (
-            <Approval letter={letter} variants={variants} onSend={onSend} />
-          )}
         </>
       ) : null}
     </section>

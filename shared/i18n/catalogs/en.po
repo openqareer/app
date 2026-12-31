@@ -10692,6 +10692,22 @@ msgid "Факты не загрузились."
 msgstr "The facts didn’t load."
 
 #. js-lingui-explicit-id
+msgid "«{text}»"
+msgstr "“{text}”"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факт, которого нет в профиле:"
+msgstr "Your cover letter states something your profile doesn’t:"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факты, которых нет в профиле:"
+msgstr "Your cover letter states things your profile doesn’t:"
+
+#. js-lingui-explicit-id
+msgid "Оставить как есть"
+msgstr "Leave as is"
+
+#. js-lingui-explicit-id
 msgid "английский"
 msgstr "English"
 
@@ -12002,10 +12018,6 @@ msgstr "applied {applied}, {where}"
 #. js-lingui-explicit-id
 msgid "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}"
 msgstr "{answered, plural, one {# of {total} answers ready} other {# of {total} answers ready}}"
-
-#. js-lingui-explicit-id
-msgid "«{text}»"
-msgstr "“{text}”"
 
 #. js-lingui-explicit-id
 msgid "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты"

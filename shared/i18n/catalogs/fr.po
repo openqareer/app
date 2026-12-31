@@ -10692,6 +10692,22 @@ msgid "Факты не загрузились."
 msgstr "Les faits ne se sont pas chargés."
 
 #. js-lingui-explicit-id
+msgid "«{text}»"
+msgstr "« {text} »"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факт, которого нет в профиле:"
+msgstr "La lettre contient un fait absent de votre profil :"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факты, которых нет в профиле:"
+msgstr "La lettre contient des faits absents de votre profil :"
+
+#. js-lingui-explicit-id
+msgid "Оставить как есть"
+msgstr "Laisser tel quel"
+
+#. js-lingui-explicit-id
 msgid "английский"
 msgstr "Anglais"
 
@@ -12002,10 +12018,6 @@ msgstr "candidature du {applied}, {where}"
 #. js-lingui-explicit-id
 msgid "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}"
 msgstr "{answered, plural, one {# réponse prête sur {total}} other {# réponses prêtes sur {total}}}"
-
-#. js-lingui-explicit-id
-msgid "«{text}»"
-msgstr "« {text} »"
 
 #. js-lingui-explicit-id
 msgid "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты"

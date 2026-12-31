@@ -237,6 +237,16 @@ export async function removeLetterDraft(vacancyId: string): Promise<void> {
   await readData<{ readonly removed: boolean }>(response);
 }
 
+/** B1012: фразы письма, которых нет в профиле. */
+export async function checkLetterFacts(body: string): Promise<readonly string[]> {
+  const response = await apiFetch('/api/v1/candidate/letter-check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body }),
+  });
+  return (await readData<{ readonly missing: readonly string[] }>(response)).missing;
+}
+
 /** «Подготовить резюме»: повторяет снимок резюме под вакансию, письмо не одобряет. */
 export interface PreparedLetterResume {
   readonly ready: boolean;

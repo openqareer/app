@@ -19,12 +19,14 @@ const OUTPUT_TOKENS = 3_000;
 export function createLetterFactChecker(
   bulk: Pick<BulkLlmClient, 'complete'> | null | undefined,
   onError: (error: unknown) => void = () => undefined,
+  /** Чей расход: у каждого прогона свой потолок. */
+  run: string = LETTER_FACT_TASK,
 ): LetterFactChecker {
   return async (input) => {
     if (!bulk) return { kind: 'unread' };
     try {
       const { content } = await bulk.complete({
-        runId: `${LETTER_FACT_TASK}:${new Date().toISOString().slice(0, 10)}`,
+        runId: `${run}:${new Date().toISOString().slice(0, 10)}`,
         task: LETTER_FACT_TASK,
         dataClass: 'candidate',
         prefix: LETTER_FACT_INSTRUCTIONS,

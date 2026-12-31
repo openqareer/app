@@ -2670,6 +2670,10 @@
 "Пересобрать письмо":["Reescrever carta"],\
 "Проверьте факты":["Confira os fatos"],\
 "Факты не загрузились.":["Os fatos não carregaram."],\
+"«{text}»":["“",["text"],"”"],\
+"В письме есть факт, которого нет в профиле:":["A carta traz um fato que não está no seu perfil:"],\
+"В письме есть факты, которых нет в профиле:":["A carta traz fatos que não estão no seu perfil:"],\
+"Оставить как есть":["Deixar como está"],\
 "английский":["inglês"],\
 "Деловой":["Formal"],\
 "Изменить письмо":["Editar carta"],\
@@ -2998,7 +3002,6 @@
 "отклик {applied}":["candidatou-se ",["applied"]],\
 "отклик {applied}, {where}":["candidatou-se ",["applied"],", ",["where"]],\
 "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}":[["answered","plural",{"one":["#"," de ",["total"]," respostas prontas"],"other":["#"," de ",["total"]," respostas prontas"]}]],\
-"«{text}»":["“",["text"],"”"],\
 "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты":[["answers","plural",{"one":["#"," resposta do formulário"],"other":["#"," respostas do formulário"]}]],\
 "{edits, plural, one {# правка готова} few {# правки готовы} many {# правок готово} other {# правки готовы}} для hh.ru":[["edits","plural",{"one":["#"," edição pronta"],"other":["#"," edições prontas"]}]," para o hh.ru"],\
 "{questions, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}, ответы готовы":[["questions","plural",{"one":["#"," pergunta"],"other":["#"," perguntas"]}],", respostas prontas"],\

@@ -2670,6 +2670,10 @@
 "Пересобрать письмо":["Rewrite letter"],\
 "Проверьте факты":["Check the facts"],\
 "Факты не загрузились.":["The facts didn’t load."],\
+"«{text}»":["“",["text"],"”"],\
+"В письме есть факт, которого нет в профиле:":["Your cover letter states something your profile doesn’t:"],\
+"В письме есть факты, которых нет в профиле:":["Your cover letter states things your profile doesn’t:"],\
+"Оставить как есть":["Leave as is"],\
 "английский":["English"],\
 "Деловой":["Formal"],\
 "Изменить письмо":["Edit letter"],\
@@ -2998,7 +3002,6 @@
 "отклик {applied}":["applied ",["applied"]],\
 "отклик {applied}, {where}":["applied ",["applied"],", ",["where"]],\
 "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}":[["answered","plural",{"one":["#"," of ",["total"]," answers ready"],"other":["#"," of ",["total"]," answers ready"]}]],\
-"«{text}»":["“",["text"],"”"],\
 "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты":[["answers","plural",{"one":["#"," form answer"],"other":["#"," form answers"]}]],\
 "{edits, plural, one {# правка готова} few {# правки готовы} many {# правок готово} other {# правки готовы}} для hh.ru":[["edits","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," ready for hh.ru"],\
 "{questions, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}, ответы готовы":[["questions","plural",{"one":["#"," question"],"other":["#"," questions"]}],", answers ready"],\

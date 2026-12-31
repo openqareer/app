@@ -26,7 +26,7 @@ const CONTACT_PATTERNS: readonly RegExp[] = [
 const PHONE = /(?<![\d.,])(?:\+\d[\d\s().-]{8,}\d|[78][\s(-]*\d{3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2})(?!\d)/gu;
 const MIN_PHONE_DIGITS = 10;
 
-function withoutContacts(text: string): string {
+export function withoutContacts(text: string): string {
   const cleared = CONTACT_PATTERNS.reduce((rest, pattern) => rest.replace(pattern, ' '), text);
   return cleared.replace(PHONE, (match) => (match.replace(/\D/gu, '').length >= MIN_PHONE_DIGITS ? ' ' : match));
 }

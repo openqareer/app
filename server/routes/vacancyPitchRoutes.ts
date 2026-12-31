@@ -78,6 +78,7 @@ import { latinEmployerNames, withLatinEmployerNames } from '../domain/letterLati
 import { letterCompanyLink } from '../domain/letterCompanyLink';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { checkPitchOutputFacts } from '../domain/generatedTextFactGate';
+import { registerLetterCheckRoute } from './letterCheckRoutes';
 import { registerLetterFileRoute } from './letterFileRoutes';
 import { startAutoApplyFill, type AutoApplyLetters } from './autoApplyFillJob';
 import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWriter } from './manualApplyRoutes';
@@ -807,6 +808,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   };
   registerResumeEditRoutes(app, editDeps);
   registerLetterDraftRoutes(app, editDeps);
+  registerLetterCheckRoute(app, deps);
   const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
   const writeQueuedLetter = queuedLetterWriter({ ...deps, letterTexts });
   const letterDeps = { ...editDeps, letterTexts };
