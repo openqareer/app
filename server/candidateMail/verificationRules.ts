@@ -7,6 +7,8 @@ export interface Verification {
   readonly links: readonly string[];
   /** В письме есть слова о коде; сам код мог быть записан так, что правила его не узнали. */
   readonly mentionsCode: boolean;
+  /** Похоже на код или вход по ссылке, но не наверняка: письмо только закрывается, сам код и ссылку приложение не берёт. */
+  readonly maybeAccess: boolean;
 }
 
 const BEFORE = 90;
@@ -26,6 +28,25 @@ const CODE_WORDS = new RegExp(
   ].join('|'),
   'giu',
 );
+/** До трёх слов между «ваш» и «код»: обычно название сайта. */
+const NAME = String.raw`(?:[\p{L}\d](?:[\p{L}\d&.'’-]{0,40}[\p{L}\d])?\s+){1,3}`;
+/** Почтовый индекс, код страны, промокод, дресс-код, исходный код и код вакансии доступа не дают. */
+const OTHER_BEFORE = '(?:zip|postal|post|country|area|city|state|region|promo|promotional|discount|coupon|voucher|gift|dress|source|job|vacancy|position|requisition|to|will|can)';
+const OTHER_AFTER = String.raw`(?:postal|promo\p{L}*|source|fuente|fonte|vestimentaire|pays|(?:de\s+la|de|du|da|do|del)\s+(?:pa[ií]s|pays|[áa]rea|ciudad|cidade|ville|vestimenta|descuento|desconto|vaga|vacante|poste|offre|oferta))(?!\p{L})`;
+const NAMED_CODE_WORDS = new RegExp(
+  [
+    String.raw`your\s+${NAME}(?<!(?<!\p{L})${OTHER_BEFORE}\s+)codes?(?!\p{L})`,
+    String.raw`ваш\p{L}{0,3}\s+${NAME}(?<!(?:почтов|исходн|телефонн)\p{L}{1,3}\s+)код(?:а|у|ом)?(?!\p{L}|\s+(?:стран|город|регион|ваканс|товар))`,
+    String.raw`(?:su|tu|seu|teu)\s+${NAME}c[óo]digo(?!\p{L}|\s+${OTHER_AFTER})`,
+    String.raw`(?:ihr|dein)\p{L}{0,2}\s+(?:${NAME})?(?:[\p{L}\d]{1,40}-)?(?<!(?:dress|quell|source|promo|rabatt|gutschein|länder|landes|stellen|zip|post)[\s-]+)code(?!\p{L})`,
+    String.raw`votre\s+${NAME}code(?!\p{L}|\s+${OTHER_AFTER})`,
+  ].map((words) => String.raw`(?<!\p{L})${words}`).join('|'),
+  'giu',
+);
+const LOGIN_WORDS = /log-?in|log\s+in(?!\p{L})|sign[-_\s]?in(?!\p{L})|magic[-_\s]?link|(?<!\p{L})(?:войти|вход(?:а|у|ом)?|entrar|acessar|acceder|iniciar\s+sesi[óo]n|einloggen|anmelden|anmeldung|se\s+connecter|connexion)(?!\p{L})/iu;
+const SECRET_PARAMETER = /(?:token|code|auth|secret)$/iu;
+const SECRET_VALUE_MIN = 4;
+const RANDOM_LENGTH_MIN = 20;
 const LINK_WORDS = /verif|activat|activar|ativar|aktivier|активир|reset|redefin|restablec|r[ée]initialis|passwor|парол/iu;
 /** «Подтвердить» бывает и про интервью: такой ссылке нужны слова о почте или аккаунте. */
 const CONFIRM_WORDS = /confirm|valida|best[äa]tig|подтверд/iu;
@@ -34,8 +55,8 @@ const ACCOUNT_WORDS = /e-?mail|correo|почт|account|conta\b|cuenta|compte|kon
 const CODE = /(?<![\p{L}\d+#/.,:=_-])(?:\d{3}[- ]\d{3}|\d{4,8}|(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,8})(?![\p{L}\d/=_-]|[.,:]\d)/gu;
 const YEAR = /^(?:19|20)\d{2}$/u;
 
-function codesIn(text: string): string[] {
-  const words = [...text.matchAll(CODE_WORDS)].map((match) => ({ start: match.index, end: match.index + match[0].length }));
+function codesIn(text: string, named: RegExp = CODE_WORDS): string[] {
+  const words = [...text.matchAll(named)].map((match) => ({ start: match.index, end: match.index + match[0].length }));
   if (words.length === 0) return [];
   const near = [...text.matchAll(CODE)]
     .filter((match) => {
@@ -62,10 +83,27 @@ function confirmationLinks(links: readonly MailLink[]): string[] {
   return [...new Set(found)];
 }
 
+/** Случайная строка, а не слова из адреса страницы: буквы и цифры в ней вперемешку. */
+const isRandom = (piece: string): boolean =>
+  piece.length >= RANDOM_LENGTH_MIN && (/^\d+$/u.test(piece) || [...piece.matchAll(/(?<=[a-z])\d|(?<=\d)[a-z]/giu)].length > 1);
+
+/** Слова «войти» мало: обычная страница входа ничего не открывает. Одного параметра тоже: он есть у отписки и у записи на интервью. */
+function isLoginLink({ url, label }: MailLink): boolean {
+  const parsed = URL.canParse(url) ? new URL(url) : null;
+  if (!parsed || !LOGIN_WORDS.test(`${parsed.pathname} ${label}`)) return false;
+  if ([...parsed.searchParams].some(([name, value]) => SECRET_PARAMETER.test(name) && value.length >= SECRET_VALUE_MIN)) return true;
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`.split(/[^\w-]+/u).some(isRandom);
+}
+
 /** Что в письме похоже на подтверждение. Решает правилами; несколько находок возвращает все, выбор — не здесь. */
 export function findVerification(input: { readonly subject: string; readonly text: string; readonly links: readonly MailLink[] }): Verification {
   const text = `${input.subject}\n${input.text}`.slice(0, CODE_TEXT_MAX);
-  return { codes: codesIn(text), links: confirmationLinks(input.links), mentionsCode: text.search(CODE_WORDS) >= 0 };
+  return {
+    codes: codesIn(text),
+    links: confirmationLinks(input.links),
+    mentionsCode: text.search(CODE_WORDS) >= 0,
+    maybeAccess: codesIn(text, NAMED_CODE_WORDS).length > 0 || input.links.some(isLoginLink),
+  };
 }
 
 const URL_HOST = /^[("'<[]*(?:https?:\/\/)?((?:[\p{L}\d-]+\.)+\p{L}[\p{L}\d-]+)[/?#:]/iu;
