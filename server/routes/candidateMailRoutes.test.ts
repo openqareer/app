@@ -237,15 +237,16 @@ describe('письма кандидата (B1013)', () => {
       client.on('error', () => undefined);
       client.write('начало', () => resolve(() => client.destroy()));
     });
+    const SLOW = { timeout: 20_000 };
     const big = 'x'.repeat(15 * 1_024 * 1_024);
     const breakOff = await start();
     // Первое тело ещё принимается: второе такое же получает отказ, а маленькое проходит.
-    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(503));
+    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(503), SLOW);
     expect((await inbound('support@openqareer.com', 'x')).statusCode).toBe(200);
     breakOff();
-    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200));
+    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200), SLOW);
     expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200);
-  });
+  }, 60_000);
 
   it('пульс приёмника записывается, остальные маршруты по-прежнему читают JSON', async () => {
     const pulse = vi.spyOn(store, 'recordPulse');

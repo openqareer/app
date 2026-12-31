@@ -145,27 +145,27 @@ const store = new SqliteMailStore(path, new MailSeal(Buffer.alloc(32, 5)), { min
 const now = new Date(${T0.getTime()});
 const later = new Date(now.getTime() + 300000);
 await store.mailbox('c1');
-process.stdout.write('ready\\n');
-const startAt = Number(await new Promise((resolve) => process.stdin.once('data', resolve)));
-while (Date.now() < startAt);
-// Пауза отдаёт очередь соседу: иначе первый успел бы сделать всё один.
-const pause = () => new Promise((resolve) => setTimeout(resolve, 2));
+// Каждый шаг оба процесса начинают вместе, по общей команде.
+const together = () => new Promise((resolve) => {
+  process.stdin.once('data', resolve);
+  process.stdout.write('ready\\n');
+});
 const out = [];
 if (role === 'forward') {
   for (;;) {
+    await together();
     const [due] = await store.takeForwards(now, later, 1);
     if (!due) break;
     out.push(due.letterId);
-    await pause();
   }
 } else {
   for (const claimId of ids.split(',')) {
+    await together();
     out.push(await store.saveLetter({
       candidateId: 'c1', rawHash: name + claimId, kind: 'access', verified: true, accountId: null,
       content: { fromAddress: null, fromName: '', replyTo: null, subject: '', text: '', attachments: [] },
       raw: Buffer.from(name + claimId), receivedAt: now, forward: 'none', forwardAfter: now,
     }, [{ claimId, state: 'found', senderDomain: 'ats.example', secret: { kind: 'code', value: name } }], now));
-    await pause();
   }
 }
 await store.close();
@@ -182,12 +182,19 @@ async function inTwoProcesses(role: 'forward' | 'save', ids = ''): Promise<strin
     const ended = new Promise<string[]>((resolve, reject) => {
       child.once('close', (code) => (code === 0 ? resolve(JSON.parse(stdout.trim().split('\n').at(-1)!) as string[]) : reject(new Error(stderr))));
     });
-    return { child, ended, isReady: () => stdout.includes('ready') || child.exitCode !== null };
+    const steps = () => stdout.split('ready\n').length - 1;
+    return { child, ended, steps, isOver: () => child.exitCode !== null };
   });
-  await vi.waitFor(() => expect(children.every(({ isReady }) => isReady())).toBe(true), { timeout: 50_000, interval: 20 });
-  const startAt = Date.now() + 300;
-  for (const { child } of children) child.stdin.write(`${startAt}\n`);
-  return Promise.all(children.map(({ ended }) => ended));
+  const all = Promise.all(children.map(({ ended }) => ended));
+  // Ошибку процесса показывает `all`; до него её никто не ждёт.
+  all.catch(() => undefined);
+  for (let step = 1; !children.some(({ isOver }) => isOver()); step += 1) {
+    await vi.waitFor(() => expect(children.every(({ steps, isOver }) => steps() >= step || isOver())).toBe(true), { timeout: 50_000, interval: 2 });
+    for (const { child, isOver } of children) if (!isOver()) child.stdin.write('go');
+  }
+  // Один закончил раньше: второму ждать больше некого.
+  for (const { child } of children) child.stdin.end('go');
+  return all;
 }
 
 describe('два процесса сервера', () => {
@@ -196,10 +203,9 @@ describe('два процесса сервера', () => {
     await box(store);
     for (let index = 0; index < 60; index += 1) await store.saveLetter(letter(`n${index}`, { forward: 'notice' }), [], T0);
     const [first, second] = await inTwoProcesses('forward');
-    // Оба работали одновременно: иначе проверка ничего не доказывает.
-    expect(Math.min(first.length, second.length)).toBeGreaterThan(5);
+    // Поровну: на каждом шаге письмо досталось обоим, и ни разу одно и то же.
+    expect([first.length, second.length]).toEqual([30, 30]);
     expect(new Set([...first, ...second]).size).toBe(60);
-    expect(first.length + second.length).toBe(60);
   }, 60_000);
 
   it('два письма с кодом сразу не дают двух «найдено»', async () => {
