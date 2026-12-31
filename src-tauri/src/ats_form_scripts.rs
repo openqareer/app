@@ -648,6 +648,21 @@ mod tests {
                 "",
                 "pending",
             ),
+            // A message that waits unseen in the page is not an answer.
+            (
+                "zoho",
+                "/a",
+                "<p id=\"thanks-message\" style=\"visibility:hidden\">Sent</p>",
+                "",
+                "pending",
+            ),
+            (
+                "manatal",
+                "/a",
+                "<div class=\"text-center\" style=\"visibility:hidden\"><p class=\"font-weight-bold\">Thanks</p><div class=\"fa fa-check\"></div></div>",
+                "",
+                "pending",
+            ),
         ];
         for (board, path, html, setup, state) in cases {
             let argument = json!({ "thanks": board, "thanksPaths": ["/a", "/applications"], "countedBefore": false });

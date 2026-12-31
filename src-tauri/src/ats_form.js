@@ -1867,6 +1867,13 @@
   function visible(selector) {
     return Array.prototype.slice.call(document.querySelectorAll(selector)).filter(shown);
   }
+  // Takes room on the page and can be read: a message kept ready unseen is neither.
+  function seen(selector) {
+    return visible(selector).filter(function (node) {
+      var style = window.getComputedStyle(node);
+      return style.visibility !== 'hidden' && style.opacity !== '0';
+    });
+  }
   // Signs a board itself draws or sends after it took the application. Only
   // BambooHR has none but its words.
   var THANKS = {
@@ -1905,10 +1912,10 @@
     },
     // The words change with the page's language; the tick in the form's place does not.
     manatal: function (form) {
-      return !form && visible('.text-center > p.font-weight-bold + .fa.fa-check').length > 0;
+      return !form && seen('.text-center > p.font-weight-bold + .fa.fa-check').length > 0;
     },
     zoho: function () {
-      return visible('#thanks-message').length > 0;
+      return seen('#thanks-message').length > 0;
     },
     bamboohr: function (form) {
       if (form) return false;
