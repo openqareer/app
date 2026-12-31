@@ -3,6 +3,8 @@ import {
   bambooRequired,
   greenhouseRequired,
   leverRequired,
+  manatalRequired,
+  pinpointRequired,
   recruiteeRequired,
   teamtailorRequired,
   type RequiredFields,
@@ -30,26 +32,35 @@ export interface SiteFormProblem {
 
 export type SiteFormReader = (url: string, report?: (problem: SiteFormProblem) => void) => Promise<SiteFormReading>;
 
-type Board = 'greenhouse' | 'ashby' | 'lever' | 'bamboohr' | 'workable' | BoardFormRef['board'];
+type Board = 'greenhouse' | 'ashby' | 'lever' | 'bamboohr' | 'workable' | 'pinpoint' | 'manatal' | BoardFormRef['board'];
 
 interface FormRequest {
   /** Отказ 403 или 429 останавливает чтение всей площадки. */
   readonly board: Board;
   readonly url: string;
   readonly init?: Pick<RequestInit, 'method' | 'body'>;
-  readonly parse: (body: string) => RequiredFields | null;
+  /** Поля формы или следующий запрос, адрес которого назвала страница. */
+  readonly parse: (body: string) => RequiredFields | FormRequest | null;
+  /** Площадка уводит со снятой вакансии или на домен работодателя: туда не идём, форма остаётся кандидату. */
+  readonly mayRedirect?: true;
 }
 
 const READ_TIMEOUT_MS = 8_000;
 /** Страница формы Lever — около 750 КБ. */
 const MAX_FORM_BYTES = 2_000_000;
-const HTML_BOARDS: ReadonlySet<Board> = new Set<Board>(['lever', 'teamtailor']);
+const HTML_BOARDS: ReadonlySet<Board> = new Set<Board>(['lever', 'teamtailor', 'pinpoint']);
 const REFUSAL_PAUSE_MS = 6 * 60 * 60_000;
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const LEVER_PATH = new RegExp(`^/([a-z0-9][a-z0-9._-]{0,100})/(${UUID})(?:/|$)`, 'iu');
 const ASHBY_PATH = new RegExp(`^/([^/]{1,200})/(${UUID})(?:/|$)`, 'iu');
 const WORKABLE_PATH = /^(?:\/[^/]{1,100})?\/j\/([A-Z0-9]{6,20})(?:\/|$)/u;
 const BAMBOO_HOST = /^[a-z0-9][a-z0-9-]{0,62}\.bamboohr\.com$/u;
+const PINPOINT_HOST = /^[a-z0-9][a-z0-9-]{0,62}\.pinpointhq\.com$/u;
+const PINPOINT_PATH = new RegExp(`^((?:/[a-z]{2}(?:-[a-z]{2})?)?/postings/${UUID})(?:/|$)`, 'iu');
+const MANATAL_HOST = /^(?:www\.)?careers-page\.com$/u;
+const MANATAL_PATH = /^\/([a-z0-9][a-z0-9._-]{0,100})\/job\/([A-Z0-9]{4,20})(?:\/|$)/iu;
+const MANATAL_JOB = /\bconst selectedJobId = "(\d{1,12})"/gu;
+const MANATAL_TERMS = /\bconst isTCPPRequired = "([^"]{0,20})"/gu;
 const BAMBOO_PATH = /^\/(?:careers|jobs)\/(\d{1,12})(?:\/|$)/u;
 
 const ASHBY_API = 'https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobPosting';
@@ -114,6 +125,38 @@ function boardRequest(ref: BoardFormRef): FormRequest {
   return { board: ref.board, url: boardFormAddress(ref), parse };
 }
 
+/** Единственное значение на странице: при разных не узнать, какое настоящее. */
+function onlyValue(page: string, pattern: RegExp): string | null {
+  const values = new Set([...page.matchAll(pattern)].map(([, value = '']) => value));
+  return values.size === 1 ? ([...values][0] ?? null) : null;
+}
+
+/** Страница называет внутренний номер вакансии, поля отдаёт открытый адрес по этому номеру. */
+function manatalRequest(path: string): FormRequest | null {
+  const [, company, job] = MANATAL_PATH.exec(path) ?? [];
+  if (!company || !job) return null;
+  const origin = 'https://www.careers-page.com';
+  return {
+    board: 'manatal',
+    url: `${origin}/${company}/job/${job}/apply`,
+    mayRedirect: true,
+    parse: (page) => {
+      const id = onlyValue(page, MANATAL_JOB);
+      if (!id) return null;
+      const terms = onlyValue(page, MANATAL_TERMS) !== 'False';
+      const parse = json((payload) => manatalRequired(payload, terms));
+      return { board: 'manatal', url: `${origin}/api/v1.0/jobs/${id}/application-form/`, parse, mayRedirect: true };
+    },
+  };
+}
+
+function pinpointRequest(host: string, path: string): FormRequest | null {
+  const posting = PINPOINT_PATH.exec(path)?.[1];
+  if (!posting) return null;
+  const url = `https://${host}${posting}/applications/new`;
+  return { board: 'pinpoint', url, parse: pinpointRequired, mayRedirect: true };
+}
+
 /** Запрос собирается только из проверенных частей адреса на известном хосте; остальное — `null`. */
 function formRequest(value: string): FormRequest | null {
   const greenhouse = greenhouseRef(value);
@@ -132,6 +175,8 @@ function formRequest(value: string): FormRequest | null {
     const code = WORKABLE_PATH.exec(pathname)?.[1];
     return code ? { board: 'workable', url: `https://${hostname}/api/v1/jobs/${code}/form`, parse: json(workableRequired) } : null;
   }
+  if (PINPOINT_HOST.test(hostname)) return pinpointRequest(hostname, pathname);
+  if (MANATAL_HOST.test(hostname)) return manatalRequest(pathname);
   const job = BAMBOO_HOST.test(hostname) ? BAMBOO_PATH.exec(pathname)?.[1] : null;
   return job ? { board: 'bamboohr', url: `https://${hostname}/careers/${job}/detail`, parse: json(bambooRequired) } : null;
 }
@@ -149,7 +194,7 @@ function refusedReading(board: Board, status: number): SiteFormReading {
   return status === 404 || status === 410 ? 'unreadable' : failed(board);
 }
 
-function parsedReading(body: string, parse: FormRequest['parse']): RequiredFields | null {
+function parsedReading(body: string, parse: FormRequest['parse']): ReturnType<FormRequest['parse']> {
   try {
     return parse(body);
   } catch (error) {
@@ -159,22 +204,38 @@ function parsedReading(body: string, parse: FormRequest['parse']): RequiredField
   }
 }
 
-async function fetchForm({ board, url, init, parse }: FormRequest, { fetchImpl, tell }: ReadContext): Promise<SiteFormReading> {
+const isRequest = (parsed: RequiredFields | FormRequest | null): parsed is FormRequest =>
+  parsed !== null && !Array.isArray(parsed);
+
+async function fetchForm(request: FormRequest, context: ReadContext): Promise<SiteFormReading> {
+  const read = await fetchStep(request, context);
+  return typeof read === 'object' && isRequest(read) ? fetchForm(read, context) : read;
+}
+
+async function fetchStep(
+  { board, url, init, parse, mayRedirect }: FormRequest,
+  { fetchImpl, tell }: ReadContext,
+): Promise<SiteFormReading | FormRequest> {
   const deadline = Date.now() + READ_TIMEOUT_MS;
   try {
-    return await withRequestTimeout(READ_TIMEOUT_MS, async (signal): Promise<SiteFormReading> => {
+    return await withRequestTimeout(READ_TIMEOUT_MS, async (signal): Promise<SiteFormReading | FormRequest> => {
       const headers = {
         accept: HTML_BOARDS.has(board) ? 'text/html' : 'application/json',
         ...(init ? { 'content-type': 'application/json' } : {}),
       };
-      const response = await fetchImpl(url, { ...init, signal, redirect: 'error', headers });
+      const response = await fetchImpl(url, { ...init, signal, redirect: mayRedirect ? 'manual' : 'error', headers });
+      if (mayRedirect && response.status >= 300 && response.status < 400) {
+        await response.body?.cancel();
+        return 'unreadable';
+      }
       if (!response.ok) {
         tell({ reason: 'status', status: response.status });
         return refusedReading(board, response.status);
       }
       const body = await readLimited(response, MAX_FORM_BYTES);
-      failures.delete(board);
       const fields = body === null ? null : parsedReading(body, parse);
+      // Промежуточная страница ещё не значит, что площадка отвечает на сам вопрос о полях.
+      if (!isRequest(fields)) failures.delete(board);
       if (!fields) tell({ reason: body === null ? 'too_large' : 'not_parsed', status: response.status });
       return fields ?? 'unreadable';
     });
