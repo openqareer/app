@@ -118,7 +118,7 @@ export interface StorePackState {
   readonly after: number;
   /** `back` сначала только считает, сколько места займёт. */
   readonly measuring: boolean;
-  /** Страниц под развёрнутые таблицы, по счёту `back`. */
+  /** На сколько страниц вырастут таблицы, по счёту `back`. */
   readonly needPages: number;
   readonly done: boolean;
   readonly tallies: readonly StorePackTally[];
@@ -313,7 +313,7 @@ export interface StorePackStep {
 
 export interface StorePack {
   state(): StorePackState;
-  /** Сколько мегабайт займут развёрнутые таблицы, по счёту `back`. */
+  /** На сколько мегабайт вырастут таблицы, по счёту `back`. */
   needMb(): number;
   step(limit: number): StorePackStep;
 }
@@ -334,7 +334,10 @@ function advanced(state: StorePackState, portion: Portion | undefined): StorePac
   return state.measuring
     ? {
         ...startOf(false),
-        needPages: tallies.reduce((total, tally) => total + tally.pagesAfter, 0),
+        needPages: tallies.reduce(
+          (total, { pagesBefore, pagesAfter }) => total + pagesAfter - pagesBefore,
+          0,
+        ),
       }
     : { ...next, table: TABLES.length - 1, done: true };
 }

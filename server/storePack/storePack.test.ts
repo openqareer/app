@@ -118,7 +118,9 @@ describe('перевод служебных хранилищ (B878)', () => {
     let state = back.step(1_000).state;
     while (state.measuring) state = back.step(1_000).state;
     expect(evidence(db).every(isPackedEvidence)).toBe(true);
-    expect(state.needPages).toBeGreaterThanOrEqual(dry[0]!.pagesBefore);
+    const grown = dry.reduce((sum, tally) => sum + tally.pagesBefore - tally.pagesAfter, 0);
+    // Счёт порциями расходится с одной порцией на страницу-другую.
+    expect(Math.abs(state.needPages - grown)).toBeLessThanOrEqual(10);
     expect(runAll(db, 'back').tallies.map((tally) => tally.converted)).toEqual([60, 3]);
     expect(everything(db)).toEqual(before);
   });

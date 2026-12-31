@@ -49,21 +49,32 @@ describe('поля читает только этот модуль', () => {
     expect(sources.filter(({ code }) => sqlReads(code)).map(({ path }) => path)).toEqual([]);
   });
 
-  it('кто выбирает поля, тот читает их через модуль', () => {
-    const picks = new RegExp(
-      `\\bevidence\\b[^\`;]*?FROM\\s+(?:\\S+\\.)?${CARDS}|e\\.evidence[^\`;]*?JOIN\\s+${CARDS}`,
-      'i',
+  /** Каждый файл просмотрен глазами: что он делает с полями. Новый — сначала через модуль. */
+  const KNOWN: Readonly<Record<string, string>> = {
+    'scripts/cluster-split-revert.ts': 'только счёт строк, откат через clusterSplitRevert',
+    'scripts/dry-run-freehire-candidate-reconcile.ts': 'модуль',
+    'server/companyDirectory/companySources/companySourceBackfill.ts': 'модуль',
+    'server/companyDirectory/companySources/companySourceTestDb.ts': 'база для тестов',
+    'server/companyDirectory/freehire/freehirePagesSchedule.ts': 'модуль',
+    'server/companyDirectory/freehire/freehirePagesShardImport.ts': 'модуль',
+    'server/companyDirectory/freehire/freehirePagesWorklistExport.ts': 'только slug и счёт строк',
+    'server/companyDirectory/freehire/unresolvedApplyUrlJobs.ts': 'модуль',
+    'server/companyDirectory/placement/aggregatorCompanyResolve.ts': 'модуль',
+    'server/companyDirectory/siteDiscovery/directAtsDiscovery.ts': 'модуль',
+    'server/companyDirectory/siteDiscovery/siteDiscovery.ts': 'модуль',
+    'server/data/clusterSplitSchema.ts': 'устройство таблицы',
+    'server/vacancies/absorbRedirects/absorbRedirectRepair.ts': 'модуль',
+    'server/vacancies/clusterSplitJournal.ts': 'модуль',
+    'server/vacancies/clusterSplitLarge.ts': 'только new_piece_ids_json и удаление',
+    'server/vacancies/clusterSplitRevert.ts': 'модуль',
+  };
+
+  it('таблицы называют только известные файлы', () => {
+    const naming = sources.filter(({ code }) => code.includes(CARDS) || code.includes(JOURNAL));
+    expect(naming.map(({ path }) => path).sort()).toEqual(Object.keys(KNOWN).sort());
+    const direct = naming.filter(
+      ({ path, code }) => KNOWN[path] === 'модуль' && !code.includes('storePack/packedFields'),
     );
-    const picksJournal = new RegExp(`(?:\\*|${FIELD})[^\`;]*?FROM\\s+${JOURNAL}`, 'i');
-    const direct = sources
-      .filter(({ code }) => picks.test(code) && !code.includes('readEvidence('))
-      .map(({ path }) => path);
-    // Перенос из шардов копирует поле как есть, в любом виде.
-    expect(direct).toEqual(['server/companyDirectory/freehire/freehirePagesShardImport.ts']);
-    expect(
-      sources
-        .filter(({ code }) => picksJournal.test(code) && !code.includes('readJournalState('))
-        .map(({ path }) => path),
-    ).toEqual(['scripts/cluster-split-revert.ts']);
+    expect(direct.map(({ path }) => path)).toEqual([]);
   });
 });

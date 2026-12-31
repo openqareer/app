@@ -109,7 +109,8 @@ describe('расписание сжатия (B878)', () => {
     minutes(10);
     expect(packedRows()).toBe(0);
     expect(told('store-pack-waiting')).toMatchObject([{ reason }]);
-    Object.assign(capacity, roomy);
+    // Ниже 256 МБ файл WAL после сброса не становится: на этом размере проход обязан идти.
+    Object.assign(capacity, roomy, { walSizeMb: 256 });
     minutes(2);
     expect(packedRows()).toBe(3);
   });

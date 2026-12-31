@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { runSqliteTransaction } from '../../data/sqliteTransaction';
+import { evidenceForStore, readEvidence } from '../../storePack/packedFields';
 import type { PagesState } from './freehirePagesSchedule';
 
 const BATCH_SIZE = 1000;
@@ -288,7 +289,8 @@ function importShard(
     }[];
     if (rows.length === 0) return imported;
     runSqliteTransaction(database, () => {
-      for (const row of rows) insert.run(row.slug, row.evidence, row.fetched_at);
+      for (const row of rows)
+        insert.run(row.slug, evidenceForStore(readEvidence(row.evidence)), row.fetched_at);
     });
     afterSlug = rows[rows.length - 1]!.slug;
     imported += rows.length;

@@ -23,6 +23,9 @@ export const packsNewRows = (): boolean =>
 /** Строка длиннее остаётся как есть: сжатие десятков мегабайт держало бы цикл событий секундами. */
 export const MAX_PACKED_ROW_BYTES = 4 * 1024 * 1024;
 
+/** Новую строку сжимают внутри чужой транзакции; длиннее — запишется обычной, её сожмёт проход. */
+const MAX_NEW_ROW_BYTES = 256 * 1024;
+
 const LEVEL = 6;
 const EVIDENCE = /^\{"z":"([A-Za-z0-9+/]+={0,2})","b":\d+\}$/;
 const JOURNAL_MARK = 'zlib:';
@@ -61,7 +64,9 @@ export function packEvidence(evidence: string): string {
 }
 
 export const evidenceForStore = (evidence: string): string =>
-  packsNewRows() ? packEvidence(evidence) : evidence;
+  packsNewRows() && Buffer.byteLength(evidence) <= MAX_NEW_ROW_BYTES
+    ? packEvidence(evidence)
+    : evidence;
 
 /** SQL: на карточке есть доски, в обоих видах. `column` — столбец этой таблицы с псевдонимом. */
 export const evidenceHasBoardsSql = (column: string): string =>
@@ -120,4 +125,4 @@ export function packJournalState(state: JournalState): JournalState {
 }
 
 export const journalStateForStore = (state: JournalState): JournalState =>
-  packsNewRows() ? packJournalState(state) : state;
+  packsNewRows() && stateBytes(state) <= MAX_NEW_ROW_BYTES ? packJournalState(state) : state;

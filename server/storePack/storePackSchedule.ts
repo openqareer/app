@@ -8,7 +8,6 @@ import { isBusy, sqliteFailure } from '../vacancies/expiredPurgeFailure';
 import { YIELD_TO } from '../vacancies/expiredPurgeSchedule';
 import { nextRows } from '../vacancies/matchRowMoveSchedule';
 import { compactGuards } from '../vacancies/poolCompactSchedule';
-import { createWalGate } from '../vacancies/textFillGuard';
 import type { StorePackMode } from './packedFields';
 import {
   createStorePack,
@@ -28,8 +27,11 @@ const FIRST_ROWS = 50;
 /** Без записи держит только цикл событий; объём порции ограничен байтами. */
 const READ_ROWS = 1_000;
 const REPORT_EVERY_STEPS = 500;
+/**
+ * До этого размера SQLite сам урезает файл WAL после сброса (`journal_size_limit`), ниже он не станет:
+ * порог возобновления меньше закрыл бы проход навсегда после первого пика.
+ */
 const WAL_STOP_MB = 256;
-const WAL_RESUME_MB = 128;
 /** Порог архитектуры для этого прохода: ниже на диске не остаётся запаса выкатке и копиям. */
 export const STORE_PACK_DISK_MB = 12 * 1024;
 
@@ -50,12 +52,11 @@ function createWaiting(
   { load, disk = readDiskCapacity }: StorePackScheduleOptions,
 ): (pack: StorePack, state: StorePackState) => string | undefined {
   const guards = compactGuards(database, { load });
-  const walOpen = createWalGate(WAL_STOP_MB, WAL_RESUME_MB);
   return (pack, state) => {
     const heavy = YIELD_TO.find((job) => runningHeavyJobs().has(job));
     if (heavy) return heavy;
     const capacity = disk(database.location() ?? undefined);
-    if (capacity && !walOpen(capacity.walSizeMb)) return 'wal';
+    if (capacity && capacity.walSizeMb > WAL_STOP_MB) return 'wal';
     const writes = mode !== 'dry' && !state.measuring;
     if (writes && capacity) {
       const starting = mode === 'back' && state.table === 0 && state.after === 0;
@@ -87,6 +88,8 @@ function createRun(
   let limit = mode === 'dry' ? READ_ROWS : FIRST_ROWS;
   let steps = 0;
   let maxLockMs = 0;
+  /** Сколько простояли и почему: по нему видно, успеет ли проход. */
+  let waitedSec: Readonly<Record<string, number>> = {};
   const tell = (state: StorePackState, message: string): void =>
     log.info(
       {
@@ -94,6 +97,7 @@ function createRun(
         ...report(state),
         steps,
         maxLockMs: Math.round(maxLockMs),
+        waitedSec,
         needMb: pack.needMb(),
         freelistMb: freelistMb(database),
       },
@@ -107,7 +111,10 @@ function createRun(
     if (reason && reason !== waitedFor)
       log.info({ mode, reason, needMb: pack.needMb() }, 'store-pack-waiting');
     waitedFor = reason;
-    if (reason) return WAIT_MS;
+    if (reason) {
+      waitedSec = { ...waitedSec, [reason]: (waitedSec[reason] ?? 0) + WAIT_MS / 1_000 };
+      return WAIT_MS;
+    }
     const writes = mode !== 'dry' && !before.measuring;
     const { state, lockMs } = pack.step(writes ? limit : READ_ROWS);
     steps += 1;

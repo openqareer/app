@@ -97,5 +97,7 @@ describe('когда сжимаются новые строки', () => {
     expect(isPackedEvidence(evidenceForStore(card(2)))).toBe(true);
     expect(isPackedJournal(journalStateForStore(state()))).toBe(true);
     expect(storePackMode('on')).toBe('on');
+    // Длинную сожмёт проход: здесь она держала бы чужую транзакцию.
+    expect(isPackedEvidence(evidenceForStore(card(2, 9_000)))).toBe(false);
   });
 });
