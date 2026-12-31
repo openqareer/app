@@ -64,4 +64,36 @@ describe('B955: резюме держится на строках профиля
     expect(holds(resume(approved), [resume(approved)])).toBe(true);
     expect(holds(resume(approved), [resume(now)])).toBe(false);
   });
+
+  describe('B953: навыки', () => {
+    const skilled = (names: readonly string[], about = 'Склады') =>
+      resume({ about, skills: names.map((name) => ({ id: `id-${name}`, name })) });
+
+    it('убранный навык резюме портит, похожее имя его не заменяет', () => {
+      expect(holds(skilled(['C', 'C++']), [skilled(['C++'])])).toBe(false);
+      expect(holds(skilled(['C++']), [skilled(['C#', 'C'])])).toBe(false);
+      expect(holds(skilled(['Excel']), [resume({ about: 'Склады' })])).toBe(false);
+    });
+
+    it('новый навык, порядок, регистр и пробелы его не портят', () => {
+      expect(holds(skilled(['SAP MM', 'Закупки']), [skilled(['закупки', 'Новый', ' sap  mm '])])).toBe(true);
+      expect(holds(resume({ about: 'Склады' }), [skilled(['Excel'])])).toBe(true);
+    });
+
+    it('перевод навыка не сохранился: на другом языке навык узнаётся по записи, убранный — нет', () => {
+      const line = 'Built warehouse intake for the whole region';
+      const english = resume({ about: line, skills: [{ id: 's1', name: 'Procurement' }] });
+      const now = (skills: object[]) => [
+        resume({ about: 'Строю складские процессы по всему региону', skills }),
+        resume({ about: line, skills }),
+      ];
+      expect(holds(english, now([{ id: 's1', name: 'Закупки' }]))).toBe(true);
+      expect(holds(english, now([{ id: 's2', name: 'Логистика' }]))).toBe(false);
+    });
+
+    it('на том же языке другое имя под прежней записью — другой навык', () => {
+      const named = (name: string) => resume({ about: 'Строю складские процессы', skills: [{ id: 's1', name }] });
+      expect(holds(named('Закупки'), [named('Логистика')])).toBe(false);
+    });
+  });
 });
