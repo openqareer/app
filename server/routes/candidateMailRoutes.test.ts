@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -237,14 +238,16 @@ describe('письма кандидата (B1013)', () => {
       client.on('error', () => undefined);
       client.write('начало', () => resolve(() => client.destroy()));
     });
-    const SLOW = { timeout: 20_000 };
     const big = 'x'.repeat(15 * 1_024 * 1_024);
+    const seen = once(app.server, 'request');
     const breakOff = await start();
+    // Иначе большое письмо заняло бы место раньше, и отказ получило бы первое.
+    await seen;
     // Первое тело ещё принимается: второе такое же получает отказ, а маленькое проходит.
-    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(503), SLOW);
+    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(503));
     expect((await inbound('support@openqareer.com', 'x')).statusCode).toBe(200);
     breakOff();
-    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200), SLOW);
+    await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200), { timeout: 20_000 });
     expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200);
   }, 60_000);
 
