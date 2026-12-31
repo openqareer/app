@@ -21,9 +21,12 @@ const RUN_ON =
 const EXTRA_DUTY =
   /^(?:(?:the |about the )?(?:role|job)(?: overview)? (?:responsibilities|duties)|essential (?:duties|functions)|(?:primary|principal|major|essential|general) (?:responsibilities|duties|functions|accountabilities)|job duties|day[- ]to[- ]day|what(?:'|’)s the job|какие задачи|твои задачи|вам предстоит|предстоит|вы будете|что делать|что ты будешь делать|чем ты будешь|чем заниматься|ключевые цели|(?:основной )?функционал)(?!\p{L})/iu;
 const EXTRA_REQUIREMENT =
-  /^(?:must[- ]haves?|nice to haves?|minimum (?:requirements|experience)|(?:required|preferred|desired|additional) (?:experience|education|knowledge|qualifications|skills)|education (?:and|&|\/) experience|experience (?:and|&) (?:skills|qualifications)|knowledge, skills|job requirements|ideal candidate|the ideal candidate|what you(?:(?:'|’)ll)? bring|what we need|candidate (?:profile|requirements)|наши ожидания|ожидания|ожидаем|пожелания|(?:основные |ключевые |обязательные )требования|будет плюсом|как плюс|кого мы ищем|кто нам нужен|что важно|для нас важно|необходимые)(?!\p{L})/iu;
+  /^(?:must[- ]haves?|nice to haves?|minimum (?:requirements|experience)|(?:required|preferred|desired|additional) (?:experience|education|knowledge|qualifications|skills)|education (?:and|&|\+|\/) experience|experience (?:and|&) (?:skills|qualifications)|knowledge, skills|job requirements|ideal candidate|the ideal candidate|what you(?:(?:'|’)ll)? bring|what we need|candidate (?:profile|requirements)|наши ожидания|ожидания|ожидаем|пожелания|(?:основные |ключевые |обязательные )требования|будет плюсом|как плюс|кого мы ищем|кто нам нужен|что важно|для нас важно|необходимые)(?!\p{L})/iu;
 const EXTRA_OTHER =
   /^(?:about (?:the )?(?:company|role|job|team|position)|who we are|our (?:company|benefits|values|culture)|salary|pay|location|schedule|equal|eeo|job type|work location|additional information|how to apply|о (?:нас|вакансии|роли|команде|проекте)|что предлагаем|мы предлагаем|у нас|бонусы|почему|контакты|график)(?!\p{L})/iu;
+
+/** Таблица нагрузки («Physical requirements»: стоять, ходить, поднимать) — не требования к опыту. */
+const PHYSICAL = /^(?:physical|environmental)\b.{0,40}(?:requirements|demands)/iu;
 
 /** Заголовок необычный («Show us what you've got! (aka requirements)»), но раздел назван в нём самом. */
 const NAMES_DUTY =
@@ -62,7 +65,7 @@ function headingSection(line: string): BriefSection | null {
   const isMarked = /^(?:#{1,6}\s|\*\*|__)/u.test(line.trim());
   if (!marked || marked.length > MAX_HEADING_CHARS || (BULLET.test(line) && !isMarked)) return null;
   if (CONDITION.test(marked) && !/[.;,]$/u.test(line.trim())) return 'condition';
-  if (EXTRA_OTHER.test(marked)) return 'other';
+  if (EXTRA_OTHER.test(marked) || PHYSICAL.test(marked)) return 'other';
   if (EXTRA_DUTY.test(marked)) return 'duty';
   if (EXTRA_REQUIREMENT.test(marked)) return 'requirement';
   // Обычное предложение («Experience with Go is needed.») начинается как заголовок, но кончается точкой.
@@ -71,6 +74,13 @@ function headingSection(line: string): BriefSection | null {
   if (NAMES_REQUIREMENT.test(marked)) return 'requirement';
   return headingOf(isMarked ? `${marked}:` : line);
 }
+
+/** «TYPICAL PERFORMANCE TARGETS»: строка прописными от двух слов, без маркера и точки. */
+const isCapsHeading = (line: string): boolean =>
+  !BULLET.test(line) &&
+  line.trim().length <= MAX_HEADING_CHARS &&
+  /\p{Lu}{2,}.*\s.*\p{Lu}{2,}/u.test(line) &&
+  !/\p{Ll}|[.;,]\s*$/u.test(line);
 
 /** «Задачи: вести команду; нанимать» одной строкой — по пунктам; пункт с переносом не режется. */
 function items(line: string): readonly string[] {
@@ -82,10 +92,14 @@ function items(line: string): readonly string[] {
 function linesOf(description: string): readonly Line[] {
   const text = vacancySourceText(description).replace(RUN_ON, '$1\n$2\n');
   let section: BriefSection | null = null;
+  let isCapsStyle = false;
   return text.split('\n').flatMap((line): readonly Line[] => {
     if (!LETTER.test(line)) return [];
-    const heading = headingSection(line);
+    const named = headingSection(line);
+    // Раздел открыт заголовком прописными — следующий такой же заголовок его закрывает.
+    const heading = named ?? (isCapsStyle && isCapsHeading(line) ? 'other' : null);
     if (heading) {
+      isCapsStyle = isCapsHeading(line);
       // «График: 5/2» и «Бонусы по итогам года» внутри условий — сами условия, не заголовок.
       const isItem =
         heading === 'condition' &&

@@ -59,6 +59,38 @@ describe('краткое содержание вакансии (B791)', () => {
     expect(inline?.conditions).toEqual(['ДМС', 'гибрид']);
   });
 
+  it('таблица «Physical requirements» — не требования, «Education + Experience» — требования', () => {
+    const brief = vacancyBrief(
+      [
+        'KEY ACCOUNTABILITIES',
+        'Develop and execute the enterprise IT strategy.',
+        'EDUCATION + EXPERIENCE + KEY TRAITS',
+        'Minimum of 12 years of progressive enterprise IT experience.',
+        'Hands-on experience managing Azure environments.',
+        'TYPICAL PERFORMANCE TARGETS',
+        'COST TO SERVE: Sustained excellence in delivery efficiency.',
+        'PHYSICAL REQUIREMENTS',
+        'Activity',
+        'Amount of Time',
+        'None',
+      ].join('\n\n'),
+    );
+    expect(brief?.duties).toEqual(['Develop and execute the enterprise IT strategy']);
+    expect(brief?.requirements).toEqual([
+      'Minimum of 12 years of progressive enterprise IT experience',
+      'Hands-on experience managing Azure environments',
+    ]);
+  });
+
+  it('строка прописными внутри обычного списка остаётся пунктом', () => {
+    const brief = vacancyBrief('Requirements:\n- Kafka\nAWS GCP\n- SQL');
+    expect(brief?.requirements).toEqual(['Kafka', 'SQL']);
+    expect(vacancyBrief('Requirements:\n- AWS GCP\n- SQL')?.requirements).toEqual([
+      'AWS GCP',
+      'SQL',
+    ]);
+  });
+
   it('разделов нет — первые предложения целиком', () => {
     const text = 'Развиваем платёжную платформу для малого бизнеса. '.repeat(10);
     const brief = vacancyBrief(text);

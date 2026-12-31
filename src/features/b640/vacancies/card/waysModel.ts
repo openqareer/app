@@ -93,6 +93,15 @@ function linkWay(url: URL, input: WaysInput): ApplyWay {
       : target.kind === 'employer'
         ? t('Сайт компании')
         : (target.name ?? url.hostname);
+  // Со страницы работодателя — тот же отклик, что в строке списка (прод 31.12, Peak Technologies).
+  if (target.kind === 'employer') {
+    return {
+      id: 'site',
+      title,
+      icon: 'responses',
+      action: { kind: 'letter', label: t('Откликнуться') },
+    };
+  }
   return {
     id: 'site',
     title,

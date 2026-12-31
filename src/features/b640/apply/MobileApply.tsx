@@ -35,6 +35,8 @@ export interface MobileApplyProps {
   readonly resumeSeen: boolean;
   /** Отклик отправляют на сайте работодателя. */
   readonly onSite: boolean;
+  /** Форму на сайте работодателя заполняет приложение: вставлять кандидату нечего. */
+  readonly viaApp?: boolean;
   /** Сайт компании (g06s): письмо, анкета и резюме стоят на странице, а не листами. */
   readonly inline: boolean;
   /** Форма на сайте: главная кнопка открывает её, отметка об отправке — в листе под ней. */
@@ -202,7 +204,7 @@ function Questions({
 export function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
   // B922: форму автоотклика заполняет приложение, вставлять кандидату нечего.
   if (props.inline || props.questionnaire.form?.autoApply) return null;
-  if (props.onSite) {
+  if (props.onSite && !props.viaApp) {
     return props.byContact ? null : { text: t('Резюме и письмо вставьте в форму на сайте') };
   }
   if (props.letter.approval.saved) {

@@ -30,10 +30,11 @@ const base = {
 
 type Shown = Pick<AtsFlowInput, 'step' | 'letter'>;
 let show: (next: Shown) => void;
+let flow: ReturnType<typeof useAtsFlow>;
 function Host(first: Shown) {
   const [shown, setShown] = useState(first);
   show = setShown;
-  useAtsFlow({ ...base, ...shown });
+  flow = useAtsFlow({ ...base, ...shown });
   return null;
 }
 const wanted = () => apply.useAtsApply.mock.lastCall?.[0].wanted as boolean;
@@ -48,12 +49,15 @@ describe('форма работодателя читается, пока «От�
     expect(wanted()).toBe(false);
     act(() => show({ step: 'letter', letter: letter(false) }));
     expect(wanted()).toBe(false);
+    expect(flow.reads).toBe(false);
     act(() => show({ step: 'letter', letter: letter(true) }));
     expect(wanted()).toBe(true);
+    expect(flow.reads).toBe(true);
   });
 
   it('«Отправку» не открывали: одобренное письмо само форму не читает', () => {
     view = mount(<Host step="letter" letter={letter(true)} />);
     expect(wanted()).toBe(false);
+    expect(flow.reads).toBe(false);
   });
 });

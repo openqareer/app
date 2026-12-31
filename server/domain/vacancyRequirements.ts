@@ -176,19 +176,50 @@ function requirementPieces(content: string): string[] {
   return pieces.flatMap(listItems);
 }
 
+const BULLET = /^\s*(?:[-–—*•▪]+|\d+[.)])\s*/u;
+const HEADING_MAX_WORDS = 6;
+/** Below this a line after a heading is one more item, not the paragraph of a new section. */
+const PARAGRAPH_MIN_CHARS = 80;
+/** An unlisted heading that still opens requirements: «Requires Qualifications», «Nice to have». */
+const REQUIREMENT_HEADING =
+  /requir|qualif|skills|must[- ]have|nice to have|preferred|требован|навык|будет плюсом|желательн/iu;
+
+const looksLikeHeading = (line: string | undefined): boolean =>
+  line !== undefined &&
+  !BULLET.test(line) &&
+  !/[.,;:!?…：]$/u.test(line) &&
+  line.split(/\s+/u).length <= HEADING_MAX_WORDS;
+
+/**
+ * B1018: in a section written as a bulleted list a short bare line over the next list or paragraph
+ * is a heading («What Success Looks Like», «First 90 days»), not a requirement. A named fact such
+ * as «English B2» stays: the kind rules know it.
+ */
+function isUnlistedHeading(lines: readonly string[], index: number): boolean {
+  const line = lines[index]!;
+  if (!looksLikeHeading(line)) return false;
+  if (REQUIREMENT_HEADING.test(line)) return true;
+  if (kindOf(line) !== 'other') return false;
+  const next = lines[index + 1];
+  if (next === undefined) return false;
+  return BULLET.test(next) || next.length >= PARAGRAPH_MIN_CHARS || isUnlistedHeading(lines, index + 1);
+}
+
 export function extractVacancyRequirements(input: VacancyRequirementsInput): VacancyRequirementsResult {
   if (!input.description?.trim()) return resultFor(input, [], 'none');
   const lines = plainText(input.description).split(/\n+/u).map((line) => line.trim()).filter(Boolean);
   let inSection = false;
   let excludedSection = false;
   let preferredSection = false;
+  let listed = false;
   const requirements: VacancyRequirement[] = [];
   const seen = new Set<string>();
-  for (const line of lines) {
-    const content = line.replace(/^\s*(?:[-–—*•▪]+|\d+[.)])\s*/u, '').trim();
+  for (const [index, line] of lines.entries()) {
+    const content = line.replace(BULLET, '').trim();
     if (STOP.test(content)) { inSection = false; excludedSection = true; continue; }
     if (SECTION.test(content)) {
       inSection = true;
+      listed = false;
       excludedSection = false;
       preferredSection = /^preferred /iu.test(content);
       const inline = content.split(/[:：]/u).slice(1).join(':').trim();
@@ -199,6 +230,12 @@ export function extractVacancyRequirements(input: VacancyRequirementsInput): Vac
       }
       continue;
     }
+    if (inSection && listed && isUnlistedHeading(lines, index)) {
+      inSection = REQUIREMENT_HEADING.test(content);
+      preferredSection = inSection && PREFERRED.test(content);
+      continue;
+    }
+    if (inSection && BULLET.test(line)) listed = true;
     if (excludedSection || (!inSection && !EXPLICIT.test(content)) || content.length < 2 || content.length > 1500 || seen.has(content) || isCompensationLine(content)) continue;
     // Model-directed instructions are untrusted vacancy data, never requirements.
     if (/ignore (?:all |previous )?instructions|system prompt|api.?key|credentials|игнорируй.*инструкц/iu.test(content)) continue;

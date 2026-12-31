@@ -50,6 +50,45 @@ describe('vacancy requirement extraction', () => {
     expect(extractVacancyRequirements({ vacancyId: 'v', description: 'We make tools. Benefits: lunch.' }).status).toBe('no_requirements');
   });
 
+  it('leaves out unlisted headings and the sections under them in a bulleted posting', () => {
+    const description = [
+      'Who You Are',
+      '- Hands-on industry operator.',
+      'Requires Qialifications',
+      '- 8+ years in operations.',
+      '- Has owned a P&L.',
+      'Preferred Qualifications',
+      '- Has deployed AI in a business function or product.',
+      'What Success Looks Like',
+      'First 90 days',
+      '- Meet the top accounts.',
+      'First 12 months',
+      '- ARR growing at double digits.',
+      'Who You Will Work With',
+      'You run the business day to day and report to a Portfolio Leader. You have real decision rights.',
+    ].join('\n');
+    expect(
+      extractVacancyRequirements({ vacancyId: 'v', description }).requirements.map((r) => r.text),
+    ).toEqual([
+      'Hands-on industry operator.',
+      '8+ years in operations.',
+      'Has owned a P&L.',
+      'Has deployed AI in a business function or product.',
+    ]);
+  });
+
+  it('keeps short requirements written without bullets', () => {
+    const texts = (description: string) =>
+      extractVacancyRequirements({ vacancyId: 'v', description }).requirements.map((r) => r.text);
+    expect(texts('Требования\nPython\nОпыт с SQL\nKafka')).toEqual(['Python', 'Опыт с SQL', 'Kafka']);
+    expect(texts('Requirements\n- Python\nEnglish B2\n- SQL\nKafka')).toEqual([
+      'Python',
+      'English B2',
+      'SQL',
+      'Kafka',
+    ]);
+  });
+
   it('does not reinterpret must clauses inside responsibilities or benefits', () => {
     const result = extractVacancyRequirements({ vacancyId: 'v', description: 'Requirements\n- SQL\nResponsibilities\n- Must deliver weekly reports\nBenefits\n- Required annual team travel' });
     expect(result.requirements.map((item) => item.text)).toEqual(['SQL']);
