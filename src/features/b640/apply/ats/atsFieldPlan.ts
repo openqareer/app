@@ -230,16 +230,6 @@ function answerStep(field: AtsField, answer: string, context: PlanContext): Step
   return context.mandateAccepted ? { entry, consent: true } : { ask: 'consent_needs_mandate' };
 }
 
-/** Вариант списка, которым даётся согласие на обработку; `null` — на вопрос отвечает кандидат. */
-export function consentOption(field: AtsField): string | null {
-  if (!field.required || categoryOf(field) !== 'processing') return null;
-  if (!isOwnProcessingLabel(field.label)) return null;
-  const yes = field.options.filter((option) => AFFIRMATIVE.test(option.label.trim()));
-  if (yes.length !== 1) return null;
-  const label = yes[0]!.label;
-  return PLAIN_YES.test(label.trim()) || isOwnProcessingLabel(label) ? label : null;
-}
-
 /** Передача данных другим и чужие предложения: за кандидата не соглашаемся и заранее выбранным «Да». */
 const SHARING =
   /third part|\b(?:your|our|its) partners?\b|affiliate|\bshar(?:e|ing) (?:my|your|it|this|personal)\b|третьи(?:м|х) лиц|партн[её]р|передач\S* (?:\S+ )?(?:персональн|данн)|информационн\S* (?:сообщени|материал)|предложени\S* (?:от|о) /i;
@@ -272,12 +262,11 @@ function demographicStep(field: AtsField, context: PlanContext): Step {
   return field.required ? { ask: 'demographic' } : null;
 }
 
-/** Согласие списком: под поручением ставится без отдельного вопроса. */
+/** Согласие списком или «да/нет» за кандидата не даётся: текст вокруг него не читается (B1012). */
 function processingStep(field: AtsField, context: PlanContext): Step {
   if (!context.mandateAccepted) return { ask: 'consent_needs_mandate' };
   if (context.automatic) return field.required ? { ask: 'optional_consent_required' } : null;
-  const value = consentOption(field);
-  return value ? { entry: { key: field.key, value }, consent: true } : { ask: 'no_answer' };
+  return { ask: 'no_answer' };
 }
 
 function stepFor(

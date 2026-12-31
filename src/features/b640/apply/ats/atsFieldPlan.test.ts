@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearedChoice, consentOption, needsConsent, planForm, type CandidateFacts, type PlanContext } from './atsFieldPlan';
+import { clearedChoice, needsConsent, planForm, type CandidateFacts, type PlanContext } from './atsFieldPlan';
 import { namesEmployer } from './atsOwnConsent';
 import { askedFields } from './atsQuestions';
 import type { AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
@@ -487,13 +487,12 @@ describe('B922: форма уходит без нажатия кандидата
     expect(plan([list('Yes', 'I agree')]).entries).toEqual([]);
   });
 
-  it('согласие списком: шире обработки — отвечает кандидат', () => {
-    const list = (label: string, yes: string) =>
-      field('id:s', label, { kind: 'radio', options: [yes, 'No'].map((text) => ({ value: text, label: text })) });
-    const own = 'I consent to the processing of my personal data';
-    expect(consentOption(list(own, 'Yes'))).toBe('Yes');
-    expect(consentOption(list(own, 'Yes, and share it with partners'))).toBeNull();
-    expect(consentOption(list('Do you accept our privacy policy?', 'Yes'))).toBeNull();
+  it.each(['radio', 'select', 'combobox'] as const)('согласие в виде «%s» не ставится и с поручением: остаётся кандидату', (kind) => {
+    const list = field('id:s', 'I consent to the processing of my personal data', {
+      kind,
+      options: ['Yes', 'No'].map((text) => ({ value: text, label: text })),
+    });
+    expect(plan([list])).toMatchObject({ entries: [], consents: [], questions: [{ reason: 'no_answer' }] });
   });
 
   it.each([

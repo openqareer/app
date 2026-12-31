@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { splitName } from '../../../../../shared/candidateName';
 import { identityFact, identityOf } from './atsIdentity';
 import type { AtsField } from './atsFormTypes';
-import { consentOption, isCoverLetter, isResumeFile } from './atsFieldPlan';
+import { isCoverLetter, isResumeFile } from './atsFieldPlan';
 
 const field = (label: string, extra: Partial<AtsField> = {}): AtsField => ({
   key: `id:${label}`,
@@ -116,14 +116,6 @@ describe('поля о кандидате', () => {
     expect(isCoverLetter(field('Anschreiben', { kind: 'textarea' }))).toBe(true);
   });
 
-  it('согласие списком — только вопрос о согласии с одним «да»', () => {
-    const yesNo = ['Yes', 'No'].map((label) => ({ value: label, label }));
-    const ask = (label: string) => consentOption(field(label, { kind: 'radio', options: yesNo }));
-    expect(ask('I agree to the processing of my personal data')).toBe('Yes');
-    expect(ask('Do you agree to our Privacy Policy?')).toBeNull();
-    expect(ask('Do you have experience with GDPR?')).toBeNull();
-    expect(ask('Can we keep your personal data for future roles and do you agree?')).toBeNull();
-  });
 });
 
 describe('имя и фамилия', () => {

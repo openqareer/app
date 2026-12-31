@@ -240,10 +240,7 @@
   var SILENT = 'button, option, select, textarea, script, style, noscript, template';
   // A note beside a tick that adds nothing to what is agreed to.
   var NEUTRAL_NOTE =
-    /^[\s*✱.,:()-]*(?:(?:this field is |field is )?(?:required|mandatory)(?: field)?|обязательно(?:е поле)?|(?:(?:see|read|view|open) )?(?:the |our |your |full )?(?:privacy (?:policy|notice|statement)|terms (?:and|&) conditions|terms of (?:use|service))|(?:read|learn) more|not ready to submit (?:the|your) application yet\?)?[\s*✱.,:()-]*$/i;
-  // Words around a tick that make it agree to more than its label says.
-  var WIDENS =
-    /marketing|promotion|advertis|newsletter|\boffers\b|job alerts?|talent (?:pool|community|network)|future (?:opportunit|opening|position|role|vacanc)|third[- ]part|\bpartners?\b|affiliate|\bsell\b|arbitrat|\bwaive|background (?:check|screen|investigation)|criminal|\bsms\b|text messages?|non-?compet|non-?disclos|confidentiality|\bnda\b|repay|\bfees?\b|deduct|\bbond\b|e-?mails? from|other companies|employment (?:contract|agreement)|рассылк|реклам|третьи(?:м|х) лиц|партн[её]р|арбитраж|неразглашен|\bсмс\b|резерв/i;
+    /^[\s*✱.,:()-]*(?:(?:this field is |field is )?(?:required|mandatory)(?: field)?|обязательно(?:е поле)?|(?:(?:see|read|view|open) )?(?:the |our |your |full )?(?:privacy (?:policy|notice|statement)|terms (?:and|&) conditions|terms of (?:use|service))|(?:read|learn) more|not ready to submit (?:the|your) application yet\?|(?:\d{1,2}[.)]\s*)?submit (?:your |the )?application)?[\s*✱.,:()-]*$/i;
   // An open application or a talent pool is not the vacancy the candidate chose.
   var GENERAL_TEXT =
     /general application|open application|speculative application|spontaneous application|unsolicited application|talent (pool|community|network)|send us your (cv|resume)|initiativbewerbung|candidature spontan|candidatura espont|кадровый резерв/i;
@@ -872,8 +869,8 @@
       return NEUTRAL_NOTE.test(part.replace(/\s+/g, ' '));
     });
   }
-  // What the page adds to a tick outside its label. Words that go on after the tick are
-  // always read out; those before it only when they widen what is agreed to.
+  // What the page adds to a tick outside its label: any words that are not a neutral note
+  // may widen what is agreed to, so they are read out on both sides.
   function addedToTick(node, label) {
     var labels = Array.prototype.slice.call(document.querySelectorAll('label[for]')).filter(function (one) {
       return node.id && one.htmlFor === node.id;
@@ -912,9 +909,11 @@
       })
       .map(joined)
       .concat(
-        before.map(joined).filter(function (words) {
-          return WIDENS.test(words);
-        }),
+        before
+          .filter(function (words) {
+            return !addsNothing(words);
+          })
+          .map(joined),
       )
       .filter(function (words) {
         return label.indexOf(words) < 0;

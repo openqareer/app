@@ -151,7 +151,7 @@ describe('письмо файлом', () => {
       ['только подпись', `<div>${tick}${label}</div>`],
       ['пометка об обязательном поле', `<div>${tick}${label}<span>*</span><small>This field is required.</small></div>`],
       ['невидимый текст', `<div>${tick}${label}<span hidden>${more}</span></div>`],
-      ['заголовок раздела', `<h3>Privacy</h3><div>${tick}${label}</div>`],
+      ['заголовок отправки формы', `<h3>4. Submit Application</h3><div>${tick}${label}</div>`],
       ['слова у кнопки', `<div>${tick}${label}<div><span>Not ready to submit the application yet?</span><button type="button">Save</button></div></div>`],
       ['подпись другого поля', `<div>${tick}${label}</div><div><label for="o">${more}</label><input id="o" name="o"></div>`],
     ])('подпись остаётся собой: %s', (_name, inner) => expect(read(inner)?.label).toBe(own));

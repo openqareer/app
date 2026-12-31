@@ -8,7 +8,6 @@ import { answerOf, type AnswerDraft } from '../model/formModel';
 import { choiceValues } from '../model/choiceModel';
 import {
   categoryOf,
-  consentOption,
   declines,
   isCoverLetter,
   isCoverLetterFile,
@@ -83,7 +82,7 @@ function isAsked(field: AtsField): boolean {
     return category === 'fact' || category === 'composite' || field.required;
   }
   if (category === 'demographic') return field.required && !declines(field);
-  if (category === 'processing') return field.required && !consentOption(field);
+  if (category === 'processing') return field.required;
   return true;
 }
 

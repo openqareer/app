@@ -56,3 +56,31 @@ export function namesEmployer(label: string, employer: string): boolean {
   const pattern = `^i (?:hereby )?(?:agree to|consent to) ${name}${LEGAL_FORM}(?:['’]s)? processing (?:of )?${DATA}${FOR_THIS}$`;
   return new RegExp(pattern, 'iu').test(plainLabel(label));
 }
+
+/** Название компании на месте этой метки в шаблоне площадки. */
+const COMPANY = '\u0000';
+/**
+ * Стандартные фразы площадок об обработке данных для этого отклика (сняты 31.12.2026): Teamtailor
+ * и форма 11 bit studios на Recruitee. Совпадают целиком и только с компанией этой вакансии.
+ */
+const EMPLOYER_TEMPLATES: readonly string[] = [
+  `Al presentar esta solicitud, acepto que he leído la Política de privacidad y confirmo que ${COMPANY} almacenará mis datos personales para poder procesar mi solicitud de empleo.`,
+  `En envoyant ma candidature, je déclare avoir lu la Politique de confidentialité et je consens à ce que ${COMPANY} stocke mes données personnelles pour pouvoir traiter ma candidature. Veuillez attendre que les réponses vidéo aient fini d'être traitées avant d'envoyer votre candidature.`,
+  `By submitting this application, I agree that I have read the Privacy Policy and confirm that ${COMPANY} store my personal details to be able to process my job application. Please wait for the video answers to finish processing before submitting your application.`,
+  `När jag skickar in min ansökan godkänner jag att ${COMPANY} behandlar mina personuppgifter i enlighet med integritetspolicyn för att kunna hantera rekryteringsprocessen.`,
+  `I hereby agree to the use of my personal data included in the recruitment application (including CV) in recruitment process for the position indicated in the job offer published by the company ${COMPANY} (here you can find our Privacy Policy).`,
+];
+
+const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+const straight = (text: string): string => text.replace(/\u2019/gu, "'");
+
+export function isEmployerTemplate(label: string, employer: string): boolean {
+  const company = plainLabel(employer).replace(new RegExp(`${LEGAL_FORM}$`, 'iu'), '');
+  if (company.length < 2) return false;
+  const name = `${literal(straight(company))}${LEGAL_FORM}`;
+  const said = straight(plainLabel(label));
+  return EMPLOYER_TEMPLATES.some((template) => {
+    const pattern = literal(plainLabel(template)).replace(COMPANY, () => name);
+    return new RegExp(`^${pattern}$`, 'iu').test(said);
+  });
+}

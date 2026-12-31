@@ -22,8 +22,8 @@ import { askedFields, fieldAnswers, isBeyondForm, isMarketing, isNumeric, missin
 import { savedAnswer } from './atsAnswerRules';
 import type { FormAnswers } from '../../../../../shared/formAnswers';
 import { NO_SCOPE, type MandateScope } from './atsMandate';
-import { isBareTermsLabel, linksToRules, mandatedLabel, signsTruth } from './atsMandatedLabel';
-import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
+import { isBareTermsLabel, leadsToOtherDuty, linksToRules, mandatedLabel, signsTruth } from './atsMandatedLabel';
+import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
@@ -120,6 +120,9 @@ function mandateOf(
   if (!field.required) return {};
   if (field.kind === 'text' && signsTruth(field.label))
     return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
+  // Вокруг радио, списка и «да/нет» текст страницы не читается: такое согласие остаётся кандидату.
+  if (field.kind !== 'checkbox' || leadsToOtherDuty(field.link)) return {};
+  if (isEmployerTemplate(field.label, employer)) return { mandated: 'processing' };
   const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
   const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
   if (!mandated) return {};
