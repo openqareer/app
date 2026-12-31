@@ -3076,6 +3076,10 @@ msgid "Не удалось собрать файл. Попробуйте ещё 
 msgstr "Couldn’t create the file. Try again."
 
 #. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Your profile changed, check the new resume"
+
+#. js-lingui-explicit-id
 msgid "Сначала одобрите резюме"
 msgstr "Approve the resume first"
 
@@ -10732,6 +10736,10 @@ msgid "по вакансии"
 msgstr "same as job post"
 
 #. js-lingui-explicit-id
+msgid "Подготовить письмо"
+msgstr "Prepare a cover letter"
+
+#. js-lingui-explicit-id
 msgid "Правка не сохранилась"
 msgstr "The edit wasn’t saved"
 
@@ -10848,6 +10856,10 @@ msgid "На основе резюме: {baseResume}"
 msgstr "Based on resume: {baseResume}"
 
 #. js-lingui-explicit-id
+msgid "Не подготовлено"
+msgstr "Not prepared yet"
+
+#. js-lingui-explicit-id
 msgid "Одобрено"
 msgstr "Approved"
 
@@ -10874,6 +10886,10 @@ msgstr "Add your resume and letter to the form on the site"
 #. js-lingui-explicit-id
 msgid "Резюме под эту вакансию"
 msgstr "Resume for this job"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовим письмо"
+msgstr "First we’ll prepare the letter"
 
 #. js-lingui-explicit-id
 msgid "Закрыть"
@@ -11046,10 +11062,6 @@ msgstr "Details"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Review details"
-
-#. js-lingui-explicit-id
-msgid "Профиль изменился, проверьте новое резюме"
-msgstr "Your profile changed, check the new resume"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -22482,10 +22494,6 @@ msgstr " · good fit"
 #. js-lingui-explicit-id
 msgid "Общее резюме, PDF"
 msgstr "General resume, PDF"
-
-#. js-lingui-explicit-id
-msgid "Подготовить письмо"
-msgstr "Prepare a cover letter"
 
 #. js-lingui-explicit-id
 msgid "Резюме hh.ru «{hhTitle}»{value}"

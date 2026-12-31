@@ -86,6 +86,7 @@ interface FlowProps {
   readonly held: boolean;
   readonly press: () => void;
   readonly cluster: ApplyCluster;
+  readonly pressed: boolean;
 }
 
 type ApplyCluster =
@@ -506,10 +507,10 @@ function useNamedHead(sources: Parameters<typeof buildHead>[0]): ApplyHead {
 }
 
 /** Состояние единого отклика: шаг, письмо, анкета и остаток откликов. */
-function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): FlowState {
+function useApplyFlow({ target, cluster, manual, press, pressed, ...rest }: FlowProps): FlowState {
   const { search } = useShell();
   const [step, setStep] = useState(() => parseStep(search, manual ? 'send' : 'letter'));
-  const { letter, variants, approvalPending, shownResume } = useApplyLetter(target.vacancyId);
+  const { letter, variants, approvalPending, shownResume } = useApplyLetter(target.vacancyId, pressed);
   const quota = useExhaustedQuota(letter);
   const questionnaire = useQuestionnaire(target.vacancyId);
   const ask = useSendAsk(questionnaire, setStep, press);
@@ -769,14 +770,11 @@ function WithManual({
   target,
   cluster,
   early,
-}: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press'> & {
+}: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press' | 'pressed'> & {
   readonly early?: TakeEarlyRead;
 }) {
-  const { manual, queue, declined, held, press } = useManualApply(
-    target,
-    applyRoute({ application: target.application, cluster }).source,
-    early,
-  );
+  const source = applyRoute({ application: target.application, cluster }).source;
+  const { manual, queue, declined, held, ...pressing } = useManualApply(target, source, early);
   if (manual === 'loading') {
     return (
       <Pending loading fallbacks={textsOf({ target, cluster })}>
@@ -792,7 +790,7 @@ function WithManual({
       queue={queue}
       declined={declined}
       held={held}
-      press={press}
+      {...pressing}
     />
   );
 }

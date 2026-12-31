@@ -766,6 +766,7 @@
 "Такой записи нет.":["Cet enregistrement est introuvable."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Un autre CV est joint à cette candidature. Rouvrez l’étape « CV »."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["Impossible de créer le fichier. Réessayez."],\
+"Профиль изменился, проверьте новое резюме":["Votre profil a changé, vérifiez le nouveau CV"],\
 "Сначала одобрите резюме":["Validez d’abord le CV"],\
 "Данные аккаунта изменились. Запросите новый код.":["Les données de votre compte ont changé. Demandez un nouveau code."],\
 "Код не подошёл.":["Ce code n’a pas fonctionné."],\
@@ -2680,6 +2681,7 @@
 "Письмо не собралось":["La lettre de motivation n’a pas été créée"],\
 "Письмо не собралось.":["Impossible de rédiger la lettre."],\
 "по вакансии":["comme l’offre"],\
+"Подготовить письмо":["Préparer une lettre de motivation"],\
 "Правка не сохранилась":["La modification n’a pas été enregistrée"],\
 "Приложить общее резюме":["Joindre le CV général"],\
 "Проверьте письмо":["Relire la lettre"],\
@@ -2709,6 +2711,7 @@
 "Резюме, письмо и ответы":["CV, lettre et réponses"],\
 "Сопроводительное письмо":["Lettre de motivation"],\
 "На основе резюме: {baseResume}":["Basé sur le CV : ",["baseResume"]],\
+"Не подготовлено":["Pas encore préparée"],\
 "Одобрено":["Validé"],\
 "Осталось одобрить письмо":["Validez la lettre pour continuer"],\
 "Осталось одобрить письмо и резюме":["Validez la lettre et le CV pour continuer"],\
@@ -2716,6 +2719,7 @@
 "Письмо и резюме":["Lettre de motivation et CV"],\
 "Резюме и письмо вставьте в форму на сайте":["Ajoutez votre CV et votre lettre au formulaire sur le site"],\
 "Резюме под эту вакансию":["CV pour cette offre"],\
+"Сначала подготовим письмо":["Nous préparons d’abord la lettre"],\
 "Закрыть":["Fermer"],\
 "{answered, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}":[["answered","plural",{"one":["#"," réponse"],"other":["#"," réponses"]}]],\
 "{interview, plural, other {# интервью}}":[["interview","plural",{"one":["#"," entretien"],"other":["#"," entretiens"]}]],\
@@ -2759,7 +2763,6 @@
 "Одобрить резюме":["Valider le CV"],\
 "Пояснение":["Détails"],\
 "Проверить факты":["Voir les détails"],\
-"Профиль изменился, проверьте новое резюме":["Votre profil a changé, vérifiez le nouveau CV"],\
 "Резюме не из чего собрать":["Il n’y a rien à partir de quoi créer un CV"],\
 "Резюме не одобрилось. Повторите.":["Impossible de valider le CV. Réessayez."],\
 "Резюме одобрено":["CV validé"],\
@@ -5618,7 +5621,6 @@
 " · есть пропуски":[" · quelques lacunes"],\
 " · подходит":[" · bonne compatibilité"],\
 "Общее резюме, PDF":["CV général, PDF"],\
-"Подготовить письмо":["Préparer une lettre de motivation"],\
 "Резюме hh.ru «{hhTitle}»{value}":["CV hh.ru « ",["hhTitle"]," »",["value"]],\
 "Резюме hh.ru не выбрано":["Aucun CV hh.ru sélectionné"],\
 "ваши ожидания":["votre cible"],\

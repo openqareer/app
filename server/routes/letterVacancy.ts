@@ -28,6 +28,8 @@ export const vacancyPitchInputSchema = z
     applicationId: z.string().trim().min(1).max(200).optional(),
     /** B869: кандидат просит новый текст; без этого отдаётся уже написанный. */
     regenerate: z.boolean().optional(),
+    /** B1015: только уже написанное письмо; нового не пишем и отклик не списываем. */
+    readyOnly: z.boolean().optional(),
     recipient: z
       .object({
         name: z.string().trim().min(1).max(200).optional(),

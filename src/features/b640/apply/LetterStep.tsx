@@ -424,6 +424,25 @@ function ReferralStep({ letter, options, selected, onPick }: ReferralStepProps) 
   );
 }
 
+function LetterTitle({ approved }: { readonly approved: boolean }) {
+  return (
+    <h2 className="lead-title is-long" id="lt-title">
+      {approved ? t('Письмо одобрено') : t('Проверьте письмо')}
+    </h2>
+  );
+}
+
+/** B1015: отклик открыт посмотреть — письмо заказывается этой кнопкой. */
+function OrderLetter({ onOrder }: { readonly onOrder?: () => void }) {
+  return (
+    <div>
+      <Button variant="primary" icon="mail" onClick={onOrder}>
+        {t('Подготовить письмо')}
+      </Button>
+    </div>
+  );
+}
+
 interface EmployerLetterProps extends LetterStepProps {
   readonly recipient: ReactNode;
 }
@@ -433,8 +452,8 @@ function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterP
   const { draft, circles, approval } = letter;
   // B716: одобренное письмо — свой текст с сервера; пересборка черновика ему не нужна.
   const saved = isLocked(letter);
-  // B724: после «Изменить письмо» в поле одобренный (или исправленный) текст — его не прячем,
-  // пока черновик собирается или если он не собрался.
+  const unordered = !saved && draft.unordered === true;
+  // B724: после «Изменить письмо» текст в поле не прячем, пока черновик собирается или не собрался.
   const kept = !saved && draft.text.trim() !== '';
   const rebuilding = !saved && draft.loading && !approval.keepsText;
   const pending = !saved && !kept && (circles.loading || (draft.loading && !draft.pitch));
@@ -445,19 +464,18 @@ function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterP
       {inline ? (
         <InlineLetterHead variants={variants} locked={saved} />
       ) : (
-        <h2 className="lead-title is-long" id="lt-title">
-          {approval.saved ? t('Письмо одобрено') : t('Проверьте письмо')}
-        </h2>
+        <LetterTitle approved={Boolean(approval.saved)} />
       )}
       {recipient}
       <ToneAndLanguage letter={letter} />
+      {unordered ? <OrderLetter onOrder={draft.order} /> : null}
       {pending ? (
         <p className="ls-state" role="status">
           {t('Собираем письмо…')}
         </p>
       ) : null}
       {!pending && failed && !kept ? <DraftFailure letter={letter} /> : null}
-      {!pending && (!failed || kept) ? (
+      {!pending && !unordered && (!failed || kept) ? (
         <>
           {saved || inline ? null : <VariantSwitch variants={variants} />}
           <textarea

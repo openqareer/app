@@ -143,7 +143,11 @@ function Materials({
         <Row
           icon="mail"
           title={approved ? t('Письмо одобрено') : t('Письмо')}
-          text={text || (letter.draft.error ? t('Письмо не собралось') : t('Собираем письмо…'))}
+          text={
+            letter.draft.unordered
+              ? t('Не подготовлено')
+              : text || (letter.draft.error ? t('Письмо не собралось') : t('Собираем письмо…'))
+          }
           value={
             !approved && variants.total > 1
               ? t('{number} из {total}', { number: variants.index + 1, total: variants.total })
@@ -207,6 +211,7 @@ export function pending(props: MobileApplyProps): { text: string; warn?: boolean
   if (props.onSite && !props.viaApp) {
     return props.byContact ? null : { text: t('Резюме и письмо вставьте в форму на сайте') };
   }
+  if (props.letter.draft.unordered) return { text: t('Сначала подготовим письмо') };
   if (props.letter.approval.saved) {
     const { form, draft } = props.questionnaire;
     const missing = (form?.questions ?? []).filter(
@@ -291,7 +296,8 @@ function SendButton({
       </a>
     );
   }
-  const blocked = !props.inline && !props.onSite && !props.letter.approval.saved;
+  const blocked =
+    !props.inline && !props.onSite && !props.letter.approval.saved && !props.letter.draft.unordered;
   return (
     <Button
       variant="primary"
@@ -339,7 +345,11 @@ export function MobileApply(props: MobileApplyProps) {
   // Esc при открытом «Что поменять» закрывает его, а не лист письма.
   const close = props.variants.wishOpen ? () => {} : leave;
   const sendOpened = useOpened(shown === 'send');
-  const apply = () => (props.onApply(), props.markSent ? undefined : show('send'));
+  // B1015: письма ещё нет — нажатие заказывает его и открывает, отправка после одобрения.
+  const apply = () =>
+    props.letter.draft.unordered
+      ? (props.letter.draft.order?.(), show('letter'))
+      : (props.onApply(), props.markSent ? undefined : show('send'));
   const sheet = (step: ApplyStep, body: ReactNode) => (
     <MobileSheet open={shown === step} title={SHEET_TITLES[step]} onClose={close}>
       {body}
