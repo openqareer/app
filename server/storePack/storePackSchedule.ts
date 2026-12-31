@@ -28,12 +28,10 @@ const FIRST_ROWS = 50;
 const READ_ROWS = 1_000;
 const REPORT_EVERY_STEPS = 500;
 /**
- * До этого размера SQLite сам урезает файл WAL после сброса (`journal_size_limit`), ниже он не станет:
- * порог возобновления меньше закрыл бы проход навсегда после первого пика.
+ * Сколько должно остаться на самом диске. `on` освобождает страницы внутри базы, ему нужны 6 ГБ
+ * ночной копии и до 1,8 ГБ WAL; `back` растит файл базы.
  */
-const WAL_STOP_MB = 256;
-/** Порог архитектуры для этого прохода: ниже на диске не остаётся запаса выкатке и копиям. */
-export const STORE_PACK_DISK_MB = 12 * 1024;
+const DISK_FLOOR_MB = { on: 8 * 1024, back: 12 * 1024 } as const;
 
 interface StorePackLog {
   info(context: Record<string, unknown>, message: string): void;
@@ -43,26 +41,23 @@ interface StorePackLog {
 export interface StorePackScheduleOptions {
   /** Почему уступить сайту или остальному обслуживанию. */
   readonly load?: () => string | undefined;
-  readonly disk?: typeof readDiskCapacity;
 }
 
 function createWaiting(
   database: DatabaseSync,
   mode: StorePackActive,
-  { load, disk = readDiskCapacity }: StorePackScheduleOptions,
+  { load }: StorePackScheduleOptions,
 ): (pack: StorePack, state: StorePackState) => string | undefined {
   const guards = compactGuards(database, { load });
   return (pack, state) => {
     const heavy = YIELD_TO.find((job) => runningHeavyJobs().has(job));
     if (heavy) return heavy;
-    const capacity = disk(database.location() ?? undefined);
-    if (capacity && capacity.walSizeMb > WAL_STOP_MB) return 'wal';
-    const writes = mode !== 'dry' && !state.measuring;
-    if (writes && capacity) {
+    const capacity = readDiskCapacity(database.location() ?? undefined);
+    if (mode !== 'dry' && !state.measuring && capacity) {
       const starting = mode === 'back' && state.table === 0 && state.after === 0;
       // Свободные страницы базы займутся первыми, файл вырастет только на остаток.
       const growth = starting ? Math.max(0, pack.needMb() - freelistMb(database)) : 0;
-      if (capacity.diskFreeMb - growth < STORE_PACK_DISK_MB) return 'disk';
+      if (capacity.diskFreeMb - growth < DISK_FLOOR_MB[mode]) return 'disk';
     }
     return guards();
   };

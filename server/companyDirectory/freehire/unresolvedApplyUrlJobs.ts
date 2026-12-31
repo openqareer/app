@@ -14,8 +14,11 @@ export function countUnresolvedApplyUrlJobs(database: DatabaseSync): number {
     .iterate() as unknown as Iterable<{ evidence: string }>;
   let count = 0;
   for (const { evidence } of cards) {
-    const { jobs = [] } = JSON.parse(readEvidence(evidence)) as { jobs?: readonly CardJob[] };
-    count += jobs.filter((job) => job.applyUrl && !job.url && !job.resolvedUrl).length;
+    const { jobs } = JSON.parse(readEvidence(evidence)) as { jobs?: readonly CardJob[] | null };
+    if (!Array.isArray(jobs)) continue;
+    count += (jobs as readonly CardJob[]).filter(
+      (job) => job.applyUrl && !job.url && !job.resolvedUrl,
+    ).length;
   }
   return count;
 }

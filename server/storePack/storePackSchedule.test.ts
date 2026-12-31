@@ -6,7 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLUSTER_SPLIT_TABLES } from '../data/clusterSplitSchema';
 import type { DiskCapacitySnapshot } from '../vacancies/diskCapacity';
 import { isPackedEvidence, packEvidence, type StorePackMode } from './packedFields';
-import { scheduleStorePack, STORE_PACK_DISK_MB } from './storePackSchedule';
+import { scheduleStorePack } from './storePackSchedule';
+
+/** Диск читают и расписание, и общие ограничители: подмена одна на всех. */
+const disk = vi.hoisted(() => ({ now: undefined as DiskCapacitySnapshot | undefined }));
+vi.mock('../vacancies/diskCapacity', async (original) => ({
+  ...(await original<typeof import('../vacancies/diskCapacity')>()),
+  readDiskCapacity: () => disk.now,
+}));
+
+const GB = 1024;
 
 let folder: string;
 let db: DatabaseSync;
@@ -40,23 +49,20 @@ const packedRows = (): number =>
     }[]
   ).filter((row) => isPackedEvidence(row.evidence)).length;
 
-const roomy: DiskCapacitySnapshot = {
+type Capacity = { -readonly [Key in keyof DiskCapacitySnapshot]: DiskCapacitySnapshot[Key] };
+const roomy: Capacity = {
   dbSizeMb: 1,
   walSizeMb: 0,
-  diskFreeMb: STORE_PACK_DISK_MB + 100,
+  diskFreeMb: 13 * GB,
   diskFreePct: 50,
   diskLow: false,
 };
-function start(mode: StorePackMode, disk: Partial<DiskCapacitySnapshot> = {}, load?: string) {
+function start(mode: StorePackMode, over: Partial<Capacity> = {}, load?: string) {
   const info = vi.fn();
   const error = vi.fn();
-  const capacity = { ...roomy, ...disk };
-  const stop = scheduleStorePack(
-    db,
-    mode,
-    { info, error },
-    { disk: () => capacity, load: () => load },
-  );
+  const capacity = { ...roomy, ...over };
+  disk.now = capacity;
+  const stop = scheduleStorePack(db, mode, { info, error }, { load: () => load });
   const told = (message: string) =>
     info.mock.calls.filter(([, name]) => name === message).map(([details]) => details);
   return { stop, info, error, told, capacity };
@@ -100,19 +106,45 @@ describe('расписание сжатия (B878)', () => {
     expect(second.told('store-pack-done')).toHaveLength(1);
   });
 
-  it.each([
-    ['wal', { walSizeMb: 257 }],
-    ['disk', { diskFreeMb: STORE_PACK_DISK_MB - 1 }],
-  ])('стоит, пока %s за порогом, и продолжает после', (reason, disk) => {
-    seed(3);
-    const { told, capacity } = start('on', disk);
+  it('on идёт при 10 ГБ на диске, стоит при 7,9 ГБ и продолжает от 8 ГБ', () => {
+    seed(60);
+    const { told, capacity } = start('on', { diskFreeMb: 10 * GB });
+    minutes(4);
+    expect(packedRows()).toBe(50);
+    capacity.diskFreeMb = 7.9 * GB;
     minutes(10);
-    expect(packedRows()).toBe(0);
-    expect(told('store-pack-waiting')).toMatchObject([{ reason }]);
-    // Ниже 256 МБ файл WAL после сброса не становится: на этом размере проход обязан идти.
-    Object.assign(capacity, roomy, { walSizeMb: 256 });
+    expect(packedRows()).toBe(50);
+    expect(told('store-pack-waiting')).toMatchObject([{ reason: 'disk' }]);
+    capacity.diskFreeMb = 8 * GB;
     minutes(2);
+    expect(packedRows()).toBe(60);
+  });
+
+  it('back при 10 ГБ на диске стоит', () => {
+    seed(3, true);
+    const { told } = start('back', { diskFreeMb: 10 * GB });
+    minutes(10);
     expect(packedRows()).toBe(3);
+    expect(told('store-pack-waiting')).toMatchObject([{ reason: 'disk' }]);
+  });
+
+  it('WAL 600 МБ проход не останавливает, 701 останавливает, 499 отпускает', () => {
+    seed(2_000);
+    const { told, capacity } = start('on');
+    minutes(4);
+    capacity.walSizeMb = 600;
+    vi.advanceTimersByTime(1_000);
+    const going = packedRows();
+    expect(going).toBeGreaterThan(50);
+    for (const walSizeMb of [701, 600]) {
+      capacity.walSizeMb = walSizeMb;
+      minutes(2);
+      expect(packedRows()).toBe(going);
+    }
+    expect(told('store-pack-waiting')).toMatchObject([{ reason: 'wal' }]);
+    capacity.walSizeMb = 499;
+    minutes(2);
+    expect(packedRows()).toBe(2_000);
   });
 
   it('уступает сайту', () => {
@@ -125,13 +157,13 @@ describe('расписание сжатия (B878)', () => {
 
   it('back не начинает запись, если развёрнутое не помещается сверх 12 ГБ', () => {
     seed(1_500, true);
-    const { told, capacity } = start('back', { diskFreeMb: STORE_PACK_DISK_MB + 1 });
+    const { told, capacity } = start('back', { diskFreeMb: 12 * GB + 1 });
     minutes(10);
     expect(packedRows()).toBe(1_500);
     const [{ reason, needMb }] = told('store-pack-waiting');
     expect(reason).toBe('disk');
     expect(needMb).toBeGreaterThan(3);
-    capacity.diskFreeMb = STORE_PACK_DISK_MB + needMb;
+    capacity.diskFreeMb = 12 * GB + needMb;
     minutes(10);
     expect(packedRows()).toBe(0);
   });

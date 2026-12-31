@@ -143,6 +143,7 @@ describe.each(VIEWS)('%s карточка', (view) => {
         ],
       },
       b: { name: 'без вакансий' },
+      c: { jobs: null },
     });
     store(db, view);
     expect(countUnresolvedApplyUrlJobs(db)).toBe(2);
