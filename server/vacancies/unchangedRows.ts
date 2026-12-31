@@ -8,6 +8,7 @@ import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { clusterSeenWriter } from './clusterSeen';
 import { poolTextPack, rowPayload } from './poolText';
 import { freshnessAnchorMs } from './poolLiveness';
+import { keepingNewerDates } from './indexDates';
 import { sourceMemberKey } from './vacancyDeduplicator';
 import { notClosed } from './closedCards';
 import { withStatedFormat } from './hhWorkFormatSwitch';
@@ -77,7 +78,7 @@ export function unchangedRowMarker(database: DatabaseSync) {
   );
   const pool = database.prepare('UPDATE vacancy_pool SET stored_at = ? WHERE id = ?');
   const index = database.prepare(
-    'UPDATE vacancy_pool_index SET observed_ms = ?, published_ms = ? WHERE id = ?',
+    `UPDATE vacancy_pool_index SET ${keepingNewerDates('?1', '?2')} WHERE id = ?3`,
   );
   const cluster = clusterSeenWriter(database);
   // Карта сайта берёт карточки, виденные за три дня.

@@ -1,14 +1,14 @@
 import { t } from '../../../../shared/i18n/t';
 import { getAccountCapabilityConsents } from '../../account/accountCapabilityConsentApi';
-import { isAutoMandateOutdated } from '../../legal/capabilityConsents';
+import { isAutoMandateOutdated, lacksTermsMandate } from '../../legal/capabilityConsents';
 import { grantedVersions } from '../account/dataModel';
 import { Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 
-/** Автоотклики стоят, пока кандидат не обновит согласие. */
-export async function mandateOutdated(): Promise<boolean> {
+/** `outdated` — автоотклики стоят, пока кандидат не обновит согласие; `lacksTerms` — идут, но без условий форм. */
+export async function mandateState(): Promise<{ readonly outdated: boolean; readonly lacksTerms: boolean }> {
   const { actions_on_behalf: version } = grantedVersions(await getAccountCapabilityConsents());
-  return isAutoMandateOutdated(version);
+  return { outdated: isAutoMandateOutdated(version), lacksTerms: lacksTermsMandate(version) };
 }
 
 /** Ведёт к строке «Отклики» на странице данных: согласие обновляют там. */

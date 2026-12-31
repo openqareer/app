@@ -147,6 +147,8 @@
       deep: true,
       title: 'label',
       skip: 'oc-easy-apply, oc-avatar, spl-dropdown-search',
+      // A row that opens a form of its own, not a place.
+      notRow: '[value="goToManualLocationMode"]',
       section: 'oc-resume-upload',
       submit: '[data-test="footer-submit"]',
       next: '[data-test="footer-next"]',
@@ -236,6 +238,11 @@
   var LABEL_LEVELS = 3;
   // The app shows a question up to this length.
   var LABEL_MAX = 500;
+  // Words that are drawn as part of a control or not drawn at all.
+  var SILENT = 'button, option, select, textarea, script, style, noscript, template';
+  // A note beside a tick that adds nothing to what is agreed to.
+  var NEUTRAL_NOTE =
+    /^[\s*✱.,:()-]*(?:(?:this field is |field is )?(?:required|mandatory)(?: field)?|обязательно(?:е поле)?|(?:(?:see|read|view|open) )?(?:the |our |your |full )?(?:privacy (?:policy|notice|statement)|terms (?:and|&) conditions|terms of (?:use|service))|(?:read|learn) more|not ready to submit (?:the|your) application yet\?|(?:\d{1,2}[.)]\s*)?submit (?:your |the )?application)?[\s*✱.,:()-]*$/i;
   // An open application or a talent pool is not the vacancy the candidate chose.
   var GENERAL_TEXT =
     /general application|open application|speculative application|spontaneous application|unsolicited application|talent (pool|community|network)|send us your (cv|resume)|initiativbewerbung|candidature spontan|candidatura espont|кадровый резерв/i;
@@ -261,7 +268,8 @@
   var GENERATED_ID = /^Fabric\w*-\d+$/;
   var HELD_WAIT_MS = 300;
   var TAG_WAIT_MS = 900;
-  var HELD_LIMIT_MS = 20000;
+  // Looks, not seconds (about 20 s): a busy computer must not lose a file it holds.
+  var HELD_TURNS = 67;
   var DATE_MASK = /^(mm|dd|yyyy|\d{2})([./-])(mm|dd|yyyy|\d{2})\2(yyyy|dd|\d{2,4})$/i;
   var HELD_LEVELS = 8;
   var MENU_WAIT_MS = 120;
@@ -272,8 +280,25 @@
   var UPLOAD_WAIT_MS = 300;
   var UPLOAD_TRIES = 90;
 
+  function tidy(words) {
+    return (words || '').replace(/\s+/g, ' ').trim();
+  }
   function text(node) {
-    return node ? (node.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (!node) return '';
+    var own = tidy(node.textContent);
+    // A row drawn through slots holds no words of its own.
+    return own || !node.querySelector('slot') ? own : tidy(slotted(node));
+  }
+  // The words put into a slot. An element that has its own is not looked into:
+  // its shadow tree may repeat them in a tooltip.
+  function slotted(node) {
+    if (node.nodeType === 3) return node.textContent;
+    if (node.nodeType !== 1 || node.tagName === 'STYLE') return '';
+    var slot = node.tagName === 'SLOT';
+    if (!slot && tidy(node.textContent) && !node.querySelector('slot')) return node.textContent;
+    var given = slot ? node.assignedNodes() : [];
+    var inside = given.length ? given : (node.shadowRoot || node).childNodes;
+    return Array.prototype.map.call(inside, slotted).join(' ');
   }
   function shown(node) {
     return node.getClientRects().length > 0;
@@ -299,15 +324,19 @@
   }
   // The heading right above a field that has no label of its own.
   function aboveTitle(node) {
+    var title = titleAbove(node);
+    return title ? text(title) : '';
+  }
+  function titleAbove(node) {
     var known = profile();
     for (var at = node; known.above && at && at.tagName !== 'FORM'; at = at.parentElement) {
       for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
         if (prev.matches('input, textarea, select, .form-divider, .error-container')) break;
         var title = prev.matches(known.above) ? prev : prev.querySelector(known.above);
-        if (title) return text(title);
+        if (title) return title;
       }
     }
-    return '';
+    return null;
   }
   // The name the form itself sends the field under.
   function nameOf(node) {
@@ -428,12 +457,15 @@
     save.click();
     return true;
   }
+  // Asked for every control: the board found is kept while its root is on the page.
+  var matched;
   function profile() {
-    return (
-      PROFILES.filter(function (entry) {
+    if (!matched || !document.querySelector(matched.root)) {
+      matched = PROFILES.filter(function (entry) {
         return document.querySelector(entry.root);
-      })[0] || {}
-    );
+      })[0];
+    }
+    return matched || {};
   }
   function findForm() {
     var known = profile();
@@ -528,13 +560,15 @@
   }
   function ownLabel(node) {
     var forLabel = labelFor(node);
-    return (
-      byIds(node.getAttribute('aria-labelledby'), node) ||
-      node.getAttribute('aria-label') ||
-      plain(forLabel) ||
-      plain(node.closest('label')) ||
-      plain(nearLabel(node))
-    );
+    var seen = plain(forLabel) || plain(node.closest('label')) || plain(nearLabel(node));
+    // What is ticked is what the candidate can read, not a caption for screen readers.
+    var named = byIds(node.getAttribute('aria-labelledby'), node);
+    if (node.type === 'checkbox' && seen) {
+      if (/\*\s*$/.test(node.getAttribute('aria-label') || '') && !/\*/.test(seen)) seen += ' *';
+      if (!named || seen.indexOf(named) >= 0) return seen;
+      return named.indexOf(seen) >= 0 ? named : seen + ' ' + named;
+    }
+    return named || node.getAttribute('aria-label') || seen;
   }
   function isUploaded(node) {
     var known = profile().uploaded;
@@ -666,6 +700,8 @@
   }
   // While a form is being read its fields are found once, for every question.
   var found = null;
+  // The same controls before hidden ones are left out: words beside a tick end at the next one.
+  var walked = [];
   function controls(form) {
     return found || wanted(form).filter(isOffered);
   }
@@ -757,13 +793,232 @@
         return choice.value;
       });
   }
+  // Several documents behind one tick: the first link does not speak for the rest.
+  function referred(node, name) {
+    var ids = (node.getAttribute(name) || '').split(/\s+/).filter(Boolean);
+    return ids.map(function (id) {
+      return byId(node, id);
+    });
+  }
+  function visibleControls(box) {
+    return walked.filter(function (control) {
+      return box.contains(control) && painted(control);
+    }).length;
+  }
+  // A field nobody can see parts nothing on the page from the tick above it.
+  function painted(control) {
+    if (control.type === 'hidden') return false;
+    var styled = ['file', 'radio', 'checkbox'].indexOf(control.type) >= 0;
+    if (styled) {
+      return shown(control) || Boolean(control.parentElement && shown(control.parentElement));
+    }
+    var at = control.getBoundingClientRect();
+    var isAway = at.right + window.scrollX < 0 || at.bottom + window.scrollY < 0;
+    var isSpeck = at.width > 0 && at.width <= 1 && at.height <= 1;
+    var isClear = getComputedStyle(control).visibility === 'hidden';
+    return shown(control) && !isAway && !isSpeck && !isClear;
+  }
+  // What stands beside the tick up to the next field: a document named there counts too.
+  function besideTick(node) {
+    var inner = boxOfTick(node);
+    return [inner].concat(
+      neighbours(inner, 'previousElementSibling'),
+      neighbours(inner, 'nextElementSibling'),
+    );
+  }
+  // The largest box that holds this tick and no other field.
+  function boxOfTick(node) {
+    var inner = node.closest('label') || node;
+    var box = inner.parentElement;
+    var isWindow = function (at) {
+      return at.matches('[role="dialog"], [aria-modal="true"]');
+    };
+    // What lies behind a window says nothing about the tick in it.
+    while (box && box.tagName !== 'FORM' && box !== document.body && !isWindow(inner) && visibleControls(box) === 1) {
+      inner = box;
+      box = inner.parentElement;
+    }
+    return inner;
+  }
+  function neighbours(node, side) {
+    var found = [];
+    for (var next = node[side]; next && !holdsControl(next); next = next[side]) found.push(next);
+    return found;
+  }
+  function holdsControl(node) {
+    return visibleControls(node) > 0;
+  }
+  // A box without a frame of its own is seen when the box around it is.
+  function isRead(node) {
+    var at = node;
+    while (at && !shown(at) && getComputedStyle(at).display === 'contents') at = at.parentElement;
+    return Boolean(at && shown(at));
+  }
+  // The words the candidate reads under this root, past those already in the label.
+  function wordsIn(root, holders, take) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var words = [];
+    for (var at = walker.nextNode(); at; at = walker.nextNode()) {
+      var parent = at.parentElement;
+      var isOwn = holders.some(function (holder) {
+        return holder.contains(at);
+      });
+      if (isOwn || !parent || !isRead(parent) || parent.closest(SILENT) || !take(at)) continue;
+      words.push(at.nodeValue);
+    }
+    return words;
+  }
+  // The same up to the next field or the sending button, loose text between the boxes included.
+  function wordsAlong(inner, side, holders) {
+    var words = [];
+    for (var next = inner[side]; next; next = next[side]) {
+      if (next.nodeType === 3) words.push(next.nodeValue);
+      if (next.nodeType !== 1) continue;
+      if (holdsControl(next) || holdsSending(next)) break;
+      var found = wordsIn(next, holders, Boolean);
+      words = side === 'previousSibling' ? found.concat(words) : words.concat(found);
+    }
+    return words;
+  }
+  function holdsSending(node) {
+    var buttons = Array.prototype.slice.call(node.querySelectorAll('button, input'));
+    return buttons.concat(node).some(function (button) {
+      var isButton = button.matches('button, input[type="submit"], input[type="button"]');
+      if (!isButton || !shown(button)) return false;
+      return button.getAttribute('type') === 'submit' || SEND_TEXT.test(caption(button));
+    });
+  }
+  function joined(words) {
+    return words.join(' ').replace(/\s+/g, ' ').trim();
+  }
+  function addsNothing(words) {
+    return NEUTRAL_NOTE.test(joined(words)) || words.every(function (part) {
+      return NEUTRAL_NOTE.test(part.replace(/\s+/g, ' '));
+    });
+  }
+  // Words as they are compared: without marks, punctuation and case.
+  function bareWords(words) {
+    return words
+      .replace(/\((?:required|mandatory|обязательно)\)/gi, ' ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  // A board repeats the title and the text of a tick above it: said once is enough.
+  // A short part stays beside new words, where it may belong to their sentence.
+  function unsaid(parts, label) {
+    var said = ' ' + bareWords(label) + ' ';
+    var isSaid = function (part) {
+      var own = bareWords(part);
+      return !own || said.indexOf(' ' + own + ' ') >= 0;
+    };
+    if (parts.every(isSaid)) return [];
+    return parts.filter(function (part) {
+      return !isSaid(part) || bareWords(part).split(' ').length < 3;
+    });
+  }
+  // What the page adds to a tick outside its label: any words that are not a neutral note
+  // may widen what is agreed to, so they are read out on both sides.
+  function addedToTick(node, label) {
+    var labels = Array.prototype.slice.call(document.querySelectorAll('label[for]')).filter(function (one) {
+      return node.id && one.htmlFor === node.id;
+    });
+    var main = [labelFor(node), node.closest('label'), nearLabel(node)].filter(function (one) {
+      return one && plain(one);
+    })[0];
+    var holders = referred(node, 'aria-labelledby').concat(main).filter(Boolean);
+    var inner = boxOfTick(node);
+    var follows = function (at) {
+      return [node].concat(holders).some(function (one) {
+        return Boolean(one.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+    };
+    var apart = labels
+      .concat(referred(node, 'aria-describedby'))
+      .filter(function (one) {
+        return one && one !== main && !inner.contains(one);
+      })
+      .map(function (one) {
+        return wordsIn(one, holders, Boolean);
+      });
+    var after = [
+      wordsIn(inner, holders, follows),
+      wordsAlong(inner, 'nextSibling', holders),
+    ].concat(apart);
+    var before = [
+      wordsAlong(inner, 'previousSibling', holders),
+      wordsIn(inner, holders, function (at) {
+        return !follows(at);
+      }),
+    ].map(function (parts) {
+      return unsaid(parts, label);
+    });
+    return after
+      .filter(function (words) {
+        return !addsNothing(words);
+      })
+      .map(joined)
+      .concat(
+        before
+          .filter(function (words) {
+            return !addsNothing(words);
+          })
+          .map(joined),
+      )
+      .filter(function (words) {
+        return label.indexOf(words) < 0;
+      })
+      .map(function (words) {
+        return ' ' + words.slice(0, LABEL_MAX);
+      })
+      .join('');
+  }
+  function linksOf(node, isOwn) {
+    var named = referred(node, 'aria-labelledby');
+    var own = [node.closest('label'), labelFor(node)].concat(named);
+    // A neighbour speaks for the tick only when the tick has no words of its own.
+    var near = isOwn && own.some(Boolean) ? null : nearLabel(node);
+    var beside = isOwn ? [] : referred(node, 'aria-describedby').concat(besideTick(node));
+    return own
+      .concat(near, beside)
+      .reduce(function (all, holder) {
+        if (!holder) return all;
+        var around = holder.closest('a[href]');
+        return all.concat(
+          around || [],
+          Array.prototype.slice.call(holder.querySelectorAll('a[href]')),
+        );
+      }, []);
+  }
+  // Every address that stands at a tick or at a question with choices, the question's title included.
+  function addressesAt(node, kind) {
+    var isChoice = ['radio', 'select', 'combobox'].indexOf(kind) >= 0;
+    if (!isChoice && kind !== 'checkbox') return [];
+    // The title of a question may stand in its group, its block, or apart from both.
+    var group = isChoice ? groupOf(node) : null;
+    var places = isChoice ? [group, blockOf(node), titleAbove(node)] : [];
+    var around = places
+      .concat(group ? referred(group, 'aria-labelledby') : [])
+      .filter(Boolean)
+      .reduce(function (all, place) {
+        return all.concat(place.closest('a[href]') || [], Array.prototype.slice.call(place.querySelectorAll('a[href]')));
+      }, []);
+    return linksOf(node).concat(around).map(function (link) {
+      return link.href;
+    });
+  }
+  function hasManyLinks(node) {
+    var links = linksOf(node);
+    return links.some(function (link) {
+      return link.href !== links[0].href;
+    });
+  }
   function linkOf(node) {
     // The employer's statement has an open page of its own.
     if (node.matches(DAYFORCE_AGREE)) {
       return location.origin + location.pathname.split('/jobs/')[0] + '/clientPrivacyPolicy';
     }
-    var holder = node.closest('label') || labelFor(node);
-    var link = holder ? holder.querySelector('a[href]') : null;
+    var link = linksOf(node, true)[0];
     return link ? link.href : null;
   }
   function optionsOf(node, kind, form) {
@@ -905,7 +1160,7 @@
   function codeInput() {
     return Array.prototype.slice.call(document.querySelectorAll(CODE_INPUTS)).filter(shown)[0];
   }
-  function showCode() {
+  function showAsked() {
     var input = codeInput();
     var asked = input ? null : checkAsked();
     if (asked) {
@@ -916,6 +1171,22 @@
     input.scrollIntoView({ block: 'center' });
     input.focus();
     return { state: 'shown' };
+  }
+  // The window goes to the candidate. If our button was never pressed, theirs
+  // will be: what the page shows before it is noted now, once.
+  function showCode() {
+    var seen = showAsked();
+    var form = window.__oqAtsSubmitted || window.__oqAtsHanded ? null : findForm();
+    if (!form) return seen;
+    window.__oqAtsHanded = true;
+    return Object.assign(seen, beforePress(form));
+  }
+  function beforePress(form) {
+    var marked = keysOf(form, invalidNodes(form));
+    var counted = Boolean(window.gtmFormSubmissionData);
+    window.__oqAtsChecks = checkRequests().map(text);
+    watchAnswer();
+    return { invalidBefore: marked, countedBefore: counted };
   }
 
   // Writes the code the candidate typed in the app; the press is a step of its own,
@@ -989,6 +1260,7 @@
     var all = wanted(form);
     var offered = all.filter(isOffered);
     found = offered;
+    walked = all;
     offered.forEach(function (node) {
       var kind = fieldKind(form, node);
       var key = keyOf(node, kind);
@@ -1009,9 +1281,15 @@
         groupLabel(node);
       if (profile().full) label = profile().full(node, kind, label);
       if (profile().letter && node.matches(profile().letter)) label = 'Cover Letter';
+      var added = kind === 'checkbox' ? addedToTick(node, label) : '';
+      // Dayforce puts the whole policy by its tick: the label stays the tick's own, the rest
+      // only says that the candidate has something to read.
+      var isApart = Boolean(added) && node.matches(DAYFORCE_AGREE);
       fields.push({
         key: key,
-        label: label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, ''),
+        label:
+          label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, '') +
+          (isApart ? '' : added),
         kind: kind,
         role: node.getAttribute('role'),
         required: isRequired(node, label) || sendsDefault(node, kind),
@@ -1020,6 +1298,9 @@
         accept: kind === 'file' ? node.getAttribute('accept') : null,
         limits: limitsOf(node, kind),
         link: kind === 'checkbox' ? linkOf(node) : null,
+        manyLinks: kind === 'checkbox' && hasManyLinks(node),
+        links: addressesAt(node, kind),
+        unread: isApart,
         question: questionNumber(form, node, asked),
       });
     });
@@ -1421,9 +1702,12 @@
       (menuId && byId(node, menuId)) ||
       node.closest('.select-shell, .select, .react-select') ||
       document;
+    var skipped = profile().notRow;
     return Array.prototype.slice
       .call(findAll(scope, '[role="option"], [class*="select__option"]'))
-      .filter(shown);
+      .filter(function (row) {
+        return shown(row) && !(skipped && up(row, skipped));
+      });
   }
   function press(node) {
     ['mousedown', 'mouseup'].forEach(function (type) {
@@ -1496,8 +1780,11 @@
     openMenu(node);
     var options = await menuFor(node, '');
     var match = exactly(options, value);
-    if (!match && node.tagName === 'INPUT') {
-      options = await menuFor(node, value);
+    // A place search may answer to the town alone, not to the whole row.
+    var queries = node.tagName === 'INPUT' ? [value, value.split(',')[0].trim()] : [];
+    for (var i = 0; !match && i < queries.length; i += 1) {
+      if (i && queries[i] === queries[0]) break;
+      options = await menuFor(node, queries[i]);
       match = exactly(options, value);
     }
     if (!match) {
@@ -1698,8 +1985,7 @@
       heldFiles()[entry.key] = { name: entry.file.name, value: value, places: places };
     }
     var kept = 0;
-    var deadline = Date.now() + HELD_LIMIT_MS;
-    while (Date.now() < deadline) {
+    for (var turn = 0; turn < HELD_TURNS; turn += 1) {
       var node = nodeFor(form, entry.key);
       kept = node && kindOf(node) === 'file' && valueOf(form, node) === value ? kept + 1 : 0;
       var busy = profile().busy && document.querySelector(profile().busy);
@@ -1843,16 +2129,20 @@
       return { state: 'submit_disabled' };
     }
     if (!staysHome(form, buttons[0])) return { state: 'off_target' };
-    var marked = keysOf(form, invalidNodes(form));
-    var counted = Boolean(window.gtmFormSubmissionData);
+    var before = beforePress(form);
     window.__oqAtsSubmitted = true;
-    window.__oqAtsChecks = checkRequests().map(text);
-    watchAnswer();
     buttons[0].click();
-    return { state: 'clicked', invalidBefore: marked, countedBefore: counted };
+    return Object.assign({ state: 'clicked' }, before);
   }
   function visible(selector) {
     return Array.prototype.slice.call(document.querySelectorAll(selector)).filter(shown);
+  }
+  // Takes room on the page and can be read: a message kept ready unseen is neither.
+  function seen(selector) {
+    return visible(selector).filter(function (node) {
+      var style = window.getComputedStyle(node);
+      return style.visibility !== 'hidden' && style.opacity !== '0';
+    });
   }
   // Signs a board itself draws or sends after it took the application. Only
   // BambooHR has none but its words.
@@ -1889,6 +2179,13 @@
         Boolean(window.gtmFormSubmissionData) &&
         !document.querySelector('form#application-form')
       );
+    },
+    // The words change with the page's language; the tick in the form's place does not.
+    manatal: function (form) {
+      return !form && seen('.text-center > p.font-weight-bold + .fa.fa-check').length > 0;
+    },
+    zoho: function () {
+      return seen('#thanks-message').length > 0;
     },
     bamboohr: function (form) {
       if (form) return false;

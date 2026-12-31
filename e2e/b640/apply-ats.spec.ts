@@ -97,6 +97,18 @@ test.describe('B787: отклик на сайте работодателя в п
     expect(calls).toContain('form submitted');
   });
 
+  test('B1018: письмо не одобрено — вечной загрузки и просьбы вставлять нет', async ({
+    page,
+  }, info) => {
+    await open(page, 'letter', { approved: false });
+    await expect(page.locator('[data-block="letter"]')).toBeVisible();
+    await expect(page.getByText(/^Загружаем отклик/u)).toHaveCount(0);
+    await expect(page.getByText('Резюме и письмо вставьте в форму на сайте')).toHaveCount(0);
+    expect(await commands(page, 'ats_form_open')).toHaveLength(0);
+    await expectLayout(page);
+    await shot(page, 'unapproved', info.project.name);
+  });
+
   test('«Отправка»: неотвеченный вопрос ведёт в анкету', async ({ page }, info) => {
     await open(page, 'send');
     await expect(page.getByRole('button', { name: 'Ответить · 1 вопрос' })).toBeVisible();
@@ -211,6 +223,25 @@ test.describe('B787: отклик на сайте работодателя в п
     expect(calls).not.toContain('applied');
   });
 
+  test('B922: последнее нажатие за кандидатом — форма открыта, отклик ждёт в очереди', async ({
+    page,
+  }, info) => {
+    const calls = await open(page, 'form', { outcome: 'captcha', unpressed: true });
+    await answerQuestion(page);
+    await withForm(page).first().click();
+    await send(page).click();
+    await expect(page.getByRole('heading', { name: 'Пройдите проверку' })).toBeVisible();
+    await expect.poll(() => commands(page, 'ats_form_show')).toHaveLength(1);
+    await expect.poll(() => calls).toContain(`queue captcha ${HOST}`);
+    // Постановка в очередь экран с открытой формой не меняет.
+    await expect(page.getByRole('heading', { name: 'Пройдите проверку' })).toBeVisible();
+    await expect(send(page)).toHaveCount(0);
+    await expectLayout(page);
+    await expectGates(page);
+    await shot(page, 'captcha-unpressed', info.project.name);
+    expect(calls).not.toContain('applied');
+  });
+
   test('капча до нажатия: отклик в очереди, всё готово для копирования', async ({ page }) => {
     const calls = await open(page, 'letter', { formState: 'captcha' });
     await toSend(page);
@@ -232,14 +263,18 @@ test.describe('B787: отклик на сайте работодателя в п
     expect(calls.some((call) => call.startsWith('queue'))).toBe(false);
   });
 
-  test('отклик из очереди «Отправить на сайте» приложение отправляет само', async ({ page }) => {
-    const calls = await open(page, 'form', { queued: true });
-    await answerQuestion(page);
-    await withForm(page).first().click();
-    await send(page).click();
-    await expect(page.getByText(new RegExp(`^Отправлено .* · ${HOST}$`, 'u'))).toBeVisible();
-    await expect.poll(() => calls).toContain('queue sent');
-  });
+  for (const queued of ['other', 'captcha'] as const) {
+    test(`отклик из очереди приложение заполняет и отправляет само (${queued})`, async ({
+      page,
+    }) => {
+      const calls = await open(page, 'form', { queued });
+      await answerQuestion(page);
+      await withForm(page).first().click();
+      await send(page).click();
+      await expect(page.getByText(new RegExp(`^Отправлено .* · ${HOST}$`, 'u'))).toBeVisible();
+      await expect.poll(() => calls).toContain('queue sent');
+    });
+  }
 
   for (const step of ['form', 'send']) {
     test(`B979: сайт не открылся, отклик на месте, «Попробовать снова» читает анкету (${step})`, async ({

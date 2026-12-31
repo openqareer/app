@@ -364,7 +364,15 @@ pub fn confirmation_sign(target: &AtsTarget, url: &str) -> Option<String> {
 }
 
 /// Boards that thank on the form's own address; the page knows each one's sign.
-const THANKS_IN_PLACE: &[&str] = &["ashby", "workable", "teamtailor", "pinpoint", "bamboohr"];
+const THANKS_IN_PLACE: &[&str] = &[
+    "ashby",
+    "workable",
+    "teamtailor",
+    "pinpoint",
+    "bamboohr",
+    "manatal",
+    "zoho",
+];
 
 /// Where such a board thanks: the form's address or the one its button posts to.
 pub fn thanks_paths(target: &AtsTarget) -> Vec<String> {

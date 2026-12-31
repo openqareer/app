@@ -27,6 +27,7 @@ import { sentVacancyKeys, vacancyKeys } from '../domain/vacancyKeys';
 import {
   LaneRest,
   createAutoApplyLanes,
+  settledAt,
   type AutoApplyLane,
   type AutoApplyLanePorts,
   type LaneStop,
@@ -538,9 +539,7 @@ function settleTask(
   if (receipt.status !== 'pending') return false;
   // Запоздавший исход прежней выдачи: этот отклик уже у другого окна приложения.
   if (claimId !== undefined && claimId !== receipt.executedAt) return false;
-  // Второй раз подряд на том же отклике сайт не открылся: дальше его отправляет кандидат.
-  const settled: SettledOutcome =
-    known.kind === 'unopened' && lane.unopened(candidateId, item, now) ? { kind: 'skipped', code: known.code } : known;
+  const settled = settledAt(lane, known, candidateId, item, now);
   if (settled.kind !== 'delivered' && settled.kind !== 'skipped' && settled.kind !== 'failed' && settled.kind !== 'attempted') {
     if (receipt.platform !== 'hh') holdLane(ports, rest, receipt.platform, candidateId, settled, now);
     else if (settled.kind === 'blocked') stopPlatform(ports.actions, candidateId, 'hh', { code: settled.code, itemId: null });
@@ -732,7 +731,7 @@ function holdLane(
   rest: LaneRest,
   platform: 'linkedin' | 'site',
   candidateId: string,
-  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' | 'unopened' }>,
+  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' | 'unopened' | 'awaiting' }>,
   now: Date,
 ): void {
   if (settled.kind === 'blocked') {
@@ -778,7 +777,7 @@ function giveBack(
   lane: AutoApplyLane,
   dispatch: CandidateAutomationDispatch,
   item: CandidateAutomationQueueItem,
-  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' | 'unopened' }>,
+  settled: Extract<SettledOutcome, { kind: 'released' | 'dropped' | 'blocked' | 'unopened' | 'awaiting' }>,
   now: Date,
 ): boolean {
   const { candidateId } = item;

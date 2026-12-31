@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { warmAssessmentContext, summarizeAssessmentContext } from './roleSkillAssessmentRoutes';
 import { createRoleRequirementReader } from './roleSkillRequirementSource';
 import { readRoleSnapshot } from './roleSnapshotRead';
@@ -17,13 +17,14 @@ const DESCRIPTION = `Требования:\n${SKILLS.flatMap((skill) => [
   `- Уверенное знание ${skill} и ответственность за результат`,
 ]).join('\n')}`;
 
-function requirementDeps(onRead: () => void) {
+function requirementDeps(onRead: () => void, enqueue = vi.fn(), description = DESCRIPTION) {
+  enqueue.mockReturnValue({ state: 'queued' });
   return {
     engine: {
       getVacancy: (id: string) => ({
         id,
         title: ROLE_TITLE,
-        description: DESCRIPTION,
+        description,
         isRemote: false,
       }),
     },
@@ -34,7 +35,7 @@ function requirementDeps(onRead: () => void) {
             onRead();
             return null;
           },
-          enqueue: () => ({ state: 'queued' }),
+          enqueue,
         },
       },
     } as never,
@@ -77,5 +78,42 @@ describe('B770: сводка роли не держит цикл событий 
       headers: headersFor(rig.candidate),
     });
     expect(responseData(response)).toMatchObject(JSON.parse(JSON.stringify(expected)));
+  });
+});
+
+describe('31.12: фоновая подготовка «Карьеры» не тратит модель на роли, которые никто не открыл', () => {
+  const open = (rig: Awaited<ReturnType<typeof createRig>>) =>
+    rig.app.inject({
+      method: 'GET',
+      url: `${CURRENT_PATH}?role=${encodeURIComponent(ROLE_TITLE)}`,
+      headers: headersFor(rig.candidate),
+    });
+
+  it('роль готова по правилам: фон ничего не ставит, чтение требований ставит кандидат', async () => {
+    const enqueue = vi.fn();
+    const rig = await createRig(COUNT, false, {
+      withClusterSkills: false,
+      ...requirementDeps(() => undefined, enqueue),
+    });
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    try {
+      await warmAssessmentContext(rig.deps, rig.candidate.id, ROLE_TITLE);
+      expect(enqueue).not.toHaveBeenCalled();
+      vi.setSystemTime(Date.now() + 3 * 60_000);
+      expect(responseData(await open(rig))).toMatchObject({ state: 'ready' });
+      expect(enqueue).toHaveBeenCalledTimes(40);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('требований на показ не хватает: фон дочитывает их, как раньше', async () => {
+    const enqueue = vi.fn();
+    const rig = await createRig(COUNT, false, {
+      withClusterSkills: false,
+      ...requirementDeps(() => undefined, enqueue, 'Мы дружная команда и ценим каждого.'),
+    });
+    await warmAssessmentContext(rig.deps, rig.candidate.id, ROLE_TITLE);
+    expect(enqueue).toHaveBeenCalledTimes(40);
   });
 });

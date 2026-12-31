@@ -76,7 +76,8 @@ function Done({ text, path }: { readonly text: string; readonly path: string }) 
       <ResultLine text={text} />
       <div className="actions">
         <Link className="btn is-primary" to={path}>
-          <Icon name="right" />{t('К отклику')}
+          <Icon name="right" />
+          {t('К отклику')}
         </Link>
       </div>
     </>
@@ -146,6 +147,8 @@ function captchaText({ host, live }: { readonly host: string; readonly live: boo
   return t('Форма заполнена. Откройте её, пройдите проверку и отправьте отклик.');
 }
 
+const errorLine = (text: string) => <StatusLine state="err" text={text} />;
+
 function Outcome({
   state,
   host,
@@ -168,18 +171,20 @@ function Outcome({
       );
     case 'sending':
       return (
-        <StatusLine state="wait" text={t('Ждём ответа {host} · {time}', { host, time: elapsedLabel(state.seconds) })} />
+        <StatusLine
+          state="wait"
+          text={t('Ждём ответа {host} · {time}', { host, time: elapsedLabel(state.seconds) })}
+        />
       );
     case 'code':
-      return state.sending ? <StatusLine state="wait" text={t('Ждём ответа {host}', { host: state.host })} /> : null;
+      return state.sending ? (
+        <StatusLine state="wait" text={t('Ждём ответа {host}', { host: state.host })} />
+      ) : null;
     case 'captcha':
       return <StatusLine state="wait" text={captchaText(state)} />;
     case 'unconfirmed':
-      return (
-        <StatusLine
-          state="err"
-          text={t('{host} не подтвердил отклик. Проверьте его на {host}.', { host: state.host })}
-        />
+      return errorLine(
+        t('{host} не подтвердил отклик. Проверьте его на {host}.', { host: state.host }),
       );
     case 'closed':
       return <StatusLine state="err" text={t('Вакансию сняли, отправлять некуда')} />;
@@ -338,7 +343,9 @@ function titleOf({ state, missing }: AtsApplyControls): string {
   if (state.kind === 'code') return t('На почту пришёл код');
   if (state.kind === 'captcha') return t('Пройдите проверку');
   if (state.kind === 'unconfirmed') return t('Отклик не подтверждён');
-  return missing > 0 || isUnopened(state) ? t('Отправьте отклик') : t('Всё одобрено — можно отправлять');
+  return missing > 0 || isUnopened(state)
+    ? t('Отправьте отклик')
+    : t('Всё одобрено — можно отправлять');
 }
 
 /** Письмо «готово», только когда в форме есть поле для него. */
@@ -370,6 +377,34 @@ function LetterPart({
   );
 }
 
+/** Резюме «готово», пока не видно, что форме его некуда приложить. */
+function ResumePart({
+  props: { apply, hasResume, onStep },
+  done,
+}: {
+  readonly props: AtsSendStepProps;
+  readonly done: boolean;
+}) {
+  const { host, resumePlace } = apply;
+  return (
+    <>
+      <Part
+        title={t('Резюме')}
+        ready={hasResume && resumePlace !== 'none'}
+        onOpen={() => onStep('resume')}
+      />
+      {resumePlace === 'none' && !done ? (
+        <li className="row">
+          <StatusLine
+            state="err"
+            text={t('На {host} нет поля для резюме, отклик уйдёт без него', { host })}
+          />
+        </li>
+      ) : null}
+    </>
+  );
+}
+
 /** Шаг «Отправка» в приложении: форма сайта работодателя уходит одним нажатием (B787). */
 export function AtsSendStep(props: AtsSendStepProps) {
   const { apply, onStep, answered } = props;
@@ -391,7 +426,7 @@ export function AtsSendStep(props: AtsSendStepProps) {
           </div>
         </li>
         <LetterPart props={props} done={done} />
-        <Part title={t('Резюме')} ready={props.hasResume} onOpen={() => onStep('resume')} />
+        <ResumePart props={props} done={done} />
         {answered > 0 ? (
           <Part
             title={formAnswersTitle(answered)}

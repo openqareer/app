@@ -33,6 +33,8 @@ export interface WideCompanyCardProps {
   readonly want: CompanyWant;
   readonly people: CompanyPeopleState;
   readonly next: PeopleNext;
+  /** Вакансия, с которой пришли к компании. */
+  readonly openedId?: string;
   readonly draft: PeopleDraft;
   /** Знакомый из круга 1: главное действие шапки — написать ему. */
   readonly known: B640CompanyPerson | undefined;
@@ -107,7 +109,13 @@ function RoleTable({ card }: { readonly card: LoadedCard }) {
   );
 }
 
-function Vacancies({ card }: { readonly card: LoadedCard }) {
+function Vacancies({
+  card,
+  openedId,
+}: {
+  readonly card: LoadedCard;
+  readonly openedId?: string;
+}) {
   const { roleTotal, otherVacancies, otherTotal } = card.details;
   const rates = useCurrencyRates();
   const left = roleTotal - card.vacancies.length;
@@ -136,7 +144,12 @@ function Vacancies({ card }: { readonly card: LoadedCard }) {
       {card.moreFailed ? (
         <StatusLine state="err" text={t('Не удалось загрузить. Нажмите ещё раз.')} />
       ) : null}
-      <OtherVacancies others={otherVacancies} total={otherTotal} rates={rates} />
+      <OtherVacancies
+        others={otherVacancies}
+        total={otherTotal}
+        rates={rates}
+        openedId={openedId}
+      />
     </section>
   );
 }
@@ -150,7 +163,7 @@ export function WideCompanyCard(props: WideCompanyCardProps) {
         <span>{t('Компании')}</span>
       </Link>
       <Head {...props} />
-      <Vacancies card={props.card} />
+      <Vacancies card={props.card} openedId={props.openedId} />
       <WidePeople state={props.people} next={props.next} draft={props.draft} />
     </>
   );

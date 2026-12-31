@@ -34,6 +34,8 @@ export interface AtsFlowInput {
 export interface AtsFlow {
   /** Форма сайта работодателя отправляется из приложения; `null` — обычный отклик. */
   readonly apply: AtsApplyControls | null;
+  /** Форму уже начали читать. До этого «читается» на странице было бы вечным: ждать нечего. */
+  readonly reads: boolean;
   /** Отклик встаёт в очередь кандидата. */
   readonly queuing: boolean;
   readonly onSent: () => Promise<void>;
@@ -70,11 +72,14 @@ function useHeld(declined: boolean, step: ApplyStep): boolean {
 const hostOf = (url: string | null): string =>
   url && URL.canParse(url) ? new URL(url).hostname : '';
 
+const IN_APP_REASONS: ReadonlySet<ManualApplyReason> = new Set(['other', 'captcha']);
+
 /** Адрес формы для приложения; вакансии hh.ru уходят своим путём. */
 function useAddress(input: AtsFlowInput) {
   const { target, destination, head, manual } = input;
-  // «Отправить на сайте» ставит и веб, где формы нет; приложение читает такую форму само.
-  const queued = manual !== null && manual.reason !== 'other';
+  // «Отправить на сайте» ставит и веб, где формы нет, «Проверка на сайте» — автоотклик: такую форму
+  // приложение заполняет снова.
+  const queued = manual !== null && !IN_APP_REASONS.has(manual.reason);
   const open =
     isTauriEnvironment() &&
     !queued &&
@@ -108,10 +113,12 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
     await markApplied({ vacancyId, head, sourceType, applicationId: approved.applicationId });
   };
   const kept = useKeptMark(onSent);
+  const wanted = (step === 'form' && !held) || onSend;
+  const reads = useOpened(wanted && address !== null);
   const apply = useAtsApply({
     vacancyId,
     address,
-    wanted: (step === 'form' && !held) || onSend,
+    wanted,
     employer: head.company,
     approved,
     letterText: input.letter.draft.text,
@@ -122,6 +129,7 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
       void queue(reason, host || hostOf(head.url));
       setStep((now) => (now === 'form' ? 'send' : now));
     },
+    onCheck: (host) => void queue('captcha', host),
     // Причина остаётся на экране, отклик уходит в архив «вакансия закрыта».
     onClosed: () => {
       void closeManualApply(vacancyId, 'closed').catch(() => undefined);
@@ -135,5 +143,5 @@ export function useAtsFlow(input: AtsFlowInput): AtsFlow {
     hostOf(head.url),
     queue,
   );
-  return { apply: active ? apply : null, queuing, onSent, kept };
+  return { apply: active ? apply : null, reads, queuing, onSent, kept };
 }

@@ -15,7 +15,8 @@ import { t } from '../../../shared/i18n/t';
  * Тексты согласий утверждены владельцем 19.10.2026;
  * actions_on_behalf-v1.1 — 25.11.2026 (B787), v1.2 — отправка без нажатия и галочка в форме
  * работодателя по решению владельца 23.12.2026 (B922), v1.3 — ещё и галочка о политике
- * конфиденциальности (24.12.2026). У connection_referrals и intro_broker
+ * конфиденциальности (24.12.2026), v1.4 — все обязательные галочки формы: условия и верность
+ * сведений (решение владельца 31.12.2026, B1012). У connection_referrals и intro_broker
  * текст — строка утверждённого макета account.html.
  */
 
@@ -48,16 +49,17 @@ export function isCandidateCapability(value: string): value is CandidateCapabili
 export const CAPABILITY_CONSENT_CURRENT_VERSION: Record<CandidateCapability, string> = {
   profile_activity: 'profile_activity-v1.0',
   digital_footprint: 'digital_footprint-v1.2',
-  actions_on_behalf: 'actions_on_behalf-v1.3',
+  actions_on_behalf: 'actions_on_behalf-v1.4',
   connection_referrals: 'connection_referrals-v1.0',
   intro_broker: 'intro_broker-v1.0',
   employer_replies: 'employer_replies-v1.0',
 };
 
+/** Поручения принимать обязательные условия формы и подтверждать, что сведения верны (B1012). */
+export const TERMS_MANDATES: readonly string[] = ['actions_on_behalf-v1.4'];
+
 /** Поручения, которые называют согласие с политикой конфиденциальности работодателя. */
-export const POLICY_MANDATES: readonly string[] = [
-  CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf,
-];
+export const POLICY_MANDATES: readonly string[] = [...TERMS_MANDATES, 'actions_on_behalf-v1.3'];
 
 /** Поручения, разрешившие отправку без нажатия на каждую вакансию: v1.2 действует и дальше. */
 export const AUTO_APPLY_MANDATES: readonly string[] = [
@@ -125,11 +127,14 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
     },
     actions_on_behalf: {
       capability: 'actions_on_behalf',
-      versionId: 'actions_on_behalf-v1.3',
+      versionId: 'actions_on_behalf-v1.4',
       title: t('Действия от имени кандидата'),
       items: [
         t('Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.'),
-        t('Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.'),
+        t('Поручаю от моего имени ставить в форме отклика обязательные галочки: согласие на обработку моих данных, согласие с политикой конфиденциальности, правилами и условиями сайта, подтверждение, что сведения в отклике верны, и ставить моё имя как подпись под ними.'),
+        t('Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю.'),
+        t('На вопросы о проверке биографии, праве на работу, возрасте и других личных обязательствах сервис отвечает по моим сохранённым ответам.'),
+        t('Согласия на рассылки, рекламу и передачу данных для чужой рекламы за меня не даются. Текст каждой отмеченной галочки сохраняется и доступен мне. Поручение можно отозвать в любой момент.'),
       ],
     },
     connection_referrals: {
@@ -158,6 +163,15 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
 
 /** Прежние тексты: кандидат видит ту версию, которую принял. */
 const CAPABILITY_CONSENT_HISTORY: readonly CapabilityConsentDocument[] = [
+  {
+    capability: 'actions_on_behalf',
+    versionId: 'actions_on_behalf-v1.3',
+    title: t('Действия от имени кандидата'),
+    items: [
+      t('Поручаю OpenQareer направлять от моего имени отклики на hh, LinkedIn и сайтах работодателей: по моей команде, а когда включены автоотклики — по заданным мной правилам, без моего нажатия на каждую вакансию.'),
+      t('Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и согласие с политикой конфиденциальности работодателя и ставить такие обязательные галочки в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.'),
+    ],
+  },
   {
     capability: 'actions_on_behalf',
     versionId: 'actions_on_behalf-v1.2',
@@ -199,6 +213,11 @@ export function isOlderConsent(capability: CandidateCapability, versionId: strin
 export function isAutoMandateOutdated(versionId: string | undefined): boolean {
   if (versionId === undefined || AUTO_APPLY_MANDATES.includes(versionId)) return false;
   return isOlderConsent('actions_on_behalf', versionId);
+}
+
+/** Поручение разрешает автоотклики, но условия форм не называет: новую редакцию предлагают один раз. */
+export function lacksTermsMandate(versionId: string | undefined): boolean {
+  return versionId !== undefined && AUTO_APPLY_MANDATES.includes(versionId) && !TERMS_MANDATES.includes(versionId);
 }
 
 /** Текст принятой версии; неизвестная версия показывается действующим текстом. */

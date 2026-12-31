@@ -23,7 +23,7 @@ export interface ParsedLetter {
 /** Замена письму, которое не удалось разобрать: отправителю не верим, исходник остаётся в хранилище. */
 export const UNREADABLE_LETTER: ParsedLetter = {
   fromAddress: null, fromName: '', fromDomain: null, replyTo: null, verified: false, subject: '', text: '', attachments: [],
-  verification: { codes: [], links: [], mentionsCode: false },
+  verification: { codes: [], links: [], mentionsCode: false, maybeAccess: false },
 };
 
 /** Список адресов на 2 МБ разбирается больше секунды; настоящим заголовкам хватает и десятой части. */

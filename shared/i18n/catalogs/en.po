@@ -3108,6 +3108,10 @@ msgid "Не удалось собрать файл. Попробуйте ещё 
 msgstr "Couldn’t create the file. Try again."
 
 #. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Your profile changed, check the new resume"
+
+#. js-lingui-explicit-id
 msgid "Сначала одобрите резюме"
 msgstr "Approve the resume first"
 
@@ -3178,6 +3182,10 @@ msgstr "The current password is incorrect."
 #. js-lingui-explicit-id
 msgid "Этот email уже связан с другим аккаунтом."
 msgstr "This email is already linked to another account."
+
+#. js-lingui-explicit-id
+msgid "Проверьте роли, совпадение и площадки."
+msgstr "Check the roles, match and job sites."
 
 #. js-lingui-explicit-id
 msgid "Исход отклика не записался."
@@ -3634,10 +3642,6 @@ msgstr "Check the queue action."
 #. js-lingui-explicit-id
 msgid "Проверьте режим и обязательные согласия."
 msgstr "Check the mode and the required consents."
-
-#. js-lingui-explicit-id
-msgid "Проверьте роли, совпадение и площадки."
-msgstr "Check the roles, match and job sites."
 
 #. js-lingui-explicit-id
 msgid "Проверьте список вакансий и материалы."
@@ -10752,6 +10756,22 @@ msgid "Факты не загрузились."
 msgstr "The facts didn’t load."
 
 #. js-lingui-explicit-id
+msgid "«{text}»"
+msgstr "“{text}”"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факт, которого нет в профиле:"
+msgstr "Your cover letter states something your profile doesn’t:"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факты, которых нет в профиле:"
+msgstr "Your cover letter states things your profile doesn’t:"
+
+#. js-lingui-explicit-id
+msgid "Оставить как есть"
+msgstr "Leave as is"
+
+#. js-lingui-explicit-id
 msgid "английский"
 msgstr "English"
 
@@ -10794,6 +10814,10 @@ msgstr "We couldn’t write the letter."
 #. js-lingui-explicit-id
 msgid "по вакансии"
 msgstr "same as job post"
+
+#. js-lingui-explicit-id
+msgid "Подготовить письмо"
+msgstr "Prepare a cover letter"
 
 #. js-lingui-explicit-id
 msgid "Правка не сохранилась"
@@ -10912,6 +10936,10 @@ msgid "На основе резюме: {baseResume}"
 msgstr "Based on resume: {baseResume}"
 
 #. js-lingui-explicit-id
+msgid "Не подготовлено"
+msgstr "Not prepared yet"
+
+#. js-lingui-explicit-id
 msgid "Одобрено"
 msgstr "Approved"
 
@@ -10938,6 +10966,10 @@ msgstr "Add your resume and letter to the form on the site"
 #. js-lingui-explicit-id
 msgid "Резюме под эту вакансию"
 msgstr "Resume for this job"
+
+#. js-lingui-explicit-id
+msgid "Сначала подготовим письмо"
+msgstr "First we’ll prepare the letter"
 
 #. js-lingui-explicit-id
 msgid "Закрыть"
@@ -11110,10 +11142,6 @@ msgstr "Details"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Review details"
-
-#. js-lingui-explicit-id
-msgid "Профиль изменился, проверьте новое резюме"
-msgstr "Your profile changed, check the new resume"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -11350,6 +11378,10 @@ msgstr "Loading the form…"
 #. js-lingui-explicit-id
 msgid "На {host} нет поля для письма, отклик уйдёт без него"
 msgstr "{host} has no field for a letter, your application will go without it"
+
+#. js-lingui-explicit-id
+msgid "На {host} нет поля для резюме, отклик уйдёт без него"
+msgstr "{host} has no field for a resume, your application will go without it"
 
 #. js-lingui-explicit-id
 msgid "На почту пришёл код"
@@ -12050,10 +12082,6 @@ msgstr "applied {applied}, {where}"
 #. js-lingui-explicit-id
 msgid "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}"
 msgstr "{answered, plural, one {# of {total} answers ready} other {# of {total} answers ready}}"
-
-#. js-lingui-explicit-id
-msgid "«{text}»"
-msgstr "“{text}”"
 
 #. js-lingui-explicit-id
 msgid "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты"
@@ -20356,6 +20384,30 @@ msgid "Удалить отклик?"
 msgstr "Delete application?"
 
 #. js-lingui-explicit-id
+msgid "Вам есть 18 лет?"
+msgstr "Are you 18 or older?"
+
+#. js-lingui-explicit-id
+msgid "Можно присылать вам SMS об отклике?"
+msgstr "Can employers text you about your application?"
+
+#. js-lingui-explicit-id
+msgid "Можно проверить вашу биографию и запросить отзыв у прежних работодателей?"
+msgstr "Can employers run a background check and contact your previous employers?"
+
+#. js-lingui-explicit-id
+msgid "Ответы для форм работодателей"
+msgstr "Answers for employer forms"
+
+#. js-lingui-explicit-id
+msgid "Принимаете правила компании и неразглашение на время отбора?"
+msgstr "Do you accept company rules and confidentiality during the hiring process?"
+
+#. js-lingui-explicit-id
+msgid "Согласны решать споры с работодателем в арбитраже, а не в суде?"
+msgstr "Do you agree to settle disputes with the employer in arbitration rather than in court?"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"
 msgstr "{count, plural, one {# rejection} other {# rejections}}: what to fix"
 
@@ -20414,6 +20466,10 @@ msgstr "Prepare for the interview"
 #. js-lingui-explicit-id
 msgid "Открываем…"
 msgstr "Opening…"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {Под правило подходит # вакансия} few {Под правило подходят # вакансии} many {Под правило подходит # вакансий} other {Под правило подходит # вакансии}}"
+msgstr "{count, plural, one {# job matches your rule} other {# jobs match your rule}}"
 
 #. js-lingui-explicit-id
 msgid "Добавить отклик"
@@ -20700,6 +20756,10 @@ msgid "Отмечено: не подходит"
 msgstr "Saved: not for me"
 
 #. js-lingui-explicit-id
+msgid "Обновите согласие, чтобы откликаться и там, где сайт просит принять его условия"
+msgstr "Update your consent to also apply where the site asks you to accept its terms"
+
+#. js-lingui-explicit-id
 msgid "Укажите страны, где у вас есть право на работу"
 msgstr "Add the countries where you have the right to work"
 
@@ -20718,6 +20778,10 @@ msgstr "{company}: hh.ru accepted the application without a letter, check it on 
 #. js-lingui-explicit-id
 msgid "{company}: LinkedIn не подтвердил отклик, проверьте его в LinkedIn"
 msgstr "{company}: LinkedIn didn’t confirm your application, check it on LinkedIn"
+
+#. js-lingui-explicit-id
+msgid "{company}: в письме есть факт, которого нет в профиле: «{fact}»"
+msgstr "{company}: the cover letter states something your profile doesn’t: “{fact}”"
 
 #. js-lingui-explicit-id
 msgid "{company}: в форме нужно ваше согласие, отклик не отправлен"
@@ -20768,6 +20832,10 @@ msgid "{company}: сайт работодателя не подтвердил о
 msgstr "{company}: the employer’s site didn’t confirm your application, please check it"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}"
+msgstr "{count, plural, one {# application needs} other {# applications need}} your answers for forms: {topics}"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
 msgstr "{count, plural, one {# application is} other {# applications are}} waiting to be sent: open the app on your computer"
 
@@ -20780,6 +20848,10 @@ msgid "LinkedIn просит пройти проверку"
 msgstr "LinkedIn asks you to pass a check"
 
 #. js-lingui-explicit-id
+msgid "SMS об отклике"
+msgstr "texts about the application"
+
+#. js-lingui-explicit-id
 msgid "Автоотклики доступны на тарифе Max"
 msgstr "Auto-apply is available on Max"
 
@@ -20790,6 +20862,14 @@ msgstr "Auto-apply needs your consent to send applications"
 #. js-lingui-explicit-id
 msgid "Автоотклики этого месяца закончились"
 msgstr "You’ve used all automatic applications for this month"
+
+#. js-lingui-explicit-id
+msgid "арбитраж"
+msgstr "arbitration"
+
+#. js-lingui-explicit-id
+msgid "возраст"
+msgstr "age"
 
 #. js-lingui-explicit-id
 msgid "Войдите в hh.ru, чтобы автоотклики продолжились"
@@ -20812,8 +20892,24 @@ msgid "Подтвердите резюме на hh.ru для автооткли�
 msgstr "Confirm your hh.ru resume for auto-apply"
 
 #. js-lingui-explicit-id
+msgid "правила компании"
+msgstr "company rules"
+
+#. js-lingui-explicit-id
+msgid "проверка биографии"
+msgstr "background check"
+
+#. js-lingui-explicit-id
 msgid "Сайты работодателей"
 msgstr "Employer sites"
+
+#. js-lingui-explicit-id
+msgid "Подтверждение сведений"
+msgstr "Confirmation of accuracy"
+
+#. js-lingui-explicit-id
+msgid "Согласие с условиями сайта"
+msgstr "Agreement to the site’s terms"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."
@@ -22478,10 +22574,6 @@ msgstr " · good fit"
 #. js-lingui-explicit-id
 msgid "Общее резюме, PDF"
 msgstr "General resume, PDF"
-
-#. js-lingui-explicit-id
-msgid "Подготовить письмо"
-msgstr "Prepare a cover letter"
 
 #. js-lingui-explicit-id
 msgid "Резюме hh.ru «{hhTitle}»{value}"
@@ -24656,6 +24748,10 @@ msgid "Аудит открытого профессионального след
 msgstr "Review of your public professional presence"
 
 #. js-lingui-explicit-id
+msgid "Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю."
+msgstr "The accuracy of the information is confirmed only if the answers are taken from my profile or given by me, and the letter is written from my profile."
+
+#. js-lingui-explicit-id
 msgid "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени."
 msgstr "You can withdraw this consent at any time. The platform will then immediately stop acting on your behalf."
 
@@ -24674,6 +24770,10 @@ msgstr "We look for public mentions of you: profiles, publications and talks, by
 #. js-lingui-explicit-id
 msgid "Мы только читаем открытые страницы: не входим в ваши аккаунты, ничего не публикуем и не просим пароли, телефон или паспортные данные. По фото из профиля в интернете не ищем."
 msgstr "We only read public pages. We don’t sign in to your accounts, don’t post anything and don’t ask for passwords, your phone number or ID details. We don’t search the internet using your profile photo."
+
+#. js-lingui-explicit-id
+msgid "На вопросы о проверке биографии, праве на работу, возрасте и других личных обязательствах сервис отвечает по моим сохранённым ответам."
+msgstr "Questions about background checks, the right to work, age and other personal commitments are answered from my saved answers."
 
 #. js-lingui-explicit-id
 msgid "Находки видите только вы, работодателям они не передаются без отдельного согласия. Согласие можно отозвать: проверка остановится, сохранённые находки удалятся."
@@ -24724,6 +24824,10 @@ msgid "Поручаю от моего имени подтверждать сог
 msgstr "I authorize OpenQareer to confirm on my behalf consent to the processing of my data for the review of an application and to tick that required box in the employer’s form. Consent to mailings, advertising and the transfer of data to third parties is not given for me. The text of the consent is saved and available to me."
 
 #. js-lingui-explicit-id
+msgid "Поручаю от моего имени ставить в форме отклика обязательные галочки: согласие на обработку моих данных, согласие с политикой конфиденциальности, правилами и условиями сайта, подтверждение, что сведения в отклике верны, и ставить моё имя как подпись под ними."
+msgstr "I authorize OpenQareer to tick the required boxes in an application form on my behalf: consent to the processing of my data, agreement to the privacy policy, rules and terms of the site, confirmation that the information in the application is accurate, and to put my name as the signature beneath them."
+
+#. js-lingui-explicit-id
 msgid "Поручаю приложению самому отвечать на вопросы работодателя в чате по моему отклику, если точный ответ есть в моём профиле: контакты, годы опыта, уровень языка."
 msgstr "I authorise the app to answer the employer’s questions in the chat for my application on its own when the exact answer is in my profile: contacts, years of experience, language level."
 
@@ -24734,6 +24838,10 @@ msgstr "We check whether your email has appeared in known data breaches, so you 
 #. js-lingui-explicit-id
 msgid "Смотрим старые сохранённые версии выбранных вами страниц: в них остаётся то, что вы уже удалили или исправили."
 msgstr "We look at old saved versions of the pages you choose: they still hold what you have since deleted or corrected."
+
+#. js-lingui-explicit-id
+msgid "Согласия на рассылки, рекламу и передачу данных для чужой рекламы за меня не даются. Текст каждой отмеченной галочки сохраняется и доступен мне. Поручение можно отозвать в любой момент."
+msgstr "Consent to mailings, advertising and the transfer of data for third-party advertising is not given for me. The text of every ticked box is saved and available to me. I can withdraw this authorization at any time."
 
 #. js-lingui-explicit-id
 msgid "Соглашаться на встречи, предложения и условия за меня оно не может. Все отправленные ответы я вижу в отклике."

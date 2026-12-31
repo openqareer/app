@@ -4,7 +4,10 @@ import {
   AUTO_APPLY_OUTDATED,
   AUTO_APPLY_PROTOCOL,
   AUTO_CHECK_SEEN,
+  SITE_CHECK,
+  type AutoApplyAwaiting,
   type AutoApplyPlatform,
+  type AutoApplyReport,
   type AutoApplyState,
   type AutoApplyStop,
   type AutoApplyWaiting,
@@ -15,9 +18,14 @@ import { isValidTimezone } from '../../shared/timezoneUtils';
 import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { createAutoApplyService, type AutoApplyPorts, type AutoApplyService } from '../candidate/autoApplyDevice';
 import { platformStopOf } from '../candidate/autoApplyStops';
-import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
+import type { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
+import type { CandidateAutomationQueuePayload, SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { unansweredAutoApplies } from '../domain/autoApply';
+import { letterTextHash } from '../domain/letterFactCheck';
 import { hasConfirmedResume } from '../candidate/autoApplyLanes';
+import { awaitingOf, recalledSms } from './autoApplyFormAnswers';
+import { registerAutoApplyMatches } from './autoApplyMatches';
+import { handToCandidate } from './autoApplyHandOver';
 import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './autoApplyPorts';
 import { sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
@@ -33,6 +41,7 @@ import { sendError, withDeps } from './helpers';
 type Bound = RouteDeps & {
   readonly autoApply: AutoApplyService;
   readonly automation: SqliteCandidateAutomationRepository;
+  readonly manualQueue: SqliteManualApplyRepository;
 };
 
 const PLATFORMS = ['hh', 'linkedin', 'site'] as const satisfies readonly AutoApplyPlatform[];
@@ -130,6 +139,25 @@ const checkTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRep
   return { data: { send }, meta: { requestId: request.id } };
 };
 
+/**
+ * Сайт попросил проверку до отправки: этот отклик кандидат закончит сам. Адрес читается до записи исхода —
+ * закрытая задача его уже не хранит; сама передача идёт после записи, и её сбой исход не меняет.
+ */
+function checkHandOver(deps: Bound, request: FastifyRequest, candidateId: string, taskId: string, report: AutoApplyReport): () => void {
+  if (report.failureCode !== SITE_CHECK || report.submitted !== false) return () => undefined;
+  const item = deps.automation.getQueueItem(candidateId, taskId);
+  const applicationId = item?.applicationId;
+  if (!item || !applicationId || item.payload.platform !== 'site') return () => undefined;
+  return () => {
+    try {
+      const handed = handToCandidate(deps, deps.manualQueue, candidateId, item.payload, applicationId, new Date());
+      request.log.info({ taskId, handed }, 'auto-apply-handed-over');
+    } catch (error) {
+      request.log.error({ err: error, taskId }, 'auto-apply-hand-over-failed');
+    }
+  };
+}
+
 const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyReply) => {
   const who = await autoApplyCandidateOf(deps, request, reply);
   if (!who) return reply;
@@ -139,9 +167,11 @@ const settleTask = async (deps: Bound, request: FastifyRequest, reply: FastifyRe
     return sendError(reply, request, 400, 'invalid_auto_apply_result', t('Исход отклика не записался.'), false);
   }
   const { taskId } = params.data;
+  const handOver = checkHandOver(deps, request, who.candidateId, taskId, body.data);
   if (!(await deps.autoApply.settle(who.candidateId, taskId, body.data))) {
     return sendError(reply, request, 409, 'auto_apply_task_closed', t('Исход отклика уже записан.'), false);
   }
+  handOver();
   request.log.info({ taskId, outcome: body.data.outcome, failureCode: body.data.failureCode ?? null }, 'auto-apply-settled');
   return { data: { recorded: true }, meta: { requestId: request.id } };
 };
@@ -229,9 +259,10 @@ export function registerAutoApplyRoutes(
   const actions = deps.candidateActionRepository;
   // Без имён в списке функции нет: ни маршрутов, ни открытых хранилищ.
   if (!actions || !deps.config.autoApplyUsernames?.length) return () => null;
-  const ports = createAutoApplyPorts(deps, repository, actions, openAutoApplyStores(app, deps));
+  const stores = openAutoApplyStores(app, deps);
+  const ports = createAutoApplyPorts(deps, repository, actions, stores);
   const service = createAutoApplyService(ports);
-  const bound: Bound = { ...deps, autoApply: service, automation: repository };
+  const bound: Bound = { ...deps, autoApply: service, automation: repository, manualQueue: stores.manual };
   const base = '/api/v1/candidate/b640/auto-apply';
   // Приложение спрашивает раз в минуту; порог ловит только сбойный цикл.
   const limit = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
@@ -243,8 +274,18 @@ export function registerAutoApplyRoutes(
   app.post(`${base}/checks/:taskId/seen`, limit, withDeps(bound, markSeen));
   app.post(`${base}/:taskId/check`, limit, withDeps(bound, checkTask));
   app.post(`${base}/:taskId/result`, limit, withDeps(bound, settleTask));
-  return (candidateId, username) =>
-    autoApplyEnabled(deps.config, username) ? stateOf(ports, service, candidateId, needsWorkCountries(deps, candidateId)) : null;
+  registerAutoApplyMatches(app, { ...deps, automation: repository, hh: stores.hh });
+  const answers = { deps, repository, forms: stores.forms };
+  return (candidateId, username) => {
+    if (!autoApplyEnabled(deps.config, username)) return null;
+    const isSmsSaved = repository.getSettings(candidateId).rules.formAnswers?.sms !== undefined;
+    const sms = isSmsSaved ? null : recalledSms(stores.forms, candidateId);
+    return {
+      ...stateOf(ports, service, candidateId, awaitingOf(answers, candidateId)),
+      ...(needsWorkCountries(deps, candidateId) ? { needsWorkCountries: true } : {}),
+      ...(sms === null ? {} : { recalledSms: sms }),
+    };
+  };
 }
 
 /** Прежние приложения этот код знают: просят выбрать резюме hh.ru, а не пишут о сбое. */
@@ -311,28 +352,34 @@ function stopOf(ports: AutoApplyPorts, candidateId: string): AutoApplyStop | nul
 /** Приложение спрашивает не реже раза в 10 минут; молчит дольше — оно закрыто или компьютер спит. */
 const APP_SILENT_MS = 30 * 60_000;
 
-function waitingForApp({ repository }: AutoApplyPorts, candidateId: string, now: Date): number {
+function waitingForApp({ repository, awaitsAnswers }: AutoApplyPorts, candidateId: string, now: Date): number {
   const { enabled, rules } = repository.getSettings(candidateId);
   const { updatedAt } = repository.schedulerRepository.getRuntime(candidateId);
   if (!enabled || (updatedAt && now.getTime() - Date.parse(updatedAt) < APP_SILENT_MS)) return 0;
-  return repository.listApprovedQueue(candidateId).filter(({ payload }) => rules.platforms.includes(payload.platform)).length;
+  return repository.listApprovedQueue(candidateId).filter(({ payload }) => rules.platforms.includes(payload.platform)).filter((item) => !awaitsAnswers?.(item)).length;
 }
 
 const SENT_SCAN_LIMIT = 500;
+
+/** Фраза письма без опоры в профиле; письмо с тех пор переписали — её больше нет. */
+const missingFactOf = ({ letterText, letterFacts }: CandidateAutomationQueuePayload): string | undefined =>
+  letterFacts?.text === letterTextHash(letterText) ? letterFacts.missing?.[0] : undefined;
 
 function waitingOf({ repository }: AutoApplyPorts, candidateId: string): AutoApplyWaiting | null {
   if (!repository.getSettings(candidateId).enabled) return null;
   const pending = repository
     .listQueue(candidateId, { status: 'pending_approval', limit: SENT_SCAN_LIMIT })
     .flatMap(({ applicationId, createdAt, payload }) =>
-      applicationId ? [{ applicationId, createdAt, company: payload.company }] : [],
+      applicationId ? [{ applicationId, createdAt, company: payload.company, missingFact: missingFactOf(payload) }] : [],
     )
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
   const [first] = pending;
-  return first ? { count: pending.length, company: first.company, applicationId: first.applicationId } : null;
+  if (!first) return null;
+  const { company, applicationId, missingFact } = first;
+  return { count: pending.length, company, applicationId, ...(missingFact ? { missingFact } : {}) };
 }
 
-function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: string, needsCountries: boolean): AutoApplyState {
+function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: string, awaiting: AutoApplyAwaiting | null): AutoApplyState {
   const now = new Date();
   // Приложение закрыли посреди отклика и больше не открывали: неясный исход виден и без него.
   service.closeAbandoned(candidateId, now);
@@ -344,6 +391,6 @@ function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: 
     waiting: waitingOf(ports, candidateId),
     unanswered: autoIds.size === 0 ? 0 : unansweredAutoApplies(ports.applications(candidateId), autoIds),
     waitingForApp: waitingForApp(ports, candidateId, now),
-    ...(needsCountries ? { needsWorkCountries: true } : {}),
+    ...(awaiting ? { awaiting } : {}),
   };
 }

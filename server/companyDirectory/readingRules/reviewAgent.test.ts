@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import type { BulkLlmInput, BulkLlmResult } from '../../providers/bulkLlmClient';
+import { recordBalance } from '../../providers/openRouterReserve';
 import { PLACEMENT_TABLES } from '../placement/placementSchema';
 import { applyCurationLayer } from '../curation/curationSchema';
 import { enqueueHardLinks } from './hardLinks';
@@ -59,6 +60,30 @@ const goodRule = JSON.stringify({
 });
 
 describe('B817 stage 4: review agent', () => {
+  it('leaves the link untouched while the balance is kept for candidates', async () => {
+    const db = setup();
+    enqueueReview(db, {
+      sourceId: 'src-admin-x5',
+      companyKey: 'x5',
+      origin: 'owner',
+      comment: 'вакансии списком на странице',
+      now: 1,
+    });
+    const before = readReview(db, 'src-admin-x5');
+    recordBalance(db, 3, '2026-12-31T10:00:00.000Z');
+    const calls: BulkLlmInput[] = [];
+    const agent = new ReviewAgent({
+      db,
+      model: modelAnswering(goodRule, calls),
+      robots: allowed,
+      io: io({ [PAGE]: x5Page }),
+      now: () => 1_000,
+    });
+    expect(await agent.runOnce()).toEqual({ kind: 'budget' });
+    expect(calls).toEqual([]);
+    expect(readReview(db, 'src-admin-x5')).toEqual(before);
+  });
+
   it('finds a rule for a list-on-page site, checks it with platform code and activates it', async () => {
     const db = setup();
     enqueueReview(db, {

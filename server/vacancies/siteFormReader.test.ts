@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LabelFact } from '../../shared/candidateField';
-import { goesWithoutCandidate } from '../domain/siteFormFields';
+import { goesWithoutCandidate, type RequiredFields } from '../domain/siteFormFields';
 import { isSiteFormPaused, readSiteForm as readWith, resetSiteFormRefusals, type SiteFormProblem } from './siteFormReader';
 
 const readSiteForm = (url: string, fetchImpl: typeof fetch) => readWith(url, undefined, fetchImpl);
@@ -238,6 +238,155 @@ describe('B922: отказы и сбои', () => {
     const fetchImpl = answering('');
     expect(await readSiteForm(url, fetchImpl)).toBe('unreadable');
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe('B922: форма Pinpoint', () => {
+  const URL_ = `https://acme.pinpointhq.com/en/postings/${JOB}`;
+  const label = (text: string, required = true) =>
+    `<label class="external-form__label ${required ? 'external-form__label--required' : ''}" for="x">${text}</label>`;
+  const block = (name: string, payload: object) =>
+    `<script type="application/json" class="js-react-on-rails-component" data-component-name="Shared::Form::${name}" data-dom-id="d">${JSON.stringify(payload)}</script>`;
+  const question = (name: string, title: string, required = true, parent: number | null = null) =>
+    block(`Questions::${name}`, { questionDetails: { title, required }, conditionalQuestionParentQuestionId: parent });
+  const page = (...parts: string[]) => `<form id="application-form">${label('First Name')}${label('Email Address')}${label('Phone')}${label('LinkedIn URL', false)}${parts.join('')}</form>`;
+
+  it('контакты, вопросы и обязательная обработка данных; открываемые ответом вопросы не в счёт', async () => {
+    const fetchImpl = answering(
+      page(
+        block('Phonenumberinput', { required: true }),
+        '<div class="external-form__label external-form__label--required">Résumé / CV</div><p>Accepted formats: pdf</p>',
+        block('Filefield', { labelText: 'Attach Résumé / CV' }),
+        question('Boolean', 'Are you 18 years of age or older?'),
+        question('Longtext', 'Why us?'),
+        question('Shorttext', 'Desired salary', false),
+        question('Longtext', 'Provide details', true, 7),
+        '<input required="required" type="checkbox" value="1" name="application[process_information]" />',
+      ),
+    );
+    expect(await readSiteForm(`${URL_}?utm=1`, fetchImpl)).toEqual([
+      { label: 'First Name', kind: 'text' },
+      { label: 'Email Address', kind: 'text' },
+      { label: 'Phone', kind: 'text' },
+      { label: 'Résumé / CV', kind: 'file' },
+      { label: 'Attach Résumé / CV', kind: 'file' },
+      { label: 'Are you 18 years of age or older?', kind: 'other' },
+      { label: 'Why us?', kind: 'text' },
+      { label: 'Allow us to process your personal information', kind: 'other' },
+    ]);
+    expect(calledUrl(fetchImpl)).toBe(`${URL_}/applications/new`);
+  });
+
+  it.each([
+    ['подпись с тегом внутри', '<label for="x" class="external-form__label--required">Work permit <span>*</span></label>'],
+    ['незнакомый обязательный блок', block('Address', { required: true })],
+    ['вопрос без пометки об обязательности', block('Questions::Newkind', { questionDetails: { title: 'T' } })],
+    ['блок с другим порядком атрибутов', `<script data-component-name="Shared::Form::Questions::Boolean2" class="js-react-on-rails-component">{"questionDetails":{"title":"a < b","required":true}}</script>`],
+    ['другая обязательная галочка', '<input data-m="a>b" type="checkbox" required name="application[accept_terms]">'],
+    ['обязательный список', '<select name="application[source]" aria-required="true"></select>'],
+    ['незнакомый блок без пометки', block('ConsentCheckbox', { labelText: 'I certify' })],
+    ['незнакомый блок, пометка глубже', block('Consent', { field: { required: true } })],
+    ['чужие данные формы', '<script type="application/json">{"questions":[{"required":true}]}</script>'],
+    ['галочка не полем', '<div role="checkbox" aria-required="true"></div>'],
+    ['знак > в атрибуте блока', `<script data-x="a>b" class="js-react-on-rails-component" data-component-name="Shared::Form::Questions::Boolean">{"questionDetails":{"title":"V","required":true}}</script>`],
+    ['атрибуты без пробела', '<input type="checkbox"/required name="c">'],
+    ['атрибут вплотную к имени', '<input name="c"required>'],
+  ])('%s: форма остаётся кандидату', async (_, part) => {
+    const known = new Set<LabelFact>(['firstName', 'email', 'phone']);
+    const read = async (html: string) => (await readSiteForm(URL_, answering(html))) as RequiredFields;
+    expect(goesWithoutCandidate(await read(page()), known)).toBe(true);
+    const withPart = await read(page(part));
+    expect(withPart).toHaveLength(4);
+    expect(goesWithoutCandidate(withPart, known)).toBe(false);
+  });
+
+  it.each([
+    ['комментарий', '<!-- <script> --><input required name="application[x]">'],
+    ['сценарий в форме', '<script>draw()</script>'],
+    ['незакрытый сценарий', '<script type="application/json">{}'],
+    ['тег в значении атрибута', '<i title="<script"></i><input required name="x"><script type="application/json">{}</script>'],
+  ])('%s может скрыть вопрос: форма не читается', async (_, part) => {
+    expect(await readSiteForm(URL_, answering(page(part)))).toBe('unreadable');
+  });
+
+  it('необязательные блоки настоящей формы и сценарии после неё не мешают', async () => {
+    const named = (name: string) => block('x', { label: 'a' }).replace('Shared::Form::x', name);
+    const html = `${page(
+      '<script type="application/json" id="js-react-on-rails-context">{"locale":"en"}</script>',
+      block('Address', {}),
+      named('External::Jobs::Equalitymonitoring::Tsselect'),
+      named('External::Jobs::Applications::New'),
+      '<input class="required" aria-required="false" name="x">',
+    )}<script nonce="n">track()</script>`;
+    expect(await readSiteForm(URL_, answering(html))).toHaveLength(3);
+  });
+
+  it('уход на домен работодателя — не сбой площадки: форма остаётся кандидату', async () => {
+    const moved = vi.fn<typeof fetch>(
+      async () => new Response(null, { status: 302, headers: { location: 'https://careers.acme.example/' } }),
+    );
+    for (let read = 0; read < 4; read += 1) expect(await readSiteForm(URL_, moved)).toBe('unreadable');
+    expect(moved.mock.calls[0]![1]).toMatchObject({ redirect: 'manual' });
+    expect(isSiteFormPaused(URL_)).toBe(false);
+    expect(await readSiteForm(URL_, answering('<p>Closed</p>'))).toBe('unreadable');
+  });
+});
+
+describe('B922: форма Manatal', () => {
+  const URL_ = 'https://www.careers-page.com/acme-hr/job/63698R9W';
+  const one = (label: string, slug: string, extra: object = {}) => ({
+    label, is_required: true, client_field_slug: slug, client_field_field_type: 'text', response_type: 'char', field_type: 'candidate_field', ...extra,
+  });
+  const FIELDS = [
+    one('Full Name', 'full_name'),
+    one('Email', 'email'),
+    one('Cover Letter', 'description', { is_required: false, client_field_field_type: 'long_text', response_type: 'longtext' }),
+    one('Notification', 'current_notice_period'),
+    one('Expected salary', 'expected_salary', { client_field_field_type: '', response_type: 'integer' }),
+    one('Resume & Cover Letter', '', { field_type: 'resume' }),
+    one('Entitled to work in Canada.', '', { field_type: 'other', response_type: 'boolean' }),
+  ];
+  const site = (terms: string, fields: unknown = FIELDS, status = 200) =>
+    vi.fn<typeof fetch>(async (url) =>
+      String(url).endsWith('/apply')
+        ? new Response(`const selectedJobId = "4448568"; const isTCPPRequired = "${terms}";`)
+        : new Response(JSON.stringify(fields), { status }));
+
+  it('номер берётся со страницы, поля — по нему; условия принимает кандидат', async () => {
+    const fetchImpl = site('True');
+    expect(await readSiteForm(`${URL_}/apply?src=1`, fetchImpl)).toEqual([
+      { label: 'Full Name', kind: 'text' },
+      { label: 'Email', kind: 'text' },
+      { label: 'Notification', kind: 'other' },
+      { label: 'Expected salary', kind: 'other' },
+      { label: 'Resume', kind: 'file' },
+      { label: 'Entitled to work in Canada.', kind: 'other' },
+      { label: 'I agree to the terms and conditions & privacy policy', kind: 'other' },
+    ]);
+    expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual([
+      `${URL_}/apply`,
+      'https://www.careers-page.com/api/v1.0/jobs/4448568/application-form/',
+    ]);
+    expect(await readSiteForm(URL_, site('False'))).toHaveLength(6);
+  });
+
+  it('сбои второго шага копятся до паузы, а чужой текст номер вакансии не подменяет', async () => {
+    const down = site('True', '', 500);
+    for (let read = 0; read < 3; read += 1) expect(await readSiteForm(URL_, down)).toBe('failed');
+    expect(isSiteFormPaused(URL_)).toBe(true);
+    resetSiteFormRefusals();
+    const two = 'const selectedJobId = "1"; const selectedJobId = "4448568";';
+    expect(await readSiteForm(URL_, answering(two))).toBe('unreadable');
+    const text = 'isTCPPRequired = "False" const selectedJobId = "7"; const isTCPPRequired = "True";';
+    const spoofed = vi.fn<typeof fetch>(async (url) => new Response(String(url).endsWith('/apply') ? text : JSON.stringify(FIELDS)));
+    expect(await readSiteForm(URL_, spoofed)).toHaveLength(7);
+  });
+
+  it('отказ на втором шаге останавливает площадку, снятая вакансия не читается', async () => {
+    expect(await readSiteForm(URL_, answering('<p>Not found</p>'))).toBe('unreadable');
+    expect(await readSiteForm(URL_, site('True', []))).toBe('unreadable');
+    expect(await readSiteForm(URL_, site('True', '', 403))).toBe('paused');
+    expect(isSiteFormPaused(URL_)).toBe(true);
   });
 });
 

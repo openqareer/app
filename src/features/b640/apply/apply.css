@@ -46,6 +46,25 @@
     outline: 2px solid var(--career-accent);
     outline-offset: var(--career-focus-offset);
   }
+  /* B1012: фразы письма, которых нет в профиле. Кнопки стоят рядом: зона нажатия не меньше 44 px. */
+  .b640 .ap-own.ap-own {
+    display: grid;
+    gap: var(--career-space-1);
+    margin: var(--career-space-4) 0;
+    font-size: var(--career-text-sm);
+    line-height: 1.45;
+    color: var(--career-text);
+  }
+  .b640 .ap-own.ap-own p { margin: 0; }
+  .b640 .ap-own.ap-own .ap-own-q { font-weight: 600; overflow-wrap: anywhere; }
+  .b640 .ap-own.ap-own .ap-own-acts { display: flex; flex-wrap: wrap; gap: 0 var(--career-space-5); }
+  .b640 .ap-own.ap-own .ap-own-acts > .btn.btn { padding-inline: 0; min-block-size: var(--career-target-min); }
+  @media (min-width: 768px) {
+    .b640 .ap-own.ap-own {
+      padding-block-start: var(--career-space-4);
+      margin-block: 0 var(--career-space-2);
+    }
+  }
   /* Резюме текстом: строки одна под другой, как в файле. */
   .b640 .cv-page > p { margin: 0 0 var(--career-space-2); }
   /* B641: поиск по вариантам анкеты — как поиск в фильтрах, во всю ширину поля ответа. */

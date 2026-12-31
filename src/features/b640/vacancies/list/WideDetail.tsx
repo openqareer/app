@@ -148,7 +148,7 @@ function Side({ item }: { item: MatchedVacancyItem }) {
       {company && industry ? (
         <div className="vw-ind">
           <b>
-            <CompanyName name={company} />:
+            <CompanyName name={company} vacancyId={cluster.id} />:
           </b>{' '}
           {industry}
         </div>

@@ -18,6 +18,7 @@ import { vacancySourceDisplayName } from '../../shared/vacancySourceLabel';
 import { SITE_ORIGIN } from '../../shared/siteOrigin';
 import { CATALOG_ROOT } from '../../shared/vacancyCatalogRoutes';
 import { t } from '../../shared/i18n/t';
+import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
 import type {
   CatalogEntry,
   CatalogPage,
@@ -494,12 +495,14 @@ export interface ArchivedVacancyView {
 
 function archivedAboutBox(view: ArchivedVacancyView, employer: string): string {
   const { entry } = view;
+  // B911: в архивной копии признака «дата неизвестна» нет, только сама нулевая дата.
+  const dated = Date.parse(entry.publishedAt) > Date.parse(UNKNOWN_PUBLISHED_AT);
   return (
     `<div class="cat-box"><h2>${escapeHtml(t('О вакансии'))}</h2><dl class="cat-facts">` +
     (entry.salaryLabel ? fact(t('Зарплата'), entry.salaryLabel) : '') +
     fact(t('Работодатель'), employer) +
     fact(t('Где'), shownPlace(entry)) +
-    fact(t('Опубликована'), formatDate(entry.publishedAt)) +
+    (dated ? fact(t('Опубликована'), formatDate(entry.publishedAt)) : '') +
     fact(t('В архиве с'), formatDate(view.closedAt)) +
     '</dl>' +
     `<button type="button" class="ps-btn is-primary" disabled>${escapeHtml(t('Отклик закрыт'))}</button>` +

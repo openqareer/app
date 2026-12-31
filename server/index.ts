@@ -245,6 +245,7 @@ const vacancyEngine = composeVacancyEngine({
   registry: 'read',
   registryLog: writeWaitLog,
   matchMode: config.matchMode,
+  matchLead: config.matchLead,
 });
 const { engine: multiSourceEngine, hhCrawlSettings } = vacancyEngine;
 startMark('движок вакансий');

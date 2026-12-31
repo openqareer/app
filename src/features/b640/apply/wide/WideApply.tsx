@@ -80,15 +80,17 @@ function SendButton({ props }: { readonly props: WideApplyProps }) {
     );
   }
   const site = props.kind === 'site';
-  const { approval } = props.letter;
+  const { approval, draft } = props.letter;
+  // B1015: письма ещё нет — нажатие заказывает его, отправка после одобрения.
+  const prepare = () => (draft.order?.(), props.setStep('letter'));
   // Пока возвращается прежнее письмо, отклик не уходит.
   const restoring = (approval as ApplyApprovalState).previous?.busy === true;
   return (
     <Button
       variant="primary"
       icon={site ? 'out' : 'send'}
-      disabled={Boolean(props.hold) || (!site && (!approval.saved || restoring))}
-      onClick={props.onApply}
+      disabled={Boolean(props.hold) || (!site && !draft.unordered && (!approval.saved || restoring))}
+      onClick={draft.unordered ? prepare : props.onApply}
     >
       {t('Откликнуться')}
     </Button>

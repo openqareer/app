@@ -1,4 +1,4 @@
-import { CITY_NAMES } from './locationGazetteer';
+import { CITY_NAMES, RUSSIAN_CITY_LABEL } from './locationGazetteer';
 
 /**
  * B351 06b «Где искать»: catalog places of each salary country, with the
@@ -55,6 +55,7 @@ export function russianCityName(slug: string, label: string): string {
     CITY_NAMES[slug.replace(/-/gu, ' ')] ??
     COUNTRY_CITY_NAMES[slug] ??
     CITY_NAMES[label.toLowerCase()] ??
+    RUSSIAN_CITY_LABEL[label.toLocaleLowerCase('ru-RU')] ??
     label
   );
 }

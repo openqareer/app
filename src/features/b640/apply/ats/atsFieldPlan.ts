@@ -1,5 +1,6 @@
 import type { AtsEntry, AtsField, AtsFile, AtsOption } from './atsFormTypes';
 import { identityOf, type IdentityFacts } from './atsIdentity';
+import { leadsToOtherDuty } from './atsMandatedLabel';
 import { isOwnProcessingLabel } from './atsOwnConsent';
 
 /**
@@ -62,6 +63,8 @@ export interface PlanContext {
    * обработке данных для этого отклика; за кандидата не отвечаем и отказом.
    */
   readonly automatic?: boolean;
+  /** B1012: письмо автоотклика одобрил сам кандидат. */
+  readonly isLetterFactual?: boolean;
 }
 
 export type Category =
@@ -74,7 +77,7 @@ export type Category =
   | 'other';
 
 const MARKETING =
-  /marketing|newsletter|communications?\b|\bupdates\b|contact me|promotional|job alerts?|talent (community|pool|network)|future (opportunit|opening|position|role|vacanc)|other (roles|positions|opportunit)|retain|keep (my|your) (data|application|details|information|profile)|рассылк|реклам|новост|будущ\S* ваканс|кадров\S* резерв|хран(ить|ение)/i;
+  /marketing|newsletter|communications?\b|\bupdates\b|contact me\b|promotional|job alerts?|talent (community|pool|network)|future (opportunit|opening|position|role|vacanc)|other (roles|positions|opportunit)|retain|keep (my|your) (data|application|details|information|profile)|рассылк|реклам|новост|будущ\S* ваканс|кадров\S* резерв|хран(ить|ение)/i;
 const PROCESSING =
   /privacy (policy|notice|statement)|personal (data|information)|data protection|gdpr|processing of (my|your)|персональн\S* данн|политик\S* конфиденциальности/i;
 /** Своё согласие на обработку, а не только слова о данных в просьбе о рассылке или хранении. */
@@ -85,9 +88,28 @@ export const isOwnProcessing = (field: AtsField): boolean =>
   field.kind === 'checkbox' &&
   field.required &&
   categoryOf(field) === 'processing' &&
+  !field.unread &&
+  !leadsToOtherDuty(field) &&
   (isOwnProcessingLabel(field.label) ||
     field.isPolicyMandated === true ||
     field.namesEmployer === true);
+
+/** Варианты без своих условий: всё, на что соглашаются, стоит в подписи вопроса. */
+const PLAIN_NO = /^(?:no|нет)$/iu;
+const PLAIN_YES =
+  /^(?:yes|i agree|i accept|i consent|i certify|i confirm|i acknowledge|agree|accept|да|согласен|согласна|принимаю|подтверждаю)$/iu;
+
+/** B1012: чем подтверждается поручённая галочка; `null` — поле не из поручения или решает кандидат. */
+export function mandatedValue(field: AtsField): string | null {
+  const { mandated, saved, kind } = field;
+  if (field.unread || !field.required || (!mandated && !saved)) return null;
+  const isNo = !mandated && saved === 'no';
+  if (kind === 'checkbox') return isNo ? null : 'true';
+  const pattern = isNo ? PLAIN_NO : PLAIN_YES;
+  const fitting = field.options.filter((option) => pattern.test(option.label.trim()));
+  const isChoice = MANDATED_CHOICES.has(kind) || (Boolean(saved) && kind === 'combobox');
+  return isChoice && fitting.length === 1 ? fitting[0]!.label : null;
+}
 
 /** Рассылку, резерв и хранение отмечают; поле, куда пишут текст, — обычный вопрос. */
 const CHOICES: ReadonlySet<AtsField['kind']> = new Set([
@@ -97,6 +119,7 @@ const CHOICES: ReadonlySet<AtsField['kind']> = new Set([
   'select',
   'combobox',
 ]);
+const MANDATED_CHOICES: ReadonlySet<AtsField['kind']> = new Set(['radio', 'select']);
 const FACT =
   /authori[sz]ed to work|right to work|work (permit|authori[sz]ation)|sponsor|visa|convict|criminal|felony|relative|related to|non-?compete|non-?disclosure|\bnda\b|certify|true and (accurate|complete|correct)|previously (worked|employed|applied)|право на работу|разрешени\S* на работу|судим|достоверн|родствен/i;
 const DEMOGRAPHIC =
@@ -131,11 +154,26 @@ const COVER_LETTER =
 export const isResumeFile = (field: AtsField): boolean =>
   field.kind === 'file' && RESUME_FILE.test(field.label);
 
+/** Поле письма, известное по имени в разметке: подпись у него своя на каждом языке. */
+const LETTER_KEYS: ReadonlySet<string> = new Set([
+  'id:hiring-manager-message-input', // SmartRecruiters
+  'id:candidate_job_applications_attributes_0_cover_letter', // Teamtailor
+  'id:cover_letter', // Greenhouse, Workable
+  'name:cCoverLetter', // Breezy
+  'name:candidate.coverLetterFile', // Recruitee
+  'name:coverLetterFileId', // BambooHR
+  'id:jobPostingApplication_files_coverLetter', // Dayforce
+  'id:btn-coverLetter', // Paylocity
+]);
+
 export const isCoverLetter = (field: AtsField): boolean =>
-  (field.kind === 'textarea' || field.kind === 'text') && COVER_LETTER.test(field.label);
+  (field.kind === 'textarea' || field.kind === 'text') &&
+  (LETTER_KEYS.has(field.key) || COVER_LETTER.test(field.label));
 
 export const isCoverLetterFile = (field: AtsField): boolean =>
-  field.kind === 'file' && !isResumeFile(field) && COVER_LETTER.test(field.label);
+  field.kind === 'file' &&
+  !isResumeFile(field) &&
+  (LETTER_KEYS.has(field.key) || COVER_LETTER.test(field.label));
 
 /** В форме есть куда поставить письмо. */
 export const takesLetter = (fields: readonly AtsField[]): boolean =>
@@ -143,7 +181,10 @@ export const takesLetter = (fields: readonly AtsField[]): boolean =>
 
 /** Поле принимает PDF; пустой `accept` принимает всё. */
 export function acceptsPdf({ accept }: AtsField): boolean {
-  const tokens = (accept ?? '').toLowerCase().split(',').flatMap((token) => token.trim() || []);
+  const tokens = (accept ?? '')
+    .toLowerCase()
+    .split(',')
+    .flatMap((token) => token.trim() || []);
   return tokens.length === 0 || tokens.some((token) => PDF_TOKENS.has(token));
 }
 const PDF_TOKENS: ReadonlySet<string> = new Set([
@@ -211,19 +252,6 @@ function answerStep(field: AtsField, answer: string, context: PlanContext): Step
   return context.mandateAccepted ? { entry, consent: true } : { ask: 'consent_needs_mandate' };
 }
 
-/** Вариант без своих условий: всё, на что соглашаются, стоит в подписи вопроса. */
-const PLAIN_YES = /^(?:yes|i agree|i accept|i consent|agree|accept|да|согласен|согласна|принимаю)$/iu;
-
-/** Вариант списка, которым даётся согласие на обработку; `null` — на вопрос отвечает кандидат. */
-export function consentOption(field: AtsField): string | null {
-  if (!field.required || categoryOf(field) !== 'processing') return null;
-  if (!isOwnProcessingLabel(field.label)) return null;
-  const yes = field.options.filter((option) => AFFIRMATIVE.test(option.label.trim()));
-  if (yes.length !== 1) return null;
-  const label = yes[0]!.label;
-  return PLAIN_YES.test(label.trim()) || isOwnProcessingLabel(label) ? label : null;
-}
-
 /** Передача данных другим и чужие предложения: за кандидата не соглашаемся и заранее выбранным «Да». */
 const SHARING =
   /third part|\b(?:your|our|its) partners?\b|affiliate|\bshar(?:e|ing) (?:my|your|it|this|personal)\b|третьи(?:м|х) лиц|партн[её]р|передач\S* (?:\S+ )?(?:персональн|данн)|информационн\S* (?:сообщени|материал)|предложени\S* (?:от|о) /i;
@@ -256,12 +284,11 @@ function demographicStep(field: AtsField, context: PlanContext): Step {
   return field.required ? { ask: 'demographic' } : null;
 }
 
-/** Согласие списком: под поручением ставится без отдельного вопроса. */
+/** Согласие списком или «да/нет» за кандидата не даётся: текст вокруг него не читается (B1012). */
 function processingStep(field: AtsField, context: PlanContext): Step {
   if (!context.mandateAccepted) return { ask: 'consent_needs_mandate' };
   if (context.automatic) return field.required ? { ask: 'optional_consent_required' } : null;
-  const value = consentOption(field);
-  return value ? { entry: { key: field.key, value }, consent: true } : { ask: 'no_answer' };
+  return { ask: 'no_answer' };
 }
 
 function stepFor(
@@ -271,9 +298,26 @@ function stepFor(
   context: PlanContext,
 ): Step {
   const answer = facts.answers[field.key];
+  // Ответ в этой анкете новее сохранённого в «Настроить».
+  const isAnswered = Boolean(answer) && field.saved !== undefined && !field.mandated;
   const category = categoryOf(field);
   if (field.kind === 'file') return fileStep(field, fields, facts);
   if (field.kind === 'password') return null;
+  const mandated =
+    context.mandateAccepted && !isAnswered
+      ? field.signs
+        ? facts.fullName?.trim()
+        : mandatedValue(field)
+      : null;
+  if (mandated) {
+    // Письмо автоотклика кандидат мог не читать: без его одобрения за верность отвечает он сам.
+    if (context.automatic && field.isBesideLetter && !context.isLetterFactual)
+      return { ask: 'fact_needed' };
+    return {
+      entry: { key: field.key, value: mandated },
+      consent: Boolean(field.mandated || field.signs) || field.saved === 'yes',
+    };
+  }
   // Ответ самого кандидата сильнее любого шаблона, кроме рассылок и хранения.
   if (answer !== undefined && answer !== '' && category !== 'marketing') {
     return answerStep(field, answer, context);

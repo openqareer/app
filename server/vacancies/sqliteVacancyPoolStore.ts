@@ -19,6 +19,7 @@ import { warmCatalogSearch } from './catalogSearchWarmup';
 import { readCompanyRows, readTitleRows } from './catalogTitleSearch';
 import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
+import { INDEX_FRESHNESS, keepingNewerDates } from './indexDates';
 /** B889: сколько строк списка просматривает страница с фильтром формата и зарплаты. */
 export const FACET_SCAN_CAP = 4000;
 
@@ -229,6 +230,7 @@ import { parseVacancy } from './parseVacancy';
 import { matchRowWriter } from './matchRowWriter';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { isMatchFactsReady } from './matchFactsTable';
+import { isMatchLeadReady } from './matchLeadTable';
 import {
   storedHhSampleByRole,
   storedHhSampleByText,
@@ -559,6 +561,8 @@ export interface SqliteVacancyPoolStoreOptions {
   readonly onWrite?: (event: PoolWriteEvent) => void;
   /** Подбор по смыслу вместо LIKE по описанию (B267 S3); по умолчанию старое поведение. */
   readonly matchMode?: 'legacy' | 'semantic';
+  /** B702: `false` — прежний запрос и при полной таблице руководящих вакансий. */
+  readonly matchLead?: boolean;
   /** Потолок корзины токена (B230/B761); по умолчанию `BUCKET_SIZE_CAP`, меньше — в тестах. */
   readonly bucketSizeCap?: number;
   /** Часы для памяти о токенах за потолком (B761); по умолчанию `Date.now`. */
@@ -646,6 +650,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * обслуживатель её не опустошает, а лишний запрос на каждого кандидата не нужен. */
   private semanticTableSeenReady = false;
   private matchFactsSeen = false;
+  private matchLeadSeen = false;
+  private readonly matchLead: boolean;
   /** Докуда дошло обогащение управленческими навыками по описаниям (B307). */
   private descriptionSkillsCursor = 0;
   /** Позиция прохода очистки сирот (B535): сначала кластеры, потом карточки. */
@@ -679,7 +685,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.clusterWritePause = options.clusterWritePause;
     this.absorbRedirects = options.absorbRedirects;
     this.onWrite = options.onWrite;
-    this.matchMode = options.matchMode ?? 'legacy';
+    [this.matchMode, this.matchLead] = [options.matchMode ?? 'legacy', options.matchLead ?? true];
     this.bucketSizeCap = Math.max(1, Math.floor(options.bucketSizeCap ?? BUCKET_SIZE_CAP));
     this.clock = options.now ?? Date.now;
     if (options.databasePath !== ':memory:')
@@ -1209,6 +1215,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       preferRemote,
       limit,
       facts: this.isMatchFactsReady(),
+      lead: this.isMatchLeadReady(),
       ...(projection ? { projection } : {}),
     });
   }
@@ -1217,6 +1224,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private isMatchFactsReady(): boolean {
     this.matchFactsSeen ||= isMatchFactsReady(this.database);
     return this.matchFactsSeen;
+  }
+
+  private isMatchLeadReady(): boolean {
+    if (!this.matchLead) return false;
+    this.matchLeadSeen ||= isMatchLeadReady(this.database);
+    return this.matchLeadSeen;
   }
 
   queryMatchCandidates(
@@ -1533,7 +1546,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     if (vacancyIds.length === 0) return 0;
     const index = this.database.prepare(
       `UPDATE vacancy_pool_index SET observed_ms = ?2, published_ms = max(coalesce(published_ms, 0), ?2)
-        WHERE id = ?1 AND expired = 0 AND coalesce(observed_ms, 0) < ?3`,
+        WHERE id = ?1 AND expired = 0 AND coalesce(observed_ms, 0) < ?3
+          AND coalesce(observed_ms, 0) <= ?2`,
     );
     const semantic = this.database.prepare(
       'UPDATE vacancy_semantic SET published_ms = max(coalesce(published_ms, 0), ?2) WHERE id = ?1',
@@ -1696,8 +1710,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
          coalesce((SELECT g.first_seen_ms FROM vacancy_pool_gone g WHERE g.id = ?1), ?4))
        ON CONFLICT(id) DO UPDATE SET
          source_id = excluded.source_id,
-         published_ms = excluded.published_ms,
-         observed_ms = excluded.observed_ms,
+         ${keepingNewerDates('excluded.observed_ms', 'excluded.published_ms')},
          is_active = excluded.is_active,
          is_remote = excluded.is_remote,
          url = excluded.url,
@@ -1713,8 +1726,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    */
   private prepareSemanticDateSync() {
     return this.database.prepare(
-      `UPDATE vacancy_semantic SET published_ms = ?2, is_remote = ?3
-       WHERE id = ?1 AND (published_ms IS NOT ?2 OR is_remote IS NOT ?3)`,
+      `UPDATE vacancy_semantic SET published_ms = ${INDEX_FRESHNESS}, is_remote = ?3
+       WHERE id = ?1 AND (published_ms IS NOT ${INDEX_FRESHNESS} OR is_remote IS NOT ?3)`,
     );
   }
 

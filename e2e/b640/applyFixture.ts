@@ -11,6 +11,8 @@ export interface ApplyMock {
 export interface ApplyOptions extends ResponsesMockOptions {
   /** Сколько раз письмо не собирается, прежде чем собраться. */
   readonly failPitch?: number;
+  /** B1015: письмо ещё не заказывали: запрос готового письма отдаёт пусто. */
+  readonly noLetter?: boolean;
   /** Письмо отвечает «отклики закончились». */
   readonly quotaExhausted?: boolean;
   /** Сервер нашёл знакомого в компании. */
@@ -212,7 +214,15 @@ export async function mockApply(page: Page, options: ApplyOptions = {}): Promise
     }),
   );
   await page.route('**/api/v1/candidate/vacancies/*/pitch', async (route) => {
-    const body = route.request().postDataJSON() as { tone?: string; recipient?: { name?: string } };
+    const body = route.request().postDataJSON() as {
+      tone?: string;
+      recipient?: { name?: string };
+      readyOnly?: boolean;
+    };
+    if (options.noLetter && body.readyOnly) {
+      await route.fulfill({ json: { data: null } });
+      return;
+    }
     calls.push(`pitch ${body.tone ?? ''} ${body.recipient?.name ?? ''}`.trim());
     if (options.quotaExhausted) {
       await route.fulfill({
@@ -450,6 +460,9 @@ export async function mockApply(page: Page, options: ApplyOptions = {}): Promise
       : null;
     await route.fulfill({ json: { data: { approval: approved } } });
   });
+  await page.route('**/api/v1/candidate/letter-check', (route) =>
+    route.fulfill({ json: { data: { missing: [] } } }),
+  );
   await page.route('**/api/v1/candidate/vacancies/*/letter-draft', (route) =>
     route.fulfill({ json: { data: { savedAt: '2026-11-24T10:00:00.000Z', removed: true } } }),
   );

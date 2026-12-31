@@ -22,7 +22,7 @@ function staleFit(deps: RouteDeps, candidateId: string, cluster: VacancyCluster)
     // Расчёта человек не просил: из его квоты открытие отклика ничего не тратит.
     const ticket = admitBackgroundFit(deps, candidateId, input, 'system');
     if (!ticket) return false;
-    enqueueTicketed(ticket, () => runtime.enqueue(input));
+    enqueueTicketed(ticket, () => runtime.enqueue(input, { opened: true }));
     return true;
   };
 }

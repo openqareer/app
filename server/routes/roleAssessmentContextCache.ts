@@ -19,7 +19,7 @@ export class RoleContextCache<T> {
 
   constructor(
     private readonly ttlMs = CONTEXT_TTL_MS,
-    private readonly clock: () => number = Date.now,
+    private readonly clock: () => number = () => Date.now(),
   ) {}
 
   async read(

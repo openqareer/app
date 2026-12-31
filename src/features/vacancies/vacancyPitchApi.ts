@@ -8,6 +8,8 @@ export interface VacancyPitchPayload {
   readonly language?: 'en' | 'ru';
   /** B869: новый текст вместо уже написанного. */
   readonly regenerate?: boolean;
+  /** B1015: ответ null, если письмо ещё не заказывали. */
+  readonly readyOnly?: boolean;
   /** Candidate-selected work evidence omitted from the generated draft. */
   readonly recipient?: {
     readonly name?: string;

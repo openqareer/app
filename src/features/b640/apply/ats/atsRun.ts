@@ -3,7 +3,6 @@ import type { AnswerDraft } from '../model/formModel';
 import type { AtsConsentJournal } from './atsConsentJournal';
 import type * as desktop from './atsDesktop';
 import {
-  categoryOf,
   clearedChoice,
   isCoverLetter,
   isCoverLetterFile,
@@ -13,13 +12,33 @@ import {
   planForm,
   takesLetter,
   type AtsConsentRecord,
+  type AtsPlan,
   type CandidateFacts,
 } from './atsFieldPlan';
 import type { AtsEntry, AtsField, AtsFile, AtsFormReport, AtsReceipt } from './atsFormTypes';
 import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
-import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
-import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
+import {
+  askedFields,
+  fieldAnswers,
+  isBeyondForm,
+  isMarketing,
+  isNumeric,
+  missingAnswers,
+  openFields,
+} from './atsQuestions';
+import { savedAnswer, savedAnswerKeys } from './atsAnswerRules';
+import type { FormAnswerKey, FormAnswers } from '../../../../../shared/formAnswers';
+import { NO_SCOPE, type MandateScope } from './atsMandate';
+import {
+  isBareTermsLabel,
+  leadsToOtherDuty,
+  linksToRules,
+  otherDuties,
+  mandatedLabel,
+  signsTruth,
+} from './atsMandatedLabel';
+import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
@@ -39,8 +58,10 @@ export interface AtsForm {
   readonly step: 'next' | 'submit';
   /** Согласия, поставленные на текущей странице и ещё не записанные. */
   readonly consents: readonly AtsConsentRecord[];
-  /** Принятое поручение называет политику конфиденциальности работодателя. */
-  readonly hasPolicyMandate?: boolean;
+  /** Какие галочки называет принятое поручение. */
+  readonly scope?: MandateScope;
+  /** B1012: ответы кандидата из «Настроить». */
+  readonly answers?: FormAnswers;
   /** Кандидат знает, что поля для письма в форме нет. */
   readonly isLetterless?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
@@ -69,13 +90,16 @@ export type AtsRunResult =
   | { readonly kind: 'unconfirmed'; readonly host: string }
   /** Окно формы ждёт кандидата: код из письма или проверка на сайте. */
   | { readonly kind: 'code'; readonly host: string }
-  | { readonly kind: 'captcha'; readonly host: string }
+  /** `unpressed` — форма заполнена, кнопку приложение не нажимало. */
+  | { readonly kind: 'captcha'; readonly host: string; readonly unpressed?: true }
   /** Появились вопросы, на которые отвечает кандидат. */
   | {
       readonly kind: 'ask';
       readonly form: AtsForm;
       /** Поля, ответ на которые форма не взяла. */
       readonly rejected?: readonly string[];
+      /** Не хватает только ответов из «Настроить». */
+      readonly waitsForAnswers?: true;
     }
   /** Все страницы пройдены, поля для письма нет: без письма отклик уходит новым нажатием. */
   | { readonly kind: 'no_letter'; readonly form: AtsForm }
@@ -101,21 +125,74 @@ const manual = (reason: ManualApplyReason, host: string): AtsManual => ({
   host,
 });
 
+/** B1012: что поручено подтвердить этой обязательной галочкой. */
+function mandateOf(
+  field: AtsField,
+  hasLetter: boolean,
+  host: string,
+  employer: string,
+): Pick<AtsField, 'mandated' | 'isBesideLetter' | 'signs'> {
+  if (!field.required) return {};
+  if (field.kind === 'text' && signsTruth(field.label))
+    return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
+  // Вокруг радио, списка и «да/нет» текст страницы не читается: такое согласие остаётся кандидату.
+  if (field.kind !== 'checkbox' || field.unread || leadsToOtherDuty(field)) return {};
+  if (isEmployerTemplate(field.label, employer)) return { mandated: 'processing' };
+  const isLinkedTerms =
+    !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
+  const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
+  if (!mandated) return {};
+  return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };
+}
+
+/** Каким обязательством из адреса ссылки ведает сохранённый ответ. */
+const DUTY_OF_ANSWER: Partial<Record<FormAnswerKey, string>> = {
+  arbitration: 'arbitrat',
+  background: 'background',
+};
+
+/** B1012: вопрос, на который кандидат отвечает один раз в «Настроить». */
+function savedOf(
+  field: AtsField,
+  answers: FormAnswers,
+  scope: MandateScope,
+): Pick<AtsField, 'saved' | 'waitsFor'> {
+  const { label, required } = field;
+  if (field.unread) return {};
+  // Ссылка у галочки или вопроса может обязывать к тому, о чём сохранённый ответ не спрашивал.
+  const keys = savedAnswerKeys(label, scope) ?? [];
+  const isCovered = (duty: string) =>
+    keys.some((key) => duty.toLowerCase().startsWith(DUTY_OF_ANSWER[key] ?? ' '));
+  if (!otherDuties(field).every(isCovered)) return {};
+  const answer = required ? savedAnswer(label, answers, scope) : null;
+  if (!answer) return {};
+  return typeof answer === 'string' ? { saved: answer } : { waitsFor: answer.missing };
+}
+
 /** Прочитанная страница: форма — или почему её отправляет кандидат сам. */
 export function formOf(
   report: AtsFormReport,
   fallbackHost: string,
   employer: string,
   before?: AtsForm,
-  hasPolicyMandate = before?.hasPolicyMandate === true,
+  scope = before?.scope ?? NO_SCOPE,
+  answers: FormAnswers = before?.answers ?? {},
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
   if (report.state !== 'ready') return manual(READ_REASONS[report.state], host);
+  // Что попросят следующие страницы, ещё не видно: письмо может оказаться там.
+  const hasLetter =
+    report.form.step === 'next' ||
+    takesLetter([...(before?.passed ?? []), ...(report.form.fields ?? [])]);
   const page = (report.form.fields ?? []).map((field) => ({
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
-    ...(hasPolicyMandate && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
+    ...(scope.policy && !field.unread && isOwnPolicyLabel(field.label)
+      ? { isPolicyMandated: true as const }
+      : {}),
+    ...(scope.terms ? mandateOf(field, hasLetter, host, employer) : {}),
+    ...savedOf(field, answers, scope),
   }));
   const form: AtsForm = {
     adapter: report.adapter,
@@ -124,12 +201,13 @@ export function formOf(
     passed: before?.passed ?? [],
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
-    ...(hasPolicyMandate ? { hasPolicyMandate } : {}),
+    ...(scope.policy ? { scope } : {}),
+    ...(scope.terms ? { answers } : {}),
     ...(before?.isLetterless ? { isLetterless: true as const } : {}),
     recorded: before?.recorded ?? [],
   };
   if (!isBeyondForm(allFields(form))) return form;
-  const asksConsent = page.some((field) => field.required && categoryOf(field) === 'marketing');
+  const asksConsent = page.some(isMarketing);
   return { ...manual('other', host), ...(asksConsent ? { consent: true as const } : {}) };
 }
 
@@ -159,6 +237,7 @@ export interface AtsRunInput {
   readonly draft: AnswerDraft;
   /** B922: отклик по правилам кандидата, без его нажатия. */
   readonly automatic?: true;
+  readonly isLetterFactual?: true;
   readonly now: () => Date;
 }
 
@@ -333,6 +412,19 @@ async function reread(
   return 'kind' in next ? next : withOldOptions(next, form);
 }
 
+/** Отклик держат только ответы, которых кандидат ещё не дал в «Настроить». */
+function waitsOnlyForAnswers(
+  open: readonly AtsField[],
+  page: readonly AtsField[],
+  { questions }: Pick<AtsPlan, 'questions'>,
+): boolean {
+  const waiting = new Set(page.filter(({ waitsFor }) => waitsFor).map(({ key }) => key));
+  return (
+    open.every(({ key }) => waiting.has(key)) &&
+    questions.every(({ key, required }) => !required || waiting.has(key))
+  );
+}
+
 type Page =
   | { readonly kind: 'filled'; readonly form: AtsForm; readonly values: Filled['values'] }
   | AtsRunResult;
@@ -353,6 +445,8 @@ function letterFilePlace({ page, passed }: AtsForm): AtsField | undefined {
   return page.find((field) => isCoverLetterFile(field) && (field.required || !isGiven));
 }
 
+const consentStop = (host: string): AtsManual => ({ ...manual('other', host), consent: true });
+
 async function fillPage(
   input: AtsRunInput,
   deps: AtsRunDeps,
@@ -364,6 +458,7 @@ async function fillPage(
     mandateAccepted: true,
     now: input.now(),
     automatic: input.automatic,
+    isLetterFactual: input.isLetterFactual,
   };
   const place = letterFilePlace(form);
   if (place && input.letter.trim() && !(input.letterFile && acceptsPdf(place)))
@@ -371,21 +466,21 @@ async function fillPage(
   const letterFile = place ? input.letterFile : null;
   const facts = shownFacts(candidateFacts({ ...input, letterFile }, form.page));
   const plan = planForm(form.page, facts, context);
-  if (missingAnswers(form.page, input.draft) > 0) {
+  const open = openFields(form.page, input.draft);
+  if (open.length > 0) {
+    if (input.automatic && waitsOnlyForAnswers(open, form.page, plan))
+      return { kind: 'ask', form, waitsForAnswers: true };
     // Без кандидата согласие не вопрос анкеты: причина остановки называется прямо.
     const isConsent = input.automatic && needsConsent(plan);
-    return isConsent ? { ...manual('other', form.host), consent: true } : { kind: 'ask', form };
+    return isConsent ? consentStop(form.host) : { kind: 'ask', form };
   }
-  if (plan.questions.some((question) => question.required)) {
-    return needsConsent(plan)
-      ? { ...manual('other', form.host), consent: true }
-      : manual('other', form.host);
-  }
+  if (plan.questions.some((question) => question.required))
+    return needsConsent(plan) ? consentStop(form.host) : manual('other', form.host);
   // Пустой может быть только следующая страница: добровольные вопросы или проверка перед отправкой.
   if (plan.entries.length === 0 && form.passed.length === 0) return manual('other', form.host);
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
-  if (filled === 'page_ticked') return { ...manual('other', form.host), consent: true };
+  if (filled === 'page_ticked') return consentStop(form.host);
   if (filled.failed.length > 0) {
     const next = await withOptions(input, deps, form, filled.failed);
     if ('kind' in next) return next;
@@ -434,12 +529,18 @@ const RETRY: ReadonlySet<string> = new Set([
 ]);
 const NO_BUTTON: ReadonlySet<string> = new Set(['submit_ambiguous', 'submit_disabled']);
 
-function resultOfReceipt(receipt: AtsReceipt, fallbackHost: string): AtsRunResult {
+function resultOfReceipt(
+  receipt: AtsReceipt,
+  fallbackHost: string,
+  automatic?: true,
+): AtsRunResult {
   const host = receipt.host || fallbackHost;
   if (receipt.outcome === 'confirmed') return { kind: 'sent', receipt: { ...receipt, host } };
   if (receipt.reason === 'already_submitted') return { kind: 'unconfirmed', host };
   if (receipt.outcome === 'rejected') return { kind: 'refused', host };
-  if (receipt.outcome === 'captcha' && receipt.pressedAtMs === null) return manual('captcha', host);
+  // Заполненное окно остаётся кандидату; без него автоотклик окно не держит.
+  if (receipt.outcome === 'captcha' && receipt.pressedAtMs === null)
+    return automatic ? manual('captcha', host) : { kind: 'captcha', host, unpressed: true };
   if (receipt.outcome === 'code' || receipt.outcome === 'captcha')
     return { kind: receipt.outcome, host };
   if (receipt.outcome !== 'not_submitted') return { kind: 'unconfirmed', host };
@@ -468,7 +569,7 @@ async function press(
   const letters = form.page.filter((field) => isCoverLetter(field) || isCoverLetterFile(field));
   if (!input.automatic && outcome === 'rejected' && letters.some(isLetter))
     return { kind: 'failed', rejected: 'letter_refused' };
-  return resultOfReceipt(result.receipt, form.host);
+  return resultOfReceipt(result.receipt, form.host, input.automatic);
 }
 
 /** Контакты кандидата на странице, которую при открытии формы ещё не было видно. */

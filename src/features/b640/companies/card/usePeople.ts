@@ -12,7 +12,11 @@ export interface CompanyPeopleState {
 }
 
 /** Люди компании отдельным запросом: карточка не ждёт кругов знакомых. */
-export function usePeople(companyId: string, enabled: boolean): CompanyPeopleState {
+export function usePeople(
+  companyId: string,
+  enabled: boolean,
+  vacancyId?: string,
+): CompanyPeopleState {
   const [people, setPeople] = useState<readonly B640CompanyPerson[]>([]);
   const [total, setTotal] = useState(0);
   const [load, setLoad] = useState<PeopleLoad>('loading');
@@ -22,7 +26,7 @@ export function usePeople(companyId: string, enabled: boolean): CompanyPeopleSta
     let live = true;
     const controller = new AbortController();
     setLoad('loading');
-    getB640CompanyPeople(companyId, 0, controller.signal)
+    getB640CompanyPeople(companyId, 0, controller.signal, vacancyId)
       .then((page) => {
         if (!live) return;
         setPeople(page.items);
@@ -36,6 +40,6 @@ export function usePeople(companyId: string, enabled: boolean): CompanyPeopleSta
       live = false;
       controller.abort();
     };
-  }, [companyId, enabled, attempt]);
+  }, [companyId, vacancyId, enabled, attempt]);
   return { load, people, total, retry: () => setAttempt((value) => value + 1) };
 }

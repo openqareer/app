@@ -78,6 +78,7 @@ import { latinEmployerNames, withLatinEmployerNames } from '../domain/letterLati
 import { letterCompanyLink } from '../domain/letterCompanyLink';
 import { EMPTY_RESUME_DRAFT } from '../domain/resumeDraft';
 import { checkPitchOutputFacts } from '../domain/generatedTextFactGate';
+import { registerLetterCheckRoute } from './letterCheckRoutes';
 import { registerLetterFileRoute } from './letterFileRoutes';
 import { startAutoApplyFill, type AutoApplyLetters } from './autoApplyFillJob';
 import { registerManualApplyRoutes, type ManualApplyService, type QueuedLetterWriter } from './manualApplyRoutes';
@@ -467,10 +468,10 @@ function pitchData(result: PitchResult, vacancyTexts: readonly string[]) {
 }
 
 /** Письмо отклика из очереди «отправить вручную» (B787): первое письмо к вакансии, без экрана. */
-const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => async (deps, request, candidateId, vacancyId) => {
+const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => async (deps, request, candidateId, vacancyId, wish) => {
   // Показанное кандидату письмо очередь берёт как есть.
   const check = (await letterChecks(letters, candidateId))(vacancyId);
-  const ready = readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), check) as ReturnType<typeof pitchData> | null;
+  const ready = wish ? null : readReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), check) as ReturnType<typeof pitchData> | null;
   if (ready) return { text: finishedLetterText(ready) ?? '', pitch: ready };
   const loaded = await deps.multiSourceEngine.loadVacancyDescription(pitchSourceId(vacancyId));
   const cluster = isRecordLost(deps.multiSourceEngine, vacancyId) ? undefined : deps.multiSourceEngine.getActiveCluster(vacancyId);
@@ -480,16 +481,17 @@ const queuedLetterWriter = (letters: ReadyLetterDeps): QueuedLetterWriter => asy
   const requiredSkills = vacancy.requiredSkills.length > 0 ? vacancy.requiredSkills
     : readFreshPitchSkills(deps.vacancyMechanics?.requirements, cluster, vacancyId,
       poolVacancy?.fullDescription ?? poolVacancy?.description);
-  const result = await writeVacancyPitch(deps, request, candidateId, {}, { ...vacancy, requiredSkills, title: vacancy.title });
+  const result = await writeVacancyPitch(deps, request, candidateId, {}, { ...vacancy, requiredSkills, title: vacancy.title }, wish);
   if (result.written.refused) return null;
   const pitch = pitchData(result, letterVacancyTexts(deps, vacancyId));
   return { text: finishedLetterText(pitch) ?? '', pitch };
 };
 
 /** B922: письмо автоотклика остаётся на экране письма — кандидат одобряет ровно тот текст, что уйдёт. */
-const keptLetterWriter = (letters: ReadyLetterDeps, write: QueuedLetterWriter): QueuedLetterWriter => async (deps, request, candidateId, vacancyId) => {
-  const written = await write(deps, request, candidateId, vacancyId);
-  if (written) keepReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), written.pitch as object);
+const keptLetterWriter = (letters: ReadyLetterDeps, write: QueuedLetterWriter): QueuedLetterWriter => async (deps, request, candidateId, vacancyId, wish) => {
+  const written = await write(deps, request, candidateId, vacancyId, wish);
+  // Отказ модели переписать не заменяет готовое письмо шаблоном.
+  if (written && !(wish && (written.pitch as { bodySource?: string }).bodySource !== 'model')) keepReadyLetter(letters, candidateId, readyLetterKey(vacancyId, {}), written.pitch as object);
   return written;
 };
 
@@ -548,7 +550,7 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
     if (await retryOnSqliteBusy(() => refuseWhenSent(deps, request, reply, access.candidateId, vacancyId))) return undefined;
   }
   const written = await writtenLetter(deps, request, access);
-  if (written) return { data: written, meta: { requestId: request.id } };
+  if (written || access.body?.readyOnly) return { data: written, meta: { requestId: request.id } };
   const prepared = await prepareVacancyPitch(deps, request, reply, access);
   if (!prepared) return undefined;
   const { candidateId, body, vacancy } = prepared;
@@ -806,6 +808,7 @@ export function registerVacancyPitchRoutes(app: FastifyInstance, deps: RouteDeps
   };
   registerResumeEditRoutes(app, editDeps);
   registerLetterDraftRoutes(app, editDeps);
+  registerLetterCheckRoute(app, deps);
   const letterTexts = new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey);
   const writeQueuedLetter = queuedLetterWriter({ ...deps, letterTexts });
   const letterDeps = { ...editDeps, letterTexts };

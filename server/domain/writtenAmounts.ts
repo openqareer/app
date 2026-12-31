@@ -49,3 +49,32 @@ function digitsOf(phrase: string): string {
 export function withWrittenAmounts(text: string): string {
   return text.replace(PHRASE, digitsOf);
 }
+
+const YEARS = String.raw`(?:с\s+лишним\s+|с\s+половиной\s+)?(?:лет|год\p{L}*|years?)(?!\p{L})`;
+const YEARS_PHRASE = new RegExp(String.raw`(?<!\p{L})${WORD}(?:${GAP}${WORD})*[\s-]+(?=${YEARS})`, 'giu');
+
+/** Стаж словами — такое же число: «двадцать пять лет» → «25 лет». */
+export function withWrittenYears(text: string): string {
+  return text.replace(YEARS_PHRASE, digitsOf);
+}
+
+const ANY_PHRASE = new RegExp(String.raw`(?<!\p{L})${WORD}(?:${GAP}${WORD})*`, 'giu');
+/** Меньшие числа словами пишут и там, где в профиле просто перечисление: «в двух компаниях». */
+const SMALL = 5;
+/** Перед мерой и маленькое число — измеренный факт: «на четыре часа», «two days». */
+const MEASURE =
+  /^[\s-]+(?:час|минут|секунд|дн(?:я|ей|и)|день|недел|месяц|кварт|раз(?:а)?(?!\p{L})|процент|человек|людей|сотрудник|подчин[её]н|hours?|minutes?|seconds?|days?|weeks?|months?|quarters?|times|percent|people|employees|engineers|reports)/iu;
+
+/** Число словами перед мерой — цифрами: «сорок человек», «три дня»; «ваши десять клиентов» остаётся словом. */
+export const withWrittenMeasures = (text: string): string =>
+  withWrittenAmounts(text).replace(ANY_PHRASE, (phrase, offset: number, whole: string) =>
+    MEASURE.test(whole.slice(offset + phrase.length)) ? digitsOf(phrase).trim() : phrase,
+  );
+
+/** То же и для любого числа от пяти: «двенадцать филиалов». */
+export function withWrittenNumbers(text: string): string {
+  return withWrittenMeasures(text).replace(ANY_PHRASE, (phrase) => {
+    const digits = digitsOf(phrase).trim();
+    return digits.split('–').every((one) => Number(one) >= SMALL) ? digits : phrase;
+  });
+}

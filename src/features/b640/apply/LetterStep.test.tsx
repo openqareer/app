@@ -59,3 +59,23 @@ describe('письмо, чьи факты изменились', () => {
     expect(rebuild).toHaveBeenCalledOnce();
   });
 });
+
+describe('B1015: письмо ещё не заказано', () => {
+  it('вместо поля письма — кнопка, заказ только по нажатию', () => {
+    const base = letterOf({});
+    const order = vi.fn();
+    const letter = {
+      ...base,
+      draft: { ...base.draft, text: '', unordered: true, order },
+      approval: { ...base.approval, saved: null },
+    };
+    view = mount(<LetterStep letter={letter} variants={variants} head={head} onSend={vi.fn()} />);
+    expect(view.container.querySelector('textarea')).toBeNull();
+    expect(order).not.toHaveBeenCalled();
+    const button = [...view.container.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Подготовить письмо'),
+    );
+    button!.click();
+    expect(order).toHaveBeenCalledOnce();
+  });
+});

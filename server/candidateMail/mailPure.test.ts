@@ -117,6 +117,29 @@ describe('код и ссылка', () => {
   });
 });
 
+describe('похоже на вход, но не наверняка', () => {
+  const found = (text: string, links: Parameters<typeof findVerification>[0]['links'] = []) => findVerification({ subject: '', text, links });
+  const HIDDEN = { codes: [], links: [], maybeAccess: true };
+  it.each([
+    'Your Workday code: 482913', 'Your Booking.com careers code: 482913', 'Your Workday code:482913', 'Your Workday code: k7m4x9', 'Your Workday code #482913', 'Your Workday code: 482 913', 'Your Workday code: G-482913', 'Your Workday code: AB12-CD34', 'Your Workday code: 4 8 2 9 1 3', 'Your Workday\n   code:\n\n482913', 'Ваш новый Workday код: 482913', 'Su nuevo código: 482913', 'Seu novo código: 482913',
+    'Ihr Workday-Code: 482913', 'Ihr neuer Workday Code: 482913', 'Votre nouveau code : 482913',
+  ])('только закрывает: %s', (text) => expect(found(text)).toMatchObject(HIDDEN));
+  it.each([
+    'Your zip code 94105', 'Your office postal code is 94105', 'Your country code 0049', 'Your new promo code 482913', 'Your source code, 4829 lines', 'Your job code 482913',
+    'Ваш новый почтовый код 101000', 'Ваш новый код вакансии 482913', 'Su nuevo código postal 28001', 'Seu novo código da vaga 482913', 'Ihr Dress-Code 4829',
+    'Votre nouveau code postal 75001', 'Your Workday code is on its way', 'Your team will code, salary 120000', 'Your Workday code of conduct, full-time, see you on 12 May',
+  ])('не трогает: %s', (text) => expect(found(text).maybeAccess).toBe(false));
+  it.each([
+    ['https://ats.example/login?token=a1b2c3', ''], ['https://ats.example/users/sign_in?auth_code=a1b2c3', ''], ['https://click.ats.example/x9Kd82mQpL04zRtY71bW', 'Sign in'],
+    ['https://click.ats.example/ls?upn=x9Kd82mQpL04zRtY71bW', 'Войти в кабинет'], ['http://ats.example/magic-link/6f1c7c2e-3b8a-4c1e-9d55-2a7b0e4f9a11', ''],
+    ['https://ats.example/a?token=a1b2c3', 'Einloggen'], ['https://ats.example/a?token=a1b2c3', 'Se connecter'], ['https://ats.example/a?token=a1b2c3', 'Iniciar sesión'],
+  ])('ссылка входа с секретом: %s «%s»', (url, label) => expect(found('', [{ url, label }])).toMatchObject(HIDDEN));
+  it.each([
+    ['https://ats.example/unsubscribe?token=a1b2c3', 'Unsubscribe'], ['https://ats.example/book?token=x9Kd82mQpL04zRtY71bW', 'Choose interview time'],
+    ['https://ats.example/login', 'Sign in'], ['https://ats.example/login?next=/jobs/senior-product-manager-berlin-2027', 'Log in'], ['https://ats.example/a?token=a1b2c3', 'Входящие заявки'],
+  ])('обычная ссылка: %s «%s»', (url, label) => expect(found('', [{ url, label }]).maybeAccess).toBe(false));
+});
+
 describe('разбор письма', () => {
   const letter = (headers: string[], body: string) => Buffer.from([...headers, '', body].join('\r\n'));
   it('письмо только с HTML: текст, ссылка и отправитель', async () => {
@@ -139,7 +162,7 @@ describe('разбор письма', () => {
 });
 
 describe('письмо без секретов', () => {
-  const NOTHING = { codes: [], links: [], mentionsCode: false };
+  const NOTHING = { codes: [], links: [], mentionsCode: false, maybeAccess: false };
   const shown = (text: string, links: Parameters<typeof findVerification>[0]['links'] = []) =>
     withoutSecrets(text, findVerification({ subject: '', text, links }));
   const access = { url: 'https://ats.example/verify?t=9f3a', label: 'Confirm your account' };
@@ -179,8 +202,10 @@ describe('письмо без секретов', () => {
   it('длинное письмо закрывает быстро', () => {
     const codes = Array.from({ length: 4_000 }, (_, index) => String(100_000 + index));
     const started = performance.now();
-    withoutSecrets(`${codes.join(' ')} ${'1pm '.repeat(18_000)}`, { codes, links: [], mentionsCode: true });
+    withoutSecrets(`${codes.join(' ')} ${'1pm '.repeat(18_000)}`, { ...NOTHING, codes, mentionsCode: true });
     for (const part of ['1 ', 'a.', '1.', 'a-', '1 (', '+1 ', 'may ', '12:30 ', 'https://zoom.us/j/1 ']) withoutSecrets(part.repeat(50_000), NOTHING);
+    for (const part of ['your ', 'your a ', 'your a.a ', 'ihr a-', 'votre a ']) findVerification({ subject: '', text: part.repeat(50_000), links: [] });
+    for (const start of ['your a', 'ihr a', 'votre a', 'ваш а', 'su a']) findVerification({ subject: '', text: `${start}${' '.repeat(19_900)}x`, links: [] });
     expect(performance.now() - started).toBeLessThan(2_000);
   });
 });

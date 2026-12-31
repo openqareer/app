@@ -75,6 +75,21 @@ describe.each(MAIL_STORES)('письма, хранилище %s', (_name, openSt
       expect([await take(numbered('first'), 4, known), await take(numbered('second'), 5, known), await take(numbered('second'), 6, known)])
         .toEqual(['stored', 'stored', 'duplicate']);
     });
+    it('похоже на код или вход по ссылке: в кабинете закрыто, приложение само ничего не берёт', async () => {
+      const claim = await claimFor();
+      const texts = ['Your Workday code: 482913', 'Continue: https://jobs.nordwind.example/login?token=a1b2c3'];
+      for (const [index, text] of texts.entries()) expect(await take(letter(text), index + 1, known)).toBe('stored');
+      expect(await store.claim('c1', claim.id)).toMatchObject({ state: 'waiting', secret: null });
+      const shown = await store.letters('c1');
+      expect(shown.map(({ kind: letterKind, text }) => [letterKind, text]).sort()).toEqual([
+        ['letter', 'Continue: jobs.nordwind.example'], ['letter', 'Your Workday code: •••'],
+      ]);
+    });
+    it('зарплата и запись на интервью остаются: отписка с параметром token письмо не закрывает', async () => {
+      const text = 'Salary 120000 EUR. Your zip code 94105. Book: https://ats.example/book?token=a1b2c3 Unsubscribe: https://ats.example/u?token=d4e5f6 Site: https://ats.example/login';
+      expect(await take(letter(text), 1, known)).toBe('stored');
+      expect((await store.letters('c1'))[0]).toMatchObject({ kind: 'letter', text });
+    });
     it('известный отправитель: код найден; после использования стёрт и письмо не пересылается', async () => {
       const claim = await claimFor();
       expect(await take(code, 1, known)).toBe('stored');

@@ -1,3 +1,4 @@
+import { consentTitle } from './consentTitle';
 import { t } from '../../../../../shared/i18n/t';
 import type { ApplyConsentEntry, ApplyConsentResult } from '../../../../../shared/applyConsent';
 import { deliveryState } from '../../../../../shared/applicationStage';
@@ -292,9 +293,11 @@ const consentEvents = (consents: readonly ApplyConsentEntry[]): TimelineEvent[] 
   consents.flatMap((consent) => {
     const last = consent.results.at(-1);
     const note = [consent.host, ...(last ? [consentResults()[last.result]] : [])].join(' · ');
+    const title = consentTitle(consent.checkboxText);
+    const processing = t('Согласие на обработку данных');
     return event(
       'checkc',
-      t('Подтверждено согласие на обработку данных'),
+      title === processing ? t('Подтверждено согласие на обработку данных') : title,
       consent.occurredAt,
       note,
     ).map((item) => ({
