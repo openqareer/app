@@ -5,6 +5,14 @@ import {
   type ClusterSibling,
 } from './clusterSiblingsQuery';
 import { CITY_PLACES_SCHEMA } from './cityPlacesTable';
+import { citySectionsOn, inOwnCity } from './cityEntries/cityEntriesTable';
+import {
+  countAlsoInCity,
+  inCitiesSql,
+  newestAlsoInCity,
+  newestInSection,
+  type SectionConditions,
+} from './cityEntries/cityEntriesRead';
 import { withTextSalary } from './textSalary';
 import { readCompanyCatalogRows } from './catalogCompanySearch';
 import { warmCatalogSearch } from './catalogSearchWarmup';
@@ -20,14 +28,30 @@ interface FacetRow {
   readonly company: string;
 }
 
+const CATALOG_ENTRY_COLUMNS = `cluster_id, entry_key, path, title, company, location, is_remote,
+  salary_label, summary, skills_json, source_url, source_name,
+  published_at, last_seen_at, source_count, status,
+  place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms`;
+
+type FacetListRow = FacetRow & { readonly entryKey: string; readonly publishedMs: number };
+
+const FACET_LIST_SQL = {
+  columns: `catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs,
+    catalog_entries.company AS company, f.work_format AS workFormat,
+    f.salary_month_rub AS salaryMonthRub`,
+  joins: 'LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entries.cluster_id',
+};
+
 /** Условия списка раздела для страницы с фильтром; публичное правило без псевдонимов таблиц. */
-function facetListWhere(query: CatalogEntriesQuery): { where: string[]; params: SQLInputValue[] } {
-  const where = [publicCatalogEntry()];
-  const params: SQLInputValue[] = [];
-  if (query.place) {
-    where.push('place_slug = ?');
-    params.push(query.place);
-  }
+function facetListWhere(
+  query: CatalogEntriesQuery,
+  inPlace: SectionConditions = {
+    where: query.place ? ['place_slug = ?'] : [],
+    params: query.place ? [query.place] : [],
+  },
+): { where: string[]; params: SQLInputValue[] } {
+  const where = [publicCatalogEntry(), ...inPlace.where];
+  const params: SQLInputValue[] = [...inPlace.params];
   if (query.role) {
     where.push('role_slug = ?');
     params.push(query.role);
@@ -4143,6 +4167,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
         countCatalogListingsInWindows(
           (sql, params) => readInWorker(this.database, sql, params),
           windowRows,
+          citySectionsOn(this.database),
         ),
       ]);
       return this.writeCatalogTotals(
@@ -4295,18 +4320,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private loadCatalogFacetPage(query: CatalogEntriesQuery): CatalogEntriesPage {
     const limit = Math.max(1, Math.min(Math.trunc(query.limit), 500));
     if (!this.hasCatalogFacets()) return { items: [], total: 0 };
-    const { where, params } = facetListWhere(query);
-    const statement = this.database.prepare(
-      `SELECT catalog_entries.entry_key AS entryKey, catalog_entries.published_ms AS publishedMs, catalog_entries.company AS company,
-              f.work_format AS workFormat, f.salary_month_rub AS salaryMonthRub
-         FROM catalog_entries
-         LEFT JOIN catalog_entry_facets f ON f.cluster_id = catalog_entries.cluster_id
-        WHERE ${where.join(' AND ')}
-        ORDER BY catalog_entries.published_ms DESC, catalog_entries.entry_key ASC`,
-    );
     const wantedCompany = query.company?.trim().toLowerCase() || undefined;
+    const byKeys = facetListWhere(
+      query,
+      query.place ? inCitiesSql(this.database, [query.place]) : undefined,
+    );
     const indexed = wantedCompany
-      ? readCompanyCatalogRows(this.database, wantedCompany, where, params)
+      ? readCompanyCatalogRows(this.database, wantedCompany, byKeys.where, byKeys.params)
       : null;
     // Пусто по ключам — ещё смотрим свежие карточки: у части из них ключи прежнего названия.
     const fromKeys = indexed?.length ? indexed : undefined;
@@ -4314,8 +4334,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     const matched: { entryKey: string; publishedMs: number }[] = [];
     let last: { entryKey: string; publishedMs: number } | undefined;
     let examined = 0;
-    for (const raw of fromKeys ?? statement.iterate(...params)) {
-      const row = raw as unknown as FacetRow & { entryKey: string; publishedMs: number };
+    for (const row of fromKeys ??
+      newestInSection<FacetListRow>(this.database, query, FACET_LIST_SQL, facetListWhere(query))) {
       examined += 1;
       last = row;
       if (facetRowMatches(row, query, wantedCompany)) matched.push(row);
@@ -4323,7 +4343,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }
     const hasMatchNext = matched.length > limit;
     const selected = hasMatchNext ? matched.slice(0, limit) : matched;
-    const items = this.catalogEntriesByKeys(selected);
+    const items = this.namedInCity(this.catalogEntriesByKeys(selected), query.place);
     // Курсор: за последним показанным, если совпадений больше; за последней просмотренной
     // строкой, если просмотр упёрся в потолок и конец списка не достигнут.
     // Компанию искали по ключам и не нашли: пустой список без «Показать ещё».
@@ -4356,7 +4376,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
           limit,
           accepts,
         );
-    const items = this.catalogEntriesByKeys(rows);
+    const items = this.namedInCity(this.catalogEntriesByKeys(rows), query.place);
     return { items, total: items.length, ...(next ? { nextCursor: next } : {}) };
   }
 
@@ -4378,6 +4398,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private openEntries(rows: CatalogEntrySqlRow[]): CatalogEntryRow[] {
     const open = rows.filter((row) => !this.isClosedCluster(row.cluster_id));
     return this.withFormats(open.map((row) => this.catalogEntryFromRow(row)));
+  }
+
+  /** B978: в разделе Казани карточка называет Казань, даже если её главный город — Москва. */
+  private namedInCity(rows: CatalogEntryRow[], place: string | undefined): CatalogEntryRow[] {
+    if (!place || !citySectionsOn(this.database)) return rows;
+    return rows.map((row) => inOwnCity(this.database, row, place));
   }
 
   private catalogEntriesByKeys(keys: readonly { entryKey: string }[]): CatalogEntryRow[] {
@@ -4404,7 +4430,10 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }
     // B889: начало русского списка — зарплата названа, в названии кириллица.
     if (query.ruSalaried) where.push("salary_label <> '' AND title GLOB '*[А-Яа-яЁё]*'");
-    const total = query.knownTotal ?? this.countCatalogEntries(where.join(' AND '), filterParams);
+    const total =
+      query.knownTotal ??
+      this.countCatalogEntries(where.join(' AND '), filterParams) +
+        countAlsoInCity(this.database, query);
 
     const pageWhere = [...where];
     const pageParams = [...filterParams];
@@ -4415,23 +4444,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       pageParams.push(query.after.publishedMs, query.after.publishedMs, query.after.key);
     }
     pageParams.push(limit + 1);
-    const rows = this.database
+    const main = this.database
       .prepare(
-        `SELECT cluster_id, entry_key, path, title, company, location, is_remote,
-                salary_label, summary, skills_json, source_url, source_name,
-                published_at, last_seen_at, source_count, status,
-                place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
+        `SELECT ${CATALOG_ENTRY_COLUMNS}
            FROM catalog_entries
           WHERE ${pageWhere.join(' AND ')}
           ORDER BY published_ms DESC, entry_key ASC
           LIMIT ?`,
       )
       .all(...pageParams) as unknown as CatalogEntrySqlRow[];
+    const rows = newestAlsoInCity(this.database, query, CATALOG_ENTRY_COLUMNS, main, limit + 1);
     const hasNext = rows.length > limit;
     const selected = hasNext ? rows.slice(0, limit) : rows;
     const last = selected.at(-1);
     return {
-      items: this.openEntries(selected),
+      items: this.namedInCity(this.openEntries(selected), query.place),
       total,
       ...(hasNext && last
         ? { nextCursor: { publishedMs: last.published_ms, key: last.entry_key } }
@@ -4496,10 +4523,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   getCatalogEntry(key: string): CatalogEntryRow | undefined {
     const row = this.database
       .prepare(
-        `SELECT cluster_id, entry_key, path, title, company, location, is_remote,
-                salary_label, summary, skills_json, source_url, source_name,
-                published_at, last_seen_at, source_count, status,
-                place_slug, place_label, role_slug, role_label, published_ms, last_seen_ms
+        `SELECT ${CATALOG_ENTRY_COLUMNS}
            FROM catalog_entries
           WHERE entry_key = ? AND status = 'active' AND path <> ''`,
       )

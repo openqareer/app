@@ -1,6 +1,7 @@
 import { t } from '../../../../shared/i18n/t';
 import { Button, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
+import { RoleLimitLine, roleChangeText } from '../vacancies/list/RoleLimitLine';
 import type { RolePick } from './useRolePick';
 
 export interface RolePickStatusProps {
@@ -9,10 +10,10 @@ export interface RolePickStatusProps {
   readonly retry?: boolean;
 }
 
-/** Отказ сохранить роли: настоящая причина и выход — тарифы или повтор. */
+/** До сохранения — как часто роль можно менять; после отказа — причина и выход: тарифы или повтор. */
 export function RolePickStatus({ pick, retry = false }: RolePickStatusProps) {
   const { failure } = pick;
-  if (pick.state !== 'error' || !failure) return null;
+  if (pick.state !== 'error' || !failure) return <RoleLimitLine textOf={roleChangeText} />;
   let action = null;
   if (failure.kind === 'tariff') {
     action = (

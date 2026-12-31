@@ -1,5 +1,6 @@
 import type { SQLInputValue } from 'node:sqlite';
 import { publicCatalogEntrySql } from './catalogTextHidden';
+import { withCityCounts } from './cityEntries/cityEntriesRead';
 import {
   MIN_LISTING_CARDS,
   PREFERRED_ROLE_TITLE_SQL,
@@ -109,11 +110,14 @@ async function countRoles(read: WindowRead, windowRows: number): Promise<Catalog
 export async function countCatalogListingsInWindows(
   read: WindowRead,
   windowRows: number,
+  citySections = false,
 ): Promise<{ readonly listings: CatalogListingRow[]; readonly total: number }> {
   const { places, total } = await countPlaces(read, windowRows);
   const roles = await countRoles(read, windowRows);
+  const own = [...places, ...roles];
+  const counted = citySections ? await withCityCounts(read, own, windowRows) : own;
   // NULL в SQLite идёт первым: место раньше своих ролей.
-  const listings = [...places, ...roles].sort(
+  const listings = [...counted].sort(
     (a, b) =>
       b.count - a.count ||
       compareText(a.place_slug, b.place_slug) ||

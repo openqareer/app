@@ -3048,6 +3048,10 @@ msgid "Некорректный запрос."
 msgstr "Something is wrong with this request."
 
 #. js-lingui-explicit-id
+msgid "Отклик уже отправлен."
+msgstr "This application has already been sent."
+
+#. js-lingui-explicit-id
 msgid "Результат отклика не записался."
 msgstr "We couldn’t save the result of this application."
 
@@ -4634,10 +4638,6 @@ msgstr "Check the strategy: 3 to 5 topics, posting once a week or every 2 weeks.
 #. js-lingui-explicit-id
 msgid "Хлебные крошки"
 msgstr "Breadcrumbs"
-
-#. js-lingui-explicit-id
-msgid "Отклик уже отправлен."
-msgstr "This application has already been sent."
 
 #. js-lingui-explicit-id
 msgid "Отклик уже отправляется через hh.ru."
@@ -23358,6 +23358,10 @@ msgstr "{selected} of {max} roles selected"
 #. js-lingui-explicit-id
 msgid "Другие роли на {upgrade}"
 msgstr "Other roles on {upgrade}"
+
+#. js-lingui-explicit-id
+msgid "На Free роль можно менять раз в месяц"
+msgstr "On Free, you can change your role once a month"
 
 #. js-lingui-explicit-id
 msgid "Сменить роль можно {day}"
