@@ -3,18 +3,21 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { isCoverLetter, isCoverLetterFile, isResumeFile } from './atsFieldPlan';
-import type { AtsField } from './atsFormTypes';
+import {
+  isCoverLetter,
+  isCoverLetterFile,
+  isResumeFile,
+} from '../../src/features/b640/apply/ats/atsFieldPlan';
+import type { AtsField } from '../../src/features/b640/apply/ats/atsFormTypes';
 
-const root = join(__dirname, '../../../../..', 'src-tauri/src');
-const script = readFileSync(join(root, 'ats_form.js'), 'utf8')
+const script = readFileSync(join(__dirname, 'ats_form.js'), 'utf8')
   .replace('__OQ_ATS_OP__', '"read"')
   .replace('__OQ_ATS_ARG__', 'null');
 
 /** Записанная форма SmartRecruiters на немецком, прочитанная скриптом приложения. */
 function readForm(): readonly AtsField[] {
   const dom = new JSDOM(
-    readFileSync(join(root, 'ats_fixtures/smartrecruiters_message.html'), 'utf8'),
+    readFileSync(join(__dirname, 'ats_fixtures/smartrecruiters_message.html'), 'utf8'),
     {
       runScripts: 'outside-only',
       url: 'https://jobs.smartrecruiters.com/Acme/1',

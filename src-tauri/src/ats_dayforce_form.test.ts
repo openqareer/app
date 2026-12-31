@@ -3,17 +3,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { categoryOf } from './atsFieldPlan';
-import { formOf } from './atsRun';
+import { categoryOf } from '../../src/features/b640/apply/ats/atsFieldPlan';
+import { formOf } from '../../src/features/b640/apply/ats/atsRun';
 
-const root = join(__dirname, '../../../../..', 'src-tauri/src');
-const script = readFileSync(join(root, 'ats_form.js'), 'utf8')
+const script = readFileSync(join(__dirname, 'ats_form.js'), 'utf8')
   .replace('__OQ_ATS_OP__', '"read"')
   .replace('__OQ_ATS_ARG__', 'null');
 
 /** Записанная страница кандидата Dayforce, прочитанная тем же скриптом, что и в приложении. */
 function readInfoPage() {
-  const html = readFileSync(join(root, 'ats_fixtures/dayforce_info.html'), 'utf8');
+  const html = readFileSync(join(__dirname, 'ats_fixtures/dayforce_info.html'), 'utf8');
   const dom = new JSDOM(html, {
     runScripts: 'outside-only',
     url: 'https://jobs.dayforcehcm.com/en-US/acme/candidateportal/jobs/1/apply',
