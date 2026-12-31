@@ -13,6 +13,7 @@ vacancy_pool
 vacancy_pool_gone
 vacancy_pool_text
 vacancy_match_facts*
+vacancy_match_lead*
 pool_source_counts*
 vacancy_pool_index
 vacancy_cluster_input
