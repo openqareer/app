@@ -17,6 +17,9 @@ const STEP_WAIT: Duration = Duration::from_secs(25);
 /// A page may mark its fields refused for a moment while it checks the press.
 const REFUSAL_HOLD: Duration = Duration::from_secs(2);
 const KEYS_NOTED: usize = 12;
+/// A page that kept all its fields and added some is taken as the next one only
+/// after this: the old one may still be leaving.
+const GROWN_HOLD: Duration = Duration::from_secs(8);
 
 /// True once the same refusal has stood long enough to be the page's answer.
 fn refusal_stands(since: &mut Option<(Instant, Value)>, answer: &Value, now: Instant) -> bool {
@@ -34,6 +37,13 @@ fn refusal_stands(since: &mut Option<(Instant, Value)>, answer: &Value, now: Ins
     }
 }
 
+/// What the wait for the next page is asked with: the address the form was opened
+/// at, without which a page's own notice is never closed, and the page before.
+pub(crate) fn moved_argument(mut place: Value, signature: &Value) -> Value {
+    place["signature"] = signature.clone();
+    place
+}
+
 /// The press is answered: a check, a refusal that stands, or a next page that
 /// has stopped drawing. The first change of the page is not its whole form yet.
 fn arrived(
@@ -47,6 +57,10 @@ fn arrived(
     match answer["state"].as_str() {
         Some("captcha") => true,
         Some("moved") => steady.settled(&answer["form"], now.duration_since(pressed)),
+        Some("grown") => {
+            let waited = now.duration_since(pressed);
+            steady.settled(&answer["form"], waited) && waited >= GROWN_HOLD
+        }
         _ => stands,
     }
 }
@@ -251,7 +265,7 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
         };
         return Ok(stopped(state, Some(reason), Vec::new()));
     }
-    let argument = json!({ "signature": press["signature"] });
+    let argument = moved_argument(place_of(&target), &press["signature"]);
     let refusal = Mutex::new(None);
     let steady = Steady::default();
     let pressed = Instant::now();
@@ -266,12 +280,12 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
         "next",
         listed(
             last["state"].as_str(),
-            &["moved", "invalid", "captcha"],
+            &["moved", "grown", "invalid", "captcha"],
             "no_answer",
         ),
     );
     match last["state"].as_str() {
-        Some("moved") => {
+        Some("moved" | "grown") => {
             let form = with_menus(app, last["form"].clone()).await;
             if let Ok(mut run) = state.run.lock() {
                 if let Some(run) = run.as_mut() {
@@ -324,6 +338,17 @@ mod tests {
         assert!(!ask(&page("ready", 10)));
         assert!(!ask(&page("ready", 10)));
         assert!(ask(&page("ready", 10)));
+    }
+
+    #[test]
+    fn a_page_that_only_grew_is_waited_for_longer() {
+        let steady = Steady::default();
+        let mut refusal = None;
+        let start = Instant::now();
+        let grown = json!({ "state": "grown", "form": { "state": "ready", "step": "next", "loaded": true, "fields": [{}] } });
+        let mut ask = |at: Instant| arrived(&steady, &mut refusal, &grown, start, at);
+        assert!((0..6).all(|_| !ask(start)));
+        assert!(ask(start + GROWN_HOLD));
     }
 
     #[test]

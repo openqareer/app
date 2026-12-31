@@ -43,7 +43,7 @@ import {
 import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
-import { noteManual } from './atsManualNote';
+import { noteManual, notePage } from './atsManualNote';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -191,7 +191,9 @@ export function formOf(
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
+  const isLater = Boolean(before?.passed.length);
   if (report.state !== 'ready') {
+    if (isLater) notePage(report.form?.fields ?? [], report.form);
     noteManual(`read_${report.state}`);
     return manual(READ_REASONS[report.state], host);
   }
@@ -212,7 +214,8 @@ export function formOf(
     adapter: report.adapter,
     host,
     page,
-    passed: before?.passed ?? [],
+    // Поле, оставшееся на странице после «Далее», — то же поле, а не второе такое.
+    passed: (before?.passed ?? []).filter((old) => !page.some(({ key }) => key === old.key)),
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
     ...(scope.policy ? { scope } : {}),
@@ -224,6 +227,7 @@ export function formOf(
   const fitted = { ...form, page: fitOptions(page, form.passed) };
   const beyond = beyondForm(allFields(fitted));
   if (!beyond) return fitted;
+  if (isLater) notePage(page, report.form);
   noteManual(beyond.code, beyond.key);
   const asksConsent = page.some(isMarketing);
   return { ...manual('other', host), ...(asksConsent ? { consent: true as const } : {}) };
@@ -642,9 +646,11 @@ const lacksLetter = (input: AtsRunInput, form: AtsForm): boolean =>
 /** До кнопки отправки не дошло: записанные согласия остаются, отклик по ним не ушёл. */
 async function stopped(
   { journal }: AtsRunDeps,
-  { recorded }: AtsForm,
+  { recorded, passed, page, step }: AtsForm,
   result: AtsRunResult,
 ): Promise<AtsRunResult> {
+  const isBroken = ['manual', 'refused', 'failed'].includes(result.kind);
+  if (isBroken && (passed.length > 0 || step === 'next')) notePage(page);
   await settle(journal, recorded, 'failed');
   return result;
 }

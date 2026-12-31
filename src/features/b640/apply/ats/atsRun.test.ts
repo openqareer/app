@@ -261,6 +261,18 @@ describe('отклик формой работодателя', () => {
     expect(desktop.submitAtsForm).not.toHaveBeenCalled();
   });
 
+  it('B1012: после «Далее» на странице остались поля первой: не дубль и не второй вопрос', async () => {
+    const first = formOf(report([name, resume], 'next'), HOST, 'Acme') as AtsForm;
+    desktop.nextAtsStep.mockResolvedValue({
+      state: 'moved',
+      reason: null,
+      invalidKeys: [],
+      form: report([name, why]),
+    });
+    expect((await run(first, { letter: '' })).kind).toBe('sent');
+    expect(desktop.submitAtsForm.mock.calls[0]![1]).toMatchObject({ 'id:why': 'Продукт' });
+  });
+
   describe('B922: письмо файлом', () => {
     const letter = field('id:cover_letter', 'Cover Letter', { kind: 'file', required: false });
     const letterFile = { name: 'М Cover Letter.pdf', type: 'application/pdf', base64: 'AA==' };
