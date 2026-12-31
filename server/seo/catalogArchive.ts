@@ -98,6 +98,15 @@ function keysOf(paths: readonly string[]): string[] {
   return [...new Set(paths.map((path) => parseVacancyPath(path)).filter((key) => key !== null))];
 }
 
+/** B911: копия карточки перед её удалением: по ней страница отвечает «в архиве». */
+export function archiveCatalogCard(database: DatabaseSync, clusterId: string, atIso: string): void {
+  database.exec(CATALOG_ARCHIVE_TABLE_SQL);
+  const row = database
+    .prepare('SELECT entry_key AS entryKey FROM catalog_entries WHERE cluster_id = ?')
+    .get(clusterId) as { entryKey: string } | undefined;
+  if (row) database.prepare(COPY_FROM_CATALOG_SQL).run(atIso, null, row.entryKey);
+}
+
 /** The day's sitemap cards; once a UTC day is enough (`snapshotDue`). */
 export function snapshotSitemapCards(
   database: DatabaseSync,

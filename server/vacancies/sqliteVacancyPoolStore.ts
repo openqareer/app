@@ -157,6 +157,7 @@ import { markTextAbsent } from './textAbsent';
 import { logGoneEvidence } from './goneEvidence';
 import { listPageMode, noteListPage } from './listPageStore';
 import { ABSENT_QUEUE_TABLE, confirmsAbsence, queueAbsent, rememberControls } from './absentCards';
+import { createEmptiedCardCloser } from './closeEmptiedCards';
 import {
   HH_TEXT_PRIORITY_MAX_IDS,
   HH_TEXT_PRIORITY_TABLE,
@@ -1580,6 +1581,21 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     });
     return restored;
   }
+
+  /** B911: снятие по ответу о самой вакансии: запись хоронится, опустевшая карточка уходит. */
+  retireConfirmed(vacancyIds: readonly string[], atIso: string): number {
+    const buried = this.markExpired(vacancyIds, atIso);
+    try {
+      this.emptiedCards ??= createEmptiedCardCloser(this.database, (id) => this.deleteCluster(id));
+      this.emptiedCards(vacancyIds, atIso);
+    } catch (error: unknown) {
+      // Запись уже снята; карточку догонит очередь `catalog_text_record_dirty`.
+      console.warn(JSON.stringify({ event: 'emptied_card_close_failed', error: `${error}` }));
+    }
+    return buried;
+  }
+
+  private emptiedCards: ReturnType<typeof createEmptiedCardCloser> | undefined;
 
   markExpired(vacancyIds: readonly string[], atIso: string): number {
     if (vacancyIds.length === 0) return 0;
@@ -3220,7 +3236,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       this.inTransaction(() => {
         retire = noteListPage(this.database, page, mode, Date.now());
       });
-      if (retire) this.markExpired([page.id], new Date().toISOString());
+      if (retire) this.retireConfirmed([page.id], new Date().toISOString());
     } catch (error: unknown) {
       console.warn(
         JSON.stringify({ event: 'list_page_write_failed', id: page.id, error: `${error}` }),
