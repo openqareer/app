@@ -76,7 +76,7 @@ export type Category =
   | 'other';
 
 const MARKETING =
-  /marketing|newsletter|communications?\b|\bupdates\b|contact me|promotional|job alerts?|talent (community|pool|network)|future (opportunit|opening|position|role|vacanc)|other (roles|positions|opportunit)|retain|keep (my|your) (data|application|details|information|profile)|рассылк|реклам|новост|будущ\S* ваканс|кадров\S* резерв|хран(ить|ение)/i;
+  /marketing|newsletter|communications?\b|\bupdates\b|contact me\b|promotional|job alerts?|talent (community|pool|network)|future (opportunit|opening|position|role|vacanc)|other (roles|positions|opportunit)|retain|keep (my|your) (data|application|details|information|profile)|рассылк|реклам|новост|будущ\S* ваканс|кадров\S* резерв|хран(ить|ение)/i;
 const PROCESSING =
   /privacy (policy|notice|statement)|personal (data|information)|data protection|gdpr|processing of (my|your)|персональн\S* данн|политик\S* конфиденциальности/i;
 /** Своё согласие на обработку, а не только слова о данных в просьбе о рассылке или хранении. */
