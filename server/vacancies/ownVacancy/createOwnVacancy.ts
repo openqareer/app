@@ -1,6 +1,6 @@
 import { OWN_VACANCY_MAX, OWN_VACANCY_TEXT_MAX, OWN_VACANCY_TITLE_MAX, type OwnVacancyCreateResult } from '../../../shared/b640OwnVacancy';
 import type { NewOwnVacancy, SqliteOwnVacancyStore } from '../../data/sqliteOwnVacancyStore';
-import { boardIdsFromVacancyLink, catalogKeyFromLink, poolIdFromVacancyLink } from '../../resumeBuilder/vacancyLink';
+import { boardIdsFromVacancyLink, catalogAddressesFromLink, catalogKeyFromLink, poolIdFromVacancyLink } from '../../resumeBuilder/vacancyLink';
 import type { RouteDeps } from '../../routes/deps';
 import { resolvePoolVacancyCluster } from '../poolVacancyCluster';
 import { extractVacancyPage } from './extractVacancyPage';
@@ -44,6 +44,10 @@ function catalogOutcome(deps: RouteDeps, link: string): LinkOutcome | undefined 
   }
   for (const id of boardIdsFromVacancyLink(link)) {
     const cluster = resolvePoolVacancyCluster(engine, id);
+    if (cluster) return { result: { outcome: 'in_pool', clusterId: cluster.id } };
+  }
+  for (const address of catalogAddressesFromLink(link)) {
+    const cluster = engine.getActiveClusterByMemberKey(address);
     if (cluster) return { result: { outcome: 'in_pool', clusterId: cluster.id } };
   }
   return undefined;

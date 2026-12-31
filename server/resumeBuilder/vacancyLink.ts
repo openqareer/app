@@ -1,4 +1,6 @@
+import { knownAtsAddress } from '../../shared/atsForm';
 import { parseVacancyPath } from '../../shared/vacancyCatalogRoutes';
+import { atsAddress } from '../domain/applyTarget/applyAddress';
 
 /**
  * B567: the pool id a vacancy link maps to without reading the pool. hh.ru
@@ -47,28 +49,65 @@ export function catalogKeyFromLink(raw: string): string | undefined {
   return parseVacancyPath(path)?.toLowerCase() ?? undefined;
 }
 
-/** The board name is typed in any case, the pool keeps the one it was added with. */
-function boardRecordIds(prefix: string, board: string, job: string): readonly string[] {
-  return [...new Set([board, board.toLowerCase()])].map((name) => `${prefix}${name}:${job}`);
+interface BoardPattern {
+  readonly prefix: string;
+  /** Matched against `host/path`; groups are the board name and the vacancy number. */
+  readonly address: RegExp;
 }
 
+/** Boards whose links vary (title tail, language) while the board and the number stay. */
+const BOARDS: readonly BoardPattern[] = [
+  {
+    prefix: 'ats-smartrecruiters-',
+    address: /^jobs\.smartrecruiters\.com\/([\w-]+)\/(\d{6,})(?:-[^/]*)?\/?$/iu,
+  },
+  {
+    prefix: 'ats-dayforce-',
+    address:
+      /^jobs\.dayforcehcm\.com\/(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+\/[\w-]+)\/jobs\/(\d+)(?:\/|$)/iu,
+  },
+  { prefix: 'ats-breezy-', address: /^([\w-]+)\.breezy\.hr\/p\/([0-9a-f]{12})(?:[-/]|$)/iu },
+  {
+    prefix: 'ats-workable-',
+    address: /^apply\.workable\.com\/([\w-]+)\/j\/([0-9A-Z]{10})(?:\/|$)/iu,
+  },
+  {
+    prefix: 'ats-zohorecruit-',
+    address: /^([\w-]+\.zohorecruit\.[a-z.]+)\/jobs\/Careers\/(\d+)(?:\/|$)/iu,
+  },
+];
+
 /**
- * B1018: pool ids of a SmartRecruiters or Dayforce vacancy. Both carry the board and the vacancy
- * number in the address, so the lookup is by primary key; an unknown one is read as a page.
+ * B1018: pool ids of a vacancy whose link carries the board and the number, so the lookup is by
+ * primary key. The board name is typed in any case, the pool keeps the one it was added with.
  */
 export function boardIdsFromVacancyLink(raw: string): readonly string[] {
   const url = httpUrl(raw);
   if (!url) return [];
-  const host = url.hostname.toLowerCase();
-  if (host === 'jobs.smartrecruiters.com') {
-    const match = /^\/([\w-]+)\/(\d{6,})(?:-[^/]*)?\/?$/u.exec(url.pathname);
-    return match ? boardRecordIds('ats-smartrecruiters-', match[1]!, match[2]!) : [];
-  }
-  if (host === 'jobs.dayforcehcm.com') {
-    const match = /^\/(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+\/[\w-]+)\/jobs\/(\d+)\/?$/iu.exec(
-      url.pathname,
-    );
-    return match ? boardRecordIds('ats-dayforce-', match[1]!, match[2]!) : [];
+  for (const { prefix, address } of BOARDS) {
+    const match = address.exec(`${url.hostname}${url.pathname}`);
+    if (!match) continue;
+    const [board, job] = [match[1]!, match[2]!];
+    return [...new Set([board, board.toLowerCase()])].map((name) => `${prefix}${name}:${job}`);
   }
   return [];
+}
+
+/**
+ * B1018: addresses under which the catalogue may hold a vacancy of a known platform. A cluster
+ * keeps each address of its records as an indexed key, so no platform needs its own parsing here.
+ */
+export function catalogAddressesFromLink(raw: string): readonly string[] {
+  const known = knownAtsAddress(raw.trim());
+  if (!known) return [];
+  const url = new URL(known.url);
+  const paylocity =
+    url.hostname === 'recruiting.paylocity.com' &&
+    /^\/recruiting\/jobs\/(?:details|apply)\/(\d+)/iu.exec(url.pathname);
+  if (paylocity) return [`${url.origin}/Recruiting/Jobs/Details/${paylocity[1]}`];
+  // A board's own page is not a vacancy.
+  if (url.pathname.split('/').filter(Boolean).length < 2) return [];
+  const plain = `${url.origin}${url.pathname.replace(/\/$/u, '')}`;
+  const posting = atsAddress(raw.trim())?.url;
+  return [...new Set([plain, `${plain}/`, ...(posting ? [posting] : [])])];
 }
