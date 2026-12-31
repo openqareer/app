@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBareTermsLabel, isTicked, linksToRules, mandatedLabel } from './atsMandatedLabel';
+import { isBareTermsLabel, isTicked, linksToRules, mandatedLabel, signsTruth } from './atsMandatedLabel';
 
 const TRUTH = 'I certify that the information provided is true';
 
@@ -138,4 +138,26 @@ describe('B1012: какие обязательные галочки поруче
     mandatedLabel(`I certify that ${'the information provided '.repeat(19)}`);
     expect(performance.now() - started).toBeLessThan(200);
   });
+});
+
+describe('B1012: подпись именем под «сведения верны»', () => {
+  const TRUE = 'I certify that the information in this application is true and complete to the best of my knowledge';
+
+  it.each([
+    `${TRUE}. Signature *`,
+    `${TRUE}. Please type your full name to sign`,
+    `By typing my full name below, ${TRUE}`,
+    `Electronic signature: ${TRUE}`,
+    'Подтверждаю, что указанные сведения верны. Подпись (фамилия и имя)',
+  ])('ставится: %s', (label) => expect(signsTruth(label)).toBe(true));
+
+  it.each([
+    'Signature',
+    'Type your full name to sign',
+    TRUE,
+    `${TRUE} and I agree to at-will employment. Signature`,
+    `${TRUE}. I authorize a background check. Signature`,
+    `${TRUE}. Signature of parent or guardian`,
+    `By typing my name, I accept the terms of employment`,
+  ])('решает кандидат: %s', (label) => expect(signsTruth(label)).toBe(false));
 });

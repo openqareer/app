@@ -3,7 +3,7 @@ import { splitName } from '../../shared/candidateName';
 import type { ManualApplyReason } from '../../shared/manualApply';
 import type { FormAnswerKey, FormAnswers } from '../../shared/formAnswers';
 import { savedAnswer, savedAnswerKeys } from '../../src/features/b640/apply/ats/atsAnswerRules';
-import { isTicked } from '../../src/features/b640/apply/ats/atsMandatedLabel';
+import { isTicked, signsTruth } from '../../src/features/b640/apply/ats/atsMandatedLabel';
 import { acceptedScope } from '../candidate/applyMandate';
 import type { SqliteQuestionnaireRepository } from '../candidate/sqliteQuestionnaireRepository';
 import { STANDARD_QUESTION_PREFIX } from '../domain/manualApplyQuestions';
@@ -94,7 +94,13 @@ export async function siteFormVerdict(
   const scope = acceptedScope(deps.capabilityConsentStore, candidateId);
   const pages = [required, seenRequired(forms, candidateId, clusterId)];
   const goes = (isKnown: (label: string) => boolean) =>
-    pages.every((fields) => goesWithoutCandidate(fields, known, (label) => isTicked(label, scope) || isKnown(label)));
+    pages.every((fields) =>
+      goesWithoutCandidate(
+        fields,
+        known,
+        (label) => isTicked(label, scope) || isKnown(label),
+        (label) => scope.terms && signsTruth(label),
+      ));
   if (goes((label) => typeof savedAnswer(label, answers, scope) === 'string')) return 'goes';
   if (!goes((label) => savedAnswer(label, answers, scope) !== null)) return 'candidate';
   const labels = pages.flat().map(({ label }) => label).filter((label) => !isTicked(label, scope));

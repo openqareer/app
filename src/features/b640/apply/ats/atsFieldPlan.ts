@@ -290,11 +290,11 @@ function stepFor(
   const category = categoryOf(field);
   if (field.kind === 'file') return fileStep(field, fields, facts);
   if (field.kind === 'password') return null;
-  const mandated = context.mandateAccepted ? mandatedValue(field) : null;
+  const mandated = context.mandateAccepted ? (field.signs ? facts.fullName?.trim() : mandatedValue(field)) : null;
   if (mandated) {
     // Письмо автоотклика кандидат мог не читать: без его одобрения за верность отвечает он сам.
     if (context.automatic && field.isBesideLetter && !context.isLetterFactual) return { ask: 'fact_needed' };
-    return { entry: { key: field.key, value: mandated }, consent: Boolean(field.mandated) || field.saved === 'yes' };
+    return { entry: { key: field.key, value: mandated }, consent: Boolean(field.mandated || field.signs) || field.saved === 'yes' };
   }
   // Ответ самого кандидата сильнее любого шаблона, кроме рассылок и хранения.
   if (answer !== undefined && answer !== '' && category !== 'marketing') {

@@ -22,7 +22,7 @@ import { askedFields, fieldAnswers, isBeyondForm, isMarketing, isNumeric, missin
 import { savedAnswer } from './atsAnswerRules';
 import type { FormAnswers } from '../../../../../shared/formAnswers';
 import { NO_SCOPE, type MandateScope } from './atsMandate';
-import { isBareTermsLabel, linksToRules, mandatedLabel } from './atsMandatedLabel';
+import { isBareTermsLabel, linksToRules, mandatedLabel, signsTruth } from './atsMandatedLabel';
 import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
@@ -116,8 +116,10 @@ function mandateOf(
   hasLetter: boolean,
   host: string,
   employer: string,
-): Pick<AtsField, 'mandated' | 'isBesideLetter'> {
+): Pick<AtsField, 'mandated' | 'isBesideLetter' | 'signs'> {
   if (!field.required) return {};
+  if (field.kind === 'text' && signsTruth(field.label))
+    return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
   const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
   const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
   if (!mandated) return {};

@@ -324,6 +324,8 @@ export function goesWithoutCandidate(
   fields: RequiredFields,
   known: ReadonlySet<LabelFact>,
   isTicked: (label: string) => boolean = () => false,
+  /** Подпись именем, которую поручено ставить. */
+  isSigned: (label: string) => boolean = () => false,
 ): boolean {
   if (fields.length > MAX_FIELDS) return false;
   const labels = fields.map(({ label }) => label);
@@ -332,6 +334,7 @@ export function goesWithoutCandidate(
     if (kind === 'other') return isTicked(label);
     if (COVER_LETTER.test(label)) return true;
     if (kind === 'file') return RESUME.test(label);
+    if (isSigned(label)) return known.has('fullName');
     const fact = labelFact(label, labels);
     return fact !== null && AUTO_FACTS.has(fact) && known.has(fact);
   });

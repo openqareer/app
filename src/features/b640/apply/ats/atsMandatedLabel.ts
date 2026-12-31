@@ -151,3 +151,22 @@ export const isTicked = (label: string, scope: MandateScope): boolean =>
   isOwnProcessingLabel(label) ||
   (scope.policy && isOwnPolicyLabel(label)) ||
   (scope.terms && mandatedLabel(label) !== null);
+
+const NAME = '(?:full |legal |full legal )?name(?: (?:below|here))?';
+const SIGNATURE =
+  `(?:(?:please )?(?:type|enter) your ${NAME}(?: (?:to sign|as (?:your|an) (?:electronic )?signature))?|(?:electronic |e-?)?signature(?: \\((?:please )?(?:type |enter )?(?:your )?(?:full |legal |full legal )?name\\))?|подпись(?: \\((?:фамилия и имя|полное имя)\\))?)`;
+const SIGNED: readonly RegExp[] = [
+  new RegExp(`^by (?:typing|entering) my ${NAME},? (?<said>.+)$`, 'iu'),
+  new RegExp(`^(?<said>.+?)[.:]? ${SIGNATURE}$`, 'iu'),
+  new RegExp(`^${SIGNATURE}[.:,]? (?<said>.+)$`, 'iu'),
+];
+
+/** Поле для подписи именем, под которой стоит только «сведения верны». Подпись без слов, под чем она, — кандидату. */
+export function signsTruth(label: string): boolean {
+  if (label.length > LABEL_MAX) return false;
+  const text = plainLabel(label);
+  return SIGNED.some((pattern) => {
+    const said = pattern.exec(text)?.groups?.said;
+    return said !== undefined && mandatedLabel(said) === 'truth';
+  });
+}

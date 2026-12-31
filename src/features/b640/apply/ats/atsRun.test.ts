@@ -583,6 +583,23 @@ describe('B1012: сохранённые ответы кандидата', () => 
     expect(old.page[0]).not.toHaveProperty('saved');
   });
 
+  it('подпись именем ставится только под «сведения верны» и пишется в журнал', () => {
+    const TRUE = 'I certify that the information provided is true and complete.';
+    const sign = (label: string) => field('id:sign', label);
+    const at = (label: string, more = {}) =>
+      planForm(
+        read({}, name, sign(label)).page,
+        { fullName: 'Марина Соколова', answers: {} },
+        { host: HOST, mandateAccepted: true, now: new Date(0), automatic: true, ...more },
+      );
+    const signed = at(`${TRUE} Signature`);
+    expect(signed.entries).toContainEqual({ key: 'id:sign', value: 'Марина Соколова' });
+    expect(signed.consents.map(({ key }) => key)).toEqual(['id:sign']);
+    for (const label of ['Signature', `${TRUE} I agree to binding arbitration. Signature`, 'I accept the offer. Signature'])
+      expect(at(label).entries).not.toContainEqual(expect.objectContaining({ key: 'id:sign' }));
+    expect(at(`${TRUE} Signature`, { mandateAccepted: false }).consents).toEqual([]);
+  });
+
   it('вариант со своим условием выбирает кандидат', () => {
     const odd = { ...background, options: [{ value: '1', label: 'Yes, and I waive my rights' }, { value: '0', label: 'No' }] };
     expect(plan(read({ background: true }, odd)).entries).toEqual([]);
