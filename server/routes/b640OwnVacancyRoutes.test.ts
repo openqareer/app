@@ -114,6 +114,58 @@ describe('POST own-vacancies', () => {
     expect(gone.json().data).toEqual({ outcome: 'unreadable', reason: 'site_closed' });
     expect(reader.read).not.toHaveBeenCalled();
   });
+  it('B1018: ссылка на карточку сайта — in_pool; снятая не открывается и не читается', async () => {
+    const h = await setup({
+      getPublicCatalogEntry: (key: string) =>
+        key === '11jp0fy' ? { clusterId: 'cluster-endava' } : key === 'closed1' ? { clusterId: 'cluster-closed' } : undefined,
+      getVacancy: () => undefined,
+      getActiveCluster: (id: string) => (id === 'cluster-endava' ? { id, status: 'active' } : undefined),
+    });
+    const ask = async (link: string) => (await h.send('POST', BASE, 'flagged.test', { link })).json().data;
+    const site = 'https://openqareer.com';
+    for (const prefix of ['', '/en', '/pt-br']) {
+      expect(await ask(`${site}${prefix}/vacancies/job/program-manager-at-endava-11jp0fy`)).toEqual({ outcome: 'in_pool', clusterId: 'cluster-endava' });
+    }
+    for (const key of ['closed1', 'unknown']) {
+      expect(await ask(`${site}/vacancies/job/program-manager-${key}`)).toEqual({ outcome: 'unreadable', reason: 'failed' });
+    }
+    expect(reader.read).not.toHaveBeenCalled();
+  });
+  it('B1018: SmartRecruiters и Dayforce из каталога — in_pool; незнакомая или снятая читается страницей, как раньше', async () => {
+    const known = ['cluster-ats-smartrecruiters-endava:744000169283909', 'cluster-ats-dayforce-kestra/kestraholdings:9570'];
+    const h = await setup({
+      getVacancy: (id: string) => (id.endsWith(':744000000000001') ? { id, status: 'expired' } : undefined),
+      getActiveCluster: (id: string) => (known.includes(id) ? { id, status: 'active' } : undefined),
+      getActiveClusterByMemberKey: () => undefined,
+    });
+    const ask = async (link: string) => (await h.send('POST', BASE, 'flagged.test', { link })).json().data;
+    expect(await ask('https://jobs.smartrecruiters.com/Endava/744000169283909-program-manager')).toEqual({ outcome: 'in_pool', clusterId: known[0] });
+    expect(await ask('https://jobs.dayforcehcm.com/en-us/kestra/kestraholdings/jobs/9570')).toEqual({ outcome: 'in_pool', clusterId: known[1] });
+    expect(reader.read).not.toHaveBeenCalled();
+    reader.read.mockResolvedValue({ ok: true, html: '<html><body><p>Коротко</p></body></html>' });
+    for (const id of ['744000000000001', '744000000000002']) {
+      expect(await ask(`https://jobs.smartrecruiters.com/endava/${id}`)).toEqual({ outcome: 'unreadable', reason: 'thin' });
+    }
+    expect(reader.read).toHaveBeenCalledTimes(2);
+  });
+  it('B1018: вакансия площадки находится по адресу из каталога; доска целиком — нет', async () => {
+    const keys: string[] = [];
+    const h = await setup({
+      getVacancy: () => undefined,
+      getActiveCluster: () => undefined,
+      getActiveClusterByMemberKey: (key: string) => {
+        keys.push(key);
+        return key === 'https://recruiting.paylocity.com/Recruiting/Jobs/Details/3361926' ? { id: 'cluster-pay', status: 'active' } : undefined;
+      },
+    });
+    const ask = async (link: string) => (await h.send('POST', BASE, 'flagged.test', { link })).json().data;
+    expect(await ask('https://recruiting.paylocity.com/recruiting/jobs/Details/3361926/Acme/Buyer')).toEqual({ outcome: 'in_pool', clusterId: 'cluster-pay' });
+    expect(reader.read).not.toHaveBeenCalled();
+    keys.length = 0;
+    reader.read.mockResolvedValue({ ok: true, html: '<html><body><p>Коротко</p></body></html>' });
+    expect(await ask('https://jobs.lever.co/tsmg')).toEqual({ outcome: 'unreadable', reason: 'thin' });
+    expect(keys).toEqual([]);
+  });
   it('предел — limit', async () => {
     const h = await setup();
     for (let index = 0; index < OWN_VACANCY_MAX; index += 1) {
