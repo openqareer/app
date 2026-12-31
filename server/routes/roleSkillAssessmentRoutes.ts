@@ -429,12 +429,23 @@ async function readAssessmentContext(
   const snapshot = await readRoleSnapshotOrCounting(deps, candidateId, role.title, snapshotRead);
   if (!snapshot) return { state: 'counting' };
   if (snapshot.state !== 'matched') return snapshot;
-  const reader = createRoleRequirementReader(deps);
+  let reader: RoleRequirementReader | undefined;
   // B770: thousands of requirement reads in one piece held the loop up to 2.9 s on prod.
-  const build = () =>
-    runStepsYielding(summarizeContextSteps(role.title, role.version, snapshot.vacancies, reader), {
-      section: 'assessment:summary',
-    });
+  const summarize = (queue: boolean) => {
+    reader = createRoleRequirementReader(deps, { queue });
+    return runStepsYielding(
+      summarizeContextSteps(role.title, role.version, snapshot.vacancies, reader),
+      { section: 'assessment:summary' },
+    );
+  };
+  // 31.12 prod: the pass queued 40 vacancies a role every 30 minutes for roles nobody opened, nearly
+  // all of the 20 000 weekly requirement calls. It asks the model only when the role has too few
+  // requirements to show; the rest is queued when the candidate opens «Карьера».
+  const build = async () => {
+    if (!snapshotRead.background) return summarize(true);
+    const known = await summarize(false);
+    return known.state === 'insufficient_requirements' ? summarize(true) : known;
+  };
   const key = `${titleKey(role.title)}\u0000${role.version}`;
   // B775: a context with no requirements still being read changes only with its snapshot.
   const settled = () => (reader?.pendingCount() ?? 0) === 0;

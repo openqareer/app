@@ -225,6 +225,16 @@ CREATE INDEX IF NOT EXISTS candidate_auto_apply_queue_candidate_status
   ON candidate_auto_apply_queue(candidate_id, status, created_at DESC);
 `;
 
+/**
+ * Автоотклики включены и не на паузе. Одно чтение на чужом соединении: конструктор репозитория
+ * меняет на нём ожидание занятой базы и ставит схему.
+ */
+export function autoApplyIsOn(database: DatabaseSync, candidateId: string, now = new Date().toISOString()): boolean {
+  if (!database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'candidate_auto_apply_settings'").get()) return false;
+  return database.prepare(`SELECT 1 FROM candidate_auto_apply_settings
+    WHERE candidate_id = ? AND enabled = 1 AND (paused_until IS NULL OR paused_until <= ?)`).get(candidateId, now) !== undefined;
+}
+
 export class SqliteCandidateAutomationRepository {
   private readonly database: DatabaseSync;
   private readonly ownsDatabase: boolean;

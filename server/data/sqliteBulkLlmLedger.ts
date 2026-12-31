@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { runSqliteTransaction } from './sqliteTransaction';
 import type { BulkLlmConfig } from '../providers/bulkLlmConfig';
+import { ensureBalanceTable, heldForCandidates } from '../providers/openRouterReserve';
 
 /** Longer than one call's full retry window (3 x 60 s plus pauses), so a live call is never expired. */
 const STALE_HOLD_TTL_MS = 15 * 60_000;
@@ -24,6 +25,7 @@ export class SqliteBulkLlmLedger {
     this.ensureColumn('failure', 'TEXT');
     this.ensureColumn('duration_ms', 'INTEGER');
     this.ensureVertexIndexes();
+    ensureBalanceTable(this.db);
   }
   /**
    * The Vertex gate sums `provider='gemini'` rows by `created_at` and looks events up by kind on every
@@ -59,6 +61,10 @@ export class SqliteBulkLlmLedger {
     this.db
       .prepare('INSERT INTO bulk_llm_events VALUES(?,?,?)')
       .run(randomUUID(), kind, new Date().toISOString());
+  }
+  /** The rest of the balance is kept for what candidates ask for: this task has to wait. */
+  heldForCandidates(task: string): boolean {
+    return heldForCandidates(this.db, task);
   }
   /** True for the first caller of a UTC day across processes and restarts. */
   firstToday(kind: string): boolean {

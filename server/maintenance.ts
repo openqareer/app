@@ -114,6 +114,7 @@ import { describeFailure, unfreezeLiveTitles } from './vacancies/titleParse/titl
 import {
   BulkTitleParser,
   DEFAULT_PARTIAL_BATCH_WAIT_MS,
+  TITLE_MODEL_DAILY_CALLS,
   TitleModelStep,
 } from './vacancies/titleParse/modelTitleParser';
 import { createBulkLlmRuntime } from './providers/bulkLlmRuntime';
@@ -473,7 +474,10 @@ const worker = new MaintenanceWorker({
   ...(titleModelParser
     ? {
         titleModel: new TitleModelStep(semanticDatabase, titleModelParser, {
-          dailyCalls: readPositiveInteger(process.env.OPENQAREER_TITLE_MODEL_DAILY_CALLS, 2_000),
+          dailyCalls: readPositiveInteger(
+            process.env.OPENQAREER_TITLE_MODEL_DAILY_CALLS,
+            TITLE_MODEL_DAILY_CALLS,
+          ),
           // Потолок вызовов за жизнь процесса (перепрогон после разморозки; 1 вызов = до 40 названий).
           ...(process.env.OPENQAREER_TITLE_MODEL_RUN_CALLS
             ? {

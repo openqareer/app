@@ -1,5 +1,6 @@
 /**
- * Hourly low-balance alert for the OpenRouter key, run in the maintenance process.
+ * Balance check of the OpenRouter key every 10 minutes, run in the maintenance process. The result
+ * is stored for the bulk channel (`openRouterReserve.ts`) and a low one is reported to the owner.
  * The alert is sent at most once per UTC day; the mark lives in `bulk_llm_events`, so the
  * process restarts (up to 10 a night) do not reset it.
  */
@@ -10,6 +11,7 @@ import {
   type OwnerTelegramConfig,
   type OwnerTelegramOutcome,
 } from '../notifications/ownerTelegram';
+import { BACKGROUND_RESERVE_USD, recordBalance } from './openRouterReserve';
 
 interface BalanceLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -24,7 +26,8 @@ interface BalanceLog {
  */
 export const DEFAULT_BALANCE_ALERT_USD = 5;
 const CREDITS_URL = 'https://openrouter.ai/api/v1/credits';
-const CHECK_MS = 60 * 60_000;
+/** The background stops by the stored balance: at the dearest hour ($0.7) 10 minutes cost ~$0.12. */
+const CHECK_MS = 10 * 60_000;
 const FIRST_CHECK_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -78,9 +81,14 @@ export async function checkOpenRouterBalance(deps: BalanceCheckDeps): Promise<vo
     return;
   }
   log.info({ remainingUsd, thresholdUsd }, 'openrouter-balance');
+  const now = (deps.now ?? (() => new Date()))();
+  try {
+    recordBalance(database, remainingUsd, now.toISOString());
+  } catch (error: unknown) {
+    log.error({ reason: failureReason(error) }, 'openrouter-balance-not-stored');
+  }
   if (remainingUsd >= thresholdUsd) return;
   try {
-    const now = (deps.now ?? (() => new Date()))();
     const id = `openrouter_low_balance:${now.toISOString().slice(0, 10)}`;
     database.exec(
       'CREATE TABLE IF NOT EXISTS bulk_llm_events(id TEXT PRIMARY KEY,kind TEXT NOT NULL,created_at TEXT NOT NULL)',
@@ -88,7 +96,9 @@ export async function checkOpenRouterBalance(deps: BalanceCheckDeps): Promise<vo
     if (database.prepare('SELECT 1 FROM bulk_llm_events WHERE id = ?').get(id)) return;
     const text =
       `На балансе OpenRouter осталось ${money(remainingUsd)}, это меньше порога ${money(thresholdUsd)}. ` +
-      'Пополните баланс, иначе подбор и сводки перестанут работать.';
+      (remainingUsd < BACKGROUND_RESERVE_USD
+        ? 'Подбор и сводки остановлены, остаток держим для писем, резюме и консультанта.'
+        : `Когда останется ${money(BACKGROUND_RESERVE_USD)}, подбор и сводки остановятся.`);
     const outcome = await (deps.notify ?? notifyOwner)(deps.telegram, text);
     if (outcome.status === 'failed') {
       log.error({ reason: outcome.reason }, 'openrouter-balance-notify-failed');
