@@ -3076,6 +3076,10 @@ msgid "Не удалось собрать файл. Попробуйте ещё 
 msgstr "No se pudo crear el archivo. Inténtalo de nuevo."
 
 #. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Tu perfil ha cambiado, revisa el nuevo currículum"
+
+#. js-lingui-explicit-id
 msgid "Сначала одобрите резюме"
 msgstr "Aprueba primero el currículum"
 
@@ -10688,6 +10692,22 @@ msgid "Факты не загрузились."
 msgstr "No se cargaron los datos."
 
 #. js-lingui-explicit-id
+msgid "«{text}»"
+msgstr "«{text}»"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факт, которого нет в профиле:"
+msgstr "La carta incluye un dato que no está en tu perfil:"
+
+#. js-lingui-explicit-id
+msgid "В письме есть факты, которых нет в профиле:"
+msgstr "La carta incluye datos que no están en tu perfil:"
+
+#. js-lingui-explicit-id
+msgid "Оставить как есть"
+msgstr "Dejar como está"
+
+#. js-lingui-explicit-id
 msgid "английский"
 msgstr "inglés"
 
@@ -11046,10 +11066,6 @@ msgstr "Detalles"
 #. js-lingui-explicit-id
 msgid "Проверить факты"
 msgstr "Revisar los datos"
-
-#. js-lingui-explicit-id
-msgid "Профиль изменился, проверьте новое резюме"
-msgstr "Tu perfil ha cambiado, revisa el nuevo currículum"
 
 #. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
@@ -11986,10 +12002,6 @@ msgstr "candidatura {applied}, {where}"
 #. js-lingui-explicit-id
 msgid "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}"
 msgstr "{answered, plural, one {# respuesta de {total} lista} other {# respuestas de {total} listas}}"
-
-#. js-lingui-explicit-id
-msgid "«{text}»"
-msgstr "«{text}»"
 
 #. js-lingui-explicit-id
 msgid "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты"

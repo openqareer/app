@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { transliterate } from '../../shared/transliterate';
+import { withoutContacts } from './letterProfile';
 import { withWrittenMeasures, withWrittenNumbers, withWrittenYears } from './writtenAmounts';
 
 /**
@@ -87,10 +89,21 @@ function withPeriods(lines: readonly string[], now: Date): readonly string[] {
   ];
 }
 
-/** Имя кандидата модели не нужно: подпись ставит система. */
+const initials = (name: string): string =>
+  transliterate(name).toLowerCase().split(/\s+/u).map((word) => word.charAt(0)).join('');
+const SIGNATURE = /^\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){1,3}\.?$/u;
+
+/** Имя, подпись на другом языке и контакты модели не нужны. */
+function withoutPerson(letter: string, name: string | undefined): string {
+  const lines = (name ? letter.split(name).join('') : letter).trimEnd().split('\n');
+  const last = lines.at(-1)?.trim() ?? '';
+  const isSigned = name !== undefined && SIGNATURE.test(last) && initials(last) === initials(name);
+  return (isSigned ? lines.slice(0, -1) : lines).map(withoutContacts).join('\n');
+}
+
+/** Письмо и профиль строками для сверки. */
 export function letterFactInput(profile: string, letter: string, { candidateName, now = new Date() }: { readonly candidateName?: string; readonly now?: Date } = {}): LetterFactInput {
-  const name = candidateName?.trim();
-  const body = name ? letter.split(name).join('') : letter;
+  const body = withoutPerson(letter, candidateName?.trim() || undefined);
   return { profile: numbered(withPeriods(profile.split('\n'), now)), letter: numbered(sentencesOf(body)) };
 }
 

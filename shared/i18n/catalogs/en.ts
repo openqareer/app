@@ -766,6 +766,7 @@
 "Такой записи нет.":["We couldn’t find this record."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["Couldn’t create the file. Try again."],\
+"Профиль изменился, проверьте новое резюме":["Your profile changed, check the new resume"],\
 "Сначала одобрите резюме":["Approve the resume first"],\
 "Данные аккаунта изменились. Запросите новый код.":["Your account details changed. Request a new code."],\
 "Код не подошёл.":["That code didn’t work."],\
@@ -2669,6 +2670,10 @@
 "Пересобрать письмо":["Rewrite letter"],\
 "Проверьте факты":["Check the facts"],\
 "Факты не загрузились.":["The facts didn’t load."],\
+"«{text}»":["“",["text"],"”"],\
+"В письме есть факт, которого нет в профиле:":["Your cover letter states something your profile doesn’t:"],\
+"В письме есть факты, которых нет в профиле:":["Your cover letter states things your profile doesn’t:"],\
+"Оставить как есть":["Leave as is"],\
 "английский":["English"],\
 "Деловой":["Formal"],\
 "Изменить письмо":["Edit letter"],\
@@ -2759,7 +2764,6 @@
 "Одобрить резюме":["Approve resume"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Review details"],\
-"Профиль изменился, проверьте новое резюме":["Your profile changed, check the new resume"],\
 "Резюме не из чего собрать":["There’s nothing to build a resume from"],\
 "Резюме не одобрилось. Повторите.":["We couldn’t approve the resume. Try again."],\
 "Резюме одобрено":["Resume approved"],\
@@ -2994,7 +2998,6 @@
 "отклик {applied}":["applied ",["applied"]],\
 "отклик {applied}, {where}":["applied ",["applied"],", ",["where"]],\
 "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}":[["answered","plural",{"one":["#"," of ",["total"]," answers ready"],"other":["#"," of ",["total"]," answers ready"]}]],\
-"«{text}»":["“",["text"],"”"],\
 "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты":[["answers","plural",{"one":["#"," form answer"],"other":["#"," form answers"]}]],\
 "{edits, plural, one {# правка готова} few {# правки готовы} many {# правок готово} other {# правки готовы}} для hh.ru":[["edits","plural",{"one":["#"," edit"],"other":["#"," edits"]}]," ready for hh.ru"],\
 "{questions, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}, ответы готовы":[["questions","plural",{"one":["#"," question"],"other":["#"," questions"]}],", answers ready"],\

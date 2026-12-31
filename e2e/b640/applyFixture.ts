@@ -450,6 +450,9 @@ export async function mockApply(page: Page, options: ApplyOptions = {}): Promise
       : null;
     await route.fulfill({ json: { data: { approval: approved } } });
   });
+  await page.route('**/api/v1/candidate/letter-check', (route) =>
+    route.fulfill({ json: { data: { missing: [] } } }),
+  );
   await page.route('**/api/v1/candidate/vacancies/*/letter-draft', (route) =>
     route.fulfill({ json: { data: { savedAt: '2026-11-24T10:00:00.000Z', removed: true } } }),
   );

@@ -219,3 +219,15 @@ describe('B1012: сверка письма с профилем', () => {
     expect(letterWithoutFacts(['«директор» завода'])).toContain('«"директор" завода»');
   });
 });
+
+describe('B1012: что из письма не уходит модели', () => {
+  const sent = (letter: string) => letterFactInput('Инженер', letter, { candidateName: 'Марина Соколова' }).letter.map(({ text }) => text);
+
+  it.each(['Марина Соколова', 'Marina Sokolova'])('подпись «%s» и контакты', (name) => {
+    expect(sent(`Вела проект.\nПочта m@example.com, телефон +7 900 123-45-67.\n\n${name}`)).toEqual(['Вела проект.', 'Почта  , телефон  .']);
+  });
+
+  it('последняя строка с должностью и крупные суммы остаются', () => {
+    expect(sent('Бюджет 420 000 000 рублей.\nCommercial Director')).toEqual(['Бюджет 420 000 000 рублей.', 'Commercial Director']);
+  });
+});

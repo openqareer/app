@@ -13,7 +13,7 @@ import { createLetterFactChecker, type LetterFactChecker } from '../providers/le
 import type { RouteDeps } from './deps';
 
 /** Письмо и тот же профиль, по которому оно пишется: закрытые факты, контакты и условия поиска в модель не идут. */
-function factInput(deps: RouteDeps, candidateId: string, letter: string): LetterFactInput {
+export function letterCheckInput(deps: RouteDeps, candidateId: string, letter: string): LetterFactInput {
   const snapshot = deps.candidateStore.getSnapshot(candidateId);
   const facts = deps.candidateStore.profileChangeLog.factsForWriting(candidateId, snapshot);
   const draft = snapshot.resume?.draft ?? EMPTY_RESUME_DRAFT;
@@ -33,7 +33,7 @@ export function createLetterMarker(
     app.log.warn({ errorName: error instanceof Error ? error.name : 'UnknownError' }, 'auto-apply-letter-check-failed')),
 ): LetterMarker {
   return async (candidateId, letter) => {
-    const verdict = await checker(factInput(deps, candidateId, letter));
+    const verdict = await checker(letterCheckInput(deps, candidateId, letter));
     return verdict.kind === 'later' ? null : letterFactMark(letter, verdict);
   };
 }

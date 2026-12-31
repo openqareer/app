@@ -766,6 +766,7 @@
 "Такой записи нет.":["Cet enregistrement est introuvable."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Un autre CV est joint à cette candidature. Rouvrez l’étape « CV »."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["Impossible de créer le fichier. Réessayez."],\
+"Профиль изменился, проверьте новое резюме":["Votre profil a changé, vérifiez le nouveau CV"],\
 "Сначала одобрите резюме":["Validez d’abord le CV"],\
 "Данные аккаунта изменились. Запросите новый код.":["Les données de votre compte ont changé. Demandez un nouveau code."],\
 "Код не подошёл.":["Ce code n’a pas fonctionné."],\
@@ -2669,6 +2670,10 @@
 "Пересобрать письмо":["Réécrire la lettre"],\
 "Проверьте факты":["Vérifier les faits"],\
 "Факты не загрузились.":["Les faits ne se sont pas chargés."],\
+"«{text}»":["« ",["text"]," »"],\
+"В письме есть факт, которого нет в профиле:":["La lettre contient un fait absent de votre profil :"],\
+"В письме есть факты, которых нет в профиле:":["La lettre contient des faits absents de votre profil :"],\
+"Оставить как есть":["Laisser tel quel"],\
 "английский":["Anglais"],\
 "Деловой":["Formel"],\
 "Изменить письмо":["Modifier la lettre"],\
@@ -2759,7 +2764,6 @@
 "Одобрить резюме":["Valider le CV"],\
 "Пояснение":["Détails"],\
 "Проверить факты":["Voir les détails"],\
-"Профиль изменился, проверьте новое резюме":["Votre profil a changé, vérifiez le nouveau CV"],\
 "Резюме не из чего собрать":["Il n’y a rien à partir de quoi créer un CV"],\
 "Резюме не одобрилось. Повторите.":["Impossible de valider le CV. Réessayez."],\
 "Резюме одобрено":["CV validé"],\
@@ -2994,7 +2998,6 @@
 "отклик {applied}":["candidature du ",["applied"]],\
 "отклик {applied}, {where}":["candidature du ",["applied"],", ",["where"]],\
 "{answered, plural, one {# ответ из {total} готов} few {# ответа из {total} готовы} many {# ответов из {total} готовы} other {# ответа из {total} готовы}}":[["answered","plural",{"one":["#"," réponse prête sur ",["total"]],"other":["#"," réponses prêtes sur ",["total"]]}]],\
-"«{text}»":["« ",["text"]," »"],\
 "{answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} анкеты":[["answers","plural",{"one":["#"," réponse au questionnaire"],"other":["#"," réponses au questionnaire"]}]],\
 "{edits, plural, one {# правка готова} few {# правки готовы} many {# правок готово} other {# правки готовы}} для hh.ru":[["edits","plural",{"one":["#"," modification prête"],"other":["#"," modifications prêtes"]}]," pour hh.ru"],\
 "{questions, plural, one {# вопрос} few {# вопроса} many {# вопросов} other {# вопроса}}, ответы готовы":[["questions","plural",{"one":["#"," question"],"other":["#"," questions"]}],", réponses prêtes"],\
