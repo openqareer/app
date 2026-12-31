@@ -69,6 +69,8 @@ export interface RouteDeps {
   config: ServerConfig;
   authService: SessionAuth;
   candidateStore: CandidateStore;
+  /** B1013: письма на адрес кандидата; нет базы писем — нет и хранилища. */
+  candidateMailStore?: import('../candidateMail/mailStore').CandidateMailStore;
   /** Части файлов, ещё не собранные в документ (INC-031). */
   uploadStaging: UploadStaging;
   coachProvider: CoachProvider;

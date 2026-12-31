@@ -28,6 +28,10 @@ const RETAINED: Readonly<Record<string, string>> = {
 /** Объявлены в исходниках, но не таблицы кандидата в базе приложения. */
 const NOT_IN_APP_DATABASE: Readonly<Record<string, string>> = {
   assessments_product_case_only: 'временная копия при перестройке схемы',
+  candidate_mail_boxes: 'своя база писем (B1013): строки уходят каскадом, проверяет candidateMailRoutes.test.ts',
+  candidate_mail_accounts: 'своя база писем (B1013): строки уходят каскадом, проверяет candidateMailRoutes.test.ts',
+  candidate_mail_claims: 'своя база писем (B1013): строки уходят каскадом, проверяет candidateMailRoutes.test.ts',
+  candidate_mail_letters: 'своя база писем (B1013): строки уходят каскадом, проверяет candidateMailRoutes.test.ts',
   vacancy_subscriptions_v14: 'временная копия при перестройке схемы',
   vacancy_subscriptions_v15: 'временная копия при перестройке схемы',
   vacancy_source_health_v15: 'временная копия при перестройке схемы',

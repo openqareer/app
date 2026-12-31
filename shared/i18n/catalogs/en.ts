@@ -92,6 +92,14 @@
 "Фото из LinkedIn нет.":["There’s no photo on LinkedIn."],\
 "Отменить ответ можно до конца дня, в который вы ответили.":["You can undo an answer until the end of the day you gave it."],\
 "Этот вопрос уже неактуален.":["This question is no longer relevant."],\
+"{sender} (через OpenQareer)":[["sender"]," (via OpenQareer)"],\
+"Вам пришло письмо":["You have a new email"],\
+"Код для доступа к письмам":["Your code to open your emails"],\
+"Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте.":["Code: ",["code"],". It is valid for 15 minutes. If you did not request it, do not share it with anyone."],\
+"На ваш адрес {address} пришло письмо. Прочитайте его в кабинете: {url}":["An email arrived at your address ",["address"],". Read it in your account: ",["url"]],\
+"Письмо от {sender} пришло на ваш адрес {address}.":["This email from ",["sender"]," was sent to your address ",["address"],"."],\
+"Письмо от работодателя":["Email from an employer"],\
+"Эти вложения не пересланы, в них могут быть программы: {names}.":["These attachments were not forwarded because they may contain programs: ",["names"],"."],\
 "Войти снова":["Sign in again"],\
 "Вход в hh.ru истёк":["Your hh.ru session expired"],\
 "Есть находки для проверки":["Findings to review"],\
@@ -994,6 +1002,14 @@
 "Согласие было отозвано. Обновите страницу.":["Your consent was withdrawn. Refresh the page."],\
 "Сохранение результата временно недоступно.":["The result can’t be saved right now."],\
 "Удаление результатов временно недоступно.":["Results can’t be deleted right now."],\
+"Код не подошёл. Запросите новый.":["That code didn’t work. Request a new one."],\
+"Код уже отправлен. Новый можно запросить позже.":["A code has already been sent. You can request a new one later."],\
+"Обновите согласие, чтобы создавать аккаунты на сайтах.":["Update your consent to create accounts on websites."],\
+"Откройте приложение OpenQareer на Mac.":["Open the OpenQareer app on your Mac."],\
+"Письма видит только владелец аккаунта.":["Only the account owner can see these emails."],\
+"Письмо или аккаунт не найдены.":["Email or account not found."],\
+"Подтвердите доступ к письмам кодом с личной почты.":["Confirm access to your emails with the code sent to your personal email."],\
+"Подтвердите почту в аккаунте.":["Confirm your email address in your account."],\
 "Файл не найден.":["File not found."],\
 "Версия изменилась. Обновите её и повторите действие.":["This version has changed. Refresh it and try again."],\
 "Версия резюме не найдена.":["Resume version not found."],\

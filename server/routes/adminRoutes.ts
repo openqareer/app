@@ -78,12 +78,21 @@ async function handleListAudit(deps: RouteDeps, request: FastifyRequest, reply: 
   return { data: result, meta: { requestId: request.id } };
 }
 
+/** B1013: вход меняет администратор — письма закрыты, пока человек не введёт код с прежней личной почты. */
+async function lockCandidateMail(deps: RouteDeps, userId: string): Promise<void> {
+  if (!deps.candidateMailStore) return;
+  const candidateId = (await deps.authService.getUser?.(userId))?.candidateId;
+  if (candidateId) await deps.candidateMailStore.lock(candidateId, new Date());
+}
+
 async function handlePatchUser(deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) {
   const principal = await requireAdmin(deps, request, reply);
   if (!principal) return;
   const { userId } = request.params as { userId: string };
   const body = adminUserPatchSchema.parse(request.body ?? {});
   try {
+    const current = body.email === undefined ? null : await deps.authService.getUser?.(userId);
+    if (current && current.email !== body.email) await lockCandidateMail(deps, userId);
     if (body.role && deps.authService.setUserRole) {
       await deps.authService.setUserRole(userId, body.role, principal);
     }
@@ -127,6 +136,7 @@ async function handleResetUserPassword(
   const body = adminUserPasswordResetSchema.parse(request.body ?? {});
   try {
     if (deps.authService.adminSetUserPassword) {
+      await lockCandidateMail(deps, userId);
       await deps.authService.adminSetUserPassword(userId, body.newPassword, principal);
     }
     return { data: { success: true }, meta: { requestId: request.id } };
@@ -143,6 +153,8 @@ async function handleDeleteUser(deps: RouteDeps, request: FastifyRequest, reply:
   try {
     const user = await deps.authService.getUser?.(userId);
     if (deps.authService.deleteUserByAdmin) {
+      // Свой аккаунт администратор удалить не может: письма до этого отказа не трогаем.
+      if (user?.candidateId && userId !== principal.userId) await deps.candidateMailStore?.purge(user.candidateId);
       await deps.authService.deleteUserByAdmin(userId, principal);
     }
     if (user?.candidateId) {

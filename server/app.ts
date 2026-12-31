@@ -63,6 +63,9 @@ import { SqliteCandidateReputationRepository } from './data/sqliteCandidateReput
 import { SqliteSearchConsentRepository } from './data/sqliteSearchConsentRepository';
 import { SqliteCapabilityConsentStore } from './auth/capabilityConsentStore';
 import { SqliteAccountDeletionStore } from './auth/accountDeletionStore';
+import { closeOwnedCandidateRepos } from './closeOwnedCandidateRepos';
+import { candidateMailStoreFor } from './candidateMail/mailRuntime';
+import { registerCandidateMailRoutes } from './routes/candidateMailRoutes';
 import { SqliteNetworkIndexRepository } from './data/sqliteNetworkIndexRepository';
 import { SqliteCompanyDirectoryRepository } from './data/sqliteCompanyDirectoryRepository';
 import { registerReputationAuditRoutes } from './routes/reputationAuditRoutes';
@@ -179,6 +182,7 @@ interface BuildAppOptions {
   searchConsentRepo?: SqliteSearchConsentRepository;
   capabilityConsentStore?: SqliteCapabilityConsentStore;
   accountDeletionStore?: SqliteAccountDeletionStore;
+  candidateMailStore?: RouteDeps['candidateMailStore'];
   candidateCompanyWantsRepo?: SqliteCandidateCompanyWantsRepository;
   networkIndexRepo?: SqliteNetworkIndexRepository;
   companyDirectoryRepo?: SqliteCompanyDirectoryRepository;
@@ -422,6 +426,7 @@ async function registerApiRoutes(
   registerSearchConsentRoutes(app, deps);
   registerCandidateCompanyRoutes(app, deps);
   registerCapabilityConsentRoutes(app, deps);
+  registerCandidateMailRoutes(app, deps);
   registerCandidateActionRoutes(app, deps);
   registerCandidateDraftRoutes(app, deps);
   registerB640LinkedinQueueRoutes(app, deps);
@@ -458,6 +463,7 @@ function createUploadStaging(): UploadStaging {
 function createCandidateRepositories(options: BuildAppOptions) {
   const { config } = options;
   return {
+    candidateMailStore: options.candidateMailStore ?? candidateMailStoreFor(config),
     recruiterContactsRepo:
       options.recruiterContactsRepo ??
       new SqliteRecruiterContactsRepository({ databasePath: config.databasePath }),
@@ -808,22 +814,6 @@ function attachMarketSalaryStore(
 }
 
 /** Repositories the app opened itself; ones passed in belong to the caller (tests). */
-function closeOwnedCandidateRepos(
-  options: Pick<
-    BuildAppOptions,
-    'candidateCompanyWantsRepo' | 'networkIndexRepo' | 'companyDirectoryRepo' | 'accountDeletionStore'
-  >,
-  deps: Pick<
-    RouteDeps,
-    'candidateCompanyWantsRepo' | 'networkIndexRepo' | 'companyDirectoryRepo' | 'accountDeletionStore'
-  >,
-): void {
-  if (!options.candidateCompanyWantsRepo) deps.candidateCompanyWantsRepo?.close();
-  if (!options.networkIndexRepo) deps.networkIndexRepo?.close();
-  if (!options.companyDirectoryRepo) deps.companyDirectoryRepo?.close();
-  if (!options.accountDeletionStore) deps.accountDeletionStore?.close();
-}
-
 /** Страницы сайта: цена на них — в валюте языка страницы. */
 function registerPages(
   app: FastifyInstance,
@@ -882,7 +872,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     services.titleParseStore.close();
     ownedMarketSalaryEstimates?.close();
     deps.capabilityConsentStore?.close();
-    closeOwnedCandidateRepos(options, deps);
+    closeOwnedCandidateRepos(options, deps, app.log);
     if (!options.candidateDraftRepository) deps.candidateDraftRepository.close();
     if (!options.billingRepository && config.databasePath !== ':memory:') {
       deps.billingRepository?.close();

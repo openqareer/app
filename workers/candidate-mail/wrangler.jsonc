@@ -1,0 +1,11 @@
+{
+  // B1013: приёмник писем кандидатам. Выкладывается отдельно от сервера и только с согласия владельца.
+  "name": "oq-inbound",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // KEY — секрет (`wrangler secret put KEY`). PREVIOUS_FORWARD_TO обязателен: адрес из прежнего правила
+  // catch-all или `reject`. Он задаётся в панели, `keep_vars` не даёт выкладке его стереть.
+  "keep_vars": true,
+  "vars": { "SERVER_ORIGIN": "https://openqareer.com", "KEY_ID": "k1" }
+}
