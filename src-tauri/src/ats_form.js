@@ -147,6 +147,8 @@
       deep: true,
       title: 'label',
       skip: 'oc-easy-apply, oc-avatar, spl-dropdown-search',
+      // A row that opens a form of its own, not a place.
+      notRow: '[value="goToManualLocationMode"]',
       section: 'oc-resume-upload',
       submit: '[data-test="footer-submit"]',
       next: '[data-test="footer-next"]',
@@ -281,8 +283,25 @@
   var UPLOAD_WAIT_MS = 300;
   var UPLOAD_TRIES = 90;
 
+  function tidy(words) {
+    return (words || '').replace(/\s+/g, ' ').trim();
+  }
   function text(node) {
-    return node ? (node.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (!node) return '';
+    var own = tidy(node.textContent);
+    // A row drawn through slots holds no words of its own.
+    return own || !node.querySelector('slot') ? own : tidy(slotted(node));
+  }
+  // The words put into a slot. An element that has its own is not looked into:
+  // its shadow tree may repeat them in a tooltip.
+  function slotted(node) {
+    if (node.nodeType === 3) return node.textContent;
+    if (node.nodeType !== 1 || node.tagName === 'STYLE') return '';
+    var slot = node.tagName === 'SLOT';
+    if (!slot && tidy(node.textContent) && !node.querySelector('slot')) return node.textContent;
+    var given = slot ? node.assignedNodes() : [];
+    var inside = given.length ? given : (node.shadowRoot || node).childNodes;
+    return Array.prototype.map.call(inside, slotted).join(' ');
   }
   function shown(node) {
     return node.getClientRects().length > 0;
@@ -1630,9 +1649,12 @@
       (menuId && byId(node, menuId)) ||
       node.closest('.select-shell, .select, .react-select') ||
       document;
+    var skipped = profile().notRow;
     return Array.prototype.slice
       .call(findAll(scope, '[role="option"], [class*="select__option"]'))
-      .filter(shown);
+      .filter(function (row) {
+        return shown(row) && !(skipped && up(row, skipped));
+      });
   }
   function press(node) {
     ['mousedown', 'mouseup'].forEach(function (type) {
@@ -1705,8 +1727,11 @@
     openMenu(node);
     var options = await menuFor(node, '');
     var match = exactly(options, value);
-    if (!match && node.tagName === 'INPUT') {
-      options = await menuFor(node, value);
+    // A place search may answer to the town alone, not to the whole row.
+    var queries = node.tagName === 'INPUT' ? [value, value.split(',')[0].trim()] : [];
+    for (var i = 0; !match && i < queries.length; i += 1) {
+      if (i && queries[i] === queries[0]) break;
+      options = await menuFor(node, queries[i]);
       match = exactly(options, value);
     }
     if (!match) {
