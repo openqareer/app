@@ -10,6 +10,14 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { readCompanyCatalogRows, type Expired } from './catalogCompanySearch';
 import { publicCatalogEntrySql } from './catalogTextHidden';
+import {
+  alsoInCities,
+  CITY_ENTRIES_FROM,
+  CITY_ENTRIES_ORDER,
+  cityEntriesWhere,
+  inCitiesSql,
+  mergeNewest,
+} from './cityEntries/cityEntriesRead';
 import type { CatalogCursor, CatalogEntriesQuery, LastWord } from './vacancyCatalogProjection';
 import { titleSearchTokens } from './vacancyDeduplicator';
 
@@ -279,9 +287,13 @@ function readByKeys(
   return [...unique.values()].sort((a, b) => (newer(a, b) ? -1 : 1));
 }
 
-const inScope = (row: TitleRow, { place, places, role, after }: CatalogEntriesQuery): boolean =>
-  (!place || row.placeSlug === place) &&
-  (!places || places.includes(row.placeSlug ?? '')) &&
+const inScope = (
+  row: TitleRow,
+  { place, places, role, after }: CatalogEntriesQuery,
+  alsoIn: (entryKey: string) => boolean,
+): boolean =>
+  (((!place || row.placeSlug === place) && (!places || places.includes(row.placeSlug ?? ''))) ||
+    alsoIn(row.entryKey)) &&
   (!role || row.roleSlug === role) &&
   (!after ||
     row.publishedMs < after.publishedMs ||
@@ -354,6 +366,14 @@ function* newestFirst(database: DatabaseSync, query: CatalogEntriesQuery): Gener
   // Открытые курсоры закрываются и тогда, когда очередной город не открылся.
   try {
     for (const place of places) {
+      const also = cityEntriesWhere(database, query, place);
+      if (also) {
+        const statement = database.prepare(
+          `SELECT ${COLUMNS} FROM ${CITY_ENTRIES_FROM} ${FACETS}
+            WHERE ${also.where.join(' AND ')} ORDER BY ${CITY_ENTRIES_ORDER}`,
+        );
+        sources.push(statement.iterate(...also.params) as unknown as IterableIterator<TitleRow>);
+      }
       const { index, where, params } = scanSource(query, place);
       const statement = database.prepare(
         `SELECT ${COLUMNS} FROM catalog_entries INDEXED BY ${index} ${FACETS}
@@ -361,17 +381,7 @@ function* newestFirst(database: DatabaseSync, query: CatalogEntriesQuery): Gener
       );
       sources.push(statement.iterate(...params) as unknown as IterableIterator<TitleRow>);
     }
-    const heads = sources.map((source) => source.next());
-    for (;;) {
-      let best = -1;
-      heads.forEach((head, at) => {
-        if (!head.done && (best < 0 || newer(head.value, heads[best]!.value as TitleRow)))
-          best = at;
-      });
-      if (best < 0) return;
-      yield heads[best]!.value as TitleRow;
-      heads[best] = sources[best]!.next();
-    }
+    yield* mergeNewest(sources, newer);
   } finally {
     sources.forEach((source) => source.return?.());
   }
@@ -387,9 +397,10 @@ function companyRows(
   if (!company) return null;
   const places = query.places ?? (query.place ? [query.place] : []);
   const { where, params } = scanSource(query, undefined);
-  const inPlaces = places.length > 0 ? [`place_slug IN (${places.map(() => '?').join(',')})`] : [];
-  const conditions = [where, ...inPlaces];
-  return readCompanyCatalogRows(database, company, conditions, [...params, ...places], expired);
+  const inPlaces = places.length > 0 ? inCitiesSql(database, places) : { where: [], params: [] };
+  const conditions = [where, ...inPlaces.where];
+  const values = [...params, ...inPlaces.params];
+  return readCompanyCatalogRows(database, company, conditions, values, expired);
 }
 
 export interface TitleRows {
@@ -497,7 +508,8 @@ export function readTitleRows(
   const wanted = titleQuery(query.title!, lastWord);
   const indexed = companyRows(database, query, expired);
   const byWords = query.company ? null : rareRows(database, query.title!, wanted, expired);
-  const keyed = indexed?.length ? indexed : byWords?.filter((row) => inScope(row, query));
+  const alsoIn = alsoInCities(database, query.places ?? (query.place ? [query.place] : []));
+  const keyed = indexed?.length ? indexed : byWords?.filter((row) => inScope(row, query, alsoIn));
   const source = keyed ?? newestFirst(database, query);
   const ceiling = query.scanCap ?? TITLE_SCAN_ROWS;
   const scanUntil = keyed ? 0 : Math.max(deadline, performance.now() + TITLE_SCAN_MIN_MS);

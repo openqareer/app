@@ -23424,6 +23424,10 @@ msgid "Другие роли на {upgrade}"
 msgstr "Otros puestos en {upgrade}"
 
 #. js-lingui-explicit-id
+msgid "На Free роль можно менять раз в месяц"
+msgstr "Con Free puedes cambiar de puesto una vez al mes"
+
+#. js-lingui-explicit-id
 msgid "Сменить роль можно {day}"
 msgstr "Podrás cambiar de puesto el {day}"
 
