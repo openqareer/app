@@ -17,12 +17,13 @@ vi.mock('./atsFacts', () => ({
   loadAtsLetter,
 }));
 
-const { MANUAL_APPLY_MANDATES } = await import('../../../legal/capabilityConsents');
+const { MANUAL_APPLY_MANDATES, TERMS_MANDATES } = await import('../../../legal/capabilityConsents');
 const {
   closeCandidateWindow,
   inCandidateWindow,
   inWindow,
   isCandidateWindow,
+  mandateAccepted,
   openForm,
   releaseCandidateWindow,
   sendSession,
@@ -295,4 +296,15 @@ it('B922: одобренное резюме не прочиталось — фо
     ),
   ).rejects.toThrow('404');
   expect(loadAtsResume).toHaveBeenCalledWith(resume, 'Мила Пример');
+});
+
+it('B1012: разрешение на условия отозвали после чтения формы — отправка спрашивает поручение заново', async () => {
+  const accept = (...versions: readonly string[]) =>
+    consents.getAccountCapabilityConsents.mockResolvedValue(versions.map((versionId) => ({ versionId, revokedAt: null })));
+  const scope = { policy: true, terms: true };
+  accept(TERMS_MANDATES[0]!);
+  expect(await mandateAccepted(scope)).toBe(true);
+  accept(MANUAL_APPLY_MANDATES.find((version) => !TERMS_MANDATES.includes(version))!);
+  expect(await mandateAccepted(scope)).toBe(false);
+  expect(await mandateAccepted()).toBe(true);
 });

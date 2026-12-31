@@ -236,6 +236,14 @@
   var LABEL_LEVELS = 3;
   // The app shows a question up to this length.
   var LABEL_MAX = 500;
+  // Words that are drawn as part of a control or not drawn at all.
+  var SILENT = 'button, option, select, textarea, script, style, noscript, template';
+  // A note beside a tick that adds nothing to what is agreed to.
+  var NEUTRAL_NOTE =
+    /^[\s*✱.,:()-]*(?:(?:this field is |field is )?(?:required|mandatory)(?: field)?|обязательно(?:е поле)?|(?:(?:see|read|view|open) )?(?:the |our |your |full )?(?:privacy (?:policy|notice|statement)|terms (?:and|&) conditions|terms of (?:use|service))|(?:read|learn) more|not ready to submit (?:the|your) application yet\?)?[\s*✱.,:()-]*$/i;
+  // Words around a tick that make it agree to more than its label says.
+  var WIDENS =
+    /marketing|promotion|advertis|newsletter|\boffers\b|job alerts?|talent (?:pool|community|network)|future (?:opportunit|opening|position|role|vacanc)|third[- ]part|\bpartners?\b|affiliate|\bsell\b|arbitrat|\bwaive|background (?:check|screen|investigation)|criminal|\bsms\b|text messages?|non-?compet|non-?disclos|confidentiality|\bnda\b|repay|\bfees?\b|deduct|\bbond\b|e-?mails? from|other companies|employment (?:contract|agreement)|рассылк|реклам|третьи(?:м|х) лиц|партн[её]р|арбитраж|неразглашен|\bсмс\b|резерв/i;
   // An open application or a talent pool is not the vacancy the candidate chose.
   var GENERAL_TEXT =
     /general application|open application|speculative application|spontaneous application|unsolicited application|talent (pool|community|network)|send us your (cv|resume)|initiativbewerbung|candidature spontan|candidatura espont|кадровый резерв/i;
@@ -767,22 +775,38 @@
     });
   }
   function visibleControls(box) {
-    return findAll(box, CONTROLS).filter(function (control) {
-      return control.type !== 'hidden';
-    }).length;
+    return findAll(box, CONTROLS).filter(painted).length;
+  }
+  // A field nobody can see parts nothing on the page from the tick above it.
+  function painted(control) {
+    if (control.type === 'hidden') return false;
+    var styled = ['file', 'radio', 'checkbox'].indexOf(control.type) >= 0;
+    if (styled) {
+      return shown(control) || Boolean(control.parentElement && shown(control.parentElement));
+    }
+    var at = control.getBoundingClientRect();
+    var isAway = at.right + window.scrollX < 0 || at.bottom + window.scrollY < 0;
+    var isSpeck = at.width > 0 && at.width <= 1 && at.height <= 1;
+    var isClear = getComputedStyle(control).visibility === 'hidden';
+    return shown(control) && !isAway && !isSpeck && !isClear;
   }
   // What stands beside the tick up to the next field: a document named there counts too.
   function besideTick(node) {
+    var inner = boxOfTick(node);
+    return [inner].concat(
+      neighbours(inner, 'previousElementSibling'),
+      neighbours(inner, 'nextElementSibling'),
+    );
+  }
+  // The largest box that holds this tick and no other field.
+  function boxOfTick(node) {
     var inner = node.closest('label') || node;
     var box = inner.parentElement;
     while (box && box.tagName !== 'FORM' && box !== document.body && visibleControls(box) === 1) {
       inner = box;
       box = inner.parentElement;
     }
-    return [inner].concat(
-      neighbours(inner, 'previousElementSibling'),
-      neighbours(inner, 'nextElementSibling'),
-    );
+    return inner;
   }
   function neighbours(node, side) {
     var found = [];
@@ -790,7 +814,107 @@
     return found;
   }
   function holdsControl(node) {
-    return (node.matches(CONTROLS) && node.type !== 'hidden') || visibleControls(node) > 0;
+    return (node.matches(CONTROLS) && painted(node)) || visibleControls(node) > 0;
+  }
+  // A box without a frame of its own is seen when the box around it is.
+  function isRead(node) {
+    var at = node;
+    while (at && !shown(at) && getComputedStyle(at).display === 'contents') at = at.parentElement;
+    return Boolean(at && shown(at));
+  }
+  // The words the candidate reads under this root, past those already in the label.
+  function wordsIn(root, holders, take) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var words = [];
+    for (var at = walker.nextNode(); at; at = walker.nextNode()) {
+      var parent = at.parentElement;
+      var isOwn = holders.some(function (holder) {
+        return holder.contains(at);
+      });
+      if (isOwn || !parent || !isRead(parent) || parent.closest(SILENT) || !take(at)) continue;
+      words.push(at.nodeValue);
+    }
+    return words;
+  }
+  // The same up to the next field or the sending button, loose text between the boxes included.
+  function wordsAlong(inner, side, holders) {
+    var words = [];
+    for (var next = inner[side]; next; next = next[side]) {
+      if (next.nodeType === 3) words.push(next.nodeValue);
+      if (next.nodeType !== 1) continue;
+      if (holdsControl(next) || holdsSending(next)) break;
+      var found = wordsIn(next, holders, Boolean);
+      words = side === 'previousSibling' ? found.concat(words) : words.concat(found);
+    }
+    return words;
+  }
+  function holdsSending(node) {
+    var buttons = Array.prototype.slice.call(node.querySelectorAll('button, input'));
+    return buttons.concat(node).some(function (button) {
+      var isButton = button.matches('button, input[type="submit"], input[type="button"]');
+      if (!isButton || !shown(button)) return false;
+      return button.getAttribute('type') === 'submit' || SEND_TEXT.test(caption(button));
+    });
+  }
+  function joined(words) {
+    return words.join(' ').replace(/\s+/g, ' ').trim();
+  }
+  function addsNothing(words) {
+    return NEUTRAL_NOTE.test(joined(words)) || words.every(function (part) {
+      return NEUTRAL_NOTE.test(part.replace(/\s+/g, ' '));
+    });
+  }
+  // What the page adds to a tick outside its label. Words that go on after the tick are
+  // always read out; those before it only when they widen what is agreed to.
+  function addedToTick(node, label) {
+    var labels = Array.prototype.slice.call(document.querySelectorAll('label[for]')).filter(function (one) {
+      return node.id && one.htmlFor === node.id;
+    });
+    var main = [labelFor(node), node.closest('label'), nearLabel(node)].filter(function (one) {
+      return one && plain(one);
+    })[0];
+    var holders = referred(node, 'aria-labelledby').concat(main).filter(Boolean);
+    var inner = boxOfTick(node);
+    var follows = function (at) {
+      return [node].concat(holders).some(function (one) {
+        return Boolean(one.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+    };
+    var apart = labels
+      .concat(referred(node, 'aria-describedby'))
+      .filter(function (one) {
+        return one && one !== main && !inner.contains(one);
+      })
+      .map(function (one) {
+        return wordsIn(one, holders, Boolean);
+      });
+    var after = [
+      wordsIn(inner, holders, follows),
+      wordsAlong(inner, 'nextSibling', holders),
+    ].concat(apart);
+    var before = [
+      wordsAlong(inner, 'previousSibling', holders),
+      wordsIn(inner, holders, function (at) {
+        return !follows(at);
+      }),
+    ];
+    return after
+      .filter(function (words) {
+        return !addsNothing(words);
+      })
+      .map(joined)
+      .concat(
+        before.map(joined).filter(function (words) {
+          return WIDENS.test(words);
+        }),
+      )
+      .filter(function (words) {
+        return label.indexOf(words) < 0;
+      })
+      .map(function (words) {
+        return ' ' + words.slice(0, LABEL_MAX);
+      })
+      .join('');
   }
   function linksOf(node, isOwn) {
     var named = referred(node, 'aria-labelledby');
@@ -1068,7 +1192,9 @@
       if (profile().letter && node.matches(profile().letter)) label = 'Cover Letter';
       fields.push({
         key: key,
-        label: label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, ''),
+        label:
+          label.replace(/^\s*[*✱]\s*|\s*[*✱]\s*$/g, '') +
+          (kind === 'checkbox' ? addedToTick(node, label) : ''),
         kind: kind,
         role: node.getAttribute('role'),
         required: isRequired(node, label) || sendsDefault(node, kind),
