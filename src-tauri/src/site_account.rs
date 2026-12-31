@@ -7,10 +7,13 @@ use crate::ats_apply::{note, FORM_WINDOW_LABEL};
 use crate::ats_model::decode;
 use crate::connector_session::{bound_account_key, eval_json, is_transient_eval_error};
 use crate::site_password;
-use crate::site_vault::{Key, Record, Step, SystemVault, Vault};
+use crate::site_vault::{Gate, Key, Pass, Record, Step, Vault};
+use crate::site_vault_file::{self, FileVault};
+use crate::site_vault_server::OurServer;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::future::Future;
+use std::path::PathBuf;
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
@@ -23,7 +26,17 @@ const EMAIL_MAX: usize = 254;
 
 /// One command at a time: two would press the same button twice.
 #[derive(Default)]
-pub struct SiteAccountState(tokio::sync::Mutex<()>);
+pub struct SiteAccountState {
+    turn: tokio::sync::Mutex<()>,
+    gate: Gate,
+}
+
+impl SiteAccountState {
+    /// Another candidate or none: what was begun for the previous one stops.
+    pub fn shut(&self) {
+        self.gate.shut(|| ());
+    }
+}
 
 struct Stage {
     path: &'static str,
@@ -83,14 +96,6 @@ impl Site {
 pub struct AccountRequest {
     platform: String,
     company: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RegisterRequest {
-    platform: String,
-    company: String,
-    email: String,
 }
 
 /// What the site did after the press. `unconfirmed`: nothing was seen in time.
@@ -201,6 +206,8 @@ impl<P: Page> Account<'_, P> {
     async fn enter(&self, stage: &str, record: &Record) -> Result<(), String> {
         let mut argument = self.argument(stage, record);
         argument["password"] = json!(record.password);
+        // The last moment to stop: the candidate may have signed out meanwhile.
+        self.vault.alive()?;
         let entered = self.page.run("enter", &argument).await?;
         if entered["state"] != "entered" {
             return Err("account_not_entered".to_string());
@@ -263,7 +270,7 @@ impl<P: Page> Account<'_, P> {
                     step: Step::Saved,
                 };
                 self.vault.put(&self.key, &record)?;
-                // An account whose password did not reach the keychain is lost at once.
+                // An account whose password did not reach the file is lost at once.
                 if self.vault.get(&self.key)?.as_ref() != Some(&record) {
                     return Err("vault_not_kept".to_string());
                 }
@@ -346,11 +353,7 @@ fn kept_record(
 
 /// The candidate comes from the session and the host from the window itself:
 /// the cabinet page names only the platform and the employer.
-fn account<'a>(
-    app: &'a AppHandle,
-    platform: &str,
-    company: &str,
-) -> Result<Account<'a, FormWindow<'a>>, String> {
+fn target(app: &AppHandle, platform: &str, company: &str) -> Result<(&'static Site, Key), String> {
     let site = site_of(platform)?;
     if !is_plain(company, COMPANY_MAX) {
         return Err("account_company_invalid".to_string());
@@ -365,17 +368,57 @@ fn account<'a>(
         .iter()
         .find(|host| shown.scheme() == "https" && shown.host_str() == Some(host))
         .ok_or("account_page_other")?;
-    Ok(Account {
+    let key = Key {
+        candidate: bound_account_key(app)?,
+        host: (*host).to_string(),
+        company: company.trim().to_string(),
+    };
+    Ok((site, key))
+}
+
+fn account<'a>(
+    app: &'a AppHandle,
+    vault: &'a FileVault,
+    site: &'static Site,
+    key: Key,
+) -> Account<'a, FormWindow<'a>> {
+    Account {
         page: FormWindow(app),
-        vault: &SystemVault,
+        vault,
         site,
-        key: Key {
-            candidate: bound_account_key(app)?,
-            host: (*host).to_string(),
-            company: company.trim().to_string(),
-        },
+        key,
         wait: ANSWER_WAIT,
-    })
+    }
+}
+
+fn data_folder(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map_err(|_| "vault_unavailable".to_string())
+}
+
+/// The passwords of the candidate on this Mac, if any can be opened.
+async fn vault_of(
+    app: &AppHandle,
+    candidate: &str,
+    pass: &Pass,
+) -> Result<Option<FileVault>, String> {
+    let data = data_folder(app)?;
+    site_vault_file::open(&data, candidate, &OurServer::new(&data, candidate)?, pass).await
+}
+
+/// Accounts are created on the Mac only: nowhere else can the password be shown.
+async fn vault_to_register(
+    app: &AppHandle,
+    candidate: &str,
+    pass: &Pass,
+) -> Result<(FileVault, String), String> {
+    if !cfg!(target_os = "macos") {
+        return Err("vault_unavailable".to_string());
+    }
+    let data = data_folder(app)?;
+    site_vault_file::open_to_register(&data, candidate, &OurServer::new(&data, candidate)?, pass)
+        .await
 }
 
 fn report(app: &AppHandle, event: &str, platform: &str, result: &Result<Outcome, String>) {
@@ -387,33 +430,48 @@ fn report(app: &AppHandle, event: &str, platform: &str, result: &Result<Outcome,
 }
 
 pub async fn look(app: &AppHandle, request: AccountRequest) -> Result<AccountView, String> {
-    let account = account(app, &request.platform, &request.company)?;
-    let seen = account.look().await?;
+    let state = app.state::<SiteAccountState>();
+    let _turn = state.turn.try_lock().map_err(|_| "account_busy")?;
+    let pass = state.gate.pass();
+    let (site, key) = target(app, &request.platform, &request.company)?;
+    let kept = match vault_of(app, &key.candidate, &pass).await? {
+        Some(vault) => vault.get(&key)?.map(|record| record.step),
+        None => None,
+    };
+    let seen = FormWindow(app)
+        .run("look", &site.argument(&key.host))
+        .await?;
     Ok(AccountView {
         stage: seen["stage"].as_str().unwrap_or("other").to_string(),
         check: seen["check"] == true,
-        kept: account.vault.get(&account.key)?.map(|record| record.step),
+        kept,
     })
 }
 
-pub async fn register(app: &AppHandle, request: RegisterRequest) -> Result<Outcome, String> {
+pub async fn register(app: &AppHandle, request: AccountRequest) -> Result<Outcome, String> {
     let state = app.state::<SiteAccountState>();
-    let _turn = state.0.try_lock().map_err(|_| "account_busy")?;
-    if !is_plain(&request.email, EMAIL_MAX) || !request.email.contains('@') {
+    let _turn = state.turn.try_lock().map_err(|_| "account_busy")?;
+    let pass = state.gate.pass();
+    let (site, key) = target(app, &request.platform, &request.company)?;
+    let (vault, email) = vault_to_register(app, &key.candidate, &pass).await?;
+    if !is_plain(&email, EMAIL_MAX) || !email.contains('@') {
         return Err("account_email_invalid".to_string());
     }
-    let account = account(app, &request.platform, &request.company)?;
-    let result = account.register(&request.email).await;
-    report(app, "account-register", account.site.platform, &result);
+    let result = account(app, &vault, site, key).register(&email).await;
+    report(app, "account-register", site.platform, &result);
     result
 }
 
 pub async fn sign_in(app: &AppHandle, request: AccountRequest) -> Result<Outcome, String> {
     let state = app.state::<SiteAccountState>();
-    let _turn = state.0.try_lock().map_err(|_| "account_busy")?;
-    let account = account(app, &request.platform, &request.company)?;
-    let result = account.sign_in().await;
-    report(app, "account-sign-in", account.site.platform, &result);
+    let _turn = state.turn.try_lock().map_err(|_| "account_busy")?;
+    let pass = state.gate.pass();
+    let (site, key) = target(app, &request.platform, &request.company)?;
+    let vault = vault_of(app, &key.candidate, &pass)
+        .await?
+        .ok_or("account_missing")?;
+    let result = account(app, &vault, site, key).sign_in().await;
+    report(app, "account-sign-in", site.platform, &result);
     result
 }
 
@@ -430,7 +488,8 @@ fn same_candidate(bound: Result<String, String>, candidate: &str) -> Result<(), 
 #[cfg(target_os = "macos")]
 pub async fn show(app: &AppHandle, request: AccountRequest) -> Result<(), String> {
     let state = app.state::<SiteAccountState>();
-    let _turn = state.0.try_lock().map_err(|_| "account_busy")?;
+    let _turn = state.turn.try_lock().map_err(|_| "account_busy")?;
+    let pass = state.gate.pass();
     let site = site_of(&request.platform)?;
     let candidate = bound_account_key(app)?;
     let company = request.company.trim().to_string();
@@ -440,16 +499,22 @@ pub async fn show(app: &AppHandle, request: AccountRequest) -> Result<(), String
         let candidate = candidate.clone();
         move || same_candidate(bound_account_key(&app), &candidate)
     };
+    let shown_by = pass.clone();
     let read = {
         let still_same = still_same.clone();
         let company = company.clone();
-        move || {
+        let app = app.clone();
+        async move || {
             still_same()?;
-            let record = kept_record(&SystemVault, site, &candidate, &company)?;
+            let vault = vault_of(&app, &candidate, &pass)
+                .await?
+                .ok_or("account_missing")?;
+            let record = kept_record(&vault, site, &candidate, &company)?;
+            still_same()?;
             Ok((record.email, record.password))
         }
     };
-    let shown = crate::site_password_show::show(app, company, read)
+    let shown = crate::site_password_show::show(app, company, shown_by, read)
         .await
         .and_then(|()| still_same())
         .inspect_err(|code| {
@@ -473,16 +538,42 @@ pub async fn show(_: &AppHandle, _: AccountRequest) -> Result<(), String> {
 /// Forgets the passwords for one employer; the account on the site stays.
 pub async fn forget(app: &AppHandle, request: AccountRequest) -> Result<(), String> {
     let state = app.state::<SiteAccountState>();
-    let _turn = state.0.try_lock().map_err(|_| "account_busy")?;
+    let _turn = state.turn.try_lock().map_err(|_| "account_busy")?;
+    let pass = state.gate.pass();
     let candidate = bound_account_key(app)?;
-    for host in site_of(&request.platform)?.hosts {
-        SystemVault.remove(&Key {
+    let site = site_of(&request.platform)?;
+    let Some(vault) = vault_of(app, &candidate, &pass).await? else {
+        return Ok(());
+    };
+    for host in site.hosts {
+        vault.remove(&Key {
             candidate: candidate.clone(),
             host: (*host).to_string(),
             company: request.company.trim().to_string(),
         })?;
     }
     Ok(())
+}
+
+/// The candidate pressed "sign out" on this Mac or deleted the cabinet. A session
+/// that merely ended does not come here: the passwords wait for the next sign-in.
+pub fn erase_all(app: &AppHandle) -> Result<(), String> {
+    let candidate = bound_account_key(app)?;
+    let data = data_folder(app)?;
+    let state = app.state::<SiteAccountState>();
+    let erased = state
+        .gate
+        .shut(|| site_vault_file::erase(&data, &candidate));
+    // After the gate: nothing opens again, and a form being filled goes away.
+    crate::ats_apply::close_form_window(app);
+    #[cfg(target_os = "macos")]
+    crate::site_password_show::close_open(app);
+    note(
+        app,
+        "account-erase",
+        erased.as_ref().err().map_or("erased", String::as_str),
+    );
+    erased
 }
 
 #[cfg(test)]

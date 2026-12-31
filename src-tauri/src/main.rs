@@ -62,6 +62,8 @@ mod site_password;
 #[cfg(target_os = "macos")]
 mod site_password_show;
 mod site_vault;
+mod site_vault_file;
+mod site_vault_server;
 mod system_languages;
 mod tunnel_manager;
 mod window_theme;
@@ -236,7 +238,7 @@ async fn site_account_look(
 async fn site_account_register(
     app: AppHandle,
     webview: tauri::Webview,
-    request: site_account::RegisterRequest,
+    request: site_account::AccountRequest,
 ) -> Result<site_account::Outcome, String> {
     cabinet_only(&webview)?;
     site_account::register(&app, request).await
@@ -270,6 +272,12 @@ async fn site_account_show(
 ) -> Result<(), String> {
     cabinet_only(&webview)?;
     site_account::show(&app, request).await
+}
+
+#[tauri::command]
+fn site_accounts_erase(app: AppHandle, webview: tauri::Webview) -> Result<(), String> {
+    cabinet_only(&webview)?;
+    site_account::erase_all(&app)
 }
 
 #[tauri::command]
@@ -1070,6 +1078,7 @@ fn main() {
             site_account_sign_in,
             site_account_forget,
             site_account_show,
+            site_accounts_erase,
             run_hh_resume_edit,
             run_hh_experience_edit,
             linkedin_edit_sections,

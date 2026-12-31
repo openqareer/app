@@ -20,6 +20,8 @@ export interface AuthRouteTestOptions {
   readonly logDestination?: { write(line: string): void };
   /** B649: имена входа, которым включён новый кабинет. */
   readonly cabinetB640Usernames?: readonly string[];
+  /** B1013: почта для кодов в своём файле рядом с базой. */
+  readonly hasCandidateMail?: boolean;
   /** B845: имена входа, которым доступен английский интерфейс. */
   readonly englishUsernames?: readonly string[];
 }
@@ -124,6 +126,16 @@ function createTestConfig(
     secureCookies: false,
     ...(testOptions.cabinetB640Usernames
       ? { cabinetB640Usernames: testOptions.cabinetB640Usernames }
+      : {}),
+    ...(testOptions.hasCandidateMail
+      ? {
+          candidateMail: {
+            enabled: true,
+            storage: { kind: 'sqlite' as const, path: join(directory, 'mail.db') },
+            inboundKeys: new Map([['k1', Buffer.alloc(32, 4)]]),
+            forwardFrom: 'letters@mail.openqareer.com',
+          },
+        }
       : {}),
     ...(testOptions.englishUsernames ? { englishUsernames: testOptions.englishUsernames } : {}),
     emailVerificationRequired: authOptions.emailVerificationRequired ?? false,

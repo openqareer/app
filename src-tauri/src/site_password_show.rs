@@ -2,6 +2,7 @@
 //! after Touch ID or the password of the Mac. The cabinet page never gets it.
 
 use crate::shell_language::pick;
+use crate::site_vault::Pass;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::Bool;
@@ -145,16 +146,18 @@ fn open_sheet(app: &AppHandle, site: &str, email: &str, password: String) -> Res
 pub async fn show(
     app: &AppHandle,
     site: String,
-    read: impl FnOnce() -> Result<(String, String), String>,
+    pass: Pass,
+    read: impl AsyncFnOnce() -> Result<(String, String), String>,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(owner_is_here)
         .await
         .map_err(|_| "account_owner_not_confirmed")??;
-    let (email, password) = read()?;
+    let (email, password) = read().await?;
     let (sender, receiver) = tokio::sync::oneshot::channel();
     let inner = app.clone();
     app.run_on_main_thread(move || {
-        let _ = sender.send(open_sheet(&inner, &site, &email, password));
+        // A sign-out either comes first and there is no sheet, or it closes the sheet.
+        let _ = sender.send(pass.during(|| open_sheet(&inner, &site, &email, password)));
     })
     .map_err(|_| "account_window_unavailable")?;
     receiver.await.map_err(|_| "account_window_unavailable")?

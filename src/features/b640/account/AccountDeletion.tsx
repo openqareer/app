@@ -2,6 +2,7 @@ import { dayMonth } from '../../../../shared/i18n/dates';
 import { t } from '../../../../shared/i18n/t';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { eraseSiteAccounts } from '../../../services/desktop/desktopSiteAccounts';
 import { eraseAtsForms } from '../apply/ats/atsDesktop';
 import { ActionDock, useIsMobile } from '../kit';
 import { Dialog } from '../kit/Dialog';
@@ -92,6 +93,8 @@ function useAccountDeletion(initial: AccountDeletion | null) {
     remove: () =>
       void act(async () => {
         const requested = await requestAccountDeletion();
+        // Пароли первыми: сессии уже закрыты, и приложение в любой миг забудет, чьи они.
+        await eraseSiteAccounts();
         // Сбой стирания запрос не отменяет: при выходе приложение сотрёт формы ещё раз.
         await eraseAtsForms().catch(() => null);
         return requested;

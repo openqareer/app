@@ -1,3 +1,4 @@
+import { SITE_VAULT_KEYS_TABLE } from '../siteVaultKeys';
 import { BILLING_PG_STATEMENTS } from '../../billing/postgres/pgBillingSchema';
 import type { PgPool, PgSession } from '../../data/postgres/pgPool';
 
@@ -255,6 +256,8 @@ export const ACCOUNT_MIGRATIONS: readonly PgMigration[] = [
       'ALTER TABLE users DROP CONSTRAINT IF EXISTS users_interface_language_check',
     ],
   },
+  // B1013: ключи к паролям площадок. В ежедневную копию PostgreSQL эта таблица входить не должна.
+  { version: 11, name: 'site-vault-keys', statements: [SITE_VAULT_KEYS_TABLE] },
 ];
 
 const MIGRATION_LOCK_ID = 8_590_001;

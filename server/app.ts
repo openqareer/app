@@ -66,6 +66,7 @@ import { SqliteAccountDeletionStore } from './auth/accountDeletionStore';
 import { closeOwnedCandidateRepos } from './closeOwnedCandidateRepos';
 import { candidateMailStoreFor } from './candidateMail/mailRuntime';
 import { registerCandidateMailRoutes } from './routes/candidateMailRoutes';
+import { registerSiteVaultRoutes } from './routes/siteVaultRoutes';
 import { SqliteNetworkIndexRepository } from './data/sqliteNetworkIndexRepository';
 import { SqliteCompanyDirectoryRepository } from './data/sqliteCompanyDirectoryRepository';
 import { registerReputationAuditRoutes } from './routes/reputationAuditRoutes';
@@ -427,6 +428,7 @@ async function registerApiRoutes(
   registerCandidateCompanyRoutes(app, deps);
   registerCapabilityConsentRoutes(app, deps);
   registerCandidateMailRoutes(app, deps);
+  registerSiteVaultRoutes(app, deps);
   registerCandidateActionRoutes(app, deps);
   registerCandidateDraftRoutes(app, deps);
   registerB640LinkedinQueueRoutes(app, deps);

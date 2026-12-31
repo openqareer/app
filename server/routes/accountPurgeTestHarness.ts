@@ -15,6 +15,7 @@ import { SqliteKpiImportRepository } from '../data/sqliteKpiImportRepository';
 import { SqliteTelegramUsernameStore } from '../notifications/telegramUsernameStore';
 import { renameJournalSql } from '../companyDirectory/curation/candidateRename';
 import { HH_TEXT_PRIORITY_TABLE } from '../vacancies/hhTextPriorityTable';
+import { SqliteSiteVaultKeyRows } from '../auth/sqliteSiteVaultKeyRows';
 import { SqliteInterviewRecordingRepository } from '../data/sqliteInterviewRecordingRepository';
 
 /**
@@ -34,6 +35,8 @@ export function openSideTablesForPurgeTest(
   void new SqlitePasskeyPersistence(databasePath).close();
   // B755: коды входа в приложение создаются при первом запросе кода.
   void new AppCodeStore({ databasePath }).close();
+  // B1013: ключи паролей площадок создаются вместе с почтой для кодов.
+  new SqliteSiteVaultKeyRows(databasePath).close();
   new SqliteDiaryDetailsRepository(options).close();
   new SqliteDiaryCheckpointRepository(options).close();
   new SqliteDiaryPeopleRepository(options).close();

@@ -645,6 +645,7 @@ pub fn bind_candidate_account(app: &AppHandle, key: Option<String>) -> Result<bo
         .lock()
         .map_err(|_| "account_state_unavailable".to_string())?;
     if *current != key {
+        app.state::<crate::site_account::SiteAccountState>().shut();
         close_session_window(app, "linkedin");
         close_session_window(app, "hh");
         crate::ats_apply::close_form_window(app);

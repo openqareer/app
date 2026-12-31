@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { logout } from './coachApi';
+import { eraseSiteAccounts } from '../../services/desktop/desktopSiteAccounts';
 import { getStoredSessionToken, setStoredSessionToken } from './apiClient';
+
+vi.mock('../../services/desktop/desktopSiteAccounts', () => ({ eraseSiteAccounts: vi.fn(async () => undefined) }));
 
 /**
  * PRB-022 — выход обязан гаснуть на сервере, а не только в браузере.
@@ -56,6 +59,15 @@ describe('PRB-022 · выход гасит сессию на сервере', ()
 
     expect(tokenWhileAsking).toBe('session-token-1');
     expect(getStoredSessionToken()).toBeNull();
+  });
+
+  it('стирает пароли площадок с устройства, даже если сервер не ответил; истёкшая сессия их не трогает', async () => {
+    vi.mocked(eraseSiteAccounts).mockClear();
+    setStoredSessionToken(null);
+    expect(eraseSiteAccounts).not.toHaveBeenCalled();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
+    await expect(logout()).rejects.toThrow();
+    expect(eraseSiteAccounts).toHaveBeenCalledOnce();
   });
 
   it('не оставляет удостоверение в браузере, даже если сервер не ответил', async () => {

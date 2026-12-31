@@ -203,6 +203,7 @@ export const USERS_TABLES: readonly string[] = [
   'sealed_matched_lists',
   'search_consents',
   'sessions',
+  'site_vault_keys',
   'skill_quiz_attempts',
   'text_variant_stale',
   'text_variants',

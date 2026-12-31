@@ -25,6 +25,7 @@ import {
   setSessionCookie,
   withDeps,
 } from './helpers';
+import { forgetVaultsOfDevice, forgetVaultsOfOtherDevices, forgetVaultsOfThisDevice } from './siteVaultAccess';
 import {
   accountEmailChangeRequestSchema,
   accountProfileSchema,
@@ -373,6 +374,7 @@ async function handleLogout(deps: RouteDeps, request: FastifyRequest, reply: Fas
   }
   const sessionToken = extractSessionToken(request, deps.config);
   if (sessionToken) {
+    await forgetVaultsOfThisDevice(deps, request);
     await deps.authService.logout(sessionToken);
   }
   clearSessionCookie(reply, deps.config.secureCookies);
@@ -502,6 +504,7 @@ async function handleRevokeSessions(deps: RouteDeps, request: FastifyRequest, re
     return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
+  await forgetVaultsOfOtherDevices(deps, request);
   const revoked = (await deps.authService.revokeOtherSessions?.(sessionToken)) ?? null;
   if (revoked === null) {
     return sendError(reply, request, 401, 'unauthorized', t('Нужна действующая сессия.'), false);
@@ -525,6 +528,7 @@ async function handleRevokeAccountSession(
     return sendError(reply, request, 400, 'invalid_session_id', t('Некорректный идентификатор сессии.'), false);
   }
   if (!requireVerifiedEmail(request, reply, principal)) return undefined;
+  await forgetVaultsOfDevice(deps, request, parsed.data.sessionId);
   const result =
     (await deps.authService.revokeAccountSession?.(sessionToken, parsed.data.sessionId)) ?? null;
   if (result === null) {
