@@ -8,6 +8,14 @@ describe('B672 relocation places', () => {
     expect(RUSSIAN_CITIES.has('belgrade')).toBe(false);
   });
 
+  it('writes every city as a proper name', () => {
+    const lowercase = [...RUSSIAN_CITIES.values()].filter((name) => !/^[А-ЯЁ]/u.test(name));
+    expect(lowercase).toEqual([]);
+    expect(RUSSIAN_CITIES.get('krasnoyarsk')).toBe('Красноярск');
+    expect(RUSSIAN_CITIES.get('rostov-on-don')).toBe('Ростов-на-Дону');
+    expect(RUSSIAN_CITIES.get('nizhny-novgorod')).toBe('Нижний Новгород');
+  });
+
   it('accepts countries with a tax scale and Russian cities, with skipped sections', () => {
     const parsed = placesSchema.safeParse({
       places: [

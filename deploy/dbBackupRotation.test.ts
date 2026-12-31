@@ -55,6 +55,13 @@ describe('B777: ротация копий базы', () => {
     ]);
   });
 
+  it('письма: 14 последних дней, первые числа месяца не остаются', () => {
+    const mail = (stamp: string) => backupKey('mail', stamp);
+    const plan = planRotation(stamps(40).map(mail));
+    expect(plan.keep).toEqual(stamps(14).map(mail));
+    expect(plan.remove).toHaveLength(26);
+  });
+
   it('несколько копий за день: в дневные идёт последняя', () => {
     const plan = planRotation([
       users('20261123-1530'),

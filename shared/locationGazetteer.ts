@@ -353,6 +353,13 @@ export const RUSSIAN_CITY_DISTRICT: Readonly<Record<string, string>> = Object.fr
   ),
 );
 
+/** Ключ `RUSSIAN_CITY_DISTRICT` → название для показа: «ростов-на-дону» → «Ростов-на-Дону». */
+export const RUSSIAN_CITY_LABEL: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.values(FEDERAL_DISTRICT_CITIES)
+    .flat()
+    .map((city) => [city.toLocaleLowerCase('ru-RU'), city] as const),
+);
+
 /** Латинские написания городов → русское название. */
 export const CITY_NAMES: Readonly<Record<string, string>> = {
   moscow: 'Москва',

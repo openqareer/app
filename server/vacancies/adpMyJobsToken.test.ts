@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
+import { UNKNOWN_PUBLISHED_AT } from './jsonVacancyRecord';
 import { removalGroup } from './listRemovalLimit';
 import { MemoryVacancyPoolStore } from './memoryVacancyPoolStore';
 import { buildMultiSourceFetcher } from './multiSourceFetcher';
@@ -34,6 +35,8 @@ interface Site {
   cutAt?: number;
   /** Подменяет ответ списка: что площадка прислала вместо обычной страницы. */
   list?: (skip: number) => unknown;
+  /** Дата в ответе по вакансии: с ключом доски и без него. */
+  dated?: { withKey?: string; withoutKey?: string | 'fails' };
 }
 
 function serve(site: Site): string[] {
@@ -53,7 +56,13 @@ function serve(site: Site): string[] {
     const listed = key ? (site.boards[key] ?? []) : site.org;
     const id = /job-requisitions\/(.+)$/.exec(url.pathname)?.[1];
     seen.push(`${id ? 'detail' : 'list'}:${key ?? 'no-key'}`);
-    if (id) return json({ jobRequisitions: [{ reqId: id, jobDescription: `Text of ${id}` }] });
+    if (id) {
+      const postingDate = key ? site.dated?.withKey : site.dated?.withoutKey;
+      if (postingDate === 'fails') return new Response('', { status: 500 });
+      return json({
+        jobRequisitions: [{ reqId: id, jobDescription: `Text of ${id}`, postingDate }],
+      });
+    }
     const skip = Number(url.searchParams.get('$skip'));
     if (site.list) return json(site.list(skip));
     const rows = skip / 50 === site.cutAt ? [] : listed.slice(skip, skip + 50);
@@ -66,10 +75,13 @@ function serve(site: Site): string[] {
 }
 
 function engineFor(...boards: string[]) {
+  const pool = new MemoryVacancyPoolStore();
   return new MultiSourceVacancyEngine({
     sources: boards.map(source),
-    pool: new MemoryVacancyPoolStore(),
-    fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
+    pool,
+    fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn(), undefined, {
+      getKnownVacancy: (id) => pool.getVacancy(id),
+    }),
   });
 }
 
@@ -91,7 +103,11 @@ afterEach(() => {
 
 describe('B911: ADP MyJobs читает только опубликованное на сайте (myjobstoken)', () => {
   it('ключ уходит в список и в подробности; берётся только опубликованное', async () => {
-    const seen = serve({ org: ids(1, 5), boards: { acme: ids(1, 2) } });
+    const seen = serve({
+      org: ids(1, 5),
+      boards: { acme: ids(1, 2) },
+      dated: { withKey: '2026-12-01T00:00:00Z' },
+    });
     const engine = engineFor('acme');
     await engine.syncSource('ats-adpmyjobs-acme');
 
@@ -110,17 +126,6 @@ describe('B911: ADP MyJobs читает только опубликованно�
 
     expect(outcome.status).toBe('error');
     expect(open(engine)).toHaveLength(3);
-  });
-
-  it('с ключом ноль при count=0 — подтверждённая пустая доска, вакансии снимаются', async () => {
-    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
-    serve(site);
-    const engine = engineFor('acme');
-    await engine.syncSource('ats-adpmyjobs-acme');
-    site.boards = { acme: [] };
-    await engine.syncSource('ats-adpmyjobs-acme');
-
-    expect(open(engine)).toEqual([]);
   });
 
   it('пропала большая часть крупной доски — список с ключом всё равно полный', async () => {
@@ -192,9 +197,56 @@ describe('B911: ADP MyJobs читает только опубликованно�
     serve(site);
     const engine = engineFor('acme');
     await engine.syncSource('ats-adpmyjobs-acme');
-    site.boards = { acme: [] };
+    site.boards = { acme: ['1'] };
     await engine.syncSource('ats-adpmyjobs-acme');
 
+    expect(open(engine)).toHaveLength(3);
+  });
+});
+
+describe('B911: пустой список доски сам по себе не снимает ни одной вакансии', () => {
+  const HOUR = 3_600_000;
+
+  /** Доска показала три вакансии, потом трижды пустой список: сразу, через сутки и после проверки. */
+  async function emptied(status: number | undefined) {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const site: Site = { org: ids(1, 3), boards: { acme: ids(1, 3) } };
+    serve(site);
+    const probe = vi.fn(async () => ({ status: status ?? 200 }));
+    const engine = new MultiSourceVacancyEngine({
+      sources: [source('acme')],
+      pool: new MemoryVacancyPoolStore(),
+      fetcher: buildMultiSourceFetcher(vi.fn(), vi.fn()),
+      ...(status ? { linkProbe: probe } : {}),
+    });
+    const start = Date.now();
+    await engine.syncSource('ats-adpmyjobs-acme', undefined, start);
+    site.boards = { acme: [] };
+    for (const hour of [1, 26, 27]) {
+      await engine.syncSource('ats-adpmyjobs-acme', undefined, start + hour * HOUR);
+      await engine.emptyBoardChecksIdle();
+    }
+    return { engine, probe };
+  }
+
+  it('count=0 без ответа страниц: ничего не снято и после повторных пустых чтений', async () => {
+    const { engine } = await emptied(undefined);
+
+    expect(open(engine)).toHaveLength(3);
+  });
+
+  it('страница каждой вакансии ответила, что её нет: снято', async () => {
+    const { engine, probe } = await emptied(404);
+
+    expect(probe).toHaveBeenCalled();
+    expect(open(engine)).toEqual([]);
+  });
+
+  it.each([403, 500, 200])('страница ответила %s: это не снятие', async (status) => {
+    const { engine, probe } = await emptied(status);
+
+    expect(probe).toHaveBeenCalled();
     expect(open(engine)).toHaveLength(3);
   });
 });
@@ -246,4 +298,36 @@ describe('B911: пока владелец не включил снятие, сп
     expect(probe).not.toHaveBeenCalled();
     expect(open(engine)).toHaveLength(260);
   });
+});
+
+describe('B911: дата вакансии ADP, когда ответ с ключом доски её не называет', () => {
+  const read = async (dated: Site['dated']) => {
+    const seen = serve({ org: ids(1, 1), boards: { rkk: ids(1, 1) }, dated });
+    const engine = engineFor('rkk');
+    await engine.syncSource('ats-adpmyjobs-rkk');
+    return { seen, engine, item: engine.getVacancies({ limit: 10 }).items[0]! };
+  };
+
+  it('берётся вторым запросом без ключа, только для новой вакансии', async () => {
+    const { seen, engine, item } = await read({ withoutKey: '2026-12-30T17:30:41Z' });
+    expect(item.publishedAt).toBe('2026-12-30T17:30:41.000Z');
+    expect(seen).toContain('detail:no-key');
+    seen.length = 0;
+    await engine.syncSource('ats-adpmyjobs-rkk');
+    expect(seen.filter((entry) => entry.startsWith('detail'))).toEqual([]);
+  });
+
+  it('дата в ответе с ключом: второго запроса нет', async () => {
+    const { seen } = await read({ withKey: '2026-12-01T00:00:00Z' });
+    expect(seen).not.toContain('detail:no-key');
+  });
+
+  it.each([{}, { withoutKey: 'fails' as const }])(
+    'даты нет и там: «неизвестна», вакансия с текстом остаётся (%j)',
+    async (dated) => {
+      const { item } = await read(dated);
+      expect(item.publishedAt).toBe(UNKNOWN_PUBLISHED_AT);
+      expect(item.description).toContain('Text of 1');
+    },
+  );
 });
