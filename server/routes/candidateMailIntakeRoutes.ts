@@ -1,21 +1,14 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
 import { takeLetter } from '../candidateMail/mailIntake';
 import { bodyMatches, verifiedHeaders, type SignedHeaders } from '../candidateMail/mailSignature';
 import type { MailRouteDeps } from './candidateMailRoutes';
 
 const LETTER_PATH = '/api/v1/integrations/candidate-mail';
-const PULSE_PATH = `${LETTER_PATH}/pulse`;
-/** Cloudflare принимает письма до 25 МиБ. */
-const LETTER_MAX_BYTES = 26 * 1_024 * 1_024;
-const PULSE_MAX_BYTES = 1_024;
+/** Тот же предел, что в приёмнике. */
+const LETTER_MAX_BYTES = 10 * 1_024 * 1_024;
 const LATE_MS = 15_000;
-/** Письмо живёт в памяти в нескольких копиях, поэтому предел общий на процесс; лишние приёмник повторит через минуту. */
-const BODIES_MAX_BYTES = 30 * 1_024 * 1_024;
-const pulseSchema = z.object({
-  waiting: z.number().int().min(0).max(1_000_000),
-  oldestAt: z.number().int().positive().max(8_640_000_000_000_000).nullable(),
-});
+/** Письмо живёт в памяти в нескольких копиях, поэтому предел общий на процесс; лишние приёмник повторит сам. */
+const BODIES_MAX_BYTES = 15 * 1_024 * 1_024;
 
 /** Свой участок маршрутов: только здесь тело читается целиком и только после проверки подписи. */
 export function registerCandidateMailIntake(app: FastifyInstance, deps: MailRouteDeps): void {
@@ -26,7 +19,11 @@ export function registerCandidateMailIntake(app: FastifyInstance, deps: MailRout
     scope.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
     scope.addHook('onRequest', async (request, reply) => {
       const headers = verifiedHeaders(request.method, request.url, request.headers, deps.mail.config.inboundKeys, Date.now());
-      if (!headers || request.headers['content-length'] !== headers['x-oq-length']) return refuse(reply);
+      if (!headers || request.headers['content-length'] !== headers['x-oq-length']) {
+        // Неверный ключ или часы приёмника остановили бы всю почту без единой строки в журнале.
+        if (request.headers['x-oq-signature']) request.log.error('candidate-mail-refused');
+        return refuse(reply);
+      }
       const bytes = Number(headers['x-oq-length']);
       if (activeBytes > 0 && activeBytes + bytes > BODIES_MAX_BYTES) return reply.code(503).send({ error: { code: 'busy' } });
       activeBytes += bytes;
@@ -56,14 +53,6 @@ export function registerCandidateMailIntake(app: FastifyInstance, deps: MailRout
       const delayMs = now.getTime() - receivedAt.getTime();
       request.log[delayMs > LATE_MS ? 'warn' : 'info']({ result, delayMs, bytes: input.body.length }, 'candidate-mail-taken');
       return { data: { result } };
-    });
-
-    scope.post(PULSE_PATH, { bodyLimit: PULSE_MAX_BYTES }, async (request, reply) => {
-      const input = bodyOf(request);
-      if (!input) return refuse(reply);
-      const { waiting, oldestAt } = pulseSchema.parse(JSON.parse(input.body.toString('utf8')));
-      await deps.mail.store.recordPulse({ waiting, oldestAt: oldestAt === null ? null : new Date(oldestAt) }, new Date());
-      return reply.code(204).send();
     });
   });
 }

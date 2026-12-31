@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,17 +83,14 @@ afterAll(async () => {
 const call = (method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object, device = 'device-one') =>
   app.inject({ method, url, headers: { origin, cookie: 's=1', 'x-openqareer-device-id': device }, ...(payload ? { payload } : {}) });
 
-function inbound(to: string, text: string, over: Partial<SignedHeaders> = {}, path = INBOUND) {
-  const body = Buffer.from(path === INBOUND
-    ? ['Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=ats.example', 'From: ATS <no-reply@ats.example>', 'Subject: x', '', text].join('\r\n')
-    : text);
+function inbound(to: string, text: string, over: Partial<SignedHeaders> = {}) {
+  const body = Buffer.from(['Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=ats.example', 'From: ATS <no-reply@ats.example>', 'Subject: x', '', text].join('\r\n'));
   const headers: SignedHeaders = {
     'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': String(Date.now()),
     'x-oq-to': encodeURIComponent(to), 'x-oq-from': '', 'x-oq-length': String(body.length),
-    'x-oq-sha256': createHash('sha256').update(body).digest('hex'),
   };
-  const signature = signRequest('POST', path, headers, secret);
-  return app.inject({ method: 'POST', url: path, headers: { ...headers, 'x-oq-signature': signature, 'content-type': 'application/octet-stream', ...over }, payload: body });
+  const signature = signRequest('POST', INBOUND, headers, secret);
+  return app.inject({ method: 'POST', url: INBOUND, headers: { ...headers, 'x-oq-signature': signature, 'content-type': 'application/octet-stream', ...over }, payload: body });
 }
 
 describe('письма кандидата (B1013)', () => {
@@ -201,9 +197,9 @@ describe('письма кандидата (B1013)', () => {
     expect(adminCalls).toEqual([]);
   });
 
-  it('чужая подпись, подменённое тело и лишняя длина — отказ', async () => {
+  it('чужая подпись, подменённый адрес и лишняя длина — отказ', async () => {
     expect((await inbound('a', 'x', { 'x-oq-key': 'k2' })).statusCode).toBe(401);
-    expect((await inbound('a', 'x', { 'x-oq-sha256': 'ff' })).statusCode).toBe(401);
+    expect((await inbound('a', 'x', { 'x-oq-to': 'b' })).statusCode).toBe(401);
     expect((await inbound('a', 'x', { 'x-oq-length': '1' })).statusCode).toBe(401);
     expect((await app.inject({ method: 'POST', url: INBOUND, payload: { a: 1 } })).statusCode).toBe(401);
     expect((await inbound('support@openqareer.com', 'x')).json().data.result).toBe('unknown');
@@ -212,10 +208,10 @@ describe('письма кандидата (B1013)', () => {
   it('сумма принимаемых тел ограничена; обрыв связи её освобождает', async () => {
     await app.listen({ port: 0, host: '127.0.0.1' });
     const { port } = app.server.address() as AddressInfo;
-    const SIZE = String(16 * 1_024 * 1_024);
+    const SIZE = String(8 * 1_024 * 1_024);
     const start = () => new Promise<() => void>((resolve) => {
       const headers: SignedHeaders = {
-        'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': '1', 'x-oq-to': 'a', 'x-oq-from': '', 'x-oq-length': SIZE, 'x-oq-sha256': 'aa',
+        'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': '1', 'x-oq-to': 'a', 'x-oq-from': '', 'x-oq-length': SIZE,
       };
       const client = request({ port, host: '127.0.0.1', path: INBOUND, method: 'POST', headers: {
         ...headers, 'x-oq-signature': signRequest('POST', INBOUND, headers, secret), 'content-length': SIZE, 'content-type': 'application/octet-stream',
@@ -223,7 +219,7 @@ describe('письма кандидата (B1013)', () => {
       client.on('error', () => undefined);
       client.write('начало', () => resolve(() => client.destroy()));
     });
-    const big = 'x'.repeat(15 * 1_024 * 1_024);
+    const big = 'x'.repeat(8 * 1_024 * 1_024);
     const breakOff = await start();
     // Первое тело ещё принимается: второе такое же получает отказ, а маленькое проходит.
     await vi.waitFor(async () => expect((await inbound('support@openqareer.com', big)).statusCode).toBe(503));
@@ -233,10 +229,7 @@ describe('письма кандидата (B1013)', () => {
     expect((await inbound('support@openqareer.com', big)).statusCode).toBe(200);
   });
 
-  it('пульс приёмника записывается, остальные маршруты по-прежнему читают JSON', async () => {
-    const pulse = vi.spyOn(store, 'recordPulse');
-    expect((await inbound('', JSON.stringify({ waiting: 2, oldestAt: 1_800_000_000_000 }), {}, `${INBOUND}/pulse`)).statusCode).toBe(204);
-    expect(pulse).toHaveBeenCalledWith({ waiting: 2, oldestAt: new Date(1_800_000_000_000) }, expect.any(Date));
+  it('рядом с приёмником остальные маршруты по-прежнему читают JSON', async () => {
     expect((await call('POST', `${MAIL}/claims`, { ...claimBody, host: 'не узел' })).statusCode).toBe(422);
   });
 
