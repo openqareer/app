@@ -220,7 +220,9 @@ JSON
   preflight_pid=$!
   sleep 1
 }
-reaches() { curl --silent --max-time 15 --proxy "http://127.0.0.1:$1" --output /dev/null "$2"; }
+# CONNECT for plain http too: otherwise the refusal comes back as an error page and curl
+# reports success.
+reaches() { curl --silent --max-time 15 --proxytunnel --proxy "http://127.0.0.1:$1" --output /dev/null "$2"; }
 must_pass() { reaches "$1" "$2" || { printf 'check failed, not reachable: %s\n' "$2" >&2; exit 1; }; }
 must_fail() { ! reaches "$1" "$2" || { printf 'check failed, reachable: %s\n' "$3" >&2; exit 1; }; }
 
