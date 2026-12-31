@@ -1,6 +1,8 @@
 import {
   QUESTIONNAIRE_MAX_QUESTIONS,
   type AtsFormInput,
+  FORM_URL_MAX_LENGTH,
+  QUESTION_LINKS_MAX,
   type QuestionnaireQuestion,
 } from '../../../../../shared/applicationQuestionnaire';
 import { acceptedNumber, isBadNumber } from '../../../../../shared/questionnaireNumber';
@@ -127,6 +129,18 @@ function shapeOf(
 export const askedFields = (fields: readonly AtsField[]): readonly AtsField[] =>
   fields.filter(isAsked);
 
+/** Документы у галочки-согласия: только https, чтобы открыть их во внешнем браузере. */
+function linksOf({ kind, anchors = [] }: AtsField): Pick<QuestionnaireQuestion, 'links'> {
+  if (kind !== 'checkbox') return {};
+  const links = anchors
+    .map(({ url, text }) => ({ url, text: clip(tidy(text), OPTION_MAX) }))
+    .filter(
+      ({ url, text }) => text && url.startsWith('https://') && url.length <= FORM_URL_MAX_LENGTH,
+    )
+    .slice(0, QUESTION_LINKS_MAX);
+  return links.length > 0 ? { links } : {};
+}
+
 /** Вопросы для «Анкеты»; известное из профиля уже стоит ответом. */
 export function atsFormInput(
   url: string,
@@ -143,6 +157,7 @@ export function atsFormInput(
         text: clip(tidy(field.label), TEXT_MAX),
         required: field.required,
         ...shapeOf(field),
+        ...linksOf(field),
         ...(known ? { known } : {}),
       };
     }),

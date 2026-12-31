@@ -118,7 +118,12 @@ export function atsQuestions(raw: AtsFormInput['questions']): readonly Questionn
       .map((option) => clip(option, OPTION_MAX_LENGTH))
       .filter(Boolean);
     if (!text || (item.kind === 'choice' && options.length === 0)) continue;
-    const base = { id: item.id, text, required: item.required };
+    const base = {
+      id: item.id,
+      text,
+      required: item.required,
+      ...(item.links?.length ? { links: item.links } : {}),
+    };
     byId.set(
       item.id,
       item.kind === 'text'
@@ -178,9 +183,7 @@ export function carryAnswers(
     if (!before || answered.has(question.id) || !only(to, text)) return [];
     const answer = saved.find((item) => item.questionId === before.id);
     const isMoved = answer && (answer.text.trim() || !holds(question.id));
-    return isMoved && before.id !== question.id
-      ? [{ ...answer, questionId: question.id }]
-      : [];
+    return isMoved && before.id !== question.id ? [{ ...answer, questionId: question.id }] : [];
   });
   const moved = new Set(carried.map((answer) => answer.questionId));
   return [...saved.filter((answer) => !moved.has(answer.questionId)), ...carried];
@@ -269,7 +272,11 @@ export function answersToStore(
   const byQuestion = new Map<string, QuestionnaireAnswer>();
   for (const answer of answers) {
     const text = answer.text.trim().slice(0, QUESTIONNAIRE_ANSWER_MAX_LENGTH);
-    byQuestion.set(answer.questionId, { questionId: answer.questionId, text, ...(answer.own ? { own: true } : {}) });
+    byQuestion.set(answer.questionId, {
+      questionId: answer.questionId,
+      text,
+      ...(answer.own ? { own: true } : {}),
+    });
   }
   return questions.flatMap((question) => byQuestion.get(question.id) ?? []);
 }
@@ -302,8 +309,12 @@ function knownAnswers(input: QuestionnaireInput): readonly QuestionnaireSuggesti
  */
 function profileCityQuestions(input: QuestionnaireInput): ReadonlySet<string> {
   if (!input.facts?.location?.trim()) return new Set();
-  const own = new Set(input.answers.filter((answer) => answer.own).map(({ questionId }) => questionId));
-  return new Set(input.questions.filter((item) => isCityQuestion(item) && !own.has(item.id)).map(({ id }) => id));
+  const own = new Set(
+    input.answers.filter((answer) => answer.own).map(({ questionId }) => questionId),
+  );
+  return new Set(
+    input.questions.filter((item) => isCityQuestion(item) && !own.has(item.id)).map(({ id }) => id),
+  );
 }
 
 /** Помечает ответы о городе, отличные от того, что подставил бы профиль: это слова кандидата. */
@@ -314,7 +325,9 @@ export function markOwnCity(
 ): readonly QuestionnaireAnswer[] {
   if (!facts?.location?.trim()) return answers;
   const cities = new Set(questions.filter(isCityQuestion).map(({ id }) => id));
-  const fromProfile = new Map(profileAnswers(questions, facts).map((item) => [item.questionId, item.text]));
+  const fromProfile = new Map(
+    profileAnswers(questions, facts).map((item) => [item.questionId, item.text]),
+  );
   return answers.map(({ questionId, text }) =>
     cities.has(questionId) && text && text !== fromProfile.get(questionId)
       ? { questionId, text, own: true }

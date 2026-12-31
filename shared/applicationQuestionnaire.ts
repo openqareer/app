@@ -11,6 +11,15 @@ export const QUESTIONNAIRE_ANSWER_MAX_LENGTH = 4000;
 
 export type QuestionnaireQuestionKind = 'text' | 'choice';
 
+/** Документ, с которым просят согласиться: адрес и название, как у работодателя. */
+export interface QuestionLink {
+  readonly url: string;
+  readonly text: string;
+}
+
+export const QUESTION_LINKS_MAX = 10;
+export const FORM_URL_MAX_LENGTH = 2048;
+
 export interface QuestionnaireQuestion {
   readonly id: string;
   readonly text: string;
@@ -26,6 +35,8 @@ export interface QuestionnaireQuestion {
   readonly numeric?: boolean;
   /** Границы числового поля. */
   readonly limits?: NumberLimits;
+  /** B1012: что открыть, прежде чем согласиться; только https. */
+  readonly links?: readonly QuestionLink[];
 }
 
 export interface QuestionnaireAnswer {

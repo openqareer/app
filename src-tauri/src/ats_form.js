@@ -1007,6 +1007,20 @@
       return link.href;
     });
   }
+  // The documents a tick names, to be opened by the candidate before agreeing.
+  function anchorsOf(node) {
+    if (node.matches(DAYFORCE_AGREE)) {
+      var named = ownLabel(node).replace(/^i agree to (the )?/i, '');
+      return [{ url: linkOf(node), text: named }];
+    }
+    var seen = {};
+    return linksOf(node, true).reduce(function (all, link) {
+      var words = text(link);
+      if (!words || seen[link.href]) return all;
+      seen[link.href] = true;
+      return all.concat({ url: link.href, text: words });
+    }, []);
+  }
   function hasManyLinks(node) {
     var links = linksOf(node);
     return links.some(function (link) {
@@ -1300,6 +1314,7 @@
         link: kind === 'checkbox' ? linkOf(node) : null,
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
         links: addressesAt(node, kind),
+        anchors: kind === 'checkbox' ? anchorsOf(node) : [],
         unread: isApart,
         question: questionNumber(form, node, asked),
       });
