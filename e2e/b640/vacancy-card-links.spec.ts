@@ -1,5 +1,24 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures/test';
 import { openV2Card, V2_ID } from './vacancyV2Fixture';
+
+const API = `/api/v1/candidate/b640/vacancies/${V2_ID}`;
+
+/** Та же вакансия, но с сайта работодателя и без знакомых в компании. */
+async function openEmployerCard(page: Page, url: string): Promise<void> {
+  await openV2Card(page);
+  const body = await page.evaluate(async (api) => (await fetch(api)).json(), API);
+  const [source] = body.data.cluster.sources;
+  body.data.cluster.primaryUrl = url;
+  body.data.cluster.sources = [{ ...source, sourceId: 'ats', sourceName: 'ATS', sourceUrl: url }];
+  await page.route(`**${API}`, (route) => route.fulfill({ json: body }));
+  await page.route(/\/companies\/[^/?]+\/people/u, (route) =>
+    route.fulfill({
+      json: { data: { items: [], total: 0, offset: 0, nextOffset: null }, meta: {} },
+    }),
+  );
+  await page.goto(`/app/vacancies/${V2_ID}`, { waitUntil: 'domcontentloaded' });
+}
 
 test('ссылка на компанию несёт открытую вакансию', async ({ page }) => {
   await openV2Card(page);
@@ -51,4 +70,18 @@ test('закладка в карточке сразу видна в числе �
   await expect(page.locator('[aria-pressed="true"]').first()).toBeVisible();
   await toList.first().click();
   await expect(tab).toContainText('2');
+});
+
+test('B1018: «Откликнуться» у вакансии с сайта работодателя открывает отклик здесь же', async ({
+  page,
+}) => {
+  await openEmployerCard(page, 'https://jobs.smartrecruiters.com/endava/744000169283909');
+  await expect(page.getByText('Открыть на сайте работодателя')).toHaveCount(0);
+  await page
+    .locator('.btn.is-primary', { hasText: /^Откликнуться$/u })
+    .locator('visible=true')
+    .first()
+    .click();
+  await expect(page.locator('[data-b640-node="o02"]')).toBeVisible({ timeout: 20_000 });
+  expect(page.context().pages()).toHaveLength(1);
 });
