@@ -135,6 +135,7 @@ const DUTY_OF_ANSWER: Partial<Record<FormAnswerKey, string>> = { arbitration: 'a
 /** B1012: вопрос, на который кандидат отвечает один раз в «Настроить». */
 function savedOf(field: AtsField, answers: FormAnswers, scope: MandateScope): Pick<AtsField, 'saved' | 'waitsFor'> {
   const { label, required } = field;
+  if (field.unread) return {};
   // Ссылка у галочки или вопроса может обязывать к тому, о чём сохранённый ответ не спрашивал.
   const keys = savedAnswerKeys(label, scope) ?? [];
   const isCovered = (duty: string) => keys.some((key) => duty.toLowerCase().startsWith(DUTY_OF_ANSWER[key] ?? ' '));

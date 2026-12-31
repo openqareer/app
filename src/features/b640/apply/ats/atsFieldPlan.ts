@@ -101,7 +101,7 @@ const PLAIN_YES = /^(?:yes|i agree|i accept|i consent|i certify|i confirm|i ackn
 /** B1012: чем подтверждается поручённая галочка; `null` — поле не из поручения или решает кандидат. */
 export function mandatedValue(field: AtsField): string | null {
   const { mandated, saved, kind } = field;
-  if (!field.required || (!mandated && !saved)) return null;
+  if (field.unread || !field.required || (!mandated && !saved)) return null;
   const isNo = !mandated && saved === 'no';
   if (kind === 'checkbox') return isNo ? null : 'true';
   const pattern = isNo ? PLAIN_NO : PLAIN_YES;

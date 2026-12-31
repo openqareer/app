@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
-import { isOwnProcessing } from '../../src/features/b640/apply/ats/atsFieldPlan';
+import { isOwnProcessing, mandatedValue } from '../../src/features/b640/apply/ats/atsFieldPlan';
 import { formOf } from '../../src/features/b640/apply/ats/atsRun';
 import type { FormAnswers } from '../../shared/formAnswers';
 import type { AtsField, AtsFormReport } from '../../src/features/b640/apply/ats/atsFormTypes';
@@ -167,5 +167,15 @@ describe('B1012: согласие не шире своей подписи', () =
     expect(agree?.mandated).toBeUndefined();
     expect(agree?.isPolicyMandated).toBeUndefined();
     expect(isOwnProcessing(agree!)).toBe(false);
+  });
+
+  it('галочку с непоказанным текстом не ставит и сохранённый ответ', () => {
+    const [agree] = fieldsOf(`<div test-id="manual-application-dayforce-jobs"><h1>Candidate Info</h1></div>
+      <div role="dialog"><div><p>Arbitration applies to every dispute.</p></div>
+      <div><label><input type="checkbox" name="agree" test-id="client-privacy-policy-modal-agree-checkbox"> I agree to comply with the company's policies</label></div></div>`, 'Acme', { companyRules: true });
+    expect(agree?.unread).toBe(true);
+    expect(agree?.saved).toBeUndefined();
+    expect(mandatedValue(agree!)).toBeNull();
+    expect(mandatedValue({ ...agree!, saved: 'yes' })).toBeNull();
   });
 });
