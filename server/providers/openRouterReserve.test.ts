@@ -35,8 +35,15 @@ function setup() {
       OPENQAREER_BULK_LLM_REQUEST_USD: '0.06',
     },
   });
-  const ask = (task: string) =>
-    runtime.client!.complete({ runId: 'run', task, dataClass: 'public', prefix: 'p', input: 'v' });
+  const ask = (task: string, forCandidate = false) =>
+    runtime.client!.complete({
+      runId: 'run',
+      task,
+      dataClass: 'public',
+      prefix: 'p',
+      input: 'v',
+      forCandidate,
+    });
   const balance = (usd: number) => recordBalance(runtime.ledger.db, usd, new Date().toISOString());
   return { runtime, transport, events, ask, balance };
 }
@@ -68,6 +75,13 @@ describe('the last dollars of the balance are kept for candidates', () => {
     balance(0.4);
     await expect(ask(task)).resolves.toMatchObject({ content: '{}' });
     expect(transport).toHaveBeenCalledTimes(1);
+    runtime.close();
+  });
+
+  it('a card the candidate opened himself is answered below it', async () => {
+    const { runtime, ask, balance } = setup();
+    balance(0.4);
+    await expect(ask('vacancy-fit', true)).resolves.toBeDefined();
     runtime.close();
   });
 

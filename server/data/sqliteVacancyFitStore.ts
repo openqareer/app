@@ -40,6 +40,7 @@ const LATE_COLUMNS = [
   ['defers', 'INTEGER NOT NULL DEFAULT 0'],
   ['last_error', 'TEXT'],
   ['requeue_revision', 'INTEGER'],
+  ['opened_at', 'TEXT'],
 ] as const;
 /** Which model answered: outside the sealed result, so it never reaches the candidate's screen. */
 const LATE_CACHE_COLUMNS = [['answered_by', 'TEXT'], ['fallback_recount_at', 'TEXT']] as const;
@@ -432,6 +433,19 @@ export class SqliteVacancyFitStore {
   }
 
   /**
+   * The candidate opened this card: its count goes on while background work waits for the balance
+   * kept for candidates, so a pause put on the row in the meantime is lifted; the pause between
+   * attempts stays. A card polls its count, so a marked or finished row costs one read.
+   */
+  markOpened(input: VacancyFitInput, now = new Date().toISOString()): void {
+    const key = this.cacheKey(input);
+    const waits = this.database.prepare("SELECT 1 FROM vacancy_fit_queue WHERE cache_key=? AND opened_at IS NULL AND status IN ('pending','leased')").get(key);
+    if (!waits) return;
+    this.database.prepare(`UPDATE vacancy_fit_queue SET opened_at=?,lease_until=CASE WHEN status='pending' AND attempts=0 THEN NULL ELSE lease_until END
+      WHERE cache_key=? AND status IN ('pending','leased')`).run(now, key);
+  }
+
+  /**
    * B757: a request over the per-call ceiling is the same request next time, so it is not revived.
    * B999: the list and the sweep ask for every failed pair on every read, so the row keeps its
    * attempts and waits — an hour, then six, then a day — and after `FIT_MAX_ATTEMPTS` stays failed
@@ -471,7 +485,8 @@ export class SqliteVacancyFitStore {
    * requested first — the page the candidate is looking at now. Ordering by created_at alone let one
    * deferred head job be reclaimed on every step while 1229 others were never taken (prod 21.10).
    */
-  claim(options: { now?: string; leaseMs?: number } = {}): VacancyFitJob | undefined {
+  /** `openedOnly`: only cards a candidate opened himself (`markOpened`). */
+  claim(options: { now?: string; leaseMs?: number; openedOnly?: boolean } = {}): VacancyFitJob | undefined {
     const now = options.now ?? new Date().toISOString();
     const leaseMs = options.leaseMs ?? 60_000;
     if (!Number.isFinite(Date.parse(now)) || !Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error('invalid vacancy fit lease');
@@ -479,7 +494,7 @@ export class SqliteVacancyFitStore {
     for (let rekeyed = 0; rekeyed <= MAX_REKEYS_PER_CLAIM; rekeyed += 1) {
       const token = randomUUID();
       const row = this.database.prepare(`UPDATE vacancy_fit_queue SET status='leased',lease_token=?,lease_until=?,attempts=attempts+1,updated_at=?
-        WHERE cache_key=(SELECT cache_key FROM vacancy_fit_queue WHERE (status='pending' AND (lease_until IS NULL OR lease_until<=?)) OR (status='leased' AND lease_until<=?) ORDER BY (defers>0 OR attempts>0),COALESCE(requested_at,created_at) DESC,cache_key LIMIT 1)
+        WHERE cache_key=(SELECT cache_key FROM vacancy_fit_queue WHERE ((status='pending' AND (lease_until IS NULL OR lease_until<=?)) OR (status='leased' AND lease_until<=?))${options.openedOnly ? ' AND opened_at IS NOT NULL' : ''} ORDER BY (defers>0 OR attempts>0),COALESCE(requested_at,created_at) DESC,cache_key LIMIT 1)
         RETURNING cache_key,input_cipher,lease_token,lease_until,attempts`).get(token, leaseUntil, now, now, now) as JobRow | undefined;
       if (!row) return undefined;
       let input: VacancyFitInput;
