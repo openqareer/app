@@ -97,6 +97,9 @@ describe('B1012: сверка письма с профилем', () => {
     expect(said('Подчиняются 6 руководителей')).toBe('missing');
     expect(said('Подчиняются руководители цехов')).toBe('true');
     expect(said('Reported to the finance director')).toBe('true');
+    expect(said('I am the Finance Director')).toBe('missing');
+    expect(said('I work as CFO')).toBe('missing');
+    expect(said('I work as Deputy CFO')).toBe('true');
   });
 
   it('число профиля словами проходит', () => {

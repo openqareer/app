@@ -244,12 +244,19 @@ const DEPUTY = /(?<!\p{L})(?:зам\.|(?:заместител\p{L}*|помощн
 const CHIEF =
   /(?<!\p{L})(?:(директор)(?:ом)?|(руководител)(?:ь|ем)|(начальник)(?:ом)?|(?<!(?:to|with|for|of) (?:(?:the|a|our) )?(?:\p{L}+ )?)(director|head|chief|cfo|cio|cto|coo|cmo|manager))(?!\p{L})/iu;
 
+/** Равные должности на двух языках: письмо бывает английским при русском профиле. */
+const SAME_RANK: readonly (readonly string[])[] = [
+  ['директор', 'director', 'chief', 'cfo', 'cio', 'cto', 'coo', 'cmo'],
+  ['руководител', 'начальник', 'head', 'chief', 'manager'],
+];
+
 /** «Заместитель директора» не подтверждает «директора». */
 function isRankBacked(text: string, source: string): boolean {
   const role = DEPUTY.test(text) ? undefined : CHIEF.exec(text)?.slice(1).find(Boolean);
   if (!role) return true;
   const titles = source.split('\n').flatMap((line) => (line.startsWith('## ') ? [plain(line.split(/ [|·] /u)[0] ?? '')] : []));
-  const same = titles.filter((title) => title.includes(role.toLocaleLowerCase()));
+  const ranks = SAME_RANK.filter((group) => group.includes(role.toLocaleLowerCase())).flat();
+  const same = titles.filter((title) => ranks.some((rank) => title.includes(rank)));
   return same.length === 0 || same.some((title) => !DEPUTY.test(title));
 }
 
