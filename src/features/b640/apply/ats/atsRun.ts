@@ -71,6 +71,8 @@ export interface AtsForm {
   readonly isLetterPlaced?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
   readonly recorded: readonly string[];
+  /** Согласия, уже лежащие в журнале: поле, оставшееся после «Далее», второй раз не пишется. */
+  readonly consented?: readonly string[];
 }
 
 export const allFields = (form: AtsForm): readonly AtsField[] => [...form.passed, ...form.page];
@@ -223,6 +225,7 @@ export function formOf(
     ...(before?.isLetterless ? { isLetterless: true as const } : {}),
     ...(before?.isLetterPlaced ? { isLetterPlaced: true as const } : {}),
     recorded: before?.recorded ?? [],
+    ...(before?.consented ? { consented: before.consented } : {}),
   };
   const fitted = { ...form, page: fitOptions(page, form.passed) };
   const beyond = beyondForm(allFields(fitted));
@@ -479,9 +482,19 @@ function letterFilePlace({ page, passed }: AtsForm): AtsField | undefined {
   return page.find((field) => isCoverLetterFile(field) && (field.required || !isGiven));
 }
 
+const consentMark = ({ key, text, link }: AtsConsentRecord): string =>
+  JSON.stringify([key, text, link]);
+
 const pageFilled = (form: AtsForm, plan: AtsPlan, values: Filled['values']): Page => ({
   kind: 'filled',
-  form: { ...form, ...placed(form, plan), consents: [...form.consents, ...plan.consents] },
+  form: {
+    ...form,
+    ...placed(form, plan),
+    consents: [
+      ...form.consents,
+      ...plan.consents.filter((consent) => !form.consented?.includes(consentMark(consent))),
+    ],
+  },
   values,
 });
 
@@ -684,7 +697,8 @@ export async function runAtsForm(
       }
       const ids = await recordConsents(consentContext(input), form.consents, deps);
       if (!ids) return stopped(deps, form, { kind: 'failed' });
-      form = { ...form, consents: [], recorded: [...form.recorded, ...ids] };
+      const consented = [...(form.consented ?? []), ...form.consents.map(consentMark)];
+      form = { ...form, consents: [], recorded: [...form.recorded, ...ids], consented };
       const next = await turnPage(input, deps, form, page.values);
       if ('kind' in next) return stopped(deps, form, next);
       const read = (key: string, query: string) =>

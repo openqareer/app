@@ -273,6 +273,26 @@ describe('отклик формой работодателя', () => {
     expect(desktop.submitAtsForm.mock.calls[0]![1]).toMatchObject({ 'id:why': 'Продукт' });
   });
 
+  it.each([
+    ['та же галочка записывается один раз', gdpr.label, 1],
+    [
+      'галочка с другими словами — новое согласие',
+      `${gdpr.label} in accordance with the Privacy Policy`,
+      2,
+    ],
+  ])('B1012: после «Далее» согласие осталось на странице: %s', async (_, label, records) => {
+    const first = formOf(report([name, resume, gdpr], 'next'), HOST, 'Acme') as AtsForm;
+    desktop.nextAtsStep.mockResolvedValue({
+      state: 'moved',
+      reason: null,
+      invalidKeys: [],
+      form: report([{ ...gdpr, label }, why]),
+    });
+    expect((await run(first, { letter: '' })).kind).toBe('sent');
+    expect(journal.record).toHaveBeenCalledTimes(records);
+    expect(desktop.submitAtsForm.mock.calls[0]![2].consentIds).toHaveLength(records);
+  });
+
   describe('B922: письмо файлом', () => {
     const letter = field('id:cover_letter', 'Cover Letter', { kind: 'file', required: false });
     const letterFile = { name: 'М Cover Letter.pdf', type: 'application/pdf', base64: 'AA==' };
