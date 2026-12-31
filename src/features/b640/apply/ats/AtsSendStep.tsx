@@ -370,6 +370,30 @@ function LetterPart({
   );
 }
 
+/** Резюме «готово», пока не видно, что форме его некуда приложить. */
+function ResumePart({
+  props: { apply, hasResume, onStep },
+  done,
+}: {
+  readonly props: AtsSendStepProps;
+  readonly done: boolean;
+}) {
+  const { host, resumePlace } = apply;
+  return (
+    <>
+      <Part title={t('Резюме')} ready={hasResume && resumePlace !== 'none'} onOpen={() => onStep('resume')} />
+      {resumePlace === 'none' && !done ? (
+        <li className="row">
+          <StatusLine
+            state="err"
+            text={t('На {host} нет поля для резюме, отклик уйдёт без него', { host })}
+          />
+        </li>
+      ) : null}
+    </>
+  );
+}
+
 /** Шаг «Отправка» в приложении: форма сайта работодателя уходит одним нажатием (B787). */
 export function AtsSendStep(props: AtsSendStepProps) {
   const { apply, onStep, answered } = props;
@@ -391,7 +415,7 @@ export function AtsSendStep(props: AtsSendStepProps) {
           </div>
         </li>
         <LetterPart props={props} done={done} />
-        <Part title={t('Резюме')} ready={props.hasResume} onOpen={() => onStep('resume')} />
+        <ResumePart props={props} done={done} />
         {answered > 0 ? (
           <Part
             title={formAnswersTitle(answered)}

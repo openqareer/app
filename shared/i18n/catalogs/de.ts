@@ -766,6 +766,7 @@
 "Такой записи нет.":["Diesen Eintrag gibt es nicht."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["An dieser Bewerbung hängt ein anderer Lebenslauf. Öffnen Sie den Schritt „Lebenslauf“ erneut."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["Die Datei konnte nicht erstellt werden. Versuchen Sie es erneut."],\
+"Профиль изменился, проверьте новое резюме":["Ihr Profil hat sich geändert, prüfen Sie den neuen Lebenslauf"],\
 "Сначала одобрите резюме":["Geben Sie zuerst den Lebenslauf frei"],\
 "Данные аккаунта изменились. Запросите новый код.":["Ihre Kontodaten haben sich geändert. Fordern Sie einen neuen Code an."],\
 "Код не подошёл.":["Dieser Code hat nicht funktioniert."],\
@@ -2759,7 +2760,6 @@
 "Одобрить резюме":["Lebenslauf freigeben"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Angaben prüfen"],\
-"Профиль изменился, проверьте новое резюме":["Ihr Profil hat sich geändert, prüfen Sie den neuen Lebenslauf"],\
 "Резюме не из чего собрать":["Es gibt nichts, woraus sich ein Lebenslauf erstellen ließe"],\
 "Резюме не одобрилось. Повторите.":["Der Lebenslauf konnte nicht freigegeben werden. Versuchen Sie es erneut."],\
 "Резюме одобрено":["Lebenslauf freigegeben"],\
@@ -2819,6 +2819,7 @@
 "Ждём ответа {host} · {time}":["Warten auf ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Formular wird geladen…"],\
 "На {host} нет поля для письма, отклик уйдёт без него":[["host"]," hat kein Feld für ein Anschreiben, Ihre Bewerbung geht ohne Anschreiben raus"],\
+"На {host} нет поля для резюме, отклик уйдёт без него":[["host"]," hat kein Feld für den Lebenslauf, Ihre Bewerbung geht ohne Lebenslauf raus"],\
 "На почту пришёл код":["Wir brauchen den Code aus Ihrer E-Mail"],\
 "Ответы":["Antworten"],\
 "Ответы · {count}":["Antworten · ",["count"]],\

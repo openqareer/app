@@ -3076,6 +3076,10 @@ msgid "Не удалось собрать файл. Попробуйте ещё 
 msgstr "Impossible de créer le fichier. Réessayez."
 
 #. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Votre profil a changé, vérifiez le nouveau CV"
+
+#. js-lingui-explicit-id
 msgid "Сначала одобрите резюме"
 msgstr "Validez d’abord le CV"
 
@@ -11048,10 +11052,6 @@ msgid "Проверить факты"
 msgstr "Voir les détails"
 
 #. js-lingui-explicit-id
-msgid "Профиль изменился, проверьте новое резюме"
-msgstr "Votre profil a changé, vérifiez le nouveau CV"
-
-#. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
 msgstr "Il n’y a rien à partir de quoi créer un CV"
 
@@ -11286,6 +11286,10 @@ msgstr "Chargement du formulaire…"
 #. js-lingui-explicit-id
 msgid "На {host} нет поля для письма, отклик уйдёт без него"
 msgstr "{host} n’a pas de champ pour la lettre, votre candidature partira sans elle"
+
+#. js-lingui-explicit-id
+msgid "На {host} нет поля для резюме, отклик уйдёт без него"
+msgstr "{host} n’a pas de champ pour le CV, votre candidature partira sans lui"
 
 #. js-lingui-explicit-id
 msgid "На почту пришёл код"

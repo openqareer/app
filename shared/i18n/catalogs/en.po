@@ -3076,6 +3076,10 @@ msgid "Не удалось собрать файл. Попробуйте ещё 
 msgstr "Couldn’t create the file. Try again."
 
 #. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Your profile changed, check the new resume"
+
+#. js-lingui-explicit-id
 msgid "Сначала одобрите резюме"
 msgstr "Approve the resume first"
 
@@ -11048,10 +11052,6 @@ msgid "Проверить факты"
 msgstr "Review details"
 
 #. js-lingui-explicit-id
-msgid "Профиль изменился, проверьте новое резюме"
-msgstr "Your profile changed, check the new resume"
-
-#. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
 msgstr "There’s nothing to build a resume from"
 
@@ -11286,6 +11286,10 @@ msgstr "Loading the form…"
 #. js-lingui-explicit-id
 msgid "На {host} нет поля для письма, отклик уйдёт без него"
 msgstr "{host} has no field for a letter, your application will go without it"
+
+#. js-lingui-explicit-id
+msgid "На {host} нет поля для резюме, отклик уйдёт без него"
+msgstr "{host} has no field for a resume, your application will go without it"
 
 #. js-lingui-explicit-id
 msgid "На почту пришёл код"

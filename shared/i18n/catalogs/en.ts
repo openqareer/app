@@ -766,6 +766,7 @@
 "Такой записи нет.":["We couldn’t find this record."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["This application has a different resume attached. Open the “Resume” step again."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["Couldn’t create the file. Try again."],\
+"Профиль изменился, проверьте новое резюме":["Your profile changed, check the new resume"],\
 "Сначала одобрите резюме":["Approve the resume first"],\
 "Данные аккаунта изменились. Запросите новый код.":["Your account details changed. Request a new code."],\
 "Код не подошёл.":["That code didn’t work."],\
@@ -2759,7 +2760,6 @@
 "Одобрить резюме":["Approve resume"],\
 "Пояснение":["Details"],\
 "Проверить факты":["Review details"],\
-"Профиль изменился, проверьте новое резюме":["Your profile changed, check the new resume"],\
 "Резюме не из чего собрать":["There’s nothing to build a resume from"],\
 "Резюме не одобрилось. Повторите.":["We couldn’t approve the resume. Try again."],\
 "Резюме одобрено":["Resume approved"],\
@@ -2819,6 +2819,7 @@
 "Ждём ответа {host} · {time}":["Waiting for ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Loading the form…"],\
 "На {host} нет поля для письма, отклик уйдёт без него":[["host"]," has no field for a letter, your application will go without it"],\
+"На {host} нет поля для резюме, отклик уйдёт без него":[["host"]," has no field for a resume, your application will go without it"],\
 "На почту пришёл код":["We need the code from your email"],\
 "Ответы":["Answers"],\
 "Ответы · {count}":["Answers · ",["count"]],\

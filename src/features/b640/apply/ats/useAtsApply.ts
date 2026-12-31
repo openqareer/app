@@ -11,7 +11,7 @@ import {
   releaseAtsAttempt,
   showAtsForm,
 } from './atsDesktop';
-import { takesLetter } from './atsFieldPlan';
+import { isResumeFile, takesLetter } from './atsFieldPlan';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
 import { allFields, isOffTarget, isSiteUnopened, type AtsManual, type AtsRunResult } from './atsRun';
 import {
@@ -78,11 +78,20 @@ function letterPlaceOf(session: AtsSession | null): LetterPlace {
   return form.step === 'submit' || form.isLetterless ? 'none' : 'unknown';
 }
 
+/** Есть ли в форме место для резюме: Teamtailor дорисовывает поле файла позже. */
+function resumePlaceOf(session: AtsSession | null): LetterPlace {
+  if (!session) return 'unknown';
+  const { form } = session;
+  if (allFields(form).some(isResumeFile)) return 'found';
+  return form.step === 'submit' && form.adapter !== 'teamtailor' ? 'none' : 'unknown';
+}
+
 export interface AtsApplyControls {
   readonly rejected: Rejected;
   readonly state: AtsApplyState;
   readonly host: string;
   readonly letterPlace: LetterPlace;
+  readonly resumePlace: LetterPlace;
   /** Вопросы, на которые кандидат ещё не ответил. */
   readonly missing: number;
   /** Вопросы формы и то, что в них встанет. */
@@ -378,13 +387,14 @@ function useFormView(
   session: AtsSession | null,
   draft: AnswerDraft,
   addressHost: string,
-): Pick<AtsApplyControls, 'host' | 'letterPlace' | 'missing' | 'items'> {
+): Pick<AtsApplyControls, 'host' | 'letterPlace' | 'resumePlace' | 'missing' | 'items'> {
   const host = session?.form.host ?? addressHost;
   return useMemo(() => {
     const fields = session ? allFields(session.form) : [];
     return {
       host,
       letterPlace: letterPlaceOf(session),
+      resumePlace: resumePlaceOf(session),
       missing: missingAnswers(fields, draft),
       items: sentItems(fields, draft, host),
     };

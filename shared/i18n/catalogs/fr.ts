@@ -766,6 +766,7 @@
 "Такой записи нет.":["Cet enregistrement est introuvable."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Un autre CV est joint à cette candidature. Rouvrez l’étape « CV »."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["Impossible de créer le fichier. Réessayez."],\
+"Профиль изменился, проверьте новое резюме":["Votre profil a changé, vérifiez le nouveau CV"],\
 "Сначала одобрите резюме":["Validez d’abord le CV"],\
 "Данные аккаунта изменились. Запросите новый код.":["Les données de votre compte ont changé. Demandez un nouveau code."],\
 "Код не подошёл.":["Ce code n’a pas fonctionné."],\
@@ -2759,7 +2760,6 @@
 "Одобрить резюме":["Valider le CV"],\
 "Пояснение":["Détails"],\
 "Проверить факты":["Voir les détails"],\
-"Профиль изменился, проверьте новое резюме":["Votre profil a changé, vérifiez le nouveau CV"],\
 "Резюме не из чего собрать":["Il n’y a rien à partir de quoi créer un CV"],\
 "Резюме не одобрилось. Повторите.":["Impossible de valider le CV. Réessayez."],\
 "Резюме одобрено":["CV validé"],\
@@ -2819,6 +2819,7 @@
 "Ждём ответа {host} · {time}":["En attente de ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Chargement du formulaire…"],\
 "На {host} нет поля для письма, отклик уйдёт без него":[["host"]," n’a pas de champ pour la lettre, votre candidature partira sans elle"],\
+"На {host} нет поля для резюме, отклик уйдёт без него":[["host"]," n’a pas de champ pour le CV, votre candidature partira sans lui"],\
 "На почту пришёл код":["Nous avons besoin du code reçu par e-mail"],\
 "Ответы":["Réponses"],\
 "Ответы · {count}":["Réponses · ",["count"]],\

@@ -3076,6 +3076,10 @@ msgid "Не удалось собрать файл. Попробуйте ещё 
 msgstr "Die Datei konnte nicht erstellt werden. Versuchen Sie es erneut."
 
 #. js-lingui-explicit-id
+msgid "Профиль изменился, проверьте новое резюме"
+msgstr "Ihr Profil hat sich geändert, prüfen Sie den neuen Lebenslauf"
+
+#. js-lingui-explicit-id
 msgid "Сначала одобрите резюме"
 msgstr "Geben Sie zuerst den Lebenslauf frei"
 
@@ -11048,10 +11052,6 @@ msgid "Проверить факты"
 msgstr "Angaben prüfen"
 
 #. js-lingui-explicit-id
-msgid "Профиль изменился, проверьте новое резюме"
-msgstr "Ihr Profil hat sich geändert, prüfen Sie den neuen Lebenslauf"
-
-#. js-lingui-explicit-id
 msgid "Резюме не из чего собрать"
 msgstr "Es gibt nichts, woraus sich ein Lebenslauf erstellen ließe"
 
@@ -11286,6 +11286,10 @@ msgstr "Formular wird geladen…"
 #. js-lingui-explicit-id
 msgid "На {host} нет поля для письма, отклик уйдёт без него"
 msgstr "{host} hat kein Feld für ein Anschreiben, Ihre Bewerbung geht ohne Anschreiben raus"
+
+#. js-lingui-explicit-id
+msgid "На {host} нет поля для резюме, отклик уйдёт без него"
+msgstr "{host} hat kein Feld für den Lebenslauf, Ihre Bewerbung geht ohne Lebenslauf raus"
 
 #. js-lingui-explicit-id
 msgid "На почту пришёл код"

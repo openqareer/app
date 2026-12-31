@@ -526,6 +526,20 @@ describe('«Отправка» формы работодателя', () => {
       expect(desktop.submitAtsForm).not.toHaveBeenCalled();
     });
 
+    it('поля для резюме нет (Breezy прячет его): об этом сказано, «готово» нет', async () => {
+      const resume = () =>
+        [...document.querySelectorAll('.ap-parts > li')].find((row) => row.textContent?.includes('Резюме'));
+      const NO_RESUME = `На ${HOST} нет поля для резюме, отклик уйдёт без него`;
+      await open();
+      expect(resume()?.textContent).not.toContain('готово');
+      expect(text()).toContain(NO_RESUME);
+      view?.unmount();
+      opened([name, { ...name, key: 'id:cv', label: 'Resume', kind: 'file' }]);
+      await open();
+      expect(resume()?.textContent).toContain('готово');
+      expect(text()).not.toContain('нет поля для резюме');
+    });
+
     it('впереди ещё страницы: о письме пока ничего не обещаем', async () => {
       opened([name], 'next');
       await open();

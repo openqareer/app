@@ -766,6 +766,7 @@
 "Такой записи нет.":["No pudimos encontrar este registro."],\
 "К отклику приложено другое резюме. Откройте шаг «Резюме» ещё раз.":["Esta candidatura tiene adjunto otro currículum. Abre de nuevo el paso «Currículum»."],\
 "Не удалось собрать файл. Попробуйте ещё раз.":["No se pudo crear el archivo. Inténtalo de nuevo."],\
+"Профиль изменился, проверьте новое резюме":["Tu perfil ha cambiado, revisa el nuevo currículum"],\
 "Сначала одобрите резюме":["Aprueba primero el currículum"],\
 "Данные аккаунта изменились. Запросите новый код.":["Los datos de tu cuenta han cambiado. Solicita un código nuevo."],\
 "Код не подошёл.":["Ese código no funcionó."],\
@@ -2759,7 +2760,6 @@
 "Одобрить резюме":["Aprobar currículum"],\
 "Пояснение":["Detalles"],\
 "Проверить факты":["Revisar los datos"],\
-"Профиль изменился, проверьте новое резюме":["Tu perfil ha cambiado, revisa el nuevo currículum"],\
 "Резюме не из чего собрать":["No hay de dónde crear un currículum"],\
 "Резюме не одобрилось. Повторите.":["No pudimos aprobar el currículum. Inténtalo de nuevo."],\
 "Резюме одобрено":["Currículum aprobado"],\
@@ -2819,6 +2819,7 @@
 "Ждём ответа {host} · {time}":["Esperando a ",["host"]," · ",["time"]],\
 "Загружаем анкету…":["Cargando el formulario…"],\
 "На {host} нет поля для письма, отклик уйдёт без него":[["host"]," no tiene campo para la carta, tu candidatura se enviará sin ella"],\
+"На {host} нет поля для резюме, отклик уйдёт без него":[["host"]," no tiene campo para el currículum, tu candidatura se enviará sin él"],\
 "На почту пришёл код":["Necesitamos el código de tu correo"],\
 "Ответы":["Respuestas"],\
 "Ответы · {count}":["Respuestas · ",["count"]],\
