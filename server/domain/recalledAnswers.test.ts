@@ -95,6 +95,17 @@ describe('ответы на ту же формулировку с другой �
     expect(recalledAnswers([text('b', question)], earlier, [])).toEqual([]);
   });
 
+  it('разрешение на SMS спрашивается один раз; согласие в той же подписи не переносится', () => {
+    const label = 'We may use SMS during the hiring process. Do you give us permission to text you? (required)';
+    const earlier = [form(choice('a', label, ['Yes', 'No']), 'No')];
+    expect(recalledAnswers([choice('b', label, ['Yes', 'No'])], earlier, [])).toEqual([
+      { questionId: 'b', text: 'No' },
+    ]);
+    expect(recalledAnswers([choice('b', label, ['Yes', 'No'])], [], [])).toEqual([]);
+    const consent = 'I consent and give permission to text you';
+    expect(recalledAnswers([text('b', consent)], [form(text('a', consent), 'Yes')], [])).toEqual([]);
+  });
+
   it('не переносит, когда формулировка в форме повторяется', () => {
     const twice = [text('a', 'Notice period'), text('c', 'Notice period')];
     const earlier = [form(text('z', 'Notice period'), '2 weeks')];

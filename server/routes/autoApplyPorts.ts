@@ -18,6 +18,7 @@ import type {
 } from '../candidate/sqliteCandidateAutomationRepository';
 import { SqliteHhRaiseRepository } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
+import { SqliteManualApplyRepository } from '../candidate/sqliteManualApplyRepository';
 import { SqliteLetterTextRepository } from '../candidate/sqliteLetterTextRepository';
 import { SqliteResumeEditChoicesRepository } from '../candidate/sqliteResumeEditChoicesRepository';
 import { resolvePoolVacancyCluster, resolveRecordCluster } from '../vacancies/poolVacancyCluster';
@@ -96,6 +97,8 @@ export interface AutoApplyStores {
   readonly raise: SqliteHhRaiseRepository;
   readonly resumeEdits: SqliteResumeEditChoicesRepository;
   readonly letterTexts: SqliteLetterTextRepository;
+  /** Очередь откликов, которые кандидат отправляет сам. */
+  readonly manual: SqliteManualApplyRepository;
 }
 
 export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): AutoApplyStores {
@@ -106,6 +109,7 @@ export function openAutoApplyStores(app: FastifyInstance, deps: RouteDeps): Auto
     raise: new SqliteHhRaiseRepository(options),
     resumeEdits: new SqliteResumeEditChoicesRepository(database, deps.config.dataEncryptionKey),
     letterTexts: new SqliteLetterTextRepository(database, deps.config.dataEncryptionKey),
+    manual: new SqliteManualApplyRepository(database, deps.config.dataEncryptionKey),
   };
   app.addHook('onClose', async () => {
     stores.hh.close();

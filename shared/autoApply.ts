@@ -151,6 +151,12 @@ export const AUTO_APPLY_FOR_CANDIDATE: ReadonlySet<string> = new Set([
   'form_rejected',
 ]);
 
+/**
+ * B922: перед отправкой сайт просит проверку или сам ждёт нажатия человека. Проверку проходит кандидат:
+ * из автооткликов выходит только этот отклик и встаёт в его очередь.
+ */
+export const SITE_CHECK = 'form_captcha';
+
 /** B979: сайт работодателя не открылся: отказ, обрыв или таймаут. О вакансии это ничего не говорит. */
 export const SITE_NOT_OPENED = 'site_not_opened';
 

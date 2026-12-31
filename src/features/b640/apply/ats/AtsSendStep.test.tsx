@@ -82,6 +82,7 @@ const approved = {
 } as const;
 const onSent = vi.fn();
 const onManual = vi.fn();
+const onCheck = vi.fn();
 const onAsk = vi.fn();
 const onClosed = vi.fn();
 let draft: Record<string, string> = {};
@@ -98,6 +99,7 @@ function Screen() {
     onSent,
     onAsk,
     onManual,
+    onCheck,
     onClosed,
   });
   return (
@@ -702,5 +704,29 @@ describe('«Отправка» формы работодателя', () => {
     const row = document.querySelector('details .cb-item')!;
     expect(row.textContent).toBe('Full nameМарина');
     expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+  });
+
+  it('проверка до нажатия: заполненное окно остаётся, отклик ждёт в очереди и отправляется кандидатом', async () => {
+    const unpressed = { ...receipt, outcome: 'captcha' as const, pressedAtMs: null };
+    desktop.submitAtsForm.mockResolvedValue(unpressed);
+    desktop.readAtsOutcome.mockResolvedValue(unpressed);
+    await open();
+    await send();
+    expect(text()).toContain('Пройдите проверку');
+    expect(desktop.showAtsForm).toHaveBeenCalledWith('v1');
+    expect(onCheck).toHaveBeenCalledWith(HOST);
+    expect(onManual).not.toHaveBeenCalled();
+    expect(autoApply.settleByHand).not.toHaveBeenCalledWith('v1', false);
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('проверка до нажатия, а окна уже нет: отклик не ушёл и стоит в очереди', async () => {
+    desktop.submitAtsForm.mockResolvedValue({ ...receipt, outcome: 'captcha', pressedAtMs: null });
+    await open();
+    await send();
+    expect(onManual).toHaveBeenCalledWith('captcha', HOST);
+    expect(onCheck).not.toHaveBeenCalled();
+    expect(autoApply.settleByHand).toHaveBeenCalledWith('v1', false);
+    expect(desktop.showAtsForm).not.toHaveBeenCalled();
   });
 });
