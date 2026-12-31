@@ -22,6 +22,7 @@ export interface WorkerEnv {
 }
 
 const PATH = '/api/v1/integrations/candidate-mail';
+const NOT_FOUND = 'Address not found';
 const SERVER_TIMEOUT_MS = 10_000;
 /** Перезапуск сервера короче этих пауз: отправителю повторять не придётся. Ожидание не тратит процессор. */
 const RETRY_PAUSES_MS = [2_000, 5_000] as const;
@@ -88,7 +89,7 @@ async function deliver(env: WorkerEnv, request: RequestInit): Promise<Result> {
 
 async function asBefore(message: IncomingMessage, env: WorkerEnv): Promise<void> {
   if (!env.PREVIOUS_FORWARD_TO) throw new Error('previous_route_not_set');
-  if (env.PREVIOUS_FORWARD_TO === 'reject') message.setReject('Address not found');
+  if (env.PREVIOUS_FORWARD_TO === 'reject') message.setReject(NOT_FOUND);
   else await message.forward(env.PREVIOUS_FORWARD_TO);
 }
 
@@ -96,8 +97,11 @@ async function takeLetter(message: IncomingMessage, env: WorkerEnv): Promise<voi
   if (!isCandidateAddress(message.to)) return asBefore(message, env);
   if (message.rawSize > LETTER_MAX_BYTES) return message.setReject('Message is too large');
   const result = await deliver(env, await signedRequest(env, message));
-  if (result === 'unknown') return asBefore(message, env);
-  if (result === 'closed') message.setReject('Address does not accept mail');
+  if (result === 'unknown' || result === 'closed') {
+    console.warn('candidate-mail-not-taken', result);
+    // Отправитель узнаёт, что письмо не дошло, а закрытый адрес от несуществующего не отличит.
+    return result === 'closed' ? message.setReject(NOT_FOUND) : asBefore(message, env);
+  }
   // Предел на сутки: отправитель повторит позже.
   if (result === 'overflow') throw new Error('mailbox_busy');
 }

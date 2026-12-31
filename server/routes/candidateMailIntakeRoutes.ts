@@ -11,6 +11,7 @@ const LATE_MS = 15_000;
 /** Письмо живёт в памяти в нескольких копиях, поэтому предел общий на процесс; лишние приёмник повторит сам. */
 const BODIES_MAX_BYTES = 15 * 1_024 * 1_024;
 const ALERT_REPEAT_MS = 6 * 60 * 60_000;
+const REFUSED_REPEAT_MS = 60_000;
 const NO_SPACE = 'Письма кандидатам openqareer: на сервере нет места для вложений. Обычные письма сохраняются без вложений, письма для пересылки целиком не принимаются: отправители будут повторять их сами.';
 
 /** Одно сообщение владельцу в шесть часов на процесс. Ответ приёмнику его не ждёт; сбой Telegram `notifyOwner` не бросает. */
@@ -23,19 +24,35 @@ function noSpaceReporter({ config, mail }: MailRouteDeps): (now: Date) => void {
   };
 }
 
+/** Неверный ключ или часы приёмника остановили бы всю почту молча; посторонний при этом не должен залить журнал. */
+function refusalReporter(): (request: FastifyRequest) => void {
+  let reportedAt = -Infinity;
+  let skipped = 0;
+  return (request) => {
+    const now = Date.now();
+    if (now - reportedAt < REFUSED_REPEAT_MS) {
+      skipped += 1;
+      return;
+    }
+    request.log.error({ skipped }, 'candidate-mail-refused');
+    reportedAt = now;
+    skipped = 0;
+  };
+}
+
 /** Свой участок маршрутов: только здесь тело читается целиком и только после проверки подписи. */
 export function registerCandidateMailIntake(app: FastifyInstance, deps: MailRouteDeps): void {
   const signed = new WeakMap<FastifyRequest, SignedHeaders>();
   let activeBytes = 0;
   const reportNoSpace = noSpaceReporter(deps);
+  const reportRefusal = refusalReporter();
   void app.register(async (scope) => {
     scope.removeAllContentTypeParsers();
     scope.addContentTypeParser('*', { parseAs: 'buffer' }, (_request, body, done) => done(null, body));
     scope.addHook('onRequest', async (request, reply) => {
       const headers = verifiedHeaders(request.method, request.url, request.headers, deps.mail.config.inboundKeys, Date.now());
       if (!headers || request.headers['content-length'] !== headers['x-oq-length']) {
-        // Неверный ключ или часы приёмника остановили бы всю почту без единой строки в журнале.
-        if (request.headers['x-oq-signature']) request.log.error('candidate-mail-refused');
+        if (request.headers['x-oq-signature']) reportRefusal(request);
         return refuse(reply);
       }
       const bytes = Number(headers['x-oq-length']);

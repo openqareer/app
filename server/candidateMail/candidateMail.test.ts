@@ -70,6 +70,25 @@ describe.each(MAIL_STORES)('письма, хранилище %s', (_name, openSt
       expect([await take(code, 1, known), await take(again, 2, known)]).toEqual(['stored', 'duplicate']);
       expect(await store.claim('c1', claim.id)).toMatchObject({ state: 'found', secret: { kind: 'code', value: '482913' } });
       expect(await take(letter('Your verification code is 482914'), 3, known)).toBe('stored');
+      // Номер письма задаёт отправитель: одного его для повтора мало.
+      const numbered = (text: string) => Buffer.concat([Buffer.from('Message-ID: <1@ats.example>\r\n'), letter(text)]);
+      expect([await take(numbered('first'), 4, known), await take(numbered('second'), 5, known), await take(numbered('second'), 6, known)])
+        .toEqual(['stored', 'stored', 'duplicate']);
+    });
+    it('похоже на код или вход по ссылке: в кабинете закрыто, приложение само ничего не берёт', async () => {
+      const claim = await claimFor();
+      const texts = ['Your Workday code: 482913', 'Continue: https://jobs.nordwind.example/login?token=a1b2c3'];
+      for (const [index, text] of texts.entries()) expect(await take(letter(text), index + 1, known)).toBe('stored');
+      expect(await store.claim('c1', claim.id)).toMatchObject({ state: 'waiting', secret: null });
+      const shown = await store.letters('c1');
+      expect(shown.map(({ kind: letterKind, text }) => [letterKind, text]).sort()).toEqual([
+        ['letter', 'Continue: jobs.nordwind.example'], ['letter', 'Your Workday code: •••'],
+      ]);
+    });
+    it('зарплата и запись на интервью остаются: отписка с параметром token письмо не закрывает', async () => {
+      const text = 'Salary 120000 EUR. Your zip code 94105. Book: https://ats.example/book?token=a1b2c3 Unsubscribe: https://ats.example/u?token=d4e5f6 Site: https://ats.example/login';
+      expect(await take(letter(text), 1, known)).toBe('stored');
+      expect((await store.letters('c1'))[0]).toMatchObject({ kind: 'letter', text });
     });
     it('известный отправитель: код найден; после использования стёрт и письмо не пересылается', async () => {
       const claim = await claimFor();
@@ -161,6 +180,13 @@ describe.each(MAIL_STORES)('письма, хранилище %s', (_name, openSt
       expect(await forward(fetchImpl, 23)).toBe(1);
       expect(bodyOf(fetchImpl).text).toContain('482913');
       expect(keyOf(fetchImpl)).not.toBe(keyOf(noticed));
+    });
+    it('код записан незнакомо: письмо остаётся обычным, но число закрыто', async () => {
+      await claimFor();
+      await take(letter('Your verification code: G-482913. Interview on 12 January 2027 at 14:30'));
+      const [shown] = await store.letters('c1');
+      expect(shown.kind).toBe('letter');
+      expect(shown.text).toContain('G-•••. Interview on 12 January 2027 at 14:30');
     });
     it('отправитель подтверждён, пока уходило уведомление: письмо целиком не теряется', async () => {
       const claim = await claimFor();

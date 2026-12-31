@@ -81,10 +81,11 @@ export async function takeLetter(
   const usage = await store.usage(candidateId, new Date(now.getTime() - DAY_MS), letter.verified);
   if (usage.letters >= STORED_PER_DAY[isRelated || updates.length > 0 ? 'related' : letter.verified ? 'verified' : 'unverified']) return 'overflow';
 
-  const { codes, links } = letter.verification;
+  const { codes, links, mentionsCode, maybeAccess } = letter.verification;
   // Полный ящик хранит начало письма: файл выгрузки остаётся посильным, письмо не теряется.
   const text = usage.textBytes < TEXTS_MAX_BYTES ? letter.text : letter.text.slice(0, SHORT_TEXT);
   const isAccess = codes.length > 0 || links.length > 0;
+  const shown = (value: string) => (isAccess || mentionsCode || maybeAccess ? withoutSecrets(value, letter.verification) : value);
   const forward = forwardMode(letter, usage.letters, isRelated);
   return store.saveLetter(
     {
@@ -97,8 +98,8 @@ export async function takeLetter(
         fromAddress: letter.fromAddress,
         fromName: letter.fromName,
         replyTo: letter.replyTo,
-        subject: isAccess ? withoutSecrets(letter.subject, codes) : letter.subject,
-        text: isAccess ? withoutSecrets(text, codes) : text,
+        subject: shown(letter.subject),
+        text: shown(text),
         attachments: letter.attachments.map((attachment) => attachment.name),
       },
       raw: input.raw,
