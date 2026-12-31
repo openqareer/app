@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { holdPageScroll } from './pageScrollLock';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -51,7 +52,7 @@ export interface ModalFocusRefs {
 }
 
 /**
- * Окно открыто: фокус внутрь, остальное `inert`, Tab по кругу, Esc закрывает;
+ * Окно открыто: фокус внутрь, остальное `inert`, страница стоит, Tab по кругу, Esc закрывает;
  * при закрытии фокус возвращается на открывшую кнопку.
  */
 export function useModalFocus(shown: boolean, refs: ModalFocusRefs, onClose: () => void): void {
@@ -65,6 +66,7 @@ export function useModalFocus(shown: boolean, refs: ModalFocusRefs, onClose: () 
     if (!shown || !host || !dialog) return undefined;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const release = isolate(host, [dialog, back.current]);
+    const releasePage = holdPageScroll();
     const body = dialog.querySelector<HTMLElement>('.pf-db');
     ((body ? focusables(body)[0] : undefined) ?? dialog).focus();
     OPEN_DIALOGS.push(dialog);
@@ -79,7 +81,8 @@ export function useModalFocus(shown: boolean, refs: ModalFocusRefs, onClose: () 
       OPEN_DIALOGS.splice(OPEN_DIALOGS.indexOf(dialog), 1);
       document.removeEventListener('keydown', onKey);
       release();
-      opener?.focus();
+      releasePage();
+      opener?.focus({ preventScroll: true });
     };
   }, [shown, host, dialogRef, back]);
 }

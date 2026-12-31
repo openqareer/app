@@ -5721,9 +5721,9 @@
 "Рынок роли: {range}":["Mercado para o cargo: ",["range"]],\
 "Работодатель снял её {day}.":["O empregador a retirou em ",["day"],"."],\
 "Работодатель снял её.":["O empregador a retirou."],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}} в этом месяце":[["left","plural",{"one":["Resta ","#"," candidatura"],"other":["Restam ","#"," candidaturas"]}]," neste mês"],\
 "На тарифе выше откликов больше.":["Um plano superior dá mais candidaturas."],\
 "Новые появятся {day}.":["Você receberá novas em ",["day"],"."],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} в этом месяце":["Restam ",["left","plural",{"one":["#"," candidatura"],"other":["#"," candidaturas"]}]," neste mês"],\
 "Сначала проверьте страну: работодатель нанимает только жителей ЕС":["Confira o país primeiro: o empregador contrata apenas residentes da UE"],\
 "Сначала проверьте страну. Работодатель нанимает только здесь: {countries}.":["Confira o país primeiro. O empregador contrata apenas aqui: ",["countries"],"."],\
 "Письмо готово":["A carta de apresentação está pronta"],\
@@ -5752,7 +5752,7 @@
 "Шкала: {head}; ваши ожидания {mine} отмечены":["Escala: ",["head"],"; sua expectativa de ",["mine"]," está marcada"],\
 "Шкала: {head}; вилка вакансии и ваши ожидания {mine} отмечены":["Escala: ",["head"],"; a faixa da vaga e sua expectativa de ",["mine"]," estão marcadas"],\
 "Шкала: {head}; вилка вакансии отмечена":["Escala: ",["head"],"; a faixa da vaga está marcada"],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":[["left","plural",{"one":["Resta ","#"," candidatura"],"other":["Restam ","#"," candidaturas"]}]],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}}":[["left","plural",{"one":["Resta ","#"," candidatura"],"other":["Restam ","#"," candidaturas"]}]],\
 "hh.ru — письмо и ваше резюме":["hh.ru: carta de apresentação e seu currículo"],\
 "Откликнуться на hh.ru":["Candidatar-se pelo hh.ru"],\
 "Открыть вакансию на {name}":["Abrir a vaga no ",["name"]],\

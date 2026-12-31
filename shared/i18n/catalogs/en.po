@@ -22896,16 +22896,16 @@ msgid "Работодатель снял её."
 msgstr "The employer took it down."
 
 #. js-lingui-explicit-id
+msgid "{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}} в этом месяце"
+msgstr "{left, plural, one {# application} other {# applications}} left this month"
+
+#. js-lingui-explicit-id
 msgid "На тарифе выше откликов больше."
 msgstr "A higher plan gives you more applications."
 
 #. js-lingui-explicit-id
 msgid "Новые появятся {day}."
 msgstr "You’ll get new ones on {day}."
-
-#. js-lingui-explicit-id
-msgid "Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} в этом месяце"
-msgstr "{left, plural, one {# application} other {# applications}} left this month"
 
 #. js-lingui-explicit-id
 msgid "Сначала проверьте страну: работодатель нанимает только жителей ЕС"
@@ -23020,7 +23020,7 @@ msgid "Шкала: {head}; вилка вакансии отмечена"
 msgstr "Scale: {head}; the job’s range is marked"
 
 #. js-lingui-explicit-id
-msgid "Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}"
+msgid "{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}}"
 msgstr "{left, plural, one {# application} other {# applications}} left"
 
 #. js-lingui-explicit-id

@@ -5721,9 +5721,9 @@
 "Рынок роли: {range}":["Markt für die Rolle: ",["range"]],\
 "Работодатель снял её {day}.":["Der Arbeitgeber hat sie am ",["day"]," entfernt."],\
 "Работодатель снял её.":["Der Arbeitgeber hat sie entfernt."],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}} в этом месяце":["Noch ",["left","plural",{"one":["#"," Bewerbung"],"other":["#"," Bewerbungen"]}]," in diesem Monat"],\
 "На тарифе выше откликов больше.":["Mit einem höheren Tarif gibt es mehr Bewerbungen."],\
 "Новые появятся {day}.":["Neue gibt es ",["day"],"."],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}} в этом месяце":["Noch ",["left","plural",{"one":["#"," Bewerbung"],"other":["#"," Bewerbungen"]}]," in diesem Monat"],\
 "Сначала проверьте страну: работодатель нанимает только жителей ЕС":["Prüfen Sie zuerst das Land: Der Arbeitgeber stellt nur Einwohner der EU ein"],\
 "Сначала проверьте страну. Работодатель нанимает только здесь: {countries}.":["Prüfen Sie zuerst das Land. Der Arbeitgeber stellt nur hier ein: ",["countries"],"."],\
 "Письмо готово":["Anschreiben ist fertig"],\
@@ -5752,7 +5752,7 @@
 "Шкала: {head}; ваши ожидания {mine} отмечены":["Skala: ",["head"],"; Ihre Erwartung ",["mine"]," ist markiert"],\
 "Шкала: {head}; вилка вакансии и ваши ожидания {mine} отмечены":["Skala: ",["head"],"; Spanne der Stelle und Ihre Erwartung ",["mine"]," sind markiert"],\
 "Шкала: {head}; вилка вакансии отмечена":["Skala: ",["head"],"; Spanne der Stelle ist markiert"],\
-"Осталось {left, plural, one {# отклик} few {# отклика} many {# откликов} other {# отклика}}":["Noch ",["left","plural",{"one":["#"," Bewerbung"],"other":["#"," Bewerbungen"]}]],\
+"{left, plural, one {Остался # отклик} few {Осталось # отклика} many {Осталось # откликов} other {Осталось # отклика}}":["Noch ",["left","plural",{"one":["#"," Bewerbung"],"other":["#"," Bewerbungen"]}]],\
 "hh.ru — письмо и ваше резюме":["hh.ru: Anschreiben und Ihr Lebenslauf"],\
 "Откликнуться на hh.ru":["Auf hh.ru bewerben"],\
 "Открыть вакансию на {name}":["Stelle auf ",["name"]," öffnen"],\
