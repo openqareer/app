@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
+import { ADP_ABSENCE_CHECK } from './adpAbsenceCheck';
+import { adpRemovalsHeld, isAdpMyJobsSource } from './adpMyJobsRemovals';
 import { asksToWait, type WorkdayDetailFetch } from './detailFetch';
 import { detailTextSourceFor, type DetailTextSource } from './detailTextSources';
 import { DEFAULT_THROTTLE_PAUSE_MS } from './textFillPacing';
@@ -31,17 +33,66 @@ CREATE TABLE IF NOT EXISTS vacancy_absent_control (
   PRIMARY KEY (source_id, card_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS vacancy_absent_control_base ON vacancy_absent_control(base, read_at);
+CREATE TABLE IF NOT EXISTS vacancy_absent_first (
+  host TEXT NOT NULL,
+  card_id TEXT NOT NULL,
+  seen_ms INTEGER NOT NULL,
+  PRIMARY KEY (host, card_id)
+) WITHOUT ROWID;
 `;
 
 const KEPT_RECHECK_MS = 3 * 24 * 60 * 60_000;
 const NO_ANSWER_RETRY_MS = 60 * 60_000;
-/** Ещё одно место в пачке занимает контрольная карточка. */
-const BATCH_CARDS = 49;
 const DUE_ROWS = 200;
 
-function confirmable(sourceId: string): DetailTextSource | undefined {
+/** Что сказала площадка о пачке; `undefined` — ответа нет. */
+export type AbsenceAnswer =
+  | { readonly present: ReadonlySet<string>; readonly unanswered?: ReadonlySet<string> }
+  | 'throttled'
+  | undefined;
+
+export interface AbsenceTools {
+  readonly fetchDetail: WorkdayDetailFetch;
+  readonly fetchAdp: typeof fetch;
+  readonly pause: (ms: number) => Promise<unknown>;
+}
+
+/** Как площадку спросить о пропавших из списка. */
+export interface AbsenceCheck {
+  /** Карточек в пачке, не считая контрольной. */
+  readonly batch: number;
+  /** Снимать лишь после второго «нет» не раньше этого срока; без поля — с первого. */
+  readonly secondPassMs?: number;
+  readonly throttlePauseMs?: number;
+  key(vacancy: { url: string }): { base: string; id: string } | undefined;
+  ask(base: string, ids: readonly string[], tools: AbsenceTools): Promise<AbsenceAnswer>;
+}
+
+/** Ещё одно место в пачке занимает контрольная карточка. */
+const BULK_CARDS = 49;
+
+function bulkCheck(source: DetailTextSource): AbsenceCheck {
+  const bulk = source.bulk!;
+  return {
+    batch: BULK_CARDS,
+    throttlePauseMs: source.throttlePauseMs,
+    key: (vacancy) => bulk.key(vacancy),
+    async ask(base, ids, { fetchDetail }) {
+      const response = await fetchDetail(bulk.url(base, ids), source.format);
+      if (asksToWait(response, source.backoffOn403 === true)) return 'throttled';
+      if (response.status !== 200) return undefined;
+      const read = bulk.read(response.payload);
+      return read && !read.truncated ? { present: new Set(read.texts.keys()) } : undefined;
+    },
+  };
+}
+
+function confirmable(sourceId: string): AbsenceCheck | undefined {
+  if (isAdpMyJobsSource(sourceId)) {
+    return adpRemovalsHeld(sourceId) ? undefined : ADP_ABSENCE_CHECK;
+  }
   const source = detailTextSourceFor(sourceId);
-  return source?.bulk?.verdict ? source : undefined;
+  return source?.bulk?.verdict ? bulkCheck(source) : undefined;
 }
 
 /** У этих источников пропажа из списка сама по себе ничего не снимает. */
@@ -55,7 +106,7 @@ interface AbsentRow {
 }
 
 function cardOf(sourceId: string, url: string | null) {
-  return url ? confirmable(sourceId)?.bulk?.key({ url } as never) : undefined;
+  return url ? confirmable(sourceId)?.key({ url }) : undefined;
 }
 
 /** Сколько карточек свежего списка помнить про запас: контрольная сама может закрыться. */
@@ -163,6 +214,8 @@ export interface AbsentConfirmOptions {
   /** Закрывает записи и отцепляет их от кластеров. */
   readonly expire: (links: readonly VacancyLink[], atIso: string) => unknown;
   readonly fetchDetail: WorkdayDetailFetch;
+  readonly fetchAdp?: typeof fetch;
+  readonly pause?: (ms: number) => Promise<unknown>;
   /** Пачек за такт; ноль — проверка выключена, карточки остаются. */
   readonly perTurn: number;
   readonly now?: () => number;
@@ -276,7 +329,8 @@ export class AbsentConfirm {
     const drop = database.prepare('DELETE FROM vacancy_absent_queue WHERE vacancy_id = ?');
     for (const entry of due) if (entry.done) drop.run(entry.vacancy_id);
     const open = due.filter((entry) => !entry.done);
-    const cards = new Set([...new Set(open.map((entry) => entry.card_id))].slice(0, BATCH_CARDS));
+    const size = open[0] ? (confirmable(open[0].source_id)?.batch ?? BULK_CARDS) : 0;
+    const cards = new Set([...new Set(open.map((entry) => entry.card_id))].slice(0, size));
     return open.filter((entry) => cards.has(entry.card_id));
   }
 
@@ -313,52 +367,86 @@ export class AbsentConfirm {
 
   private async ask(batch: readonly Entry[]): Promise<AbsentReport> {
     if (batch.length === 0) return NOTHING;
-    const source = confirmable(batch[0]!.source_id);
-    const control = source && this.controlFor(batch);
+    const check = confirmable(batch[0]!.source_id);
+    const control = check && this.controlFor(batch);
     const cards = [...new Set(batch.map((entry) => entry.card_id))];
     const undecided = { ...NOTHING, asked: cards.length, undecided: cards.length };
-    if (!source || !control) {
+    if (!check || !control) {
       this.postpone(batch, NO_ANSWER_RETRY_MS);
       return { ...undecided, asked: 0 };
     }
-    const present = await this.present(source, batch[0]!.base, [control, ...cards]);
-    if (present === 'throttled') {
-      const pause = source.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS;
-      this.resting.set(batch[0]!.host, this.now() + pause);
+    const answer = await this.answer(check, batch[0]!.base, [control, ...cards]);
+    const { host } = batch[0]!;
+    if (answer === 'throttled') {
+      this.resting.set(host, this.now() + (check.throttlePauseMs ?? DEFAULT_THROTTLE_PAUSE_MS));
       return undecided;
     }
-    if (!present?.has(control)) {
-      if (present) this.forgetControl(batch[0]!.base, control);
+    if (!answer?.present.has(control)) {
+      if (answer) this.forgetControl(batch[0]!.base, control);
       this.postpone(batch, NO_ANSWER_RETRY_MS);
       return undecided;
     }
+    const { present, unanswered = new Set<string>() } = answer;
     const kept = batch.filter((entry) => present.has(entry.card_id));
     if (kept.length > 0) this.postpone(kept, KEPT_RECHECK_MS);
-    const gone = cards.filter((card) => !present.has(card));
-    await this.remove(batch[0]!.host, gone);
+    for (const entry of kept) this.forgetFirst(entry);
+    const silent = batch.filter((entry) => unanswered.has(entry.card_id));
+    if (silent.length > 0) this.postpone(silent, NO_ANSWER_RETRY_MS);
+    const absent = batch.filter(
+      (entry) => !present.has(entry.card_id) && !unanswered.has(entry.card_id),
+    );
+    const gone = [...new Set(this.confirmedTwice(check, absent))];
+    await this.remove(host, gone);
     return {
       asked: cards.length,
       removed: gone.length,
-      kept: cards.length - gone.length,
-      undecided: 0,
+      kept: new Set(kept.map((entry) => entry.card_id)).size,
+      undecided: cards.length - gone.length - new Set(kept.map((entry) => entry.card_id)).size,
     };
   }
 
-  /** Номера, по которым площадка отдала карточку; `undefined` — ответа нет. */
-  private async present(
-    source: DetailTextSource,
+  private async answer(
+    check: AbsenceCheck,
     base: string,
     ids: readonly string[],
-  ): Promise<ReadonlySet<string> | 'throttled' | undefined> {
+  ): Promise<AbsenceAnswer> {
+    const { fetchDetail, fetchAdp = fetch, pause = sleep } = this.options;
     try {
-      const response = await this.options.fetchDetail(source.bulk!.url(base, ids), source.format);
-      if (asksToWait(response, source.backoffOn403 === true)) return 'throttled';
-      if (response.status !== 200) return undefined;
-      const read = source.bulk!.read(response.payload);
-      return read && !read.truncated ? new Set(read.texts.keys()) : undefined;
+      return await check.ask(base, ids, { fetchDetail, fetchAdp, pause });
     } catch {
       return undefined;
     }
+  }
+
+  /** Номера, которые пора снять: остальные запоминают первое «нет» и ждут второго. */
+  private confirmedTwice(check: AbsenceCheck, absent: readonly Entry[]): string[] {
+    const wait = check.secondPassMs;
+    if (wait === undefined) return absent.map((entry) => entry.card_id);
+    const { database } = this.options;
+    const read = database.prepare(
+      'SELECT seen_ms AS seenMs FROM vacancy_absent_first WHERE host = ? AND card_id = ?',
+    );
+    const write = database.prepare('INSERT OR REPLACE INTO vacancy_absent_first VALUES (?, ?, ?)');
+    const gone: string[] = [];
+    for (const entry of absent) {
+      const row = read.get(entry.host, entry.card_id) as { seenMs: number } | undefined;
+      // Отметка старше постановки в очередь — от прошлой пропажи, с тех пор карточка была в списке.
+      const first = row && row.seenMs >= Date.parse(entry.queued_at) ? row.seenMs : undefined;
+      if (first === undefined) write.run(entry.host, entry.card_id, this.now());
+      if (first !== undefined && this.now() - first >= wait) {
+        this.forgetFirst(entry);
+        gone.push(entry.card_id);
+      } else {
+        this.postpone([entry], (first ?? this.now()) + wait - this.now());
+      }
+    }
+    return gone;
+  }
+
+  private forgetFirst({ host, card_id }: Entry): void {
+    this.options.database
+      .prepare('DELETE FROM vacancy_absent_first WHERE host = ? AND card_id = ?')
+      .run(host, card_id);
   }
 
   /** Все доски площадки с этим номером снимаются одним ответом; снятие остаётся в журнале. */
@@ -392,6 +480,8 @@ export class AbsentConfirm {
     }
   }
 }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Пачек проверки пропавших за такт: пусто или не 0–20 — одна, ноль выключает. */
 export function absentConfirmPerTurn(raw: string | undefined): number {
