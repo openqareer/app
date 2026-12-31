@@ -236,6 +236,15 @@ async fn an_account_never_created_is_not_signed_in() {
 }
 
 #[test]
+fn signing_out_counts_as_another_candidate() {
+    let bound = |key: &str| Ok(key.to_string());
+    assert!(same_candidate(bound("c1"), "c1").is_ok());
+    for other in [bound("c2"), Err("account_not_bound".to_string())] {
+        assert_eq!(same_candidate(other, "c1").unwrap_err(), "account_changed");
+    }
+}
+
+#[test]
 fn only_a_created_account_has_a_password_to_show() {
     let site = site_of("ukg_pro").unwrap();
     let shown = |vault: &MemoryVault, who: &str| kept_record(vault, site, who, "Nordwind");

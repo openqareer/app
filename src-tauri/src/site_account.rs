@@ -417,6 +417,15 @@ pub async fn sign_in(app: &AppHandle, request: AccountRequest) -> Result<Outcome
     result
 }
 
+/// Signed out counts as changed too.
+#[cfg(any(target_os = "macos", test))]
+fn same_candidate(bound: Result<String, String>, candidate: &str) -> Result<(), String> {
+    match bound {
+        Ok(key) if key == candidate => Ok(()),
+        _ => Err("account_changed".to_string()),
+    }
+}
+
 /// Shows the kept password in a sheet of the app; the page learns only that it was shown.
 #[cfg(target_os = "macos")]
 pub async fn show(app: &AppHandle, request: AccountRequest) -> Result<(), String> {
@@ -429,10 +438,7 @@ pub async fn show(app: &AppHandle, request: AccountRequest) -> Result<(), String
     let still_same = {
         let app = app.clone();
         let candidate = candidate.clone();
-        move || match bound_account_key(&app)? == candidate {
-            true => Ok(()),
-            false => Err("account_changed".to_string()),
-        }
+        move || same_candidate(bound_account_key(&app), &candidate)
     };
     let read = {
         let still_same = still_same.clone();
