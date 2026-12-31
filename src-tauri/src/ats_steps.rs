@@ -6,11 +6,47 @@ use crate::ats_apply::{current_target, note, page, place_of, poll, still_on_targ
 use crate::ats_model::{file_fields_of, form_report, is_id, listed, values_of, FormReport, Values};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 
 const MENU_WAIT: Duration = Duration::from_secs(40);
 const STEP_WAIT: Duration = Duration::from_secs(25);
+/// A page may mark its fields refused for a moment while it checks the press.
+const REFUSAL_HOLD: Duration = Duration::from_secs(2);
+const KEYS_NOTED: usize = 12;
+
+/// True once the same refusal has stood long enough to be the page's answer.
+fn refusal_stands(since: &mut Option<(Instant, Value)>, answer: &Value, now: Instant) -> bool {
+    if answer["state"] != "invalid" {
+        *since = None;
+        return false;
+    }
+    let keys = &answer["keys"];
+    match since {
+        Some((from, held)) if held == keys => now.duration_since(*from) >= REFUSAL_HOLD,
+        _ => {
+            *since = Some((now, keys.clone()));
+            false
+        }
+    }
+}
+
+/// A field name as the diagnostics journal takes it; never a value.
+fn key_code(key: &str) -> String {
+    let name = key.split_once(':').map_or(key, |(_, name)| name);
+    name.chars()
+        .map(|c| c.to_ascii_lowercase())
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .take(60)
+        .collect()
+}
 /// Lists opened while the form is read; a longer form asks per field.
 const MAX_MENUS: usize = 12;
 const NEXT_REFUSALS: &[&str] = &[
@@ -183,11 +219,12 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
         return Ok(stopped(state, Some(reason), Vec::new()));
     }
     let argument = json!({ "signature": press["signature"] });
+    let refusal = Mutex::new(None);
     let last = poll(app, "moved", &argument, STEP_WAIT, |value| {
-        matches!(
-            value["state"].as_str(),
-            Some("moved" | "invalid" | "captcha")
-        )
+        let stands = refusal
+            .lock()
+            .is_ok_and(|mut since| refusal_stands(&mut since, value, Instant::now()));
+        stands || matches!(value["state"].as_str(), Some("moved" | "captcha"))
     })
     .await?;
     note(
@@ -215,12 +252,15 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
         }
         Some("captcha") => Ok(stopped("captcha", None, Vec::new())),
         Some("invalid") => {
-            let keys = last["keys"]
+            let keys: Vec<String> = last["keys"]
                 .as_array()
                 .into_iter()
                 .flatten()
                 .filter_map(|key| key.as_str().map(str::to_string))
                 .collect();
+            for key in keys.iter().take(KEYS_NOTED) {
+                note(app, "next_refused", &key_code(key));
+            }
             Ok(stopped("invalid", None, keys))
         }
         _ => Ok(stopped("not_moved", Some("no_answer"), Vec::new())),
@@ -230,6 +270,34 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refusal_counts_only_while_the_marks_stay() {
+        let start = Instant::now();
+        let refused = json!({ "state": "invalid", "keys": ["id:city"] });
+        let pending = json!({ "state": "pending" });
+        let mut since = None;
+        assert!(!refusal_stands(&mut since, &refused, start));
+        assert!(!refusal_stands(&mut since, &pending, start + REFUSAL_HOLD));
+        assert!(!refusal_stands(&mut since, &refused, start + REFUSAL_HOLD));
+        assert!(refusal_stands(
+            &mut since,
+            &refused,
+            start + REFUSAL_HOLD * 2
+        ));
+    }
+
+    #[test]
+    fn a_field_name_goes_to_the_journal_as_a_plain_code() {
+        assert_eq!(
+            key_code("id:hiring-manager-message-input"),
+            "hiring-manager-message-input"
+        );
+        assert_eq!(
+            key_code("name:candidate.coverLetterFile"),
+            "candidate-coverletterfile"
+        );
+    }
 
     #[test]
     fn a_timeout_keeps_the_lists_already_read() {

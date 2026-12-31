@@ -64,6 +64,8 @@ export interface AtsForm {
   readonly answers?: FormAnswers;
   /** Кандидат знает, что поля для письма в форме нет. */
   readonly isLetterless?: true;
+  /** Письмо вошло в заполнение хотя бы одной страницы. */
+  readonly isLetterPlaced?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
   readonly recorded: readonly string[];
 }
@@ -204,6 +206,7 @@ export function formOf(
     ...(scope.policy ? { scope } : {}),
     ...(scope.terms ? { answers } : {}),
     ...(before?.isLetterless ? { isLetterless: true as const } : {}),
+    ...(before?.isLetterPlaced ? { isLetterPlaced: true as const } : {}),
     recorded: before?.recorded ?? [],
   };
   if (!isBeyondForm(allFields(form))) return form;
@@ -439,11 +442,29 @@ function hasNewQuestion(before: AtsForm, now: AtsForm, draft: AnswerDraft): bool
   return askedFields(now.page).some(({ key }) => !known.has(key) && !(key in answers));
 }
 
+const isLetterField = (field: AtsField): boolean =>
+  isCoverLetter(field) || isCoverLetterFile(field);
+
+const placed = ({ page }: AtsForm, { entries }: AtsPlan): Pick<AtsForm, 'isLetterPlaced'> =>
+  page.some((field) => isLetterField(field) && entries.some(({ key }) => key === field.key))
+    ? { isLetterPlaced: true }
+    : {};
+
+/** Форма берёт письмо, а оно никуда не встало: отклик без него не уходит. */
+const losesLetter = (input: AtsRunInput, form: AtsForm): boolean =>
+  !form.isLetterPlaced && Boolean(input.letter.trim()) && takesLetter(allFields(form));
+
 /** Поле-файл этой страницы, которому нужно письмо; текстом или раньше оно второй раз не уходит. */
 function letterFilePlace({ page, passed }: AtsForm): AtsField | undefined {
   const isGiven = page.some(isCoverLetter) || takesLetter(passed);
   return page.find((field) => isCoverLetterFile(field) && (field.required || !isGiven));
 }
+
+const pageFilled = (form: AtsForm, plan: AtsPlan, values: Filled['values']): Page => ({
+  kind: 'filled',
+  form: { ...form, ...placed(form, plan), consents: [...form.consents, ...plan.consents] },
+  values,
+});
 
 const consentStop = (host: string): AtsManual => ({ ...manual('other', host), consent: true });
 
@@ -494,8 +515,7 @@ async function fillPage(
     }
     return refills > 0 ? fillPage(input, deps, shown, refills - 1) : { kind: 'failed' };
   }
-  const consents = [...form.consents, ...plan.consents];
-  return { kind: 'filled', form: { ...form, consents }, values: filled.values };
+  return pageFilled(form, plan, filled.values);
 }
 
 const consentContext = (input: AtsRunInput): AtsConsentContext => ({
@@ -503,6 +523,15 @@ const consentContext = (input: AtsRunInput): AtsConsentContext => ({
   employer: input.employer,
   command: input.automatic ? AUTO_SEND_COMMAND : SEND_COMMAND,
 });
+
+/** Страница не пустила дальше: непринятые вопросы показываются кандидату, ничего не отправлено. */
+function refusedStep(input: AtsRunInput, form: AtsForm, keys: readonly string[]): AtsRunResult {
+  const marked = form.page.filter((field) => keys.includes(field.key));
+  const asked = askedFields(marked);
+  if (input.automatic || marked.length === 0 || asked.length < marked.length)
+    return { kind: 'refused', host: form.host };
+  return { kind: 'ask', form, rejected: asked.map(({ key }) => key) };
+}
 
 async function turnPage(
   input: AtsRunInput,
@@ -513,7 +542,7 @@ async function turnPage(
   const step = await deps.desktop.nextAtsStep(input.vacancyId, values);
   if (!step) return { kind: 'failed' };
   if (step.state === 'captcha') return manual('captcha', form.host);
-  if (step.state === 'invalid') return { kind: 'refused', host: form.host };
+  if (step.state === 'invalid') return refusedStep(input, form, step.invalidKeys);
   if (step.state !== 'moved' || !step.form) return manual('other', form.host);
   return formOf(step.form, form.host, input.employer, { ...form, passed: allFields(form) });
 }
@@ -621,6 +650,8 @@ export async function runAtsForm(
       }
       form = page.form;
       if (form.step === 'submit') {
+        if (losesLetter(input, form))
+          return stopped(deps, form, { kind: 'failed', rejected: 'letter' });
         return lacksResume(input, form)
           ? stopped(deps, form, manual('other', form.host))
           : press(input, deps, form, page.values);

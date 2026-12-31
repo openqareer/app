@@ -229,6 +229,38 @@ describe('отклик формой работодателя', () => {
     },
   );
 
+  it('B1012: форма берёт письмо, а в заполнение оно не вошло: нажатия нет', async () => {
+    // Подпись-факт: поле остаётся кандидату, и план письмо в него не кладёт.
+    const label = 'Are you authorized to work in the US?';
+    const letter = field('id:cover_letter', label, { kind: 'textarea', required: false });
+    expect(await run(form(name, resume, letter))).toEqual({ kind: 'failed', rejected: 'letter' });
+    expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+  });
+
+  it('B1012: письмо, вставшее на первой странице, не теряется к отправке', async () => {
+    const letter = field('id:cover_letter', 'Message', { kind: 'textarea', required: false });
+    const first = formOf(report([name, letter], 'next'), HOST, 'Acme') as AtsForm;
+    desktop.nextAtsStep.mockResolvedValue({ state: 'moved', form: report([resume]) });
+    expect((await run(first)).kind).toBe('sent');
+  });
+
+  it('B1012: шаг не принял поле: показан вопрос, а не отказ площадки', async () => {
+    const city = field('id:city', 'City');
+    const first = formOf(report([name, city], 'next'), HOST, 'Acme') as AtsForm;
+    desktop.nextAtsStep.mockResolvedValue({
+      state: 'invalid',
+      reason: null,
+      invalidKeys: ['id:city'],
+      form: null,
+    });
+    const draft = { [questionIdOf(name)]: 'Марина', [questionIdOf(city)]: 'Москва' };
+    expect(await run(first, { draft })).toMatchObject({ kind: 'ask', rejected: ['id:city'] });
+    expect((await run(first, { draft, automatic: true, isLetterFactual: true })).kind).toBe(
+      'refused',
+    );
+    expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+  });
+
   describe('B922: письмо файлом', () => {
     const letter = field('id:cover_letter', 'Cover Letter', { kind: 'file', required: false });
     const letterFile = { name: 'М Cover Letter.pdf', type: 'application/pdf', base64: 'AA==' };

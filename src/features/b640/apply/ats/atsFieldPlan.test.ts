@@ -632,3 +632,26 @@ describe('B922: форма уходит без нажатия кандидата
     expect(auto([gender]).questions).toMatchObject([{ reason: 'demographic' }]);
   });
 });
+
+describe('B1012: письмо по имени поля при любой подписи', () => {
+  it.each([
+    'id:hiring-manager-message-input',
+    'id:candidate_job_applications_attributes_0_cover_letter',
+    'id:cover_letter',
+    'name:cCoverLetter',
+    'name:candidate.coverLetterFile',
+    'name:coverLetterFileId',
+    'id:jobPostingApplication_files_coverLetter',
+    'id:btn-coverLetter',
+  ])('%s: письмо входит в план', (key) => {
+    for (const kind of ['text', 'textarea'] as const) {
+      const letter = field(key, 'Let the company know about your interest working there', {
+        kind,
+        required: false,
+      });
+      expect(
+        planForm([letter], { ...facts, coverLetter: 'Письмо' }, context(true)).entries,
+      ).toEqual([{ key, value: 'Письмо' }]);
+    }
+  });
+});
