@@ -121,7 +121,7 @@ describe('похоже на вход, но не наверняка', () => {
   const found = (text: string, links: Parameters<typeof findVerification>[0]['links'] = []) => findVerification({ subject: '', text, links });
   const HIDDEN = { codes: [], links: [], maybeAccess: true };
   it.each([
-    'Your Workday code: 482913', 'Your Booking.com careers code: 482913', 'Your Workday code: G-482913', 'Your Workday code: AB12-CD34', 'Your Workday code: 4 8 2 9 1 3', 'Your Workday\n   code:\n\n482913', 'Ваш новый Workday код: 482913', 'Su nuevo código: 482913', 'Seu novo código: 482913',
+    'Your Workday code: 482913', 'Your Booking.com careers code: 482913', 'Your Workday code:482913', 'Your Workday code: k7m4x9', 'Your Workday code #482913', 'Your Workday code: 482 913', 'Your Workday code: G-482913', 'Your Workday code: AB12-CD34', 'Your Workday code: 4 8 2 9 1 3', 'Your Workday\n   code:\n\n482913', 'Ваш новый Workday код: 482913', 'Su nuevo código: 482913', 'Seu novo código: 482913',
     'Ihr Workday-Code: 482913', 'Ihr neuer Workday Code: 482913', 'Votre nouveau code : 482913',
   ])('только закрывает: %s', (text) => expect(found(text)).toMatchObject(HIDDEN));
   it.each([

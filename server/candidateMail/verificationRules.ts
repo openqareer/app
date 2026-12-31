@@ -53,11 +53,8 @@ const CONFIRM_WORDS = /confirm|valida|best[äa]tig|подтверд/iu;
 const ACCOUNT_WORDS = /e-?mail|correo|почт|account|conta\b|cuenta|compte|konto|аккаунт|уч[её]тн|regist|cadastro|inscri|зарегистр/iu;
 /** Цифры и заглавные буквы с цифрой; допускается «123-456» и «123 456». */
 const CODE = /(?<![\p{L}\d+#/.,:=_-])(?:\d{3}[- ]\d{3}|\d{4,8}|(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{4,8})(?![\p{L}\d/=_-]|[.,:]\d)/gu;
-/** Только чтобы закрыть письмо: «G-482913», «AB12-CD34», «4 8 2 9 1 3». */
-const CODE_LIKE = new RegExp(
-  String.raw`${CODE.source}|(?<![\p{L}\d/=_-])(?:[A-Z]{1,3}-\d{4,8}|(?=[A-Z-]{0,8}\d)[A-Z0-9]{3,5}(?:-[A-Z0-9]{3,5}){1,3}|\d(?: \d){3,7})(?![\p{L}\d/=_-])`,
-  'gu',
-);
+/** Только чтобы закрыть письмо, поэтому шире: «code:482913», «k7m4x9», «G-482913», «AB12-CD34», «482 913», «4 8 2 9 1 3». */
+const CODE_LIKE = /(?<![\p{L}\d/=_-])(?:(?=[A-Z-]{0,8}\d)[A-Z\d]{4,8}|[A-Z]{1,3}-\d{4,8}|(?=[A-Z-]{0,8}\d)[A-Z\d]{3,5}(?:-[A-Z\d]{3,5}){1,3}|\d{3} \d{3}|\d(?: \d){3,7})(?![\p{L}\d/=_-])/giu;
 const YEAR = /^(?:19|20)\d{2}$/u;
 
 function codesIn(text: string, named: RegExp = CODE_WORDS, shape: RegExp = CODE): string[] {
