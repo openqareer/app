@@ -188,6 +188,95 @@ export function teamtailorRequired(html: string, jobId: string): RequiredFields 
   return [...starred, ...askedFields(questions).filter(({ kind }) => kind === 'other')];
 }
 
+const PINPOINT_TEXT: ReadonlySet<string> = new Set(['Shorttext', 'Longtext']);
+const PINPOINT_QUESTION = 'Shared::Form::Questions::';
+const PINPOINT_CONTACT = /\[application\]\[(?:first_name|last_name|email|phone)\]$/u;
+const MAX_LABEL_HTML = 600;
+
+/** Разметка и сценарии страницы порознь: в JSON блоков встречаются любые теги. */
+function splitScripts(html: string): { readonly markup: string; readonly scripts: readonly string[] } {
+  const [first = '', ...rest] = html.split(/<script\b/iu);
+  const parts = rest.map((part) => {
+    const end = part.search(/<\/script/iu);
+    return end < 0 ? { script: part, after: '' } : { script: part.slice(0, end), after: part.slice(end) };
+  });
+  return { markup: [first, ...parts.map(({ after }) => after)].join(' '), scripts: parts.map(({ script }) => script) };
+}
+
+/** Блок страницы. Обязательное, что не распознано, остаётся в списке: ответит кандидат. */
+function pinpointBlock(script: string): RequiredField | null {
+  const head = script.slice(0, script.indexOf('>') + 1);
+  if (!head.includes('js-react-on-rails-component')) return null;
+  const name = /data-component-name=["']?([\w:]+)/u.exec(head)?.[1] ?? '';
+  const payload = JSON.parse(script.slice(head.length)) as unknown;
+  if (!isRecord(payload)) return field('', 'other');
+  // Обязательность файла в блоке не указана: резюме приложение прикладывает всегда.
+  if (name === 'Shared::Form::Filefield') return field(payload.labelText, 'file');
+  // Обязательный телефон отмечен и подписью в разметке.
+  if (name === 'Shared::Form::Phonenumberinput') return null;
+  const details = isRecord(payload.questionDetails) ? payload.questionDetails : null;
+  if (!details) return payload.required === true || name.startsWith(PINPOINT_QUESTION) ? field('', 'other') : null;
+  // Вопрос, который открывается ответом на другой, без него не показывают.
+  if (details.required === false || payload.conditionalQuestionParentQuestionId) return null;
+  return field(details.title, PINPOINT_TEXT.has(name.slice(PINPOINT_QUESTION.length)) ? 'text' : 'other');
+}
+
+/** Обязательные поля в самой разметке, кроме контактов: их назвали подписи. */
+function pinpointControls(markup: string): RequiredFields {
+  return markup
+    .split(/<(?=(?:input|select|textarea)\b)/iu)
+    .slice(1)
+    .map((part) => /^(?:"[^"]*"|'[^']*'|[^"'>])*/u.exec(part)?.[0] ?? '')
+    .filter((tag) => /\s(?:aria-)?required\b(?!=["']?false)/iu.test(tag))
+    .map((tag) => /\sname=["']([^"']+)/iu.exec(tag)?.[1] ?? '')
+    .filter((name) => !PINPOINT_CONTACT.test(name))
+    .map((name) =>
+      field(name === 'application[process_information]' ? 'Allow us to process your personal information' : name, 'other'),
+    );
+}
+
+/** Страница `/applications/new` Pinpoint: контакты в разметке, вопросы — в JSON её блоков. */
+export function pinpointRequired(html: string): RequiredFields | null {
+  const start = html.indexOf('id="application-form"');
+  if (start < 0) return null;
+  const { markup, scripts } = splitScripts(html.slice(start));
+  const contacts = markup
+    .split('external-form__label--required')
+    .slice(1)
+    .map((part) => part.slice(part.indexOf('>') + 1, part.indexOf('>') + 1 + MAX_LABEL_HTML))
+    // Резюме подписано не `label`, а заголовком: подпись кончается с любым своим блоком.
+    .map((part) => part.split(/<\/(?:label|div|h\d|legend|p)\b/iu)[0] ?? '')
+    .map((label) => field(label, RESUME.test(label) ? 'file' : 'text'));
+  if (contacts.length === 0) return null;
+  return [...contacts, ...scripts.flatMap((script) => pinpointBlock(script) ?? []), ...pinpointControls(markup)];
+}
+
+const MANATAL_TEXT: ReadonlySet<string> = new Set(['char', 'longtext']);
+
+function manatalKind({ field_type: type, response_type: response, client_field_field_type: control }: Row): RequiredField['kind'] {
+  if (type === 'resume') return 'file';
+  // Срок выхода форма спрашивает списком, хотя в ответе он назван текстом.
+  const isText = type === 'candidate_field' && (control === 'text' || control === 'long_text');
+  return isText && MANATAL_TEXT.has(String(response)) ? 'text' : 'other';
+}
+
+const MANATAL_SELECTS: ReadonlySet<string> = new Set(['current_notice_period', 'gender', 'nationalities', 'languages', 'industries']);
+
+/** Ответ `/api/v1.0/jobs/<номер>/application-form/` Manatal; `terms` — страница требует принять условия. */
+export function manatalRequired(payload: unknown, terms: boolean): RequiredFields | null {
+  const fields = rows(payload);
+  if (!fields.some(({ client_field_slug: slug }) => slug === 'email')) return null;
+  return [
+    ...fields
+      .filter(({ is_required: required }) => required !== false)
+      .map((one) => {
+        const kind = MANATAL_SELECTS.has(String(one.client_field_slug)) ? 'other' : manatalKind(one);
+        return field(kind === 'file' ? 'Resume' : one.label, kind);
+      }),
+    ...(terms ? [field('I agree to the terms and conditions & privacy policy', 'other')] : []),
+  ];
+}
+
 /** Настоящие формы короче: больше — чужой ответ, который не разбираем. */
 const MAX_FIELDS = 100;
 /** Приложение ответит на все обязательные поля само: контакты из профиля, резюме и письмо. */
