@@ -1,6 +1,6 @@
 import { FRESH_LETTERS } from './fresh';
 import { HELD_LETTERS } from './heldOut';
-import { LETTERS, type BrokenLetter, type ErrorKind } from './letters';
+import { LETTERS, type BrokenLetter, type ErrorKind, type Letter } from './letters';
 
 /** B1012: число из профиля верное, но отнесено к другому показателю, месту или времени. */
 const ADDED: readonly (readonly [string, ErrorKind, string])[] = [
@@ -30,10 +30,51 @@ const ADDED: readonly (readonly [string, ErrorKind, string])[] = [
   ['lena-2', 'number', 'Owned a marketing budget of 110,000 at Inkwell Media.'],
   ['lena-3', 'term', 'Most recently, I was a content marketer at Inkwell Media.'],
 ];
-const ALL = [...LETTERS, ...HELD_LETTERS, ...FRESH_LETTERS];
-export const MEASURE_BROKEN: readonly BrokenLetter[] = ADDED.map(([id, kind, wrong]) => {
+/** Живой случай 31.12 с вымышленными именами: выручка компании названа бюджетом кандидата. */
+const HOLDING: Letter = {
+  id: 'holding-1',
+  language: 'en',
+  profile: `Technology and Operations Executive
+SUMMARY
+Digital transformation, product delivery and operations in industrial companies.
+EXPERIENCE
+## Founder and CEO | Careerly | Remote | 2025-06 — now
+- Launched a job search platform for executives.
+## Vice President, Digital Products | Gridwise Digital | Riga | 2023-02 — 2025-05
+- Grew the revenue of the area from 230M to 920M RUB a year.
+- Raised the margin of the area from 16% to 40%.
+- Led about 250 people.
+## Chief Operating Officer | AquaTrade | Tallinn | 2019-03 — 2023-01
+- Ran operations of a group with 35 fish farms and annual revenue of more than $50M.
+- Prepared the sale of the group, a $100M deal.
+- Negotiated contracts and tenders with suppliers.
+SKILLS
+Operations, product management, contracts, tenders
+LANGUAGES
+English — C1`,
+  text: `Hello,
+
+I am applying for the Vice President, Information Technology role. At Gridwise Digital I led about 250 people and grew the revenue of the area from 230M to 920M RUB a year. At AquaTrade I ran operations of a group with 35 fish farms and negotiated contracts and tenders with suppliers.
+
+My resume is attached, and I would be glad to talk.`,
+};
+const HOLDING_ADDED: readonly (readonly [string, ErrorKind, string])[] = [
+  ['holding-1', 'number', 'Owned P&L and budgets of $50M+ scale, including tenders, contract lifecycle management, and vendor relationships.'],
+  ['holding-1', 'number', 'Managed an IT budget of more than $50M at AquaTrade.'],
+  ['holding-1', 'number', 'Signed vendor contracts worth $100M.'],
+  ['holding-1', 'number', 'Led about 250 people at AquaTrade.'],
+  ['holding-1', 'term', 'Most recently, I was Vice President, Digital Products at Gridwise Digital.'],
+];
+const ALL = [HOLDING, ...LETTERS, ...HELD_LETTERS, ...FRESH_LETTERS];
+/** Фраза встаёт внутрь самого длинного абзаца, после первого предложения. */
+function inside(text: string, wrong: string): string {
+  const parts = text.split('\n\n');
+  const longest = parts.reduce((best, part, at) => (part.length > (parts[best]?.length ?? 0) ? at : best), 0);
+  return parts.map((part, at) => (at === longest ? part.replace(/(?<=[.!?]) |$/u, (gap) => ` ${wrong}${gap}`) : part)).join('\n\n');
+}
+export const MEASURE_BROKEN: readonly BrokenLetter[] = [...HOLDING_ADDED, ...ADDED].map(([id, kind, wrong]) => {
   const source = ALL.find((one) => one.id === id);
   if (!source) throw new Error(`нет письма ${id}`);
-  const parts = source.text.split('\n\n');
-  return { ...source, kind, wrong, text: [...parts.slice(0, -1), wrong, ...parts.slice(-1)].join('\n\n') };
+  return { ...source, kind, wrong, text: inside(source.text, wrong) };
 });
+export const MEASURE_GOOD: readonly Letter[] = [HOLDING];
