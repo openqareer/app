@@ -64,6 +64,8 @@ export function seedResume(candidates: Candidates, candidateId: string, title: s
 export interface SetupOptions {
   readonly vacancy?: Partial<VacancyCluster>;
   readonly billingEnforcement?: boolean;
+  /** Маршруты нового кабинета: ручная очередь и сводка откликов. */
+  readonly cabinetB640?: boolean;
   readonly coverLetterWriter?: CoverLetterWriter;
   readonly experienceFactRewriter?: PitchAppOptions['experienceFactRewriter'];
 }
@@ -78,6 +80,7 @@ export async function setup(role?: string, options: SetupOptions = {}) {
   const vacancy: VacancyCluster = { ...cluster, ...options.vacancy };
   const { app, auth, candidates, databasePath, multiSourceEngine } = await createApp([vacancy], {
     ...(options.billingEnforcement ? { billingEnforcement: true } : {}),
+    ...(options.cabinetB640 ? { cabinetB640: true } : {}),
     ...(options.experienceFactRewriter ? { experienceFactRewriter: options.experienceFactRewriter } : {}),
     ...(options.coverLetterWriter ? { coverLetterWriter: options.coverLetterWriter } : {}),
   });

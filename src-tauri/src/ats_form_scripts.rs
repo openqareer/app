@@ -48,7 +48,7 @@ mod replay;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hh_jsdom_harness::run;
+    use crate::hh_jsdom_harness::{run, run_on};
     use serde_json::json;
 
     /// Reduced from a public Greenhouse board page (25.11.2026): same ids,
@@ -964,6 +964,83 @@ mod tests {
             return;
         };
         assert_eq!(parsed(&out, 0)["unkeyed"], 0);
+    }
+
+    #[test]
+    fn zoho_s_form_is_opened_by_its_button_and_its_skills_become_tags() {
+        let url = "https://acme.zohorecruit.com/jobs/Careers/1";
+        let button = r#"<button class="cw-aply-job-action">Estou interessado</button>"#;
+        let at = json!({ "hosts": ["acme.zohorecruit.com"], "path": "/jobs/Careers/1" });
+        let Some(out) = run_on(button, url, "", &[op("read", at)]) else {
+            return;
+        };
+        assert_eq!(out["clicks"].as_array().unwrap().len(), 1);
+
+        // The waits between the tags pass at once.
+        let board = "window.setTimeout = run => queueMicrotask(run); document.querySelector('#addSkills').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const li = document.createElement('li'); li.className = 'skl-selected-skill-li'; li.innerHTML = '<span></span>'; li.firstChild.textContent = e.target.value; document.querySelector('.skl-selected-skill').prepend(li); e.target.value = ''; });";
+        let skills = "key:form_810857000000063576";
+        let entries = json!({ "entries": [{ "key": skills, "value": "Sales, Audit" }] });
+        let scripts = [
+            op("fill", entries),
+            op("job", json!(null)),
+            op("snapshot", json!(null)),
+        ];
+        let html = include_str!("ats_fixtures/zoho.html");
+        let out = run_on(html, url, board, &scripts).unwrap();
+        assert_eq!(parsed(&out, 1)["results"][skills], "set");
+        assert_eq!(parsed(&out, 2)["values"][skills], "Audit, Sales");
+    }
+
+    #[test]
+    fn zoho_s_consents_stay_apart_and_its_picture_captcha_is_not_asked() {
+        let row = |id: &str, title: &str, field: &str| {
+            format!(
+                r#"<div class="crc-form-row crc-rec-form_{id}"><label class="crm-from-label">{title} <span class="crc-form-mandatory">*</span></label>{field}</div>"#
+            )
+        };
+        let tick = |id: &str| {
+            format!(
+                r#"<rec-terms-component><input type="checkbox" id="rec-form_{id}" name="checkbox" value=""></rec-terms-component>"#
+            )
+        };
+        let rows = [
+            row("1001", "Acknowledgements", &tick("1001")),
+            row("1002", "Terms and Conditions", &tick("1002")),
+            row(
+                "1003",
+                "CAPTCHA",
+                r#"<rec-captcha-component><input type="text" id="rec-form_1003"></rec-captcha-component>"#,
+            ),
+        ]
+        .concat();
+        let html = include_str!("ats_fixtures/zoho.html").replacen(
+            "</rec-form-component>",
+            &format!("{rows}</rec-form-component>"),
+            1,
+        );
+        let url = "https://acme.zohorecruit.com/jobs/Careers/1";
+        let Some(out) = run_on(&html, url, "", &[op("read", json!(null))]) else {
+            return;
+        };
+        let read = parsed(&out, 0);
+        let fields = read["fields"].as_array().unwrap();
+        let asked = |label: &str| {
+            fields
+                .iter()
+                .filter(|field| field["label"].as_str().unwrap().contains(label))
+                .map(|field| (field["key"].clone(), field["required"].clone()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            asked("Acknowledgements"),
+            [(json!("key:form_1001"), json!(true))]
+        );
+        assert_eq!(
+            asked("Terms and Conditions"),
+            [(json!("key:form_1002"), json!(true))]
+        );
+        assert_eq!(asked("CAPTCHA"), []);
+        assert_eq!(read["unkeyed"], 0);
     }
 
     #[test]

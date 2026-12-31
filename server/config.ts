@@ -221,6 +221,14 @@ const configSchema = z.object({
     z.string().regex(/^[A-Za-z0-9_-]{12,64}$/),
   ),
   OPENQAREER_DESKTOP_TUNNEL_PROXY_PASSWORD: blankAsUnset(z.string().min(32).max(128)),
+  // B1011: the second restricted proxy, for employer forms. Written by
+  // deploy/bootstrap-forms-tunnel.sh; server, port and host key are the tunnel's.
+  OPENQAREER_FORMS_TUNNEL_SSH_USER: blankAsUnset(z.string()),
+  OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64: blankAsUnset(z.string()),
+  OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME: blankAsUnset(z.string()),
+  OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD: blankAsUnset(z.string()),
+  // Set by hand: `all` or platform names through a comma go direct again.
+  OPENQAREER_FORMS_TUNNEL_DISABLED: blankAsUnset(z.string()),
 });
 
 /**
@@ -383,7 +391,13 @@ export interface ServerConfig {
   /** B922: за кого приложение отправляет автоотклики; пусто — ни за кого, `*` — за всех. */
   autoApplyUsernames?: readonly string[];
   desktopTunnel?: DesktopTunnelConfig;
+  formsTunnel?: FormsTunnelConfig;
   robokassa?: RobokassaGatewayConfig;
+}
+
+interface FormsTunnelConfig {
+  config: DesktopTunnelConfig;
+  disabled: string;
 }
 
 interface DesktopTunnelConfig {
@@ -493,6 +507,8 @@ export function readServerConfig(
           throw new Error('complete desktop tunnel configuration is required');
         })();
 
+  const formsTunnel = readFormsTunnel(parsed, desktopTunnel);
+
   return {
     host: parsed.OPENQAREER_HOST,
     port: parsed.OPENQAREER_PORT,
@@ -565,6 +581,57 @@ export function readServerConfig(
     accountEmail,
     ...(robokassa ? { robokassa } : {}),
     desktopTunnel,
+    ...(formsTunnel ? { formsTunnel } : {}),
+  };
+}
+
+const formsAccessSchema = z.object({
+  sshUser: z.string().regex(/^[a-z_][a-z0-9_-]{2,31}$/),
+  sshPrivateKeyBase64: z
+    .string()
+    .min(80)
+    .max(16_384)
+    .regex(/^[A-Za-z0-9+/=]+$/),
+  proxyUsername: z.string().regex(/^[A-Za-z0-9_-]{12,64}$/),
+  proxyPassword: z.string().min(32).max(128),
+});
+
+/**
+ * These settings are edited by hand, sometimes in a hurry: a mistake in them
+ * switches the forms route off and never stops the site. Values are not logged.
+ */
+function readFormsTunnel(
+  parsed: z.infer<typeof configSchema>,
+  desktop: DesktopTunnelConfig | undefined,
+): FormsTunnelConfig | undefined {
+  const values = {
+    sshUser: parsed.OPENQAREER_FORMS_TUNNEL_SSH_USER,
+    sshPrivateKeyBase64: parsed.OPENQAREER_FORMS_TUNNEL_SSH_PRIVATE_KEY_BASE64,
+    proxyUsername: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_USERNAME,
+    proxyPassword: parsed.OPENQAREER_FORMS_TUNNEL_PROXY_PASSWORD,
+  };
+  if (Object.values(values).every((value) => value === undefined)) return undefined;
+  const access = formsAccessSchema.safeParse(values);
+  if (!access.success) {
+    process.emitWarning('forms tunnel settings are incomplete or unreadable: the route is off');
+    return undefined;
+  }
+  if (!desktop) return undefined;
+  const disabled = parsed.OPENQAREER_FORMS_TUNNEL_DISABLED ?? '';
+  const readable = /^[a-z,\s]{0,300}$/.test(disabled);
+  if (!readable) {
+    process.emitWarning('OPENQAREER_FORMS_TUNNEL_DISABLED is unreadable: read as "all"');
+  }
+  return {
+    config: {
+      remoteServer: desktop.remoteServer,
+      remotePort: desktop.remotePort,
+      ...access.data,
+      sshHostKeyBase64: desktop.sshHostKeyBase64,
+      localSocksPort: 10_888,
+      localHttpPort: 10_887,
+    },
+    disabled: readable ? disabled : 'all',
   };
 }
 

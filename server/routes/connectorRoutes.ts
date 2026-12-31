@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { forgetMemberNetwork } from './networkIndexFeed';
+import { registerFormsTunnelRoutes } from './formsTunnelRoutes';
 import type { RouteDeps } from './deps';
 import {
   authenticateCandidate,
@@ -219,6 +220,7 @@ export async function registerConnectorRoutes(
   app: FastifyInstance,
   deps: RouteDeps,
 ): Promise<void> {
+  registerFormsTunnelRoutes(app, deps);
   app.post(
     '/api/v1/candidate/profile-imports',
     { config: { rateLimit: { max: 8, timeWindow: '15 minutes' } } },
