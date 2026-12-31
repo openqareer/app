@@ -261,7 +261,8 @@
   var GENERATED_ID = /^Fabric\w*-\d+$/;
   var HELD_WAIT_MS = 300;
   var TAG_WAIT_MS = 900;
-  var HELD_LIMIT_MS = 20000;
+  // Looks, not seconds (about 20 s): a busy computer must not lose a file it holds.
+  var HELD_TURNS = 67;
   var DATE_MASK = /^(mm|dd|yyyy|\d{2})([./-])(mm|dd|yyyy|\d{2})\2(yyyy|dd|\d{2,4})$/i;
   var HELD_LEVELS = 8;
   var MENU_WAIT_MS = 120;
@@ -428,12 +429,15 @@
     save.click();
     return true;
   }
+  // Asked for every control: the board found is kept while its root is on the page.
+  var matched;
   function profile() {
-    return (
-      PROFILES.filter(function (entry) {
+    if (!matched || !document.querySelector(matched.root)) {
+      matched = PROFILES.filter(function (entry) {
         return document.querySelector(entry.root);
-      })[0] || {}
-    );
+      })[0];
+    }
+    return matched || {};
   }
   function findForm() {
     var known = profile();
@@ -1714,8 +1718,7 @@
       heldFiles()[entry.key] = { name: entry.file.name, value: value, places: places };
     }
     var kept = 0;
-    var deadline = Date.now() + HELD_LIMIT_MS;
-    while (Date.now() < deadline) {
+    for (var turn = 0; turn < HELD_TURNS; turn += 1) {
       var node = nodeFor(form, entry.key);
       kept = node && kindOf(node) === 'file' && valueOf(form, node) === value ? kept + 1 : 0;
       var busy = profile().busy && document.querySelector(profile().busy);
