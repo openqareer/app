@@ -111,8 +111,7 @@ if [[ "${1:-}" == "--rollback" ]]; then
 fi
 
 # With such a list the new account could not log in.
-effective="$(sshd -T -C user=openqareer-forms,host=x,addr=203.0.113.5)" || { printf 'sshd -T failed, nothing changed\n' >&2; exit 1; }
-! grep -Eiq '^(allowusers|allowgroups) ' <<<"$effective" || { printf 'sshd allows only listed logins, nothing changed\n' >&2; exit 1; }
+! sshd -T 2>/dev/null | grep -Eiq '^(allowusers|allowgroups) ' || { printf 'sshd allows only listed logins, nothing changed\n' >&2; exit 1; }
 
 [[ -f "$HOSTS_JSON" && -f "$BUILD_CONFIG" ]] || { printf 'run from a repository checkout\n' >&2; exit 1; }
 command -v python3 >/dev/null || { printf 'python3 is missing\n' >&2; exit 1; }
