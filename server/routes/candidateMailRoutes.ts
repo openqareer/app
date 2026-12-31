@@ -199,7 +199,7 @@ export function registerCandidateMailRoutes(app: FastifyInstance, deps: RouteDep
   registerUnlock(app, bound);
   let stop: (() => void) | undefined;
   app.addHook('onReady', async () => {
-    stop = startMailSweep(config, { store, sender, accepts, fetchImpl, log: app.log });
+    stop = startMailSweep({ store, sender, accepts, fetchImpl, log: app.log });
   });
   app.addHook('onClose', async () => stop?.());
 }

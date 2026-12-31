@@ -89,7 +89,7 @@ export interface ForwardDeps {
   readonly onError: (error: unknown) => void;
 }
 
-/** По одному письму за раз: исходник весит до 25 МБ, пачка заняла бы память сервера. */
+/** По одному письму за раз: исходник весит до 10 МБ, пачка заняла бы память сервера. */
 export async function forwardDue(deps: ForwardDeps, clock: () => Date): Promise<number> {
   let sent = 0;
   for (let pass = 0; pass < PER_PASS; pass += 1) {

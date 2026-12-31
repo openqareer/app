@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
 import { normalizeMailAddress } from './mailAddress';
+import { letterFingerprint } from './letterFingerprint';
 import { knownSenders } from './mailPlatforms';
 import { DAY_MS } from './mailRules';
 import type { CandidateMailStore, ClaimUpdate, ForwardMode, MailClaim, SaveOutcome, SiteAccount } from './mailStore';
@@ -89,7 +89,7 @@ export async function takeLetter(
   return store.saveLetter(
     {
       candidateId,
-      rawHash: createHash('sha256').update(input.raw).digest('hex'),
+      rawHash: letterFingerprint(input.raw, letter.verified),
       kind: isAccess ? 'access' : 'letter',
       verified: letter.verified,
       accountId: accounts.length === 1 ? accounts[0].id : null,

@@ -10,7 +10,7 @@ import {
 } from './mailRules';
 import type { MailSeal } from './mailSeal';
 import type {
-  CandidateMailStore, ClaimUpdate, DueForward, Mailbox, MailClaim, MailLetter, MailPulse, MailUsage, NewClaim, NewLetter,
+  CandidateMailStore, ClaimUpdate, DueForward, Mailbox, MailClaim, MailLetter, MailUsage, NewClaim, NewLetter,
   SaveOutcome, SiteAccount, TakenForward,
 } from './mailStore';
 import { freeBytesAt, RawLetterFiles } from './rawLetterFiles';
@@ -407,25 +407,6 @@ export class SqliteMailStore implements CandidateMailStore {
     });
   }
 
-  async recordPulse(pulse: MailPulse, now: Date): Promise<void> {
-    this.run(
-      `INSERT INTO candidate_mail_pulse (id, seen_at, waiting, oldest_at) VALUES (1, ?, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET seen_at = excluded.seen_at, waiting = excluded.waiting, oldest_at = excluded.oldest_at`,
-      now, pulse.waiting, pulse.oldestAt,
-    );
-  }
-
-  async claimAlert(now: Date, limits: Parameters<CandidateMailStore['claimAlert']>[1]): Promise<boolean> {
-    return this.run(
-      'UPDATE candidate_mail_pulse SET alerted_at = ? WHERE (seen_at < ? OR oldest_at < ?) AND (alerted_at IS NULL OR alerted_at < ?)',
-      now, limits.silentSince, limits.waitingSince, limits.alertedBefore,
-    ) === 1;
-  }
-
-  /**
-   * Файлы раньше строк: если файл не стёрся, строки остаются, и повтор удаления кабинета найдёт его снова.
-   * Письмо, пришедшее тем временем, возвращает к началу.
-   */
   async purge(candidateId: string): Promise<void> {
     const rawFiles = () =>
       this.all<{ raw_file: string }>('SELECT raw_file FROM candidate_mail_letters WHERE raw_file IS NOT NULL AND candidate_id = ?', candidateId)

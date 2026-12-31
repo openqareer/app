@@ -72,14 +72,7 @@ const MIGRATIONS: readonly string[] = [
    CREATE INDEX candidate_mail_letters_usage ON candidate_mail_letters (candidate_id, verified, stored_at, content_bytes);
    CREATE INDEX candidate_mail_letters_raw ON candidate_mail_letters (candidate_id, verified, raw_bytes, stored_at, received_at, raw_file) WHERE raw_file IS NOT NULL;
    CREATE INDEX candidate_mail_letters_age ON candidate_mail_letters (received_at);
-   CREATE INDEX candidate_mail_letters_due ON candidate_mail_letters (forward_after) WHERE forward IN ('full', 'notice');
-   CREATE TABLE candidate_mail_pulse (
-     id INTEGER PRIMARY KEY CHECK (id = 1),
-     seen_at INTEGER NOT NULL,
-     waiting INTEGER NOT NULL,
-     oldest_at INTEGER,
-     alerted_at INTEGER
-   ) STRICT;`,
+   CREATE INDEX candidate_mail_letters_due ON candidate_mail_letters (forward_after) WHERE forward IN ('full', 'notice');`,
 ];
 
 /** Два процесса сервера пишут по очереди: `BEGIN IMMEDIATE` берёт запись до первого чтения. */

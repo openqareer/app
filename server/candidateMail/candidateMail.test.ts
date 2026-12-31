@@ -2,7 +2,6 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { isSafeAttachment } from './attachmentSafety';
 import { forwardDue, fullLetter } from './mailForward';
 import { takeLetter } from './mailIntake';
-import { sweepMail } from './mailRuntime';
 import type { CandidateMailStore, MailClaim } from './mailStore';
 import { closeTestMailStores, MAIL_STORES, type TestMailStore } from './mailStoreTestKinds';
 import { parseLetter } from './parseLetter';
@@ -65,6 +64,13 @@ describe.each(MAIL_STORES)('письма, хранилище %s', (_name, openSt
 
   describe('код для регистрации', () => {
     const code = letter('Your verification code is 482913');
+    it('отправитель прислал то же письмо ещё раз с другими служебными заголовками: регистрация не останавливается', async () => {
+      const claim = await claimFor();
+      const again = Buffer.concat([Buffer.from('Received: from b by c; второй раз\r\nARC-Seal: i=1;\r\n b=xyz\r\n'), code]);
+      expect([await take(code, 1, known), await take(again, 2, known)]).toEqual(['stored', 'duplicate']);
+      expect(await store.claim('c1', claim.id)).toMatchObject({ state: 'found', secret: { kind: 'code', value: '482913' } });
+      expect(await take(letter('Your verification code is 482914'), 3, known)).toBe('stored');
+    });
     it('известный отправитель: код найден; после использования стёрт и письмо не пересылается', async () => {
       const claim = await claimFor();
       expect(await take(code, 1, known)).toBe('stored');
@@ -290,20 +296,6 @@ describe.each(MAIL_STORES)('письма, хранилище %s', (_name, openSt
       expect([await ask(1), await ask(2), await ask(3), await ask(4), await ask(5)]).toEqual([true, true, true, true, false]);
       await store.lock('c1', at(6));
       expect([await ask(7), await ask(DAY + 1)]).toEqual([false, true]);
-    });
-    it('о задержке сообщает один раз в шесть часов', async () => {
-      const alert = vi.fn(async () => undefined);
-      const pass = (minutes: number) => sweepMail({ store, sender, accepts: () => true, fetchImpl: okFetch(), alert, log: { error: vi.fn() } }, () => at(minutes));
-      await pass(0);
-      await store.recordPulse({ waiting: 0, oldestAt: null }, T0);
-      await pass(5);
-      expect(alert).not.toHaveBeenCalled();
-      await pass(11);
-      await pass(12);
-      expect(alert).toHaveBeenCalledOnce();
-      await store.recordPulse({ waiting: 3, oldestAt: T0 }, at(400));
-      await pass(400);
-      expect(alert).toHaveBeenCalledTimes(2);
     });
   });
 });

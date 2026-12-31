@@ -1,6 +1,6 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
-/** Заголовки запроса от приёмника писем. Подпись закрывает все, тело — через длину и отпечаток. */
+/** Заголовки запроса от приёмника писем. Подпись закрывает их все и длину тела; само тело защищает HTTPS. */
 const SIGNED_HEADERS = [
   'x-oq-key',
   'x-oq-timestamp',
@@ -8,7 +8,6 @@ const SIGNED_HEADERS = [
   'x-oq-to',
   'x-oq-from',
   'x-oq-length',
-  'x-oq-sha256',
 ] as const;
 const SIGNATURE_HEADER = 'x-oq-signature';
 const SIGNATURE_WINDOW_MS = 5 * 60_000;
@@ -22,7 +21,7 @@ export function signRequest(method: string, path: string, headers: SignedHeaders
     .digest('hex');
 }
 
-/** Проверяется до чтения тела: чужой запрос не занимает память письмом на 25 МБ. */
+/** Проверяется до чтения тела: чужой запрос не занимает память письмом на 10 МБ. */
 export function verifiedHeaders(
   method: string,
   path: string,
@@ -42,9 +41,4 @@ export function verifiedHeaders(
   return expected.length === actual.length && timingSafeEqual(expected, actual) ? headers : null;
 }
 
-export function bodyMatches(headers: SignedHeaders, body: Buffer): boolean {
-  return (
-    String(body.length) === headers['x-oq-length'] &&
-    createHash('sha256').update(body).digest('hex') === headers['x-oq-sha256']
-  );
-}
+export const bodyMatches = (headers: SignedHeaders, body: Buffer): boolean => String(body.length) === headers['x-oq-length'];
