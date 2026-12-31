@@ -9,7 +9,7 @@ import { linkedinJobId } from '../../shared/linkedinJobId';
 import { vacancyFitPercent } from '../../shared/vacancyFitPercent';
 import { autoApplyEnabled } from '../auth/autoApplyAccess';
 import { userDirectoryFor } from '../auth/userDirectory';
-import { hasAutoApplyMandate } from '../candidate/applyMandate';
+import { acceptedScope, hasAutoApplyMandate } from '../candidate/applyMandate';
 import { fillAutoApplyQueue, type AutoApplyFillPorts, type AutoApplyVacancy } from '../candidate/autoApplyFill';
 import { platformStopOf } from '../candidate/autoApplyStops';
 import { type CandidateAutomationQueueItem, SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
@@ -300,12 +300,13 @@ async function readVacancies(
 
 /** Отклики, где последнее нажатие за кандидатом: они ждут его в ручной очереди. */
 function byHandPorts(deps: RouteDeps, manual: SqliteManualApplyRepository): AutoApplyFillPorts['byHand'] {
-  const reasonOf = (clusterId: string) => byHandReason(siteFormOf(deps, clusterId)?.url);
+  const reasonOf = (candidateId: string, clusterId: string) =>
+    byHandReason(siteFormOf(deps, clusterId)?.url, acceptedScope(deps.capabilityConsentStore, candidateId).terms);
   return {
-    isFor: ({ clusterId }) => reasonOf(clusterId) !== null,
+    isFor: (candidateId, { clusterId }) => reasonOf(candidateId, clusterId) !== null,
     waiting: (candidateId) => waitingForCheck(manual, candidateId),
     handOver: (candidateId, vacancy, applicationId, now) => {
-      const reason = reasonOf(vacancy.clusterId);
+      const reason = reasonOf(candidateId, vacancy.clusterId);
       return reason !== null && handToCandidate(deps, manual, candidateId, vacancy, applicationId, now, reason);
     },
   };

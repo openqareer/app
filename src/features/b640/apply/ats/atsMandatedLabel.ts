@@ -2,70 +2,75 @@ import type { MandateScope } from './atsMandate';
 import { isOwnPolicyLabel, isOwnProcessingLabel } from './atsOwnConsent';
 
 /**
- * B1012: обязательные галочки, которые кандидат поручил ставить за него (поручение v1.4): обработка
- * данных для отклика, правила и политика, верность сведений. Подпись разбирается по предложениям, и
- * каждое должно быть одним из этих видов: незнакомое предложение оставляет всю галочку кандидату.
+ * B1012: обязательные галочки, которые кандидат поручил ставить за него (поручение v1.4): правила и
+ * условия, обработка данных, верность сведений. Подпись совпадает целиком: любое лишнее слово — другая
+ * цель, получатель, обязательство или факт о кандидате — оставляет её кандидату.
  */
-const MAX_LENGTH = 1_500;
+const LABEL_MAX = 500;
 
-/** Чего поручение не называет: одно такое слово в любом месте оставляет галочку кандидату. */
-const NOT_MANDATED: readonly RegExp[] = [
-  // Рассылки, резерв, хранение на будущее, другие вакансии.
-  /marketing|newsletter|promotion|advertis|\bupdates?\b|job alerts?|talent (?:community|pool|network)|\bfuture\b|other (?:\S+ )?(?:roles?|positions?|jobs?|opportunit|vacanc)|\bretain|\bkeep\b|\bsms\b|\bmms\b|text messag|text(?:ing)? (?:me|you)|\bcalls?\b|contact(?:ed)? me|be contacted|receive|subscri/iu,
-  /рассыл|реклам|новост|маркетинг|резерв|будущ|друг\S* вакан|хран(?:ить|ени)|получать|звонк|\bсмс\b|sms/iu,
-  // Передача другим.
-  /third[- ]part|partners?\b|affiliat|subsidiar|\bshar(?:e|ed|ing)\b|disclos|transfer|sell\b|\bagents?\b|previous employers?|references?\b/iu,
-  /третьи|партн[её]р|передач|передава|аффилир/iu,
-  // Проверки прошлого, отказ от прав, споры, обязательства, деньги.
-  /investigat|background|criminal|convict|felon|\bdrug|medical|credit (?:check|report)|consumer report|arbitrat|waive|\bwaiver|release|liabilit|indemn|dispute|lawsuit|non-?compet|non-?solicit|confidentiality agreement|\bnda\b|at[- ]will|contract|\bfees?\b|\bpay(?:ment)?\b|\bcharge|\babide\b|\bcomply\b|salary|compensation|\boffer/iu,
-  /судим|проверк|арбитраж|отказываюсь|ответственност|неразглаш|конкур|договор|оплат|плат[её]ж|зарплат|соблюда/iu,
-  // Факты о самом кандидате и подпись.
-  /authori[sz]|right to work|work(?:ing)? rights?|eligib|permit|visa|sponsor|citizen|\bage\b|years|\b1[68]\b|relocat|licen[cs]e|vaccin|disabilit|veteran|signature|sign(?:ed|ing)?\b|robot|captcha/iu,
-  /право на работу|разрешени|виз[аыу]|граждан|\bлет\b|переезд|подпис|робот|инвалидн/iu,
-  /\b(?:not|never|no longer|unless|except|don'?t)\b|(?<!\p{L})(?:не|кроме)(?!\p{L})/iu,
+const DOCUMENT =
+  '(?:the |your |our |these |all )?(?:(?:site|website|service|general|applicant|candidate) )?(?:terms (?:and|&) conditions|terms of (?:use|service)|terms|conditions of use|rules|(?:data )?privacy (?:policy|notice|statement))';
+const DOCUMENTS = `${DOCUMENT}(?:(?:, and|,| and| &) ${DOCUMENT}){0,3}`;
+const AGREE = '(?:agree to|agree with|accept|agree to accept|consent to)';
+const DATA = 'my personal (?:data|information)';
+const HIRING = '(?: for (?:recruitment purposes|the purposes? of (?:recruitment|(?:this|my) (?:job )?application)|(?:this|my) (?:job )?application))?';
+
+const DOCUMENT_RU =
+  '(?:(?:общими |всеми )?(?:условиями|правилами)(?: и (?:условиями|правилами))?(?: (?:использования|пользования))?(?: (?:сайта|сервиса|платформы))?|политикой (?:конфиденциальности|обработки персональных данных))';
+const DOCUMENT_RU_ACCUSATIVE =
+  '(?:(?:условия|правила)(?: и (?:условия|правила))?(?: (?:использования|пользования))?(?: (?:сайта|сервиса|платформы))?|политику (?:конфиденциальности|обработки персональных данных))';
+const AGREE_RU = '(?:согласен|согласна|соглашаюсь|согласен ?\\(на\\)|согласен ?\\(согласна\\))';
+const READ_RU = '(?:ознакомлен|ознакомлена|ознакомлен ?\\(а\\)|ознакомился|ознакомилась)';
+
+const TERMS: readonly string[] = [
+  `(?:by (?:checking|ticking) this box,? )?i (?:hereby )?(?:have read(?:,? understood,?| and understood| and understand)?,? and )?${AGREE} ${DOCUMENTS}`,
+  `i have read(?: and (?:understood|understand))? ${DOCUMENTS}`,
+  `do you (?:agree to|agree with|accept) ${DOCUMENTS}\\??`,
+  `(?:я )?(?:${READ_RU} и )?${AGREE_RU} с ${DOCUMENT_RU}(?: и (?:с )?${DOCUMENT_RU}){0,2}`,
+  `(?:я )?${READ_RU} с ${DOCUMENT_RU}(?: и (?:с )?${DOCUMENT_RU}){0,2}`,
+  `(?:я )?принимаю ${DOCUMENT_RU_ACCUSATIVE}(?: и ${DOCUMENT_RU_ACCUSATIVE}){0,2}`,
 ];
 
-const AGREE = '(?:agree|consent|accept|acknowledge|confirm|understand|read|reviewed|согла|принима|ознаком|подтвержда)';
-const DOCUMENT =
-  '(?:terms\\b|conditions of use|(?:privacy|data protection|applicant|candidate|recruitment) (?:policy|notice|statement)|rules\\b|(?:site|website) policy|услови|правил|политик\\S* (?:конфиденциальности|обработки персональных данных))';
-const TERMS = new RegExp(`${AGREE}.*${DOCUMENT}`, 'iu');
+const PROCESSING: readonly string[] = [
+  `i (?:hereby )?(?:agree to|consent to) the (?:collection and )?processing of ${DATA}${HIRING}(?: (?:in accordance with|according to|as described in) ${DOCUMENTS})?`,
+];
 
-const PROCESSING =
-  /(?:agree|consent|allow|соглас).*(?:process|collect|stor|обработк).*(?:data|information|данны[хе])/iu;
-
-const TRUTH =
-  /(?:certify|confirm|declare|attest|affirm|acknowledge|подтвержда|заявля|заверя).*(?:information|answers?|statements?|facts?|details|application|сведени|данны|информаци|ответ).*(?:true|accurate|correct|complete|truthful|верн|достовер|правдив|точн)/iu;
-/** Продолжение заверения: чем грозят неверные сведения. */
+const TRUE = '(?:true|accurate|correct|complete|truthful)';
+const SAID =
+  '(?: (?:that )?(?:i (?:have )?(?:provided?|submitted|given)|provided|submitted|given|contained))?(?: (?:in|on|with) (?:this|my|the) (?:job |employment )?application(?: form)?(?: and (?:any )?(?:accompanying |attached |my )?(?:resume|cv))?)?';
 const FALSE_ANSWERS =
-  /^(?:i (?:also |further )?understand (?:that )?)(?:any )?(?:false|falsif|misrepresent|misleading|incomplete|untrue|inaccurate|omission|material omission).*(?:may|will|can|could) (?:result|lead)/iu;
+  '(?:\\. ?i (?:also )?understand that (?:any )?(?:false|incomplete|misleading|inaccurate)(?: or (?:false|incomplete|misleading|inaccurate))? (?:information|statements?|answers?) (?:may|will|can) result in (?:my |the )?(?:disqualification(?: from (?:employment )?consideration)?|rejection of (?:my|this|the) application))?';
+const TRUE_RU = '(?:верны|достоверны|правдивы|точны|полны|верна|достоверна|правдива|точна|полна)';
+const TRUTH: readonly string[] = [
+  `i (?:hereby )?(?:certify|confirm|declare|attest|affirm) that (?:all (?:of )?)?(?:the |my )?(?:information|answers|statements|details|facts)${SAID} (?:is|are) ${TRUE}(?:(?:, and|,| and) ${TRUE}){0,3}(?: to the best of my knowledge(?: and belief)?)?${FALSE_ANSWERS}`,
+  `(?:я )?(?:подтверждаю|заявляю|заверяю), что (?:все )?(?:указанные |предоставленные |приведённые |приведенные )?(?:мной |мною )?(?:сведения|данные|ответы|информация)(?: (?:в|из) (?:этом |этой |моём |моем |моей )?(?:отклике|анкете|форме|резюме|заявке))? ${TRUE_RU}(?:(?:,| и) ${TRUE_RU}){0,3}`,
+];
 
-export type MandatedLabel = 'processing' | 'terms' | 'truth';
+const whole = (patterns: readonly string[]): readonly RegExp[] =>
+  patterns.map((pattern) => new RegExp(`^${pattern}$`, 'iu'));
 
+const KINDS = [
+  ['terms', whole(TERMS)],
+  ['processing', whole(PROCESSING)],
+  ['truth', whole(TRUTH)],
+] as const;
+
+export type MandatedLabel = (typeof KINDS)[number][0];
+
+/** Подпись без пометок формы об обязательном поле. */
 const plain = (label: string): string =>
   label
     .replace(/\s+/gu, ' ')
-    .replace(/\((?:required|обязательно)\)|this field is required/giu, ' ')
-    .replace(/^[\s*✱]+|[\s*✱]+$/gu, '');
-
-function kindOf(sentence: string, before: MandatedLabel | null): MandatedLabel | null {
-  if (TRUTH.test(sentence)) return 'truth';
-  if (FALSE_ANSWERS.test(sentence)) return before === 'truth' ? 'truth' : null;
-  if (TERMS.test(sentence)) return 'terms';
-  return PROCESSING.test(sentence) ? 'processing' : null;
-}
+    .replace(/^ ?\((?:required|обязательно)\) ?/iu, '')
+    .replace(/[ *✱.]*(?:this field is required|\((?:required|обязательно)\))?[ *✱.]*$/iu, '')
+    .replace(/^[ *✱]+/gu, '');
 
 /** Что поручено подтвердить этой подписью; `null` — решает кандидат. */
 export function mandatedLabel(label: string): MandatedLabel | null {
-  if (label.length > MAX_LENGTH) return null;
+  if (label.length > LABEL_MAX) return null;
   const text = plain(label);
-  if (NOT_MANDATED.some((pattern) => pattern.test(text))) return null;
-  const sentences = text.split(/(?<=[.!?;])\s+/u).filter((part) => /\p{L}/u.test(part));
-  const kinds = sentences.reduce<readonly (MandatedLabel | null)[]>(
-    (known, sentence) => [...known, kindOf(sentence, known.at(-1) ?? null)],
-    [],
-  );
-  if (kinds.length === 0 || kinds.includes(null)) return null;
-  return kinds.includes('truth') ? 'truth' : kinds[0]!;
+  if (isOwnProcessingLabel(text)) return 'processing';
+  return KINDS.find(([, patterns]) => patterns.some((pattern) => pattern.test(text)))?.[0] ?? null;
 }
 
 /** Обязательная галочка с этой подписью ставится без кандидата: та же граница у сервера и приложения. */

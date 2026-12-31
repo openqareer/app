@@ -1,18 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { mandatedLabel } from './atsMandatedLabel';
+import { isTicked, mandatedLabel } from './atsMandatedLabel';
+
+const TRUTH = 'I certify that the information provided is true';
 
 describe('B1012: какие обязательные галочки поручено ставить', () => {
   it.each([
     ['I agree to the terms and conditions & privacy policy This field is required.', 'terms'],
+    ['I agree to the terms and conditions & privacy policy', 'terms'],
     ['I agree with the terms and conditions', 'terms'],
     ['I have read and accept the privacy policy *', 'terms'],
+    ['I accept the Privacy Policy and Terms of Use', 'terms'],
+    ['Do you agree to the terms and conditions?', 'terms'],
     ['Я принимаю условия использования сайта', 'terms'],
-    ['Я ознакомлен с правилами отбора и согласен с ними', 'terms'],
+    ['Согласен с политикой конфиденциальности и условиями сервиса', 'terms'],
+    ['Ознакомлена и согласна с правилами сайта', 'terms'],
     ['(Required) Allow us to process your personal information.', 'processing'],
-    ['By checking this box, I agree to allow Acme to store and process my data for the purpose of considering my application for employment.', 'processing'],
-    ['I agree to the processing of my personal data for recruitment purposes as described in the Privacy Notice', 'terms'],
-    ['I certify that all information I will provide as part of this application and the hiring process will be true and complete.', 'truth'],
-    ['I hereby certify that the information provided is true and complete to the best of my knowledge. I understand that false or incomplete information may result in disqualification from employment consideration.', 'truth'],
+    ['I agree to the processing of my personal data for recruitment purposes as described in the Privacy Notice and the Applicant Privacy Policy', 'processing'],
+    ['I hereby certify that the information provided on this application and any accompanying resume is true and complete to the best of my knowledge.', 'truth'],
+    ['I certify that the information provided in this application is true and complete to the best of my knowledge. I understand that false or incomplete information may result in disqualification from employment consideration.', 'truth'],
+    ['I confirm that all the information I have provided is true, accurate and complete', 'truth'],
     ['Подтверждаю, что сведения в отклике достоверны', 'truth'],
   ])('ставит: %s', (label, kind) => expect(mandatedLabel(label)).toBe(kind));
 
@@ -21,26 +27,53 @@ describe('B1012: какие обязательные галочки поруче
     'I consent to receive SMS messages',
     'I agree to the terms and to receive marketing emails',
     'I agree to the terms and conditions. Send me the newsletter.',
-    'I agree to have my personal data processed by Acme for the purpose of recruitment for other positions than the one I have initially applied for.',
+    'I agree to the processing of my personal data for other positions',
     'I agree to the privacy policy and to sharing my data with partners',
+    'I agree to the privacy policy of our partners',
     'I consent to the transfer of my personal data to third parties',
+    'By checking this box, I agree to allow Acme to store and process my data for the purpose of considering my application for employment.',
     'Согласен на обработку персональных данных и их передачу партнёрам',
     'Согласен с условиями и рассылкой новостей',
+    'Согласен с условиями договора',
     'I certify that answers given herein are true and complete. I authorize Acme and its agents to conduct an investigation of all statements contained in this application.',
+    'I certify that all information I will provide as part of this application and the hiring process will be true and complete.',
     'I certify that the information is true and that I am at least 18 years of age',
     'I confirm that I have the right to work and the information is correct',
+    'I confirm that based on the information given I can complete a 12-month assignment',
+    'I acknowledge the job details and accept the correct shift pattern',
     'By checking this box you confirm you full working rights with no restrictions.',
     'I agree to the terms, including binding arbitration',
+    'I agree to the terms and accept any salary you propose',
+    'I agree to work weekends under the terms',
+    'I agree to the terms of employment',
+    'I agree to be recorded and accept the terms and conditions',
+    'I agree to let Acme process and publish my information',
     'I agree to the Terms. I will relocate at my own expense.',
     'I understand that false information may result in dismissal',
-    'I understand that I am required to abide by all rules and regulations of Acme.  Bring your own laptop.',
+    `${TRUTH}. I understand that false information may result in termination and I waive all claims`,
     'I understand that I am required to abide by all rules and regulations of Acme.',
-    'I agree to the terms and accept any salary you propose',
     'I am not a robot',
     'I do not agree to the terms',
+    'Не согласен с условиями',
     'I have read the job description',
     'Yes',
     '',
     `I agree to the terms ${'x'.repeat(2_000)}`,
   ])('оставляет кандидату: %s', (label) => expect(mandatedLabel(label)).toBeNull());
+
+  it('без новой редакции поручения условия и верность сведений остаются кандидату', () => {
+    const scope = { policy: true, terms: false };
+    expect(isTicked(TRUTH, scope)).toBe(false);
+    expect(isTicked('I agree to the terms', scope)).toBe(false);
+    expect(isTicked('I accept the privacy policy', scope)).toBe(true);
+    expect(isTicked('I accept the privacy policy', { policy: false, terms: false })).toBe(false);
+    expect(isTicked(TRUTH, { policy: true, terms: true })).toBe(true);
+  });
+
+  it('длинная враждебная подпись проверяется быстро', () => {
+    const started = performance.now();
+    mandatedLabel(`I agree to ${'the terms and conditions and '.repeat(17)}`);
+    mandatedLabel(`I certify that ${'the information provided '.repeat(19)}`);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
 });

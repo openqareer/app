@@ -6,12 +6,13 @@ import {
   capabilityConsentDocument,
 } from '../../src/features/legal/capabilityConsents';
 import { SqliteCapabilityConsentStore } from '../auth/capabilityConsentStore';
-import { acceptedMandate, hasActionsConsent, hasApplyMandate, hasAutoApplyMandate } from './applyMandate';
+import { acceptedMandate, acceptedScope, hasActionsConsent, hasApplyMandate, hasAutoApplyMandate } from './applyMandate';
 
 const V1 = 'actions_on_behalf-v1.0';
 const V11 = 'actions_on_behalf-v1.1';
 const V12 = 'actions_on_behalf-v1.2';
 const V13 = 'actions_on_behalf-v1.3';
+const V14 = 'actions_on_behalf-v1.4';
 
 function setup() {
   const database = new DatabaseSync(':memory:');
@@ -22,9 +23,29 @@ function setup() {
 }
 
 describe('B787: поручение на отклик', () => {
+  it('B1012: v1.4 называет условия и верность сведений, а рассылки и передачу — нет', () => {
+    expect(CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf).toBe(V14);
+    expect(CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf.versionId).toBe(V14);
+    const text = CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf.items.join(' ');
+    expect(text).toContain('правилами и условиями сайта');
+    expect(text).toContain('только если ответы взяты из моего профиля или даны мной');
+    expect(text).toContain('рассылки, рекламу и передачу данных третьим лицам за меня не даются');
+  });
+
+  it('B1012: условия и верность сведений — только по действующей v1.4', () => {
+    const store = setup();
+    const grant = (versionId: string) => store.recordConsent({ userId: 'usr-1', capability: 'actions_on_behalf', versionId });
+    grant(V13);
+    expect(acceptedScope(store, 'cand-1')).toEqual({ policy: true, terms: false });
+    expect(hasAutoApplyMandate(store, 'cand-1')).toBe(true);
+    grant(V14);
+    expect(acceptedScope(store, 'cand-1')).toEqual({ policy: true, terms: true });
+    store.revokeConsent('usr-1', 'actions_on_behalf');
+    expect(acceptedScope(store, 'cand-1')).toEqual({ policy: false, terms: false });
+  });
+
   it('B922: v1.3 говорит об отправке без нажатия, галочке обработки данных и политике', () => {
-    expect(CAPABILITY_CONSENT_CURRENT_VERSION.actions_on_behalf).toBe(V13);
-    const [sending, checkbox] = CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf.items;
+    const [sending, checkbox] = capabilityConsentDocument('actions_on_behalf', V13).items;
     expect(sending).toContain('без моего нажатия на каждую вакансию');
     expect(checkbox).toContain('согласие с политикой конфиденциальности работодателя');
     expect(checkbox).toContain('такие обязательные галочки в форме работодателя');
@@ -42,9 +63,7 @@ describe('B787: поручение на отклик', () => {
     expect(v12.items[1]).toBe(
       'Поручаю от моего имени подтверждать согласие на обработку моих данных для рассмотрения отклика и ставить такую обязательную галочку в форме работодателя. Согласия на рассылки, рекламу и передачу данных третьим лицам за меня не даются. Текст согласия сохраняется и доступен мне.',
     );
-    expect(capabilityConsentDocument('actions_on_behalf', V13)).toBe(
-      CAPABILITY_CONSENT_DOCUMENTS.actions_on_behalf,
-    );
+    expect(capabilityConsentDocument('actions_on_behalf', V13).versionId).toBe(V13);
   });
 
   it('B922: v1.1 разрешает отклик по нажатию, но не автоотправку', () => {

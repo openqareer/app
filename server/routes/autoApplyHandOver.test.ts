@@ -153,4 +153,11 @@ describe('почему отклик сразу идёт кандидату', () 
     ['https://evil.example/recruiting.paylocity.com', null],
     [undefined, null],
   ])('%s — %s', (url, reason) => expect(byHandReason(url)).toBe(reason));
+
+  it('B1012: новое поручение снимает только условия площадки, но не проверку и не непрочитанные вопросы', () => {
+    expect(byHandReason('https://www.careers-page.com/acme/job/63698R9W', true)).toBeNull();
+    expect(byHandReason(FORM, true)).toBe('captcha');
+    expect(byHandReason('https://recruiting.paylocity.com/recruiting/jobs/Details/1', true)).toBe('other');
+    expect(byHandReason('https://jobs.dayforcehcm.com/en-US/acme/CANDIDATEPORTAL/jobs/1', true)).toBe('other');
+  });
 });

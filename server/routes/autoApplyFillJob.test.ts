@@ -225,9 +225,9 @@ describe('вопросы формы работодателя', () => {
   const contact = { email: 'a@example.test', phone: '+7', links: [LINKEDIN] };
   const ports = (
     reading: SiteFormReading,
-    { questions = [], primaryUrl = FORM_URL, candidate = { fullName: 'Alice Doe', contact }, warn = vi.fn(), problem }: {
+    { questions = [], primaryUrl = FORM_URL, candidate = { fullName: 'Alice Doe', contact }, warn = vi.fn(), problem, consents }: {
       questions?: readonly unknown[]; primaryUrl?: string; candidate?: object;
-      warn?: ReturnType<typeof vi.fn>; problem?: SiteFormProblem;
+      warn?: ReturnType<typeof vi.fn>; problem?: SiteFormProblem; consents?: object;
     } = {},
   ) =>
     createAutoApplyFillPorts(
@@ -235,6 +235,7 @@ describe('вопросы формы работодателя', () => {
       {
         candidateStore: { listApplications: () => [], findSentApplication: () => null, getResumeCandidate: () => candidate },
         multiSourceEngine: { getActiveCluster: () => ({ ...row({ url: primaryUrl }).cluster }) },
+        capabilityConsentStore: consents,
       } as never,
       { repository: {}, hh: { attemptsFor: () => [] }, forms: { get: () => ({ questions, answers: [] }) } } as never,
       async () => null,
@@ -303,7 +304,19 @@ describe('вопросы формы работодателя', () => {
     [FORM_URL, false],
     ['https://bamboohr.com.example.test/careers/42', false],
   ])('последнее нажатие за кандидатом: %s — %s', (primaryUrl, expected) => {
-    expect(ports(contacts, { primaryUrl }).byHand!.isFor(site)).toBe(expected);
+    expect(ports(contacts, { primaryUrl }).byHand!.isFor('alice', site)).toBe(expected);
+  });
+
+  it('B1012: условия и заверение в форме проходят только по новой редакции поручения', async () => {
+    const ticks = ['I agree to the terms and conditions & privacy policy', 'I certify that the information provided is true'];
+    const form = [...contacts, ...ticks.map((label) => ({ label, kind: 'other' as const }))];
+    const accepted = (version: string) => ({ hasConsentVersion: (_id: string, _kind: string, one: string) => one === `actions_on_behalf-${version}` });
+    expect(await ports(form, { consents: accepted('v1.4') }).asksCandidate!('alice', site)).toBe(false);
+    expect(await ports(form, { consents: accepted('v1.3') }).asksCandidate!('alice', site)).toBe(true);
+    expect(await ports(form).asksCandidate!('alice', site)).toBe(true);
+    const primaryUrl = 'https://www.careers-page.com/acme/job/63698R9W';
+    expect(ports(form, { primaryUrl, consents: accepted('v1.4') }).byHand!.isFor('alice', site)).toBe(false);
+    expect(ports(form, { primaryUrl, consents: accepted('v1.3') }).byHand!.isFor('alice', site)).toBe(true);
   });
 
   it('город из профиля закрывает обязательный вопрос о городе', async () => {

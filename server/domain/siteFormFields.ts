@@ -280,11 +280,16 @@ export function manatalRequired(payload: unknown, terms: boolean): RequiredField
 /** Настоящие формы короче: больше — чужой ответ, который не разбираем. */
 const MAX_FIELDS = 100;
 /** Приложение ответит на все обязательные поля само: контакты из профиля, резюме и письмо. */
-export function goesWithoutCandidate(fields: RequiredFields, known: ReadonlySet<LabelFact>): boolean {
+export function goesWithoutCandidate(
+  fields: RequiredFields,
+  known: ReadonlySet<LabelFact>,
+  isTicked: (label: string) => boolean = () => false,
+): boolean {
   if (fields.length > MAX_FIELDS) return false;
   const labels = fields.map(({ label }) => label);
   return fields.every(({ label, kind }) => {
-    if (kind === 'other') return false;
+    // Галочку поручения приложение ставит само; всё остальное незнакомое — кандидат.
+    if (kind === 'other') return isTicked(label);
     if (COVER_LETTER.test(label)) return true;
     if (kind === 'file') return RESUME.test(label);
     const fact = labelFact(label, labels);
