@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTicked, mandatedLabel } from './atsMandatedLabel';
+import { isBareTermsLabel, isTicked, linksToRules, mandatedLabel } from './atsMandatedLabel';
 
 const TRUTH = 'I certify that the information provided is true';
 
@@ -7,10 +7,9 @@ describe('B1012: какие обязательные галочки поруче
   it.each([
     ['I agree to the terms and conditions & privacy policy This field is required.', 'terms'],
     ['I agree to the terms and conditions & privacy policy', 'terms'],
-    ['I agree with the terms and conditions', 'terms'],
     ['I have read and accept the privacy policy *', 'terms'],
     ['I accept the Privacy Policy and Terms of Use', 'terms'],
-    ['Do you agree to the terms and conditions?', 'terms'],
+    ['Do you agree to the website terms and conditions?', 'terms'],
     ['Я принимаю условия использования сайта', 'terms'],
     ['Согласен с политикой конфиденциальности и условиями сервиса', 'terms'],
     ['Ознакомлена и согласна с правилами сайта', 'terms'],
@@ -46,6 +45,10 @@ describe('B1012: какие обязательные галочки поруче
     'I agree to the terms and accept any salary you propose',
     'I agree to work weekends under the terms',
     'I agree to the terms',
+    'I agree with the terms and conditions',
+    'I agree to these terms and conditions',
+    'I accept all terms and conditions',
+    'I have read and agree to these terms of use',
     'Do you accept the rules?',
     'Я принимаю условия',
     'Согласна с правилами',
@@ -73,6 +76,32 @@ describe('B1012: какие обязательные галочки поруче
     expect(isTicked('I accept the privacy policy', { policy: false, terms: false })).toBe(false);
     expect(isTicked(TRUTH, { policy: true, terms: true })).toBe(true);
   });
+
+  it.each(['I agree to the terms', 'I agree with the terms and conditions', 'I accept your conditions *', 'Я принимаю условия', 'Согласна с правилами'])(
+    'условия без слова, чьи они, узнаются отдельно: %s',
+    (label) => expect(isBareTermsLabel(label)).toBe(true),
+  );
+
+  it.each([
+    'I agree to the terms of employment',
+    'I agree to the terms, including binding arbitration',
+    'Согласен с условиями работы',
+    'I agree to the terms and to receive offers',
+  ])('лишнее слово — уже не просто условия: %s', (label) => expect(isBareTermsLabel(label)).toBe(false));
+
+  it.each([
+    ['https://www.lever.co/terms-of-service', true],
+    ['https://acme.com/legal/privacy-policy', true],
+    ['https://careers.acme.com/politika', true],
+    ['https://acme.com/', false],
+    ['https://acme.com/employment-terms', false],
+    ['https://acme.com/legal/arbitration-policy', false],
+    ['https://ads.example.com/terms', false],
+    ['https://acme.evil.com/terms', false],
+    ['javascript:terms', false],
+    [null, false],
+  ])('ссылка ведёт на правила площадки или работодателя: %s → %s', (link, result) =>
+    expect(linksToRules(link, 'jobs.lever.co', 'Acme')).toBe(result));
 
   it('длинная враждебная подпись проверяется быстро', () => {
     const started = performance.now();

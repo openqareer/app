@@ -464,11 +464,14 @@ describe('B922: форма уходит без нажатия кандидата
     expect(askedFields([box('id:x', label)])).toHaveLength(1);
   });
 
-  it('B1012: рядом с письмом верность сведений в автоотклике подтверждает кандидат', () => {
+  it('B1012: рядом с непроверенным письмом верность сведений в автоотклике подтверждает кандидат', () => {
     const truth = { ...box('id:x', 'I certify that the information provided is true'), mandated: 'truth' as const, isBesideLetter: true as const };
-    const result = (automatic: boolean) => planForm([truth], { ...facts, answers: {} }, { ...context(true), automatic });
+    const result = (automatic: boolean, isLetterFactual = false) =>
+      planForm([truth], { ...facts, answers: {} }, { ...context(true), automatic, isLetterFactual });
     expect(result(true)).toMatchObject({ entries: [], consents: [], questions: [{ reason: 'fact_needed' }] });
     expect(result(false).entries).toEqual([{ key: 'id:x', value: 'true' }]);
+    // Письмо сверено с профилем: поручение подтверждает и его.
+    expect(result(true, true)).toMatchObject({ entries: [{ key: 'id:x', value: 'true' }], consents: [{ key: 'id:x' }] });
   });
 
   it('B1012: список подтверждается только единственным вариантом без своих условий', () => {

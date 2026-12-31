@@ -64,6 +64,13 @@ describe('письмо файлом', () => {
     ]);
   });
 
+  it('B1012: у галочки берётся видимая подпись, а не подпись для чтеца', () => {
+    const box =
+      '<input id="c" type="checkbox" required aria-label="I accept the privacy policy"><label for="c">I accept the policy and offers</label>';
+    const { fields } = open(GREENHOUSE.replace('</form>', `${box}</form>`))('read', PLACE);
+    expect(fields?.find(({ kind }) => kind === 'checkbox')?.label).toContain('and offers');
+  });
+
   it('оба файла встают в свои поля, и перечитанная перед нажатием форма держит письмо', async () => {
     const run = open(GREENHOUSE, TAKES_FILES);
     const entries = [

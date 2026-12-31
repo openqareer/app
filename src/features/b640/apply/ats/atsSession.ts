@@ -198,6 +198,8 @@ export interface AtsSendInput {
   readonly draft: AnswerDraft;
   /** B922: отклик без нажатия кандидата; без файла резюме он не отправляется. */
   readonly automatic?: true;
+  /** B1012: письмо автоотклика сверено с профилем. */
+  readonly isLetterFactual?: true;
 }
 
 /** Заполнить открытую форму и нажать её кнопку. */
@@ -207,7 +209,7 @@ const nameOf = (resume: AtsFile | null, facts: IdentityFacts): string =>
 
 export async function sendSession(
   { form, facts }: AtsSession,
-  { vacancyId, employer, approved, letterText, draft, automatic }: AtsSendInput,
+  { vacancyId, employer, approved, letterText, draft, automatic, isLetterFactual }: AtsSendInput,
   deps: AtsRunDeps = ATS_DEPS,
 ): Promise<AtsRunResult> {
   // Teamtailor дорисовывает поле файла позже, а у формы в несколько страниц оно бывает дальше.
@@ -235,6 +237,7 @@ export async function sendSession(
     letterFile,
     draft,
     ...(automatic ? { automatic } : {}),
+    ...(isLetterFactual ? { isLetterFactual } : {}),
     now: () => new Date(),
   };
   return runAtsForm(form, input, deps);

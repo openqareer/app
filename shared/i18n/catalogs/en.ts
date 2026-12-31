@@ -5066,9 +5066,7 @@
 "хочу":["target"],\
 "Число вакансий появится, когда подборка догрузится.":["The number of jobs will appear once your job matches load."],\
 "Подпись у галочки: {label}":["Checkbox label: ",["label"]],\
-"Подтверждение сведений":["Confirmation of accuracy"],\
 "Политика работодателя":["Employer’s policy"],\
-"Согласие с условиями сайта":["Agreement to the site’s terms"],\
 "«{name}» и вся его история исчезнут навсегда.":["“",["name"],"” and its entire history will be deleted permanently."],\
 "Не получилось удалить. Повторите.":["Couldn\'t delete. Try again."],\
 "Удалить отклик?":["Delete application?"],\
@@ -5188,6 +5186,8 @@
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Update the OpenQareer app to continue auto-apply"],\
 "Подтвердите резюме на hh.ru для автооткликов":["Confirm your hh.ru resume for auto-apply"],\
 "Сайты работодателей":["Employer sites"],\
+"Подтверждение сведений":["Confirmation of accuracy"],\
+"Согласие с условиями сайта":["Agreement to the site’s terms"],\
 "Запись из приложения есть, {duration}.":["There’s a recording from the app, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["There’s an uploaded recording, ",["duration"],"."],\
 "Вакансия на {platform}":["View job on ",["platform"]],\
@@ -6147,7 +6147,7 @@
 "С какими главными техническими вызовами или ограничениями сталкивается сейчас архитектура сервисов?":["What are the main technical problems or constraints in your service architecture right now?"],\
 "Что будет главным признаком успешного прохождения испытательного срока?":["What will show that the probation period went well?"],\
 "Аудит открытого профессионального следа":["Review of your public professional presence"],\
-"Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной.":["The accuracy of the information is confirmed only if the answers are taken from my profile or given by me."],\
+"Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю.":["The accuracy of the information is confirmed only if the answers are taken from my profile or given by me, and the letter is written from my profile."],\
 "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени.":["You can withdraw this consent at any time. The platform will then immediately stop acting on your behalf."],\
 "Вы можете в любой момент отозвать это согласие в настройках профиля, что немедленно остановит любую фоновую активность.":["You can withdraw this consent at any time in your profile settings. All background activity will then stop immediately."],\
 "Действия от имени кандидата":["Actions on the candidate’s behalf"],\

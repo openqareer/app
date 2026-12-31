@@ -189,6 +189,7 @@ async function fillAndSend(
       letterText: letter,
       draft: contactDraft(allFields(opened.form), opened.facts),
       automatic: true as const,
+      ...(task.isLetterFactual ? { isLetterFactual: true as const } : {}),
     };
     const result = await sources.send(opened, input, guarded(seen, sources, maySend));
     // Спросила следующая страница: её вопросы встают в «Анкету» к прежним.

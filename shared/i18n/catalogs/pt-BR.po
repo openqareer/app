@@ -20276,16 +20276,8 @@ msgid "Подпись у галочки: {label}"
 msgstr "Rótulo da caixa de seleção: {label}"
 
 #. js-lingui-explicit-id
-msgid "Подтверждение сведений"
-msgstr "Confirmação das informações"
-
-#. js-lingui-explicit-id
 msgid "Политика работодателя"
 msgstr "Política do empregador"
-
-#. js-lingui-explicit-id
-msgid "Согласие с условиями сайта"
-msgstr "Concordância com os termos do site"
 
 #. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
@@ -20762,6 +20754,14 @@ msgstr "Confirme seu currículo do hh.ru para a candidatura automática"
 #. js-lingui-explicit-id
 msgid "Сайты работодателей"
 msgstr "Sites das empresas"
+
+#. js-lingui-explicit-id
+msgid "Подтверждение сведений"
+msgstr "Confirmação das informações"
+
+#. js-lingui-explicit-id
+msgid "Согласие с условиями сайта"
+msgstr "Concordância com os termos do site"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."
@@ -24600,8 +24600,8 @@ msgid "Аудит открытого профессионального след
 msgstr "Revisão da sua presença profissional pública"
 
 #. js-lingui-explicit-id
-msgid "Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной."
-msgstr "A veracidade das informações só é confirmada se as respostas vierem do meu perfil ou tiverem sido dadas por mim."
+msgid "Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю."
+msgstr "A veracidade das informações só é confirmada se as respostas vierem do meu perfil ou tiverem sido dadas por mim e a carta tiver sido escrita com base no meu perfil."
 
 #. js-lingui-explicit-id
 msgid "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени."

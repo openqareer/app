@@ -495,12 +495,11 @@
   }
   function ownLabel(node) {
     var forLabel = labelFor(node);
+    var seen = plain(forLabel) || plain(node.closest('label')) || plain(nearLabel(node));
+    // What is ticked is what the candidate can read, not a caption for screen readers.
+    if (node.type === 'checkbox' && seen) return seen;
     return (
-      byIds(node.getAttribute('aria-labelledby'), node) ||
-      node.getAttribute('aria-label') ||
-      plain(forLabel) ||
-      plain(node.closest('label')) ||
-      plain(nearLabel(node))
+      byIds(node.getAttribute('aria-labelledby'), node) || node.getAttribute('aria-label') || seen
     );
   }
   function isUploaded(node) {

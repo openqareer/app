@@ -20276,16 +20276,8 @@ msgid "Подпись у галочки: {label}"
 msgstr "Text am Häkchen: {label}"
 
 #. js-lingui-explicit-id
-msgid "Подтверждение сведений"
-msgstr "Bestätigung der Angaben"
-
-#. js-lingui-explicit-id
 msgid "Политика работодателя"
 msgstr "Richtlinie des Arbeitgebers"
-
-#. js-lingui-explicit-id
-msgid "Согласие с условиями сайта"
-msgstr "Zustimmung zu den Bedingungen der Website"
 
 #. js-lingui-explicit-id
 msgid "«{name}» и вся его история исчезнут навсегда."
@@ -20762,6 +20754,14 @@ msgstr "Bestätigen Sie Ihren hh.ru-Lebenslauf für Auto-Bewerbungen"
 #. js-lingui-explicit-id
 msgid "Сайты работодателей"
 msgstr "Websites der Arbeitgeber"
+
+#. js-lingui-explicit-id
+msgid "Подтверждение сведений"
+msgstr "Bestätigung der Angaben"
+
+#. js-lingui-explicit-id
+msgid "Согласие с условиями сайта"
+msgstr "Zustimmung zu den Bedingungen der Website"
 
 #. js-lingui-explicit-id
 msgid "Запись из приложения есть, {duration}."
@@ -24600,8 +24600,8 @@ msgid "Аудит открытого профессионального след
 msgstr "Prüfung Ihrer öffentlichen Online-Präsenz"
 
 #. js-lingui-explicit-id
-msgid "Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной."
-msgstr "Die Richtigkeit der Angaben wird nur bestätigt, wenn die Antworten aus meinem Profil stammen oder von mir gegeben wurden."
+msgid "Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю."
+msgstr "Die Richtigkeit der Angaben wird nur bestätigt, wenn die Antworten aus meinem Profil stammen oder von mir gegeben wurden und das Anschreiben auf meinem Profil beruht."
 
 #. js-lingui-explicit-id
 msgid "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени."

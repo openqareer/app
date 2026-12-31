@@ -10,7 +10,7 @@ import { isOwnPolicyLabel, isOwnProcessingLabel } from './atsOwnConsent';
 const LABEL_MAX = 500;
 
 const DOCUMENT =
-  '(?:the |your |our |these |all )?(?:(?:site|website|service|general) )?(?:terms (?:and|&) conditions|terms of (?:use|service)|conditions of use|(?:site|website) (?:terms|rules)|(?:(?:applicant|candidate|data) )?privacy (?:policy|notice|statement))';
+  '(?:the |your |our )?(?:(?:site|website|service|general) )?(?:terms (?:and|&) conditions|terms of (?:use|service)|conditions of use|(?:site|website) (?:terms|rules)|(?:(?:applicant|candidate|data) )?privacy (?:policy|notice|statement))';
 const DOCUMENTS = `${DOCUMENT}(?:(?:, and|,| and| &) ${DOCUMENT}){0,3}`;
 const AGREE = '(?:agree to|agree with|accept|agree to accept|consent to)';
 const DATA = 'my personal (?:data|information)';
@@ -47,6 +47,13 @@ const TRUTH: readonly string[] = [
   `(?:я )?(?:подтверждаю|заявляю|заверяю), что (?:все )?(?:указанные |предоставленные |приведённые |приведенные )?(?:мной |мною )?(?:сведения|данные|ответы|информация)(?: (?:в|из) (?:этом |этой |моём |моем |моей )?(?:отклике|анкете|форме|резюме|заявке))? ${TRUE_RU}(?:(?:,| и) ${TRUE_RU}){0,3}`,
 ];
 
+/** «Условия» без слова, чьи они: решает ссылка рядом. */
+const BARE_TERMS: readonly string[] = [
+  `(?:by (?:checking|ticking) this box,? )?i (?:hereby )?(?:have read(?:,? understood,?| and understood| and understand)?,? and )?${AGREE} (?:the |your |our )?(?:terms|conditions|rules|terms (?:and|&) conditions)`,
+  `(?:я )?(?:${READ_RU} и )?${AGREE_RU} с (?:вашими )?(?:условиями|правилами)`,
+  '(?:я )?принимаю (?:ваши )?(?:условия|правила)',
+];
+
 const whole = (patterns: readonly string[]): readonly RegExp[] =>
   patterns.map((pattern) => new RegExp(`^${pattern}$`, 'iu'));
 
@@ -66,12 +73,45 @@ const plain = (label: string): string =>
     .replace(/[ *✱.]*(?:this field is required|\((?:required|обязательно)\))?[ *✱.]*$/iu, '')
     .replace(/^[ *✱]+/gu, '');
 
+/** «Terms and conditions» сами по себе бывают и условиями работы: документ сайта называет себя прямо. */
+const NAMES_SITE = /privacy|\bsite\b|website|service|of use|\p{Script=Cyrillic}/iu;
+
 /** Что поручено подтвердить этой подписью; `null` — решает кандидат. */
 export function mandatedLabel(label: string): MandatedLabel | null {
   if (label.length > LABEL_MAX) return null;
   const text = plain(label);
   if (isOwnProcessingLabel(text)) return 'processing';
-  return KINDS.find(([, patterns]) => patterns.some((pattern) => pattern.test(text)))?.[0] ?? null;
+  const kind = KINDS.find(([, patterns]) => patterns.some((pattern) => pattern.test(text)))?.[0] ?? null;
+  return kind === 'terms' && !NAMES_SITE.test(text) ? null : kind;
+}
+
+const BARE = whole(BARE_TERMS);
+
+/** Подпись говорит только «согласен с условиями» или «terms and conditions»: чьи это условия, видно по ссылке. */
+export const isBareTermsLabel = (label: string): boolean =>
+  label.length <= LABEL_MAX && BARE.some((pattern) => pattern.test(plain(label)));
+
+const RULES_PAGE = /(?:^|[/_.-])(?:terms|tos|conditions|rules|privacy|policy|policies|usloviya|pravila|politika|oferta)(?=$|[/_.-])/iu;
+/** Условия работы, договор и подобное — обязательства кандидата, а не правила сайта. */
+const OTHER_DUTY = /employ(?!er)|offer|contract|arbitrat|nda|non-?disclos|non-?compet|background|salary|candidate-?agreement|dogovor|trudov/iu;
+const words = (text: string): string => text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** `jobs.acme.com` и `www.acme.com` — один сайт; `acme.co.uk` и `other.co.uk` — разные. */
+function siteOf(host: string): string {
+  const parts = host.toLocaleLowerCase().split('.');
+  const isPair = parts.length > 2 && /^(?:co|com|org|net|gov|ac)$/u.test(parts.at(-2)!) && parts.at(-1)!.length === 2;
+  return parts.slice(isPair ? -3 : -2).join('.');
+}
+
+/** Ссылка ведёт на правила или политику площадки, где стоит форма, либо самого работодателя. */
+export function linksToRules(link: string | null, host: string, employer: string): boolean {
+  if (!link || !URL.canParse(link)) return false;
+  const url = new URL(link);
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+  if (!RULES_PAGE.test(url.pathname) || OTHER_DUTY.test(url.pathname)) return false;
+  const site = siteOf(url.hostname);
+  const company = words(employer);
+  return site === siteOf(host) || (company.length > 2 && words(site.split('.')[0]!) === company);
 }
 
 /** Обязательная галочка с этой подписью ставится без кандидата: та же граница у сервера и приложения. */

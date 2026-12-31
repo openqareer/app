@@ -62,6 +62,8 @@ export interface PlanContext {
    * обработке данных для этого отклика; за кандидата не отвечаем и отказом.
    */
   readonly automatic?: boolean;
+  /** B1012: письмо автоотклика одобрил кандидат, или сервер сверил его с профилем. */
+  readonly isLetterFactual?: boolean;
 }
 
 export type Category =
@@ -285,8 +287,8 @@ function stepFor(
   if (field.kind === 'password') return null;
   const mandated = context.mandateAccepted ? mandatedValue(field) : null;
   if (mandated) {
-    // Письмо автоотклика кандидат мог не читать: за его верность отвечает он сам.
-    if (context.automatic && field.isBesideLetter) return { ask: 'fact_needed' };
+    // Письмо автоотклика кандидат мог не читать: без сверки с профилем за его верность отвечает он сам.
+    if (context.automatic && field.isBesideLetter && !context.isLetterFactual) return { ask: 'fact_needed' };
     return { entry: { key: field.key, value: mandated }, consent: true };
   }
   // Ответ самого кандидата сильнее любого шаблона, кроме рассылок и хранения.

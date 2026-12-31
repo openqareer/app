@@ -20,7 +20,7 @@ import type { IdentityFacts } from './atsIdentity';
 import { acceptedNumber } from '../../../../../shared/questionnaireNumber';
 import { askedFields, fieldAnswers, isBeyondForm, isNumeric, missingAnswers } from './atsQuestions';
 import { NO_SCOPE, type MandateScope } from './atsMandate';
-import { mandatedLabel } from './atsMandatedLabel';
+import { isBareTermsLabel, linksToRules, mandatedLabel } from './atsMandatedLabel';
 import { isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
@@ -105,8 +105,15 @@ const manual = (reason: ManualApplyReason, host: string): AtsManual => ({
 });
 
 /** B1012: что поручено подтвердить этой обязательной галочкой. */
-function mandateOf(field: AtsField, hasLetter: boolean): Pick<AtsField, 'mandated' | 'isBesideLetter'> {
-  const mandated = field.required ? mandatedLabel(field.label) : null;
+function mandateOf(
+  field: AtsField,
+  hasLetter: boolean,
+  host: string,
+  employer: string,
+): Pick<AtsField, 'mandated' | 'isBesideLetter'> {
+  if (!field.required) return {};
+  const isLinkedTerms = isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
+  const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
   if (!mandated) return {};
   return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };
 }
@@ -129,7 +136,7 @@ export function formOf(
     ...field,
     ...(namesEmployer(field.label, employer) ? { namesEmployer: true as const } : {}),
     ...(scope.policy && isOwnPolicyLabel(field.label) ? { isPolicyMandated: true as const } : {}),
-    ...(scope.terms ? mandateOf(field, hasLetter) : {}),
+    ...(scope.terms ? mandateOf(field, hasLetter, host, employer) : {}),
   }));
   const form: AtsForm = {
     adapter: report.adapter,
@@ -173,6 +180,7 @@ export interface AtsRunInput {
   readonly draft: AnswerDraft;
   /** B922: отклик по правилам кандидата, без его нажатия. */
   readonly automatic?: true;
+  readonly isLetterFactual?: true;
   readonly now: () => Date;
 }
 
@@ -378,6 +386,7 @@ async function fillPage(
     mandateAccepted: true,
     now: input.now(),
     automatic: input.automatic,
+    isLetterFactual: input.isLetterFactual,
   };
   const place = letterFilePlace(form);
   if (place && input.letter.trim() && !(input.letterFile && acceptsPdf(place)))

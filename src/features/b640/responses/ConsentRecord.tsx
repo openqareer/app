@@ -1,15 +1,8 @@
 import { t } from '../../../../shared/i18n/t';
 import type { ApplyConsentEntry } from '../../../../shared/applyConsent';
-import { mandatedLabel } from '../apply/ats/atsMandatedLabel';
 import { ConsentItems, ConsentTextLink } from '../account/consentParts';
+import { consentTitle } from './model/consentTitle';
 import { dateTime } from './model/responseRow';
-
-/** Журнал хранит все поставленные галочки (B1012): название говорит, что подтверждено. */
-function titleOf(text: string): string {
-  const kind = mandatedLabel(text);
-  if (kind === 'terms') return t('Согласие с условиями сайта');
-  return kind === 'truth' ? t('Подтверждение сведений') : t('Согласие на обработку данных');
-}
 
 /**
  * B787: сохранённый текст согласия и поручение, по которому оно дано. Отпечаток политики, версия
@@ -26,7 +19,7 @@ export function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) 
     ...(label ? [t('Подпись у галочки: {label}', { label })] : []),
   ];
   return (
-    <ConsentTextLink title={titleOf(checkboxText)}>
+    <ConsentTextLink title={consentTitle(checkboxText)}>
       <p className="c5-lead">{entry.checkboxText}</p>
       <ul className="c5-list">
         {facts.map((fact) => (

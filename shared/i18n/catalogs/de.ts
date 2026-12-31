@@ -5066,9 +5066,7 @@
 "хочу":["Wunsch"],\
 "Число вакансий появится, когда подборка догрузится.":["Die Zahl der Stellen erscheint, sobald Ihre Treffer geladen sind."],\
 "Подпись у галочки: {label}":["Text am Häkchen: ",["label"]],\
-"Подтверждение сведений":["Bestätigung der Angaben"],\
 "Политика работодателя":["Richtlinie des Arbeitgebers"],\
-"Согласие с условиями сайта":["Zustimmung zu den Bedingungen der Website"],\
 "«{name}» и вся его история исчезнут навсегда.":["„",["name"],"“ und der gesamte Verlauf werden endgültig gelöscht."],\
 "Не получилось удалить. Повторите.":["Löschen fehlgeschlagen. Versuchen Sie es erneut."],\
 "Удалить отклик?":["Bewerbung löschen?"],\
@@ -5188,6 +5186,8 @@
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Aktualisieren Sie die OpenQareer-App, damit die Auto-Bewerbungen weiterlaufen"],\
 "Подтвердите резюме на hh.ru для автооткликов":["Bestätigen Sie Ihren hh.ru-Lebenslauf für Auto-Bewerbungen"],\
 "Сайты работодателей":["Websites der Arbeitgeber"],\
+"Подтверждение сведений":["Bestätigung der Angaben"],\
+"Согласие с условиями сайта":["Zustimmung zu den Bedingungen der Website"],\
 "Запись из приложения есть, {duration}.":["Eine Aufnahme aus der App liegt vor, ",["duration"],"."],\
 "Запись из файла есть, {duration}.":["Eine hochgeladene Aufnahme liegt vor, ",["duration"],"."],\
 "Вакансия на {platform}":["Stelle auf ",["platform"]," ansehen"],\
@@ -6147,7 +6147,7 @@
 "С какими главными техническими вызовами или ограничениями сталкивается сейчас архитектура сервисов?":["Was sind derzeit die größten technischen Probleme oder Einschränkungen Ihrer Service-Architektur?"],\
 "Что будет главным признаком успешного прохождения испытательного срока?":["Woran zeigt sich vor allem, dass die Probezeit gut verlaufen ist?"],\
 "Аудит открытого профессионального следа":["Prüfung Ihrer öffentlichen Online-Präsenz"],\
-"Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной.":["Die Richtigkeit der Angaben wird nur bestätigt, wenn die Antworten aus meinem Profil stammen oder von mir gegeben wurden."],\
+"Верность сведений подтверждается, только если ответы взяты из моего профиля или даны мной, а письмо составлено по моему профилю.":["Die Richtigkeit der Angaben wird nur bestätigt, wenn die Antworten aus meinem Profil stammen oder von mir gegeben wurden und das Anschreiben auf meinem Profil beruht."],\
 "Вы можете в любой момент отозвать согласие, что немедленно прекратит любые действия платформы от вашего имени.":["Sie können die Einwilligung jederzeit widerrufen. Die Plattform beendet dann sofort jede Handlung in Ihrem Namen."],\
 "Вы можете в любой момент отозвать это согласие в настройках профиля, что немедленно остановит любую фоновую активность.":["Sie können diese Einwilligung jederzeit in den Profileinstellungen widerrufen. Jede Hintergrundaktivität wird dann sofort gestoppt."],\
 "Действия от имени кандидата":["Handlungen im Namen des Kandidaten"],\

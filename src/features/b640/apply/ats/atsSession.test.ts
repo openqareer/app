@@ -243,6 +243,19 @@ describe('B922: галочку политики ставит только пор
     expect(await read([NAME, truth], 'next')).toMatchObject({ isBesideLetter: true });
   });
 
+  it('B1012: «согласен с условиями» отмечается только со ссылкой на правила', async () => {
+    accepted('actions_on_behalf-v1.4');
+    const marked = async (link: string | null) => {
+      const bare = { ...policy, key: 'id:bare', label: 'I agree to the terms', link };
+      desktop.openAtsForm.mockResolvedValue({ ...READY, form: { fields: [NAME, bare], step: 'submit' } });
+      const opened = await openForm('v1', ADDRESS, 'Acme');
+      return opened.kind === 'form' && opened.form.page.some(({ mandated }) => mandated === 'terms');
+    };
+    expect(await marked('https://acme.com/terms')).toBe(true);
+    expect(await marked('https://acme.com/offer-terms')).toBe(false);
+    expect(await marked(null)).toBe(false);
+  });
+
   it('B1012: v1.4 — отмечены и условия', async () => {
     accepted('actions_on_behalf-v1.4');
     expect(await marks()).toEqual(['id:policy', 'id:mixed']);

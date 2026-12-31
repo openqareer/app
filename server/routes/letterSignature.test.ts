@@ -7,7 +7,7 @@ import type { VacancyCluster } from '../domain/unifiedVacancy';
 import { seedResume } from '../testHelpers/letterApprovalHarness';
 import { createApp, login } from '../testHelpers/vacancyPitchHarness';
 import { createAutoApplyFillPorts, type AutoApplyLetterWriter } from './autoApplyFillJob';
-import { isQueuedLetterTrue } from './letterVacancy';
+import { isQueuedLetterFactual, isQueuedLetterTrue } from './letterVacancy';
 import type { ResumeEditDeps } from './resumeEditRoutes';
 
 const started = vi.hoisted(() => ({ args: [] as unknown[] }));
@@ -117,12 +117,16 @@ describe('B965: очередь, экран и отправка берут оди
       letterTexts: new SqliteLetterTextRepository(database, KEY),
     };
     expect(isQueuedLetterTrue(deps, harness.candidateId, 'cluster-99', letter!)).toBe(true);
+    // B1012: письмо модели сверено с профилем; чужой текст или приписанная должность — нет.
+    expect(isQueuedLetterFactual(deps, harness.candidateId, 'cluster-99', letter!)).toBe(true);
+    expect(isQueuedLetterFactual(deps, harness.candidateId, 'cluster-99', `${letter!} Был директором.`)).toBe(false);
     // Имя в профиле сменилось: письмо с прежним именем само не уходит, подписано оно или нет.
     const draft = harness.candidates.getSnapshot(harness.candidateId).resume!.draft;
     const candidate = { ...draft.candidate, fullName: 'Анна Примерова' };
     harness.candidates.saveResumeDraft(harness.candidateId, { ...draft, candidate }, []);
     for (const text of [letter!, letter!.replace(`\n\n${NAME}`, '')]) {
       expect(isQueuedLetterTrue(deps, harness.candidateId, 'cluster-99', text)).toBe(false);
+      expect(isQueuedLetterFactual(deps, harness.candidateId, 'cluster-99', text)).toBe(false);
     }
     database.close();
   });
