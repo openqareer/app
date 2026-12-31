@@ -813,7 +813,6 @@ function attachMarketSalaryStore(
   return owned;
 }
 
-/** Repositories the app opened itself; ones passed in belong to the caller (tests). */
 /** Страницы сайта: цена на них — в валюте языка страницы. */
 function registerPages(
   app: FastifyInstance,

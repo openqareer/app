@@ -62,11 +62,30 @@ describe('приёмник писем', () => {
     expect(headers && bodyMatches(headers, Buffer.from('letter'))).toBe(true);
     expect(decodeURIComponent(headers!['x-oq-to'])).toBe(address);
   });
-  it.each([['unknown', 'forward'], ['closed', 'setReject']] as const)('ответ %s → %s', async (result, action) => {
+  it.each(['stored', 'unknown', 'closed'])('ответ %s отправителю не виден, в журнале нет адреса', async (result) => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', answer(result));
     const incoming = message(address);
-    await worker.email(incoming, setup('owner@example.com').env);
-    expect(incoming[action]).toHaveBeenCalledOnce();
+    await worker.email(incoming, setup('reject').env);
+    expect(incoming.setReject).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual(result === 'stored' ? [] : [['candidate-mail-dropped', result]]);
+  });
+  it('незнакомый адрес уходит прежней почте, закрытый — нет', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (const [result, times] of [['unknown', 1], ['closed', 0]] as const) {
+      vi.stubGlobal('fetch', answer(result));
+      const incoming = message(address);
+      await worker.email(incoming, setup('owner@example.com').env);
+      expect(incoming.forward).toHaveBeenCalledTimes(times);
+    }
+  });
+  it('прежняя почта не приняла незнакомый адрес: отправитель этого не видит, письмо отложено', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', answer('unknown'));
+    const { env, files } = setup('owner@example.com');
+    await worker.email({ ...message(address), forward: vi.fn(async () => { throw new Error('forward_failed'); }) }, env);
+    expect([...files.keys()]).toEqual([expect.stringMatching(/^dead\//u)]);
   });
   it('сервер молчит: письмо ждёт, повтор доставляет и убирает его, пульс сообщает остаток', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

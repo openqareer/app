@@ -95,6 +95,28 @@ async function asBefore(message: IncomingMessage, env: WorkerEnv): Promise<void>
   else await message.forward(env.PREVIOUS_FORWARD_TO);
 }
 
+/**
+ * Отказ показал бы отправителю, какие адреса существуют: письмо принимается так же, как любое другое.
+ * Адрес кандидата, которого сервер не знает, мог принадлежать прежней почте — ей письмо и уходит.
+ */
+async function dropSilently(message: IncomingMessage, env: WorkerEnv, letter: Letter, result: Result): Promise<void> {
+  console.warn('candidate-mail-dropped', result);
+  if (result !== 'unknown' || env.PREVIOUS_FORWARD_TO === 'reject') return;
+  try {
+    await asBefore(message, env);
+  } catch (error) {
+    console.error('candidate-mail-not-forwarded', reasonOf(error));
+    await keep(env, DEAD_PREFIX, letter);
+  }
+}
+
+/** Время первым: список R2 идёт по алфавиту, старые письма повторяются раньше. */
+async function keep(env: WorkerEnv, prefix: string, letter: Letter): Promise<void> {
+  await env.PENDING.put(`${prefix}${letter.receivedAt}-${crypto.randomUUID()}`, letter.raw, {
+    customMetadata: { to: letter.to, from: letter.from, receivedAt: String(letter.receivedAt) },
+  });
+}
+
 async function takeLetter(message: IncomingMessage, env: WorkerEnv): Promise<void> {
   if (!isCandidateAddress(message.to)) return asBefore(message, env);
   const letter: Letter = {
@@ -108,14 +130,9 @@ async function takeLetter(message: IncomingMessage, env: WorkerEnv): Promise<voi
     result = await deliver(env, letter);
   } catch (error) {
     console.error('candidate-mail-waiting', reasonOf(error));
-    // Время первым: список R2 идёт по алфавиту, старые письма повторяются раньше.
-    await env.PENDING.put(`${PREFIX}${letter.receivedAt}-${crypto.randomUUID()}`, letter.raw, {
-      customMetadata: { to: letter.to, from: letter.from, receivedAt: String(letter.receivedAt) },
-    });
-    return;
+    return keep(env, PREFIX, letter);
   }
-  if (result === 'unknown') return asBefore(message, env);
-  if (result === 'closed') message.setReject('Address does not accept mail');
+  if (result === 'unknown' || result === 'closed') return dropSilently(message, env, letter, result);
   // Предел на сутки: отправитель повторит позже.
   if (result === 'overflow') throw new Error('mailbox_busy');
 }
@@ -127,7 +144,9 @@ async function retryOne(env: WorkerEnv, key: string, receivedAt: number): Promis
   if (stored && to) {
     const raw = await stored.arrayBuffer();
     try {
-      if ((await deliver(env, { to, from: from ?? '', receivedAt, raw })) === 'overflow') throw new Error('mailbox_busy');
+      const result = await deliver(env, { to, from: from ?? '', receivedAt, raw });
+      if (result === 'overflow') throw new Error('mailbox_busy');
+      if (result === 'unknown' || result === 'closed') console.warn('candidate-mail-dropped', result);
     } catch (error) {
       console.error('candidate-mail-still-waiting', reasonOf(error));
       if (!LETTER_FAULT.test(reasonOf(error)) || Date.now() - receivedAt < DEAD_AFTER_MS) return false;

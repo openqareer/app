@@ -156,6 +156,13 @@ describe.each(MAIL_STORES)('письма, хранилище %s', (_name, openSt
       expect(bodyOf(fetchImpl).text).toContain('482913');
       expect(keyOf(fetchImpl)).not.toBe(keyOf(noticed));
     });
+    it('код записан незнакомо: письмо остаётся обычным, но число закрыто', async () => {
+      await claimFor();
+      await take(letter('Your verification code: G-482913. Interview on 12 January 2027 at 14:30'));
+      const [shown] = await store.letters('c1');
+      expect(shown.kind).toBe('letter');
+      expect(shown.text).toContain('G-•••. Interview on 12 January 2027 at 14:30');
+    });
     it('отправитель подтверждён, пока уходило уведомление: письмо целиком не теряется', async () => {
       const claim = await claimFor();
       await take(letter('Your verification code is 482913'));
