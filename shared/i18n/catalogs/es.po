@@ -380,6 +380,38 @@ msgid "Этот вопрос уже неактуален."
 msgstr "Esta pregunta ya no es relevante."
 
 #. js-lingui-explicit-id
+msgid "{sender} (через OpenQareer)"
+msgstr "{sender} (a través de OpenQareer)"
+
+#. js-lingui-explicit-id
+msgid "Вам пришло письмо"
+msgstr "Tienes un correo nuevo"
+
+#. js-lingui-explicit-id
+msgid "Код для доступа к письмам"
+msgstr "Código para acceder a tus correos"
+
+#. js-lingui-explicit-id
+msgid "Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте."
+msgstr "Código: {code}. Es válido durante 15 minutos. Si no lo has solicitado, no lo compartas con nadie."
+
+#. js-lingui-explicit-id
+msgid "На ваш адрес {address} пришло письмо. Прочитайте его в кабинете: {url}"
+msgstr "Ha llegado un correo a tu dirección {address}. Léelo en tu cuenta: {url}"
+
+#. js-lingui-explicit-id
+msgid "Письмо от {sender} пришло на ваш адрес {address}."
+msgstr "Este correo de {sender} llegó a tu dirección {address}."
+
+#. js-lingui-explicit-id
+msgid "Письмо от работодателя"
+msgstr "Correo de una empresa"
+
+#. js-lingui-explicit-id
+msgid "Эти вложения не пересланы, в них могут быть программы: {names}."
+msgstr "Estos archivos adjuntos no se han reenviado porque pueden contener programas: {names}."
+
+#. js-lingui-explicit-id
 msgid "Войти снова"
 msgstr "Iniciar sesión de nuevo"
 
@@ -3982,6 +4014,38 @@ msgstr "No se puede guardar el resultado ahora mismo."
 #. js-lingui-explicit-id
 msgid "Удаление результатов временно недоступно."
 msgstr "No se pueden eliminar los resultados ahora mismo."
+
+#. js-lingui-explicit-id
+msgid "Код не подошёл. Запросите новый."
+msgstr "El código no es válido. Solicita uno nuevo."
+
+#. js-lingui-explicit-id
+msgid "Код уже отправлен. Новый можно запросить позже."
+msgstr "Ya se ha enviado un código. Podrás solicitar otro más tarde."
+
+#. js-lingui-explicit-id
+msgid "Обновите согласие, чтобы создавать аккаунты на сайтах."
+msgstr "Actualiza tu consentimiento para crear cuentas en sitios web."
+
+#. js-lingui-explicit-id
+msgid "Откройте приложение OpenQareer на Mac."
+msgstr "Abre la aplicación OpenQareer en tu Mac."
+
+#. js-lingui-explicit-id
+msgid "Письма видит только владелец аккаунта."
+msgstr "Solo el titular de la cuenta puede ver estos correos."
+
+#. js-lingui-explicit-id
+msgid "Письмо или аккаунт не найдены."
+msgstr "No se ha encontrado el correo o la cuenta."
+
+#. js-lingui-explicit-id
+msgid "Подтвердите доступ к письмам кодом с личной почты."
+msgstr "Confirma el acceso a tus correos con el código enviado a tu correo personal."
+
+#. js-lingui-explicit-id
+msgid "Подтвердите почту в аккаунте."
+msgstr "Confirma tu correo electrónico en tu cuenta."
 
 #. js-lingui-explicit-id
 msgid "Файл не найден."

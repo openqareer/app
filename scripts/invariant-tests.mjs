@@ -50,6 +50,7 @@ export const NOT_INVARIANT = [
   'scripts/route-asset-budget.test.mjs',
   'scripts/seo-prepared-projection.test.ts',
   'src/features/site/vacancyCountSurfaces.test.tsx',
+  'server/candidateMail/sqliteMailStore.test.ts',
   'server/observability/cpuProfileOnSignal.test.ts',
   'server/vacancies/collectorBuffer.test.ts',
   'server/vacancies/collectorIntake.test.ts',

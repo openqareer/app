@@ -58,10 +58,11 @@ import type { CandidateStore, CommittedResumeImport, ResumeReaderProvenance } fr
 import { modelReaderProvenance, rulesReaderProvenance } from '../domain/resumeReaderProvenance';
 import { importReviewState, type ImportReviewState } from '../domain/resumeImportReview';
 import type { RouteDeps } from './deps';
-import { exportIdentityFromPostgres, purgeCandidateAccount } from './candidateAccountData';
+import { exportCandidateMail, exportIdentityFromPostgres, purgeCandidateAccount } from './candidateAccountData';
 import { nativeSourceConnectionView } from '../connectors/nativeSourceConnection';
 import {
   authenticateCandidate,
+  authenticateCandidateSession,
   csrfError,
   hasSafeMutationOrigin,
   previewAuth,
@@ -320,24 +321,23 @@ const handleDeleteCandidate: Handler = async (deps, request, reply) => {
   return reply.code(204).send();
 };
 
-const handleExportCandidate: Handler = async (
-  { authService, candidateStore, candidateReputationRepo, config },
-  request,
-  reply,
-) => {
-  const candidate = await authenticateCandidate(
+const handleExportCandidate: Handler = async (deps, request, reply) => {
+  const { authService, candidateStore, candidateReputationRepo, config } = deps;
+  const session = await authenticateCandidateSession(
     request,
     reply,
     candidateStore,
     authService,
     config,
   );
-  if (!candidate) return undefined;
+  if (!session) return undefined;
+  const { candidate } = session;
   reply.header('Content-Disposition', 'attachment; filename="openqareer-candidate-export.json"');
   return {
     // B738: отчёты репутации и следа добавляются здесь, поэтому запретные поля убираются со всего ответа.
     data: withoutForbiddenKeys({
       ...candidateStore.exportCandidate(candidate.id, await exportIdentityFromPostgres(config, candidate.id)),
+      ...(await exportCandidateMail(deps, session)),
       reputationAudits:
         candidateReputationRepo?.listAudits(candidate.id, { trustedOnly: true }) ?? [],
       // Keep the singular key for clients that have not migrated yet.

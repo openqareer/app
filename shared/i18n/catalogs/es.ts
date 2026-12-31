@@ -92,6 +92,14 @@
 "Фото из LinkedIn нет.":["No hay foto en LinkedIn."],\
 "Отменить ответ можно до конца дня, в который вы ответили.":["Puedes deshacer una respuesta hasta el final del día en que la diste."],\
 "Этот вопрос уже неактуален.":["Esta pregunta ya no es relevante."],\
+"{sender} (через OpenQareer)":[["sender"]," (a través de OpenQareer)"],\
+"Вам пришло письмо":["Tienes un correo nuevo"],\
+"Код для доступа к письмам":["Código para acceder a tus correos"],\
+"Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте.":["Código: ",["code"],". Es válido durante 15 minutos. Si no lo has solicitado, no lo compartas con nadie."],\
+"На ваш адрес {address} пришло письмо. Прочитайте его в кабинете: {url}":["Ha llegado un correo a tu dirección ",["address"],". Léelo en tu cuenta: ",["url"]],\
+"Письмо от {sender} пришло на ваш адрес {address}.":["Este correo de ",["sender"]," llegó a tu dirección ",["address"],"."],\
+"Письмо от работодателя":["Correo de una empresa"],\
+"Эти вложения не пересланы, в них могут быть программы: {names}.":["Estos archivos adjuntos no se han reenviado porque pueden contener programas: ",["names"],"."],\
 "Войти снова":["Iniciar sesión de nuevo"],\
 "Вход в hh.ru истёк":["Tu sesión de hh.ru ha caducado"],\
 "Есть находки для проверки":["Hallazgos por revisar"],\
@@ -993,6 +1001,14 @@
 "Согласие было отозвано. Обновите страницу.":["Se retiró tu consentimiento. Actualiza la página."],\
 "Сохранение результата временно недоступно.":["No se puede guardar el resultado ahora mismo."],\
 "Удаление результатов временно недоступно.":["No se pueden eliminar los resultados ahora mismo."],\
+"Код не подошёл. Запросите новый.":["El código no es válido. Solicita uno nuevo."],\
+"Код уже отправлен. Новый можно запросить позже.":["Ya se ha enviado un código. Podrás solicitar otro más tarde."],\
+"Обновите согласие, чтобы создавать аккаунты на сайтах.":["Actualiza tu consentimiento para crear cuentas en sitios web."],\
+"Откройте приложение OpenQareer на Mac.":["Abre la aplicación OpenQareer en tu Mac."],\
+"Письма видит только владелец аккаунта.":["Solo el titular de la cuenta puede ver estos correos."],\
+"Письмо или аккаунт не найдены.":["No se ha encontrado el correo o la cuenta."],\
+"Подтвердите доступ к письмам кодом с личной почты.":["Confirma el acceso a tus correos con el código enviado a tu correo personal."],\
+"Подтвердите почту в аккаунте.":["Confirma tu correo electrónico en tu cuenta."],\
 "Файл не найден.":["No se encontró el archivo."],\
 "Версия изменилась. Обновите её и повторите действие.":["Esta versión ha cambiado. Actualízala e inténtalo de nuevo."],\
 "Версия резюме не найдена.":["No se encontró la versión del currículum."],\

@@ -11,7 +11,7 @@ import type { CandidateExport } from './candidateStore';
 export type CandidateTableCoverage =
   | { readonly export: keyof CandidateExport }
   /** Ключ, который маршрут выгрузки добавляет поверх хранилища (`handleExportCandidate`). */
-  | { readonly routeExport: 'reputationAudits' | 'footprintAudits' }
+  | { readonly routeExport: 'reputationAudits' | 'footprintAudits' | 'mail' }
   | { readonly internal: string };
 
 const MIGRATION_COPY = 'временная копия таблицы при перестройке схемы';
@@ -96,6 +96,11 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   // Добавляет маршрут выгрузки.
   candidate_reputation_audits: { routeExport: 'reputationAudits' },
   candidate_footprint_audits: { routeExport: 'footprintAudits' },
+  // B1013: своя база писем; содержимое файла проверяет candidateMailRoutes.test.ts.
+  candidate_mail_boxes: { routeExport: 'mail' },
+  candidate_mail_accounts: { routeExport: 'mail' },
+  candidate_mail_claims: { routeExport: 'mail' },
+  candidate_mail_letters: { routeExport: 'mail' },
   // Уведомления (n02).
   candidate_notification_delivery_settings: { export: 'notificationDeliverySettings' },
   // Служебные.
