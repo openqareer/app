@@ -178,6 +178,8 @@ function requirementPieces(content: string): string[] {
 
 const BULLET = /^\s*(?:[-–—*•▪]+|\d+[.)])\s*/u;
 const HEADING_MAX_WORDS = 6;
+/** Headings may stand one over another; a pasted text of any length is not walked further than this. */
+const HEADING_LOOKAHEAD = 4;
 /** Below this a line after a heading is one more item, not the paragraph of a new section. */
 const PARAGRAPH_MIN_CHARS = 80;
 /** An unlisted heading that still opens requirements: «Requires Qualifications», «Nice to have». */
@@ -196,13 +198,16 @@ const looksLikeHeading = (line: string | undefined): boolean =>
  * as «English B2» stays: the kind rules know it.
  */
 function isUnlistedHeading(lines: readonly string[], index: number): boolean {
-  const line = lines[index]!;
-  if (!looksLikeHeading(line)) return false;
-  if (REQUIREMENT_HEADING.test(line)) return true;
-  if (kindOf(line) !== 'other') return false;
-  const next = lines[index + 1];
-  if (next === undefined) return false;
-  return BULLET.test(next) || next.length >= PARAGRAPH_MIN_CHARS || isUnlistedHeading(lines, index + 1);
+  for (let at = index; at < index + HEADING_LOOKAHEAD; at += 1) {
+    const line = lines[at]!;
+    if (!looksLikeHeading(line)) return false;
+    if (REQUIREMENT_HEADING.test(line)) return true;
+    if (kindOf(line) !== 'other') return false;
+    const next = lines[at + 1];
+    if (next === undefined) return false;
+    if (BULLET.test(next) || next.length >= PARAGRAPH_MIN_CHARS) return true;
+  }
+  return false;
 }
 
 export function extractVacancyRequirements(input: VacancyRequirementsInput): VacancyRequirementsResult {

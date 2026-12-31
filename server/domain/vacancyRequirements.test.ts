@@ -440,3 +440,11 @@ describe('pay and perk lines are no requirements (03.11)', () => {
     expect(texts).toEqual(['ITIL experience', 'Verbal communication']);
   });
 });
+
+describe('B1018: a pasted text of any length', () => {
+  it('reads tens of thousands of short lines without walking them all from each one', () => {
+    const description = `Requirements:\n- Kafka\n${'Alpha\n'.repeat(50_000)}`;
+    const texts = extractVacancyRequirements({ vacancyId: 'v', description }).requirements.map((item) => item.text);
+    expect(texts).toEqual(['Kafka', 'Alpha']);
+  });
+});

@@ -76,11 +76,15 @@ function headingSection(line: string): BriefSection | null {
 }
 
 /** «TYPICAL PERFORMANCE TARGETS»: строка прописными от двух слов, без маркера и точки. */
-const isCapsHeading = (line: string): boolean =>
-  !BULLET.test(line) &&
-  line.trim().length <= MAX_HEADING_CHARS &&
-  /\p{Lu}{2,}.*\s.*\p{Lu}{2,}/u.test(line) &&
-  !/\p{Ll}|[.;,]\s*$/u.test(line);
+const isCapsHeading = (line: string): boolean => {
+  const text = line.trim();
+  return (
+    text.length <= MAX_HEADING_CHARS &&
+    !BULLET.test(text) &&
+    /\p{Lu}{2,}.*\s.*\p{Lu}{2,}/u.test(text) &&
+    !/\p{Ll}|[.;,]$/u.test(text)
+  );
+};
 
 /** «Задачи: вести команду; нанимать» одной строкой — по пунктам; пункт с переносом не режется. */
 function items(line: string): readonly string[] {
