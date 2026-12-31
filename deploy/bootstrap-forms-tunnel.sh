@@ -10,6 +10,9 @@ umask 077
 
 [[ "${EUID}" -eq 0 ]] || { printf 'run as root\n' >&2; exit 1; }
 
+# The administrator's login is not this script's to change: it starts only from a valid sshd.
+sshd -t || { printf 'sshd configuration is already invalid, nothing changed\n' >&2; exit 1; }
+
 readonly HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly HOSTS_JSON="$HERE/../shared/formTunnelHosts.json"
 readonly BUILD_CONFIG="$HERE/forms-tunnel-config.py"
@@ -65,6 +68,8 @@ restore_previous() {
     cp -p "$BACKUP/unit" "$UNIT_FILE"
     cp -p "$BACKUP/config" "$CONFIG"
     cp -p "$BACKUP/env" "$ENV_FILE"
+    if [[ -f "$BACKUP/sshd" ]]; then cp -p "$BACKUP/sshd" "$SSHD_FILE"; else rm -f -- "$SSHD_FILE"; fi
+    sshd -t && systemctl reload ssh
     systemctl daemon-reload
     systemctl restart "$UNIT"
   else
@@ -96,6 +101,7 @@ command -v python3 >/dev/null || { printf 'python3 is missing\n' >&2; exit 1; }
 install -d -m 0700 "$BACKUP"
 [[ ! -f "$UNIT_FILE" ]] || cp -p "$UNIT_FILE" "$BACKUP/unit"
 [[ ! -f "$CONFIG" ]] || cp -p "$CONFIG" "$BACKUP/config"
+[[ ! -f "$SSHD_FILE" ]] || cp -p "$SSHD_FILE" "$BACKUP/sshd"
 cp -p "$ENV_FILE" "$BACKUP/env"
 changed="yes"
 
