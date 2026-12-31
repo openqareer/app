@@ -243,12 +243,17 @@ const DEPUTY =
   /(?<!\p{L})(?:зам(?:\.|(?:директор|руководител|начальник)\p{L}*|(?!\p{L}))|(?:заместител\p{L}*|помощник\p{L}*|и\. ?о\.|deputy|assistant|acting)(?!\p{L}))/iu;
 const ROLE =
   /(?<!\p{L})(?:(директор)(?:ом)?|(руководител)(?:ь|ем)|(начальник)(?:ом)?|(director|head|chief|ceo|cfo|cio|cto|coo|cmo|manager))(?!\p{L})/giu;
-/** Перед должностью видно, что она чужая: «с финансовым директором», «заказчиком был директор», «supported the CFO». */
+/** Перед должностью видно, что она чужая: «с финансовым директором». */
+const TOGETHER_BEFORE = /(?<!\p{L})(?:со?|под|перед|над) (?:\p{L}+(?:ым|им|ой) ){0,2}$/iu;
+/** «Заказчиком был директор», «supported the CFO», «Deputy CFO». */
 const OTHERS_BEFORE =
-  /(?<!\p{L})(?:(?:со?|под|перед|над) (?:\p{L}+(?:ым|им|ой) ){0,2}|(?:был|была) (?:\p{L}+(?:ый|ий) )?|(?:to|with|for|of|by|supported|assisted|advised|helped) (?:(?:an?|the|our|my|its) )?(?:(?!(?:as|and) )\p{L}+ ){0,2}|(?:deputy|assistant|acting) (?:\p{L}+ ){0,2})$/iu;
-/** После должности — что этот человек сделал: «директор поручил мне», «the CFO requested». */
+  /(?<!\p{L})(?:(?:был|была) (?:\p{L}+(?:ый|ий) )?|(?:to|with|for|of|by|supported|assisted|advised|helped) (?:(?:an?|the|our|my|its) )?(?:(?!(?:as|and) )[\p{L}'’]+ ){0,2}|(?:deputy|assistant|acting) (?:\p{L}+ ){0,2})$/iu;
+/** «Я был директор», «promoted to Sales Director», «the position of CFO» — о себе. */
+const OWN_BEFORE =
+  /(?<!\p{L})(?:я (?:был|была) (?:\p{L}+ )?|(?:promoted to|(?:position|role|title|post) of) (?:(?:an?|the) )?(?:\p{L}+ ){0,2})$/iu;
+/** После должности — что этот человек сделал: «директор поручил мне», «the CFO requested»; «Director I approved» — о себе. */
 const OTHERS_AFTER =
-  /^(?: \p{L}+){0,3}? (?:поручи|проси|попроси|назначи|довери|утверди|одобри|пригласи|постави|request|ask|approv|want|requir|entrust|appoint)\p{L}*/iu;
+  /^(?: (?!(?:и|я|and|i) )\p{L}+){0,3}? (?:поручи|проси|попроси|назначи|довери|утверди|одобри|пригласи|постави|отмети|request|ask|approv|want|requir|entrust|appoint)\p{L}*/iu;
 const NEAR = 80;
 /** Равные должности на двух языках: письмо бывает английским при русском профиле. */
 const SAME_RANK = [
@@ -261,7 +266,10 @@ function ownRoles(sentence: string): readonly string[] {
   return [...sentence.matchAll(ROLE)].flatMap((found) => {
     const before = sentence.slice(Math.max(0, found.index - NEAR), found.index);
     const after = sentence.slice(found.index + found[0].length, found.index + found[0].length + NEAR);
-    const isOthers = OTHERS_AFTER.test(after) || (OTHERS_BEFORE.test(before) && !/(?<!\p{L})я (?:был|была) (?:\p{L}+ )?$/iu.test(before));
+    // «Был директором» — всегда о себе, если не «с директором».
+    const isOthers = /(?:ом|ем)$/iu.test(found[0])
+      ? TOGETHER_BEFORE.test(before)
+      : !OWN_BEFORE.test(before) && (OTHERS_AFTER.test(after) || OTHERS_BEFORE.test(before));
     return isOthers ? [] : [(found.slice(1).find(Boolean) ?? '').toLocaleLowerCase()];
   });
 }
