@@ -65,8 +65,6 @@ export interface AutoApplyLanePorts {
   readonly ownResume?: (item: CandidateAutomationQueueItem, now: Date) => AutoApplyResume | null;
   /** Адрес формы работодателя сейчас; `null` — такой формы у вакансии нет. */
   readonly siteForm?: (item: CandidateAutomationQueueItem) => string | null;
-  /** B1012: письмо сверено с профилем: под ним поручение подтверждает верность сведений. */
-  readonly isLetterFactual?: (item: CandidateAutomationQueueItem) => boolean;
 }
 
 const plainTitle = (title: string): string => title.replace(/\s+/gu, ' ').trim();
@@ -300,7 +298,8 @@ class SiteLane extends ReceiptLane implements AutoApplyLane {
       url,
       company: payload.company,
       letter: payload.letterText,
-      ...(payload.approvalType === 'candidate' || this.ports.isLetterFactual?.(item) ? { isLetterFactual: true as const } : {}),
+      // B1012: под письмом, которое кандидат не одобрял, верность сведений подтверждает он сам.
+      ...(payload.approvalType === 'candidate' ? { isLetterFactual: true as const } : {}),
       resume,
     };
   }

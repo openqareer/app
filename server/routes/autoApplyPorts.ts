@@ -30,7 +30,7 @@ import { isHhResumeFresh } from '../domain/hhResumeRead';
 import { hhSessionExpiry } from './b640HhSessionState';
 import type { RouteDeps } from './deps';
 import { billingFor, storedPlan } from './helpers';
-import { isQueuedLetterFactual, isQueuedLetterTrue } from './letterVacancy';
+import { isQueuedLetterTrue } from './letterVacancy';
 import { confirmedHhResumes, confirmedResumeForVacancy, experienceMarkPerPass, isHhResumeTrue } from './hhConfirmedResumes';
 
 const QUOTA = 'auto_applications';
@@ -134,8 +134,6 @@ export function createAutoApplyPorts(
     refund: (candidateId, unitKey) => void deps.billingRepository?.releaseQuota(candidateId, QUOTA, unitKey),
     isLetterTrue: ({ candidateId, payload }) =>
       isQueuedLetterTrue({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
-    isLetterFactual: ({ candidateId, payload }) =>
-      isQueuedLetterFactual({ ...deps, letterTexts }, candidateId, payload.clusterId, payload.letterText),
     // hh.ru: выдача и так берёт только подтверждённое; у приложения сверяется то, с которым выдали.
     isResumeTrue: (item, claimedAt) =>
       item.payload.platform === 'hh' ? claimedAt === undefined || isHhResumeTrue({ ...deps, hh }, item) : isQueuedResumeTrue({ ...deps, resumeEdits }, item, claimedAt),

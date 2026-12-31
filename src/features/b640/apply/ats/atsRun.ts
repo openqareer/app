@@ -112,7 +112,7 @@ function mandateOf(
   employer: string,
 ): Pick<AtsField, 'mandated' | 'isBesideLetter'> {
   if (!field.required) return {};
-  const isLinkedTerms = isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
+  const isLinkedTerms = !field.manyLinks && isBareTermsLabel(field.label) && linksToRules(field.link, host, employer);
   const mandated = isLinkedTerms ? 'terms' : mandatedLabel(field.label);
   if (!mandated) return {};
   return { mandated, ...(mandated === 'truth' && hasLetter ? { isBesideLetter: true } : {}) };

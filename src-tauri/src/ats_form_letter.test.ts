@@ -71,6 +71,15 @@ describe('письмо файлом', () => {
     expect(fields?.find(({ kind }) => kind === 'checkbox')?.label).toContain('and offers');
   });
 
+  it('B1012: видимый текст из aria-labelledby и вторая ссылка не теряются', () => {
+    const box =
+      '<input id="c" type="checkbox" required aria-labelledby="extra"><label for="c">I accept the <a href="/terms">terms</a> <a href="/nda">and conditions</a></label><p id="extra">and binding arbitration</p>';
+    const { fields } = open(GREENHOUSE.replace('</form>', `${box}</form>`))('read', PLACE);
+    const field = fields?.find(({ kind }) => kind === 'checkbox');
+    expect(field?.label).toContain('binding arbitration');
+    expect(field).toMatchObject({ manyLinks: true });
+  });
+
   it('оба файла встают в свои поля, и перечитанная перед нажатием форма держит письмо', async () => {
     const run = open(GREENHOUSE, TAKES_FILES);
     const entries = [

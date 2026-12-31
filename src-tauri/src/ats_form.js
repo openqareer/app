@@ -497,10 +497,13 @@
     var forLabel = labelFor(node);
     var seen = plain(forLabel) || plain(node.closest('label')) || plain(nearLabel(node));
     // What is ticked is what the candidate can read, not a caption for screen readers.
-    if (node.type === 'checkbox' && seen) return seen;
-    return (
-      byIds(node.getAttribute('aria-labelledby'), node) || node.getAttribute('aria-label') || seen
-    );
+    var named = byIds(node.getAttribute('aria-labelledby'), node);
+    if (node.type === 'checkbox' && seen) {
+      if (/\*\s*$/.test(node.getAttribute('aria-label') || '') && !/\*/.test(seen)) seen += ' *';
+      if (!named || seen.indexOf(named) >= 0) return seen;
+      return named.indexOf(seen) >= 0 ? named : seen + ' ' + named;
+    }
+    return named || node.getAttribute('aria-label') || seen;
   }
   function isUploaded(node) {
     var known = profile().uploaded;
@@ -721,6 +724,14 @@
       .map(function (choice) {
         return choice.value;
       });
+  }
+  // Several documents behind one tick: the first link does not speak for the rest.
+  function hasManyLinks(node) {
+    var holder = node.closest('label') || labelFor(node);
+    var links = holder ? Array.prototype.slice.call(holder.querySelectorAll('a[href]')) : [];
+    return links.some(function (link) {
+      return link.href !== links[0].href;
+    });
   }
   function linkOf(node) {
     // The employer's statement has an open page of its own.
@@ -985,6 +996,7 @@
         accept: kind === 'file' ? node.getAttribute('accept') : null,
         limits: limitsOf(node, kind),
         link: kind === 'checkbox' ? linkOf(node) : null,
+        manyLinks: kind === 'checkbox' && hasManyLinks(node),
         question: questionNumber(form, node, asked),
       });
     });

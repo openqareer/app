@@ -53,7 +53,7 @@ export interface SiteAutoApplyTask {
   readonly url: string;
   readonly company: string;
   readonly letter: string;
-  /** Письмо одобрил кандидат, или оно сверено с профилем: под ним верность сведений подтверждает поручение. */
+  /** Письмо одобрил кандидат: под ним верность сведений подтверждает поручение. */
   readonly isLetterFactual?: true;
   readonly resume: AutoApplyResume;
 }

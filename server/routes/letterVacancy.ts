@@ -1,11 +1,9 @@
 import { isShownPlace } from '../domain/applyTarget/sameVacancy';
 import { isRecordLost } from '../vacancies/recordLost';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { z } from 'zod';
 import { namedEmployerOrNone } from '../../shared/privateEmployer';
 import type { CandidateLetterSource, LetterSource } from '../domain/letterBasis';
 import { unbackedLetterNumbers } from '../domain/letterModelGate';
-import { isLetterFactual } from '../domain/letterTruth';
 import { withoutResidence } from '../domain/letterResidence';
 import type { RouteDeps } from './deps';
 import { letterVacancyTexts } from './letterDraftRoutes';
@@ -152,32 +150,6 @@ export function isQueuedLetterTrue(
   // Письма, собранные до B965, лежат в очереди без имени.
   if (written && (text === written.body || text === finishedLetterText(written.data))) return letterHolds(written.data, source, vacancyTexts);
   return unbackedLetterNumbers(letterText, source.lines, vacancyTexts).length === 0;
-}
-
-/**
- * B1012: под письмом можно подтвердить «сведения верны» без кандидата. Письмо написала модель и прошло
- * проверку при написании, его основа в профиле прежняя, а должности и числа прописью сверены здесь.
- */
-export function isQueuedLetterFactual(
-  deps: ReadyLetterDeps,
-  candidateId: string,
-  vacancyId: string,
-  letterText: string,
-): boolean {
-  const candidate = currentCandidateSource(deps, candidateId);
-  const vacancyTexts = letterVacancyTexts(deps, vacancyId);
-  const key = readyLetterKey(vacancyId, {});
-  const written = key ? deps.letterTexts.read(candidateId, key) : null;
-  const text = withoutResidence(letterText);
-  if (!written || (text !== written.body && text !== finishedLetterText(written.data))) return false;
-  if ((written.data as { bodySource?: string }).bodySource !== 'model') return false;
-  if (!letterHolds(written.data, currentSource(deps, candidate, vacancyId, {}), vacancyTexts)) return false;
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
-  return isLetterFactual(letterText, {
-    candidate: candidate.lines,
-    vacancy: vacancyTexts,
-    ...(cluster ? { title: cluster.canonicalTitle, company: cluster.canonicalCompany } : {}),
-  });
 }
 
 /** Чем сверяются письма кандидата: профиль и резюме читаются один раз на все вакансии. */

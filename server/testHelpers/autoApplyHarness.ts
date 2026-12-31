@@ -91,7 +91,7 @@ const TARGETS: Readonly<Record<AutoApplyPlatform, (id: string) => string>> = {
   site: (id) => `https://jobs.lever.co/acme/${id}`,
 };
 
-export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: string, minute = 0, targetUrl = TARGETS[platform](id)) {
+export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: string, minute = 0, targetUrl = TARGETS[platform](id), approvedBy: 'candidate' | 'automatic_consent' = 'candidate') {
   const now = at(minute).toISOString();
   const item = repository.addQueueItem(
     'alice',
@@ -111,7 +111,7 @@ export function queue({ repository }: Harness, platform: AutoApplyPlatform, id: 
     false,
     now,
   );
-  return repository.transitionQueueItem('alice', item.id, 'approve', now)!;
+  return repository.transitionQueueItem('alice', item.id, 'approve', now, approvedBy)!;
 }
 
 export const runtime = ({ repository }: Harness) => repository.schedulerRepository.getRuntime('alice');

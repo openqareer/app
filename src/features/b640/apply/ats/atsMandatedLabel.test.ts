@@ -93,7 +93,13 @@ describe('B1012: какие обязательные галочки поруче
     ['https://www.lever.co/terms-of-service', true],
     ['https://acme.com/legal/privacy-policy', true],
     ['https://careers.acme.com/politika', true],
+    ['https://acme.com/legal/terms_of_use.html?lang=en', true],
     ['https://acme.com/', false],
+    ['https://acme.com/terms/relocation', false],
+    ['https://acme.com/terms-of-work', false],
+    ['https://acme.com/terms?doc=17', false],
+    ['https://acme.com/terms#non-compete', false],
+    ['https://acme.com/%61rbitration/terms', false],
     ['https://acme.com/employment-terms', false],
     ['https://acme.com/legal/arbitration-policy', false],
     ['https://ads.example.com/terms', false],
@@ -102,6 +108,12 @@ describe('B1012: какие обязательные галочки поруче
     [null, false],
   ])('ссылка ведёт на правила площадки или работодателя: %s → %s', (link, result) =>
     expect(linksToRules(link, 'jobs.lever.co', 'Acme')).toBe(result));
+
+  it.each([
+    ['https://evil.github.io/terms', 'acme.github.io'],
+    ['https://evil.msk.ru/terms', 'acme.msk.ru'],
+  ])('чужой поддомен общего адреса — не та же площадка: %s', (link, host) =>
+    expect(linksToRules(link, host, 'Other')).toBe(false));
 
   it('длинная враждебная подпись проверяется быстро', () => {
     const started = performance.now();

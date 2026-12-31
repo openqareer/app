@@ -40,6 +40,8 @@ export interface AtsField {
   readonly limits?: NumberLimits | null;
   /** Ссылка из подписи галочки: обычно политика работодателя. */
   readonly link: string | null;
+  /** У галочки ссылки на разные страницы. */
+  readonly manyLinks?: boolean;
   /** Галочка говорит об обработке данных самим работодателем этой вакансии и называет его. */
   readonly namesEmployer?: true;
   /** Галочка только о политике конфиденциальности, и поручение кандидата её называет. */

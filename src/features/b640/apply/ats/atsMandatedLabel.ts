@@ -91,16 +91,38 @@ const BARE = whole(BARE_TERMS);
 export const isBareTermsLabel = (label: string): boolean =>
   label.length <= LABEL_MAX && BARE.some((pattern) => pattern.test(plain(label)));
 
-const RULES_PAGE = /(?:^|[/_.-])(?:terms|tos|conditions|rules|privacy|policy|policies|usloviya|pravila|politika|oferta)(?=$|[/_.-])/iu;
+/** Часть адреса целиком называет документ сайта: `terms-of-employment` сюда не входит. */
+const RULES_SEGMENT =
+  /^(?:(?:site|website|service|general|legal|candidate|applicant)-)?(?:terms|tos|terms-(?:and-)?conditions|terms-of-(?:use|service)|conditions-of-use|privacy|(?:data-)?privacy-(?:policy|notice|statement)|privacy-and-terms|terms-and-privacy|usloviya(?:-ispolzovaniya)?|pravila|politika(?:-konfidencialnosti|-konfidentsialnosti)?)$/u;
+/** Метки перехода и язык: на то, какой документ открыт, они не влияют. */
+const NEUTRAL_PARAM = /^(?:utm_\w+|lang|language|locale|hl)$/u;
 /** Условия работы, договор и подобное — обязательства кандидата, а не правила сайта. */
 const OTHER_DUTY = /employ(?!er)|offer|contract|arbitrat|nda|non-?disclos|non-?compet|background|salary|candidate-?agreement|dogovor|trudov/iu;
 const words = (text: string): string => text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** Поддомены этих адресов раздают разным владельцам. */
+const SHARED_SITE =
+  /^(?:github|gitlab|vercel|netlify|web|firebaseapp|herokuapp|pages|workers|onrender|notion|wixsite|wordpress|blogspot|tilda|msk|spb|com|net|org)\.(?:io|app|com|dev|site|ws|ru)$/u;
 
 /** `jobs.acme.com` и `www.acme.com` — один сайт; `acme.co.uk` и `other.co.uk` — разные. */
 function siteOf(host: string): string {
   const parts = host.toLocaleLowerCase().split('.');
   const isPair = parts.length > 2 && /^(?:co|com|org|net|gov|ac)$/u.test(parts.at(-2)!) && parts.at(-1)!.length === 2;
-  return parts.slice(isPair ? -3 : -2).join('.');
+  const site = parts.slice(-2).join('.');
+  return isPair || SHARED_SITE.test(site) ? parts.slice(-3).join('.') : site;
+}
+
+/** Адрес страницы правил; незнакомый запрос или якорь может открывать другой документ. */
+function isRulesPage(url: URL): boolean {
+  let address: string;
+  try {
+    address = decodeURIComponent(url.pathname + url.search + url.hash);
+  } catch {
+    return false;
+  }
+  if (OTHER_DUTY.test(address) || url.hash || ![...url.searchParams.keys()].every((key) => NEUTRAL_PARAM.test(key))) return false;
+  const last = url.pathname.toLowerCase().split('/').filter(Boolean).at(-1) ?? '';
+  return RULES_SEGMENT.test(last.replace(/\.(?:html?|php|aspx?|pdf)$/u, '').replace(/_/gu, '-'));
 }
 
 /** Ссылка ведёт на правила или политику площадки, где стоит форма, либо самого работодателя. */
@@ -108,7 +130,7 @@ export function linksToRules(link: string | null, host: string, employer: string
   if (!link || !URL.canParse(link)) return false;
   const url = new URL(link);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
-  if (!RULES_PAGE.test(url.pathname) || OTHER_DUTY.test(url.pathname)) return false;
+  if (!isRulesPage(url)) return false;
   const site = siteOf(url.hostname);
   const company = words(employer);
   return site === siteOf(host) || (company.length > 2 && words(site.split('.')[0]!) === company);
