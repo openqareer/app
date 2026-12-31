@@ -79,8 +79,12 @@ function seed(db: DatabaseSync, cards = 60): void {
   for (const [index, value] of [null, '', '{"a":1}'].entries())
     addJournal(db, index * 3 + 1, value);
 }
+/** Байты строкой: `toEqual` обходит `Uint8Array` по одному элементу, на 5 МБ это 7 секунд. */
 const everything = (db: DatabaseSync) => [
-  db.prepare(SQL_CARDS).all(),
+  (db.prepare(SQL_CARDS).all() as { e: Uint8Array }[]).map((row) => ({
+    ...row,
+    e: Buffer.from(row.e).toString('latin1'),
+  })),
   db.prepare(SQL_JOURNAL).all(),
 ];
 const journal = (db: DatabaseSync) => db.prepare(SQL_JOURNAL).all() as unknown as JournalState[];
