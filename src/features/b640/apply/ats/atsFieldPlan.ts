@@ -150,11 +150,26 @@ const COVER_LETTER =
 export const isResumeFile = (field: AtsField): boolean =>
   field.kind === 'file' && RESUME_FILE.test(field.label);
 
+/** Поле письма, известное по имени в разметке: подпись у него своя на каждом языке. */
+const LETTER_KEYS: ReadonlySet<string> = new Set([
+  'id:hiring-manager-message-input', // SmartRecruiters
+  'id:candidate_job_applications_attributes_0_cover_letter', // Teamtailor
+  'id:cover_letter', // Greenhouse, Workable
+  'name:cCoverLetter', // Breezy
+  'name:candidate.coverLetterFile', // Recruitee
+  'name:coverLetterFileId', // BambooHR
+  'id:jobPostingApplication_files_coverLetter', // Dayforce
+  'id:btn-coverLetter', // Paylocity
+]);
+
 export const isCoverLetter = (field: AtsField): boolean =>
-  (field.kind === 'textarea' || field.kind === 'text') && COVER_LETTER.test(field.label);
+  (field.kind === 'textarea' || field.kind === 'text') &&
+  (LETTER_KEYS.has(field.key) || COVER_LETTER.test(field.label));
 
 export const isCoverLetterFile = (field: AtsField): boolean =>
-  field.kind === 'file' && !isResumeFile(field) && COVER_LETTER.test(field.label);
+  field.kind === 'file' &&
+  !isResumeFile(field) &&
+  (LETTER_KEYS.has(field.key) || COVER_LETTER.test(field.label));
 
 /** В форме есть куда поставить письмо. */
 export const takesLetter = (fields: readonly AtsField[]): boolean =>
