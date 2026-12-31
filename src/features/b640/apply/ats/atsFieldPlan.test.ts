@@ -492,7 +492,10 @@ describe('B922: форма уходит без нажатия кандидата
       kind,
       options: ['Yes', 'No'].map((text) => ({ value: text, label: text })),
     });
-    expect(plan([list])).toMatchObject({ entries: [], consents: [], questions: [{ reason: 'no_answer' }] });
+    expect(plan([list])).toMatchObject({ entries: [], consents: [], questions: [{ key: 'id:s', reason: 'no_answer' }] });
+    // Вопрос не теряется: он в анкете кандидата до отправки, и его ответ ставится.
+    expect(askedFields([list])).toEqual([list]);
+    expect(plan([list], true, { 'id:s': 'Yes' }).entries).toEqual([{ key: 'id:s', value: 'Yes' }]);
   });
 
   it.each([

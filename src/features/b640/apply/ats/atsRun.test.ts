@@ -577,6 +577,22 @@ describe('B1012: сохранённые ответы кандидата', () => 
     expect(questions.map(({ key }) => key)).toEqual([name.key]);
   });
 
+  const FIVE = [
+    ['правила компании', "Do you agree to follow the company's policies?"],
+    ['арбитраж', 'Do you agree to binding arbitration?'],
+    ['18 лет', 'Are you at least 18 years old?'],
+    ['проверка биографии', 'Are you willing to undergo a background check?'],
+    ['SMS', 'Do we have permission to text you about your application?'],
+  ] as const;
+  const ANSWERED = { companyRules: true, arbitration: true, adult: true, background: true, sms: true };
+  it.each(FIVE.flatMap(([name_, label]) => (['radio', 'select'] as const).map((kind) => [name_, kind, label] as const)))(
+    'сохранённый ответ заполняет: %s, %s',
+    (_name, kind, label) => {
+      const asked = check(label, kind, YES_NO);
+      expect(plan(read(ANSWERED, name, asked)).entries).toContainEqual({ key: asked.key, value: 'Yes' });
+    },
+  );
+
   it('ответ в этой анкете сильнее сохранённого', () => {
     const { entries } = planForm(
       read({ sms: false }, name, sms).page,
