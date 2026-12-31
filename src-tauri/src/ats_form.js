@@ -269,7 +269,8 @@
   var GENERATED_ID = /^Fabric\w*-\d+$/;
   var HELD_WAIT_MS = 300;
   var TAG_WAIT_MS = 900;
-  var HELD_LIMIT_MS = 20000;
+  // Looks, not seconds (about 20 s): a busy computer must not lose a file it holds.
+  var HELD_TURNS = 67;
   var DATE_MASK = /^(mm|dd|yyyy|\d{2})([./-])(mm|dd|yyyy|\d{2})\2(yyyy|dd|\d{2,4})$/i;
   var HELD_LEVELS = 8;
   var MENU_WAIT_MS = 120;
@@ -436,12 +437,15 @@
     save.click();
     return true;
   }
+  // Asked for every control: the board found is kept while its root is on the page.
+  var matched;
   function profile() {
-    return (
-      PROFILES.filter(function (entry) {
+    if (!matched || !document.querySelector(matched.root)) {
+      matched = PROFILES.filter(function (entry) {
         return document.querySelector(entry.root);
-      })[0] || {}
-    );
+      })[0];
+    }
+    return matched || {};
   }
   function findForm() {
     var known = profile();
@@ -1090,7 +1094,7 @@
   function codeInput() {
     return Array.prototype.slice.call(document.querySelectorAll(CODE_INPUTS)).filter(shown)[0];
   }
-  function showCode() {
+  function showAsked() {
     var input = codeInput();
     var asked = input ? null : checkAsked();
     if (asked) {
@@ -1101,6 +1105,22 @@
     input.scrollIntoView({ block: 'center' });
     input.focus();
     return { state: 'shown' };
+  }
+  // The window goes to the candidate. If our button was never pressed, theirs
+  // will be: what the page shows before it is noted now, once.
+  function showCode() {
+    var seen = showAsked();
+    var form = window.__oqAtsSubmitted || window.__oqAtsHanded ? null : findForm();
+    if (!form) return seen;
+    window.__oqAtsHanded = true;
+    return Object.assign(seen, beforePress(form));
+  }
+  function beforePress(form) {
+    var marked = keysOf(form, invalidNodes(form));
+    var counted = Boolean(window.gtmFormSubmissionData);
+    window.__oqAtsChecks = checkRequests().map(text);
+    watchAnswer();
+    return { invalidBefore: marked, countedBefore: counted };
   }
 
   // Writes the code the candidate typed in the app; the press is a step of its own,
@@ -1887,8 +1907,7 @@
       heldFiles()[entry.key] = { name: entry.file.name, value: value, places: places };
     }
     var kept = 0;
-    var deadline = Date.now() + HELD_LIMIT_MS;
-    while (Date.now() < deadline) {
+    for (var turn = 0; turn < HELD_TURNS; turn += 1) {
       var node = nodeFor(form, entry.key);
       kept = node && kindOf(node) === 'file' && valueOf(form, node) === value ? kept + 1 : 0;
       var busy = profile().busy && document.querySelector(profile().busy);
@@ -2032,16 +2051,20 @@
       return { state: 'submit_disabled' };
     }
     if (!staysHome(form, buttons[0])) return { state: 'off_target' };
-    var marked = keysOf(form, invalidNodes(form));
-    var counted = Boolean(window.gtmFormSubmissionData);
+    var before = beforePress(form);
     window.__oqAtsSubmitted = true;
-    window.__oqAtsChecks = checkRequests().map(text);
-    watchAnswer();
     buttons[0].click();
-    return { state: 'clicked', invalidBefore: marked, countedBefore: counted };
+    return Object.assign({ state: 'clicked' }, before);
   }
   function visible(selector) {
     return Array.prototype.slice.call(document.querySelectorAll(selector)).filter(shown);
+  }
+  // Takes room on the page and can be read: a message kept ready unseen is neither.
+  function seen(selector) {
+    return visible(selector).filter(function (node) {
+      var style = window.getComputedStyle(node);
+      return style.visibility !== 'hidden' && style.opacity !== '0';
+    });
   }
   // Signs a board itself draws or sends after it took the application. Only
   // BambooHR has none but its words.
@@ -2078,6 +2101,13 @@
         Boolean(window.gtmFormSubmissionData) &&
         !document.querySelector('form#application-form')
       );
+    },
+    // The words change with the page's language; the tick in the form's place does not.
+    manatal: function (form) {
+      return !form && seen('.text-center > p.font-weight-bold + .fa.fa-check').length > 0;
+    },
+    zoho: function () {
+      return seen('#thanks-message').length > 0;
     },
     bamboohr: function (form) {
       if (form) return false;

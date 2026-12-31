@@ -657,11 +657,8 @@ pub async fn submit_form(app: &AppHandle, request: SubmitRequest) -> Result<Rece
         return Ok(receipt(app, outcome, Some(reason), keys));
     }
     let pressed_at_ms = now_ms();
-    if let (Some(press), Ok(mut run)) = (press, app.state::<AtsFormState>().run.lock()) {
-        if let Some(run) = run.as_mut() {
-            run.invalid_before = press["invalidBefore"].clone();
-            run.counted_before = press["countedBefore"].clone();
-        }
+    if let Some(press) = press {
+        keep_before_press(app, &press, false);
     }
     let (read, invalid_keys) = read_outcome(app, &target, OUTCOME_WAIT, false).await;
     let outcome = if read == "rejected" {
@@ -884,6 +881,30 @@ pub fn release_attempt(app: &AppHandle, request: ReleaseRequest) -> Result<(), S
     Ok(())
 }
 
+/// What the page showed before the press: the outcome is read against it.
+fn keep_before_press(app: &AppHandle, seen: &Value, by_candidate: bool) {
+    if let Ok(mut run) = app.state::<AtsFormState>().run.lock() {
+        if let Some(run) = run.as_mut() {
+            take_baseline(
+                &mut run.invalid_before,
+                &mut run.counted_before,
+                seen,
+                by_candidate,
+            );
+        }
+    }
+}
+
+/// Handing the window over never replaces what was seen before our own press:
+/// after a reload the page already carries the board's marks on that answer.
+fn take_baseline(invalid: &mut Value, counted: &mut Value, seen: &Value, by_candidate: bool) {
+    if !seen["countedBefore"].is_boolean() || (by_candidate && !counted.is_null()) {
+        return;
+    }
+    *invalid = seen["invalidBefore"].clone();
+    *counted = seen["countedBefore"].clone();
+}
+
 /// Puts the form window on screen. Called only for the candidate's own press.
 /// From here the candidate may send the form, so the attempt blocks a new one.
 pub async fn show_form_window(app: &AppHandle, vacancy_id: &str) -> Result<bool, String> {
@@ -903,10 +924,14 @@ pub async fn show_form_window(app: &AppHandle, vacancy_id: &str) -> Result<bool,
     let Some(window) = app.get_webview_window(FORM_WINDOW_LABEL) else {
         return Ok(false);
     };
+    // The candidate's own press may leave for the employer's thank-you host.
+    set_pressed(app, true);
     let _ = window.center();
     let shown = window.show().is_ok() && window.set_focus().is_ok();
     // Best effort: the window is already useful without the scroll.
-    let _ = page(app, "show_code", &Value::Null).await;
+    if let Ok(seen) = page(app, "show_code", &Value::Null).await {
+        keep_before_press(app, &seen, true);
+    }
     Ok(shown)
 }
 
@@ -975,5 +1000,35 @@ mod steady_tests {
         assert!(!early.settled(&form, LOAD_WAIT));
         assert!(!early.settled(&form, LOAD_WAIT));
         assert!(early.settled(&form, LOAD_WAIT));
+    }
+}
+
+#[cfg(test)]
+mod baseline_tests {
+    use super::*;
+    use serde_json::json;
+
+    // The board reloads with its marks after our press; the hand-over must not take them.
+    #[test]
+    fn a_baseline_taken_by_a_press_outlives_the_hand_over() {
+        let ours = json!({ "invalidBefore": [], "countedBefore": false });
+        let later = json!({ "invalidBefore": ["name:email"], "countedBefore": true });
+        let (mut invalid, mut counted) = (Value::Null, Value::Null);
+        take_baseline(
+            &mut invalid,
+            &mut counted,
+            &json!({ "state": "shown" }),
+            true,
+        );
+        assert!(counted.is_null());
+        take_baseline(&mut invalid, &mut counted, &ours, true);
+        take_baseline(&mut invalid, &mut counted, &later, true);
+        assert_eq!(
+            (invalid.clone(), counted.clone()),
+            (json!([]), json!(false))
+        );
+        // Our own next press is read against the page as it is by then.
+        take_baseline(&mut invalid, &mut counted, &later, false);
+        assert_eq!((invalid, counted), (json!(["name:email"]), json!(true)));
     }
 }
