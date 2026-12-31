@@ -38,6 +38,12 @@ export class OldListTwins {
     side.set(key, [...new Set([...(side.get(key) ?? []), sourceId])]);
   }
 
+  /** У старого списка есть доска, в каком бы состоянии она ни была. */
+  hasBoard(sourceId: string): boolean {
+    const match = OLD_LIST.exec(sourceId);
+    return match ? this.boards.has(keyOf(match)) : false;
+  }
+
   /** Доска есть, включена и не падает. Падает — старый список читается сам, иначе он снова встанет. */
   isReadByBoard(sourceId: string, sources: ReadonlyMap<string, TwinState>): boolean {
     const match = OLD_LIST.exec(sourceId);
