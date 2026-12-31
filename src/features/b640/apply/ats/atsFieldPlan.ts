@@ -92,14 +92,19 @@ export const isOwnProcessing = (field: AtsField): boolean =>
     field.namesEmployer === true);
 
 /** Варианты без своих условий: всё, на что соглашаются, стоит в подписи вопроса. */
+const PLAIN_NO = /^(?:no|нет)$/iu;
 const PLAIN_YES = /^(?:yes|i agree|i accept|i consent|i certify|i confirm|i acknowledge|agree|accept|да|согласен|согласна|принимаю|подтверждаю)$/iu;
 
 /** B1012: чем подтверждается поручённая галочка; `null` — поле не из поручения или решает кандидат. */
 export function mandatedValue(field: AtsField): string | null {
-  if (field.mandated === undefined || !field.required) return null;
-  if (field.kind === 'checkbox') return 'true';
-  const yes = field.options.filter((option) => PLAIN_YES.test(option.label.trim()));
-  return MANDATED_CHOICES.has(field.kind) && yes.length === 1 ? yes[0]!.label : null;
+  const { mandated, saved, kind } = field;
+  if (!field.required || (!mandated && !saved)) return null;
+  const isNo = !mandated && saved === 'no';
+  if (kind === 'checkbox') return isNo ? null : 'true';
+  const pattern = isNo ? PLAIN_NO : PLAIN_YES;
+  const fitting = field.options.filter((option) => pattern.test(option.label.trim()));
+  const isChoice = MANDATED_CHOICES.has(kind) || (Boolean(saved) && kind === 'combobox');
+  return isChoice && fitting.length === 1 ? fitting[0]!.label : null;
 }
 
 /** Рассылку, резерв и хранение отмечают; поле, куда пишут текст, — обычный вопрос. */
@@ -289,7 +294,7 @@ function stepFor(
   if (mandated) {
     // Письмо автоотклика кандидат мог не читать: без его одобрения за верность отвечает он сам.
     if (context.automatic && field.isBesideLetter && !context.isLetterFactual) return { ask: 'fact_needed' };
-    return { entry: { key: field.key, value: mandated }, consent: true };
+    return { entry: { key: field.key, value: mandated }, consent: Boolean(field.mandated) || field.saved === 'yes' };
   }
   // Ответ самого кандидата сильнее любого шаблона, кроме рассылок и хранения.
   if (answer !== undefined && answer !== '' && category !== 'marketing') {

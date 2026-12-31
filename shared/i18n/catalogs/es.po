@@ -3148,6 +3148,10 @@ msgid "Этот email уже связан с другим аккаунтом."
 msgstr "Este correo ya está vinculado a otra cuenta."
 
 #. js-lingui-explicit-id
+msgid "Проверьте роли, совпадение и площадки."
+msgstr "Revisa los puestos, la compatibilidad y los portales de empleo."
+
+#. js-lingui-explicit-id
 msgid "Исход отклика не записался."
 msgstr "No se registró el resultado de la candidatura."
 
@@ -3602,10 +3606,6 @@ msgstr "Revisa la acción de la cola."
 #. js-lingui-explicit-id
 msgid "Проверьте режим и обязательные согласия."
 msgstr "Revisa el modo y los consentimientos obligatorios."
-
-#. js-lingui-explicit-id
-msgid "Проверьте роли, совпадение и площадки."
-msgstr "Revisa los puestos, la compatibilidad y los portales de empleo."
 
 #. js-lingui-explicit-id
 msgid "Проверьте список вакансий и материалы."
@@ -20292,6 +20292,30 @@ msgid "Удалить отклик?"
 msgstr "¿Eliminar la candidatura?"
 
 #. js-lingui-explicit-id
+msgid "Вам есть 18 лет?"
+msgstr "¿Tiene 18 años o más?"
+
+#. js-lingui-explicit-id
+msgid "Можно присылать вам SMS об отклике?"
+msgstr "¿Se le pueden enviar SMS sobre su candidatura?"
+
+#. js-lingui-explicit-id
+msgid "Можно проверить вашу биографию и запросить отзыв у прежних работодателей?"
+msgstr "¿Se pueden verificar sus antecedentes y pedir referencias a sus empleadores anteriores?"
+
+#. js-lingui-explicit-id
+msgid "Ответы для форм работодателей"
+msgstr "Respuestas para formularios de empresas"
+
+#. js-lingui-explicit-id
+msgid "Принимаете правила компании и неразглашение на время отбора?"
+msgstr "¿Acepta las normas de la empresa y la confidencialidad durante la selección?"
+
+#. js-lingui-explicit-id
+msgid "Согласны решать споры с работодателем в арбитраже, а не в суде?"
+msgstr "¿Acepta resolver los conflictos con el empleador por arbitraje y no en los tribunales?"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить"
 msgstr "{count, plural, one {# rechazo} other {# rechazos}}: qué corregir"
 
@@ -20350,6 +20374,10 @@ msgstr "Prepararme para la entrevista"
 #. js-lingui-explicit-id
 msgid "Открываем…"
 msgstr "Abriendo…"
+
+#. js-lingui-explicit-id
+msgid "{count, plural, one {Под правило подходит # вакансия} few {Под правило подходят # вакансии} many {Под правило подходит # вакансий} other {Под правило подходит # вакансии}}"
+msgstr "{count, plural, one {# oferta cumple su regla} other {# ofertas cumplen su regla}}"
 
 #. js-lingui-explicit-id
 msgid "Добавить отклик"
@@ -20708,6 +20736,10 @@ msgid "{company}: сайт работодателя не подтвердил о
 msgstr "{company}: el sitio de la empresa no confirmó tu candidatura, compruébala"
 
 #. js-lingui-explicit-id
+msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}"
+msgstr "{count, plural, one {# candidatura espera} other {# candidaturas esperan}} sus respuestas para formularios: {topics}"
+
+#. js-lingui-explicit-id
 msgid "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере"
 msgstr "{count, plural, one {# candidatura espera} other {# candidaturas esperan}} su envío: abre la aplicación en tu ordenador"
 
@@ -20720,6 +20752,10 @@ msgid "LinkedIn просит пройти проверку"
 msgstr "LinkedIn pide pasar una verificación"
 
 #. js-lingui-explicit-id
+msgid "SMS об отклике"
+msgstr "SMS sobre la candidatura"
+
+#. js-lingui-explicit-id
 msgid "Автоотклики доступны на тарифе Max"
 msgstr "Las candidaturas automáticas están disponibles en Max"
 
@@ -20730,6 +20766,14 @@ msgstr "Las candidaturas automáticas esperan tu consentimiento para enviarse"
 #. js-lingui-explicit-id
 msgid "Автоотклики этого месяца закончились"
 msgstr "Se agotaron las candidaturas automáticas de este mes"
+
+#. js-lingui-explicit-id
+msgid "арбитраж"
+msgstr "arbitraje"
+
+#. js-lingui-explicit-id
+msgid "возраст"
+msgstr "edad"
 
 #. js-lingui-explicit-id
 msgid "Войдите в hh.ru, чтобы автоотклики продолжились"
@@ -20750,6 +20794,14 @@ msgstr "Actualiza la aplicación OpenQareer para continuar las candidaturas auto
 #. js-lingui-explicit-id
 msgid "Подтвердите резюме на hh.ru для автооткликов"
 msgstr "Confirma tu currículum de hh.ru para las candidaturas automáticas"
+
+#. js-lingui-explicit-id
+msgid "правила компании"
+msgstr "normas de la empresa"
+
+#. js-lingui-explicit-id
+msgid "проверка биографии"
+msgstr "verificación de antecedentes"
 
 #. js-lingui-explicit-id
 msgid "Сайты работодателей"

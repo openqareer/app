@@ -1,5 +1,6 @@
 import type { FormAnswerKey, FormAnswers } from '../../../../../shared/formAnswers';
-import { mandatedLabel, plainLabel } from './atsMandatedLabel';
+import type { MandateScope } from './atsMandate';
+import { isTicked, mandatedLabel, plainLabel } from './atsMandatedLabel';
 
 /**
  * B1012: вопросы, на которые кандидат ответил один раз в «Настроить». Подпись делится на предложения, и
@@ -12,7 +13,7 @@ const CHECKS = '(?:a |any |all )?(?:(?:pre-?employment|employment|criminal|stand
 const FORMER = '(?:my |all )?(?:previous|former|past|prior) employers?';
 const YEARS = '(?:18|eighteen)(?: \\(18\\))?(?: years?(?: of age| old)?)?(?: (?:or|and) (?:older|over))?(?: years?(?: of age| old)?)?';
 const DISPUTES = '(?:any |all )?(?:(?:employment|legal)(?:-related)? )?(?:disputes?|claims?)(?: (?:arising (?:out of|from)|related to|relating to) (?:my )?(?:application|employment)(?: (?:or|and) (?:application|employment))?)?';
-const ABOUT = '(?: (?:about|regarding|related to|concerning) (?:my|your|this|the) (?:job )?application)?';
+const ABOUT = '(?: (?:about|regarding|related to|concerning) (?:my|your|this|the) (?:job )?application)';
 const TEXTS = '(?:sms|text messages?|sms messages?|texts?|sms/text messages?|sms text messages?)';
 const POLICIES = "(?:(?:the |your )?(?:company|employer)(?:'s|’s)?|your|all company) (?:rules(?: and (?:policies|regulations))?|policies(?: and (?:rules|procedures))?|code of conduct)";
 
@@ -58,10 +59,17 @@ const keyOf = (sentence: string): FormAnswerKey | null =>
 const sentencesOf = (label: string): readonly string[] =>
   plainLabel(label).split(/(?<=[.?;])\s+/u).map((part) => plainLabel(part).replace(/[;.]$/u, '')).filter(Boolean);
 
-/** Какие сохранённые ответы нужны этой подписи; `null` — вопрос не из них. */
-export function savedAnswerKeys(label: string): readonly FormAnswerKey[] | null {
-  if (label.length > LABEL_MAX) return null;
-  const parts = sentencesOf(label).map((sentence) => keyOf(sentence) ?? (mandatedLabel(sentence) ? 'mandate' : null));
+/** Соседнее предложение, которое поручение и так разрешает; верность сведений решается своим правилом. */
+const isAllowed = (sentence: string, scope: MandateScope): boolean =>
+  isTicked(sentence, scope) && mandatedLabel(sentence) !== 'truth';
+
+/**
+ * Какие сохранённые ответы нужны этой подписи; `null` — вопрос не из них. Отвечать ими разрешает только
+ * поручение v1.4.
+ */
+export function savedAnswerKeys(label: string, scope: MandateScope): readonly FormAnswerKey[] | null {
+  if (!scope.terms || label.length > LABEL_MAX) return null;
+  const parts = sentencesOf(label).map((sentence) => keyOf(sentence) ?? (isAllowed(sentence, scope) ? 'mandate' : null));
   if (parts.length === 0 || parts.includes(null)) return null;
   const keys = [...new Set(parts.flatMap((part) => (part === null || part === 'mandate' ? [] : [part])))];
   return keys.length > 0 ? keys : null;
@@ -70,8 +78,8 @@ export function savedAnswerKeys(label: string): readonly FormAnswerKey[] | null 
 /** `yes` и `no` — что ответить; `missing` — чего кандидат ещё не сказал; `null` — решает он сам. */
 export type SavedAnswer = 'yes' | 'no' | { readonly missing: readonly FormAnswerKey[] } | null;
 
-export function savedAnswer(label: string, answers: FormAnswers): SavedAnswer {
-  const keys = savedAnswerKeys(label);
+export function savedAnswer(label: string, answers: FormAnswers, scope: MandateScope): SavedAnswer {
+  const keys = savedAnswerKeys(label, scope);
   if (!keys) return null;
   const missing = keys.filter((key) => answers[key] === undefined);
   if (missing.length > 0) return { missing };

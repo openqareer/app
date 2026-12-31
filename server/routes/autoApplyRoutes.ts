@@ -5,6 +5,7 @@ import {
   AUTO_APPLY_PROTOCOL,
   AUTO_CHECK_SEEN,
   SITE_CHECK,
+  type AutoApplyAwaiting,
   type AutoApplyPlatform,
   type AutoApplyReport,
   type AutoApplyState,
@@ -21,6 +22,8 @@ import type { SqliteManualApplyRepository } from '../candidate/sqliteManualApply
 import type { SqliteCandidateAutomationRepository } from '../candidate/sqliteCandidateAutomationRepository';
 import { unansweredAutoApplies } from '../domain/autoApply';
 import { hasConfirmedResume } from '../candidate/autoApplyLanes';
+import { awaitingOf, recalledSms } from './autoApplyFormAnswers';
+import { registerAutoApplyMatches } from './autoApplyMatches';
 import { handToCandidate } from './autoApplyHandOver';
 import { createAutoApplyPorts, openAutoApplyStores, vacancyFactsOf } from './autoApplyPorts';
 import { sessionCandidate } from './b640VacancyContext';
@@ -270,8 +273,17 @@ export function registerAutoApplyRoutes(
   app.post(`${base}/checks/:taskId/seen`, limit, withDeps(bound, markSeen));
   app.post(`${base}/:taskId/check`, limit, withDeps(bound, checkTask));
   app.post(`${base}/:taskId/result`, limit, withDeps(bound, settleTask));
-  return (candidateId, username) =>
-    autoApplyEnabled(deps.config, username) ? stateOf(ports, service, candidateId, needsWorkCountries(deps, candidateId)) : null;
+  registerAutoApplyMatches(app, { ...deps, automation: repository, hh: stores.hh });
+  const answers = { deps, repository, forms: stores.forms };
+  return (candidateId, username) => {
+    if (!autoApplyEnabled(deps.config, username)) return null;
+    const sms = recalledSms(stores.forms, candidateId);
+    return {
+      ...stateOf(ports, service, candidateId, awaitingOf(answers, candidateId)),
+      ...(needsWorkCountries(deps, candidateId) ? { needsWorkCountries: true } : {}),
+      ...(sms === null ? {} : { recalledSms: sms }),
+    };
+  };
 }
 
 /** Прежние приложения этот код знают: просят выбрать резюме hh.ru, а не пишут о сбое. */
@@ -338,11 +350,11 @@ function stopOf(ports: AutoApplyPorts, candidateId: string): AutoApplyStop | nul
 /** Приложение спрашивает не реже раза в 10 минут; молчит дольше — оно закрыто или компьютер спит. */
 const APP_SILENT_MS = 30 * 60_000;
 
-function waitingForApp({ repository }: AutoApplyPorts, candidateId: string, now: Date): number {
+function waitingForApp({ repository, awaitsAnswers }: AutoApplyPorts, candidateId: string, now: Date): number {
   const { enabled, rules } = repository.getSettings(candidateId);
   const { updatedAt } = repository.schedulerRepository.getRuntime(candidateId);
   if (!enabled || (updatedAt && now.getTime() - Date.parse(updatedAt) < APP_SILENT_MS)) return 0;
-  return repository.listApprovedQueue(candidateId).filter(({ payload }) => rules.platforms.includes(payload.platform)).length;
+  return repository.listApprovedQueue(candidateId).filter(({ payload }) => rules.platforms.includes(payload.platform)).filter((item) => !awaitsAnswers?.(item)).length;
 }
 
 const SENT_SCAN_LIMIT = 500;
@@ -359,7 +371,7 @@ function waitingOf({ repository }: AutoApplyPorts, candidateId: string): AutoApp
   return first ? { count: pending.length, company: first.company, applicationId: first.applicationId } : null;
 }
 
-function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: string, needsCountries: boolean): AutoApplyState {
+function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: string, awaiting: AutoApplyAwaiting | null): AutoApplyState {
   const now = new Date();
   // Приложение закрыли посреди отклика и больше не открывали: неясный исход виден и без него.
   service.closeAbandoned(candidateId, now);
@@ -371,6 +383,6 @@ function stateOf(ports: AutoApplyPorts, service: AutoApplyService, candidateId: 
     waiting: waitingOf(ports, candidateId),
     unanswered: autoIds.size === 0 ? 0 : unansweredAutoApplies(ports.applications(candidateId), autoIds),
     waitingForApp: waitingForApp(ports, candidateId, now),
-    ...(needsCountries ? { needsWorkCountries: true } : {}),
+    ...(awaiting ? { awaiting } : {}),
   };
 }

@@ -292,6 +292,38 @@ describe('автоотклик через форму работодателя', 
     });
   });
 
+  it('B1012: форма ждёт ответов из «Настроить»: отклик остаётся в очереди и уходит после них', async () => {
+    let missing = false;
+    const harness = setup(ALL, { awaitsAnswers: () => missing });
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    missing = true;
+    expect(harness.settle(item.id, NOT_SUBMITTED('form_answers_needed'), 3)).toBe(true);
+    expect(harness.repository.getQueueItem('alice', item.id)?.status).toBe('approved');
+    expect(harness.refunded).toEqual([item.id]);
+    expect(platformStopOf(harness.actions, 'alice', 'site')).toBeNull();
+    const later = async (from: number) => {
+      for (let step = 0; step < 6; step += 1) {
+        const { task } = await harness.claim(from + step * 10, ALL);
+        if (task) return task.taskId;
+      }
+      return null;
+    };
+    expect(await later(20)).toBeNull();
+    missing = false;
+    expect(await later(100)).toBe(item.id);
+  });
+
+  it('B1012: приложение просит ответы, которых сервер не ждёт: отклик достаётся кандидату, а не ходит кругом', async () => {
+    const harness = setup(ALL);
+    const item = queue(harness, 'site', '1');
+    await harness.claim(0, ALL);
+    await harness.claim(2, ALL);
+    harness.settle(item.id, NOT_SUBMITTED('form_answers_needed'), 3);
+    expect(harness.actions.getReceipt('alice', item.id)).toMatchObject({ status: 'failed', failureCode: 'questionnaire_required' });
+  });
+
   it('B979: без отметки «не нажимали» тот же код — неизвестный исход, лимит не возвращается', async () => {
     const harness = setup(ALL);
     const item = queue(harness, 'site', '1');

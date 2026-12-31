@@ -14,6 +14,11 @@ async function knownOptions(
   read: ReadOptions,
 ): Promise<AtsField> {
   if (field.kind !== 'combobox' || field.options.length > 0) return field;
+  if (field.saved) {
+    // Список открывается без набранного текста: на сайт ничего не уходит.
+    const options = await read(field.key, '').catch(() => null);
+    return options && options.length > 0 ? { ...field, options } : field;
+  }
   // Набирается только место: имя, почта и телефон при чтении формы на сайт не уходят.
   if (!PLACES.has(identityFact(field, form.page))) return field;
   const query = identityOf(field, form.page, facts)?.split(',')[0]?.trim();

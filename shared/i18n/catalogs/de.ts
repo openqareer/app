@@ -784,6 +784,7 @@
 "Ссылка недействительна. Запросите новую.":["Dieser Link ist nicht mehr gültig. Fordern Sie einen neuen an."],\
 "Текущий пароль указан неверно.":["Das aktuelle Passwort ist falsch."],\
 "Этот email уже связан с другим аккаунтом.":["Diese E-Mail-Adresse ist bereits mit einem anderen Konto verknüpft."],\
+"Проверьте роли, совпадение и площадки.":["Prüfen Sie Rollen, Übereinstimmung und Jobportale."],\
 "Исход отклика не записался.":["Das Ergebnis der Bewerbung wurde nicht erfasst."],\
 "Исход отклика уже записан.":["Das Ergebnis dieser Bewerbung ist bereits gespeichert."],\
 "Неверный запрос.":["Ungültige Anfrage."],\
@@ -898,7 +899,6 @@
 "Передайте до 100 своих карточек с отказом.":["Senden Sie bis zu 100 Ihrer abgelehnten Bewerbungen."],\
 "Проверьте действие очереди.":["Prüfen Sie die Aktion der Warteschlange."],\
 "Проверьте режим и обязательные согласия.":["Prüfen Sie den Modus und die erforderlichen Einwilligungen."],\
-"Проверьте роли, совпадение и площадки.":["Prüfen Sie Rollen, Übereinstimmung und Jobportale."],\
 "Проверьте список вакансий и материалы.":["Prüfen Sie die Stellenliste und die Unterlagen."],\
 "Проверьте текст письма.":["Prüfen Sie den Text des Anschreibens."],\
 "Проверьте фильтр и массовое действие.":["Prüfen Sie den Filter und die Sammelaktion."],\
@@ -5070,6 +5070,12 @@
 "«{name}» и вся его история исчезнут навсегда.":["„",["name"],"“ und der gesamte Verlauf werden endgültig gelöscht."],\
 "Не получилось удалить. Повторите.":["Löschen fehlgeschlagen. Versuchen Sie es erneut."],\
 "Удалить отклик?":["Bewerbung löschen?"],\
+"Вам есть 18 лет?":["Sind Sie mindestens 18 Jahre alt?"],\
+"Можно присылать вам SMS об отклике?":["Darf man Ihnen SMS zu Ihrer Bewerbung schicken?"],\
+"Можно проверить вашу биографию и запросить отзыв у прежних работодателей?":["Darf man Ihren Werdegang prüfen und frühere Arbeitgeber um Referenzen bitten?"],\
+"Ответы для форм работодателей":["Antworten für Arbeitgeberformulare"],\
+"Принимаете правила компании и неразглашение на время отбора?":["Akzeptieren Sie die Unternehmensregeln und Vertraulichkeit während des Auswahlverfahrens?"],\
+"Согласны решать споры с работодателем в арбитраже, а не в суде?":["Stimmen Sie zu, Streitigkeiten mit dem Arbeitgeber vor einem Schiedsgericht statt vor Gericht zu klären?"],\
 "{count, plural, one {# отказ} few {# отказа} many {# отказов} other {# отказа}}: что поправить":[["count","plural",{"one":["#"," Absage"],"other":["#"," Absagen"]}],": was zu verbessern ist"],\
 "{offer, plural, one {Оффер} few {Оффера} many {Офферов} other {Оффера}}":[["offer","plural",{"one":["Angebot"],"other":["Angebote"]}]],\
 "Автоотклики считаются отдельно: в эти числа не входят {sent, plural, one {# автоотклик} few {# автоотклика} many {# автооткликов} other {# автоотклика}} и {answers, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}} на них.":["Auto-Bewerbungen werden getrennt gezählt. In diesen Zahlen fehlen ",["sent","plural",{"one":["#"," Auto-Bewerbung"],"other":["#"," Auto-Bewerbungen"]}]," und ",["answers","plural",{"one":["#"," Antwort"],"other":["#"," Antworten"]}]," darauf."],\
@@ -5085,6 +5091,7 @@
 "Другой способ":["Anderer Weg"],\
 "Подготовиться к интервью":["Auf das Interview vorbereiten"],\
 "Открываем…":["Wird geöffnet…"],\
+"{count, plural, one {Под правило подходит # вакансия} few {Под правило подходят # вакансии} many {Под правило подходит # вакансий} other {Под правило подходит # вакансии}}":[["count","plural",{"one":["#"," Stelle passt zu Ihrer Regel"],"other":["#"," Stellen passen zu Ihrer Regel"]}]],\
 "Добавить отклик":["Bewerbung hinzufügen"],\
 "Добавить отклик вручную":["Bewerbung manuell hinzufügen"],\
 "Откликов пока нет":["Noch keine Bewerbungen"],\
@@ -5174,17 +5181,23 @@
 "{company}: резюме скрыто на hh.ru, отклик не отправлен":[["company"],": Ihr Lebenslauf ist auf hh.ru verborgen, Bewerbung nicht gesendet"],\
 "{company}: сайт просит пройти проверку, отклик не отправлен":[["company"],": Die Website verlangt eine Prüfung, Bewerbung nicht gesendet"],\
 "{company}: сайт работодателя не подтвердил отклик, проверьте его":[["company"],": Die Website des Arbeitgebers hat die Bewerbung nicht bestätigt, bitte prüfen"],\
+"{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} ваших ответов для форм: {topics}":[["count","plural",{"one":["#"," Bewerbung wartet"],"other":["#"," Bewerbungen warten"]}]," auf Ihre Antworten für Formulare: ",["topics"]],\
 "{count, plural, one {# отклик ждёт} few {# отклика ждут} many {# откликов ждут} other {# отклика ждут}} отправки: откройте приложение на компьютере":[["count","plural",{"one":["#"," Bewerbung wartet"],"other":["#"," Bewerbungen warten"]}]," auf den Versand: Öffnen Sie die App auf Ihrem Computer"],\
 "{count, plural, one {На # последний автоотклик} few {На # последних автоотклика} many {На # последних автооткликов} other {На # последних автоотклика}} пока нет ответа":[["count","plural",{"one":["Noch keine Antwort auf die letzte ","#"," Auto-Bewerbung"],"other":["Noch keine Antwort auf die letzten ","#"," Auto-Bewerbungen"]}]],\
 "LinkedIn просит пройти проверку":["LinkedIn verlangt eine Prüfung"],\
+"SMS об отклике":["SMS zur Bewerbung"],\
 "Автоотклики доступны на тарифе Max":["Auto-Bewerbungen gibt es mit Max"],\
 "Автоотклики ждут вашего согласия на отправку":["Auto-Bewerbungen warten auf Ihre Einwilligung zum Senden"],\
 "Автоотклики этого месяца закончились":["Die Auto-Bewerbungen dieses Monats sind aufgebraucht"],\
+"арбитраж":["Schiedsverfahren"],\
+"возраст":["Alter"],\
 "Войдите в hh.ru, чтобы автоотклики продолжились":["Melden Sie sich bei hh.ru an, damit die Auto-Bewerbungen weiterlaufen"],\
 "Войдите в LinkedIn, чтобы автоотклики там продолжились":["Melden Sie sich bei LinkedIn an, damit die Auto-Bewerbungen dort weiterlaufen"],\
 "Выберите в LinkedIn английский язык, чтобы автоотклики там продолжились":["Stellen Sie LinkedIn auf Englisch um, damit die Auto-Bewerbungen dort weiterlaufen"],\
 "Обновите приложение OpenQareer, чтобы автоотклики продолжились":["Aktualisieren Sie die OpenQareer-App, damit die Auto-Bewerbungen weiterlaufen"],\
 "Подтвердите резюме на hh.ru для автооткликов":["Bestätigen Sie Ihren hh.ru-Lebenslauf für Auto-Bewerbungen"],\
+"правила компании":["Unternehmensregeln"],\
+"проверка биографии":["Hintergrundprüfung"],\
 "Сайты работодателей":["Websites der Arbeitgeber"],\
 "Подтверждение сведений":["Bestätigung der Angaben"],\
 "Согласие с условиями сайта":["Zustimmung zu den Bedingungen der Website"],\

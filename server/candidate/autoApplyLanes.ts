@@ -6,7 +6,7 @@ import {
   type HhResumeSummary,
 } from '../../shared/hhCandidateSession';
 import { linkedinJobId } from '../../shared/linkedinJobId';
-import { autoAttemptId, mayHaveSent, SITE_REFUSED } from '../domain/autoApply';
+import { autoAttemptId, mayHaveSent, SITE_REFUSED, type SettledOutcome } from '../domain/autoApply';
 import { HH_COOLDOWN_MS, hhApplyGate } from '../domain/hhApplyGate';
 import { isBoardResting, noteBoardOutcome, noteBoardUnopened, type BoardPorts } from './autoApplyBoards';
 import type { SqliteCandidateActionRepository, StoredActionReceipt } from './sqliteCandidateActionRepository';
@@ -47,6 +47,18 @@ export interface AutoApplyLane {
   discard(candidateId: string, itemId: string): void;
   /** Сайт не открылся. `true` — этот отклик больше не ждёт и достаётся кандидату. */
   unopened(candidateId: string, item: CandidateAutomationQueueItem, now: Date): boolean;
+  /** Отклик ждёт ответов из «Настроить». */
+  awaits?(item: CandidateAutomationQueueItem): boolean;
+}
+
+/**
+ * Сайт второй раз подряд не открылся на том же отклике, или ответов из «Настроить» ему мало: дальше его
+ * отправляет кандидат.
+ */
+export function settledAt(lane: AutoApplyLane, known: SettledOutcome, candidateId: string, item: CandidateAutomationQueueItem, now: Date): SettledOutcome {
+  if (known.kind === 'unopened' && lane.unopened(candidateId, item, now)) return { kind: 'skipped', code: known.code };
+  if (known.kind === 'awaiting' && !lane.awaits?.(item)) return { kind: 'skipped', code: 'questionnaire_required' };
+  return known;
 }
 
 export interface AutoApplyLanePorts {
@@ -65,6 +77,8 @@ export interface AutoApplyLanePorts {
   readonly ownResume?: (item: CandidateAutomationQueueItem, now: Date) => AutoApplyResume | null;
   /** Адрес формы работодателя сейчас; `null` — такой формы у вакансии нет. */
   readonly siteForm?: (item: CandidateAutomationQueueItem) => string | null;
+  /** B1012: форма этого отклика спрашивала то, на что кандидат ещё не ответил в «Настроить». */
+  readonly awaitsAnswers?: (item: CandidateAutomationQueueItem) => boolean;
 }
 
 const plainTitle = (title: string): string => title.replace(/\s+/gu, ' ').trim();
@@ -263,8 +277,12 @@ class SiteLane extends ReceiptLane implements AutoApplyLane {
   check(candidateId: string, item: CandidateAutomationQueueItem, now: Date): LaneCheck {
     const url = item.applicationId ? this.ports.siteForm?.(item) : null;
     if (!url) return 'drop';
-    if (isBoardResting(this.ports, candidateId, url, now)) return 'skip';
+    if (this.awaits(item) || isBoardResting(this.ports, candidateId, url, now)) return 'skip';
     return this.task(item, now) ? 'ok' : 'skip';
+  }
+
+  awaits(item: CandidateAutomationQueueItem): boolean {
+    return this.ports.awaitsAnswers?.(item) ?? false;
   }
 
   /** Отказ — только закрытая квитанция «не отправлен»: при неясном исходе площадка могла и принять. */

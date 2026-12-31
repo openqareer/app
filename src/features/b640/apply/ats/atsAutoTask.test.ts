@@ -265,6 +265,11 @@ describe('B922: автоотклик через форму работодате�
       'questionnaire_required',
     ],
     [
+      'форме не хватает ответов из «Настроить»',
+      async () => ({ kind: 'ask', form: FORM as never, waitsForAnswers: true }),
+      'form_answers_needed',
+    ],
+    [
       'капча до отправки',
       async () => ({ kind: 'manual', reason: 'captcha', host: 'x' }),
       'form_captcha',
@@ -330,6 +335,14 @@ describe('B922: автоотклик через форму работодате�
       expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('form_not_filled'));
       expect(from.next).toHaveBeenCalledOnce();
       expect(from.submit).not.toHaveBeenCalled();
+    });
+
+    it('ответов не хватило на второй странице: начатую форму заканчивает кандидат', async () => {
+      const from = sources(async (deps) => {
+        await deps.desktop.nextAtsStep(...STEP_CALL);
+        return { kind: 'ask', form: FORM as never, waitsForAnswers: true };
+      });
+      expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('questionnaire_required'));
     });
 
     it('вопрос второй страницы встаёт в «Анкету» вместе с первой', async () => {

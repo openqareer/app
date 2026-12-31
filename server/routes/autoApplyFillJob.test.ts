@@ -225,8 +225,8 @@ describe('вопросы формы работодателя', () => {
   const contact = { email: 'a@example.test', phone: '+7', links: [LINKEDIN] };
   const ports = (
     reading: SiteFormReading,
-    { questions = [], primaryUrl = FORM_URL, candidate = { fullName: 'Alice Doe', contact }, warn = vi.fn(), problem, consents }: {
-      questions?: readonly unknown[]; primaryUrl?: string; candidate?: object;
+    { questions = [], primaryUrl = FORM_URL, candidate = { fullName: 'Alice Doe', contact }, warn = vi.fn(), problem, consents, answers = () => ({}) }: {
+      questions?: readonly unknown[]; primaryUrl?: string; candidate?: object; answers?: () => object;
       warn?: ReturnType<typeof vi.fn>; problem?: SiteFormProblem; consents?: object;
     } = {},
   ) =>
@@ -237,7 +237,7 @@ describe('вопросы формы работодателя', () => {
         multiSourceEngine: { getActiveCluster: () => ({ ...row({ url: primaryUrl }).cluster }) },
         capabilityConsentStore: consents,
       } as never,
-      { repository: {}, hh: { attemptsFor: () => [] }, forms: { get: () => ({ questions, answers: [] }) } } as never,
+      { repository: { getSettings: () => ({ rules: { formAnswers: answers() } }) }, hh: { attemptsFor: () => [] }, forms: { get: () => ({ questions, answers: [] }) } } as never,
       async () => null,
       async (_url, report) => {
         if (problem) report?.(problem);
@@ -268,6 +268,26 @@ describe('вопросы формы работодателя', () => {
     const fill = ports(reading);
     expect(await fill.asksCandidate!('alice', site)).toBe(true);
     expect(fill.isTaken('alice', site)).toBe(true);
+  });
+
+  it('B1012: не хватает ответа из «Настроить»: вакансия ждёт его и после ответа берётся снова', async () => {
+    const consents = { hasConsentVersion: () => true };
+    const form = [...contacts, { label: 'Are you willing to undergo a background check?', kind: 'other' as const }];
+    let answers: object = {};
+    const fill = ports(form, { consents, answers: () => answers });
+    expect(await fill.asksCandidate!('alice', site)).toBe(true);
+    expect(fill.isTaken('alice', site)).toBe(true);
+    answers = { background: true };
+    expect(fill.isTaken('alice', site)).toBe(false);
+    expect(await fill.asksCandidate!('alice', site)).toBe(false);
+  });
+
+  it('B1012: ответ «нет» или прежнее поручение: на такую форму откликается кандидат', async () => {
+    const form = [...contacts, { label: 'I agree to binding arbitration', kind: 'other' as const }];
+    const no = ports(form, { consents: { hasConsentVersion: () => true }, answers: () => ({ arbitration: false }) });
+    expect(await no.asksCandidate!('alice', site)).toBe(true);
+    const old = ports(form, { answers: () => ({ arbitration: true }) });
+    expect(await old.asksCandidate!('alice', site)).toBe(true);
   });
 
   it('сбой чтения: сейчас не уходит, в следующий проход читается снова', async () => {

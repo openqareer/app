@@ -647,6 +647,11 @@
   .b640 .route.why .why-q > span:not(.tip) { min-inline-size: 0; overflow-wrap: break-word; }
   .b640 .au3-f > .seg-ctl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .b640 .au3-f > .seg-ctl span { white-space: normal; text-align: center; padding-inline: var(--career-space-2); }
+  .b640 .au3-ans { display: grid; gap: var(--career-space-4); min-inline-size: 0; }
+  .b640 .au3-ans > h3 { margin: 0; font-size: var(--career-text-md); }
+  .b640 .au3-ans .au3-l { margin-block-end: var(--career-space-2); }
+  .b640 .au3-ans .seg-ctl { border: var(--career-border-width) solid var(--career-line-strong); }
+  .b640 .au3-match { margin: 0; min-block-size: 1.5em; color: var(--career-text); font-size: var(--career-text-sm); }
   .b640 .sw-gate > span.sw { display: inline-block; }
   .b640 .pf-form .pf-dates.pf-dates { margin-block: 0; }
   .b640 .pf-form .pf-three { margin-block-end: 0; }

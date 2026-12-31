@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AtsEntry, AtsField, AtsFormReport, AtsReceipt } from './atsFormTypes';
+import { planForm } from './atsFieldPlan';
 import { questionIdOf } from './atsQuestions';
 import {
   AUTO_SEND_COMMAND,
@@ -554,5 +555,43 @@ describe('B922: форма уходит без нажатия кандидата
       consent: true,
     });
     expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+  });
+});
+
+describe('B1012: сохранённые ответы кандидата', () => {
+  const ALL = { policy: true, terms: true };
+  const check = (label: string, kind: AtsField['kind'], options: AtsField['options'] = []): AtsField =>
+    ({ key: `id:${label}`, label, kind, role: null, required: true, options, accept: null, link: null });
+  const YES_NO = [{ value: '1', label: 'Yes' }, { value: '0', label: 'No' }];
+  const read = (answers: object, ...fields: AtsField[]) =>
+    formOf(report(fields), HOST, 'Acme', undefined, ALL, answers) as AtsForm;
+  const plan = (at: AtsForm) =>
+    planForm(at.page, { answers: {} }, { host: HOST, mandateAccepted: true, now: new Date(0), automatic: true });
+  const background = check('Are you willing to undergo a background check?', 'radio', YES_NO);
+  const sms = check('Do we have permission to text you?', 'select', YES_NO);
+
+  it('«да» ставится с записью в журнал, «нет» про SMS — без согласия', () => {
+    const { entries, consents, questions } = plan(read({ background: true, sms: false }, name, background, sms));
+    expect(entries).toEqual([{ key: background.key, value: 'Yes' }, { key: sms.key, value: 'No' }]);
+    expect(consents.map(({ text }) => text)).toEqual([background.label]);
+    expect(questions.map(({ key }) => key)).toEqual([name.key]);
+  });
+
+  it('ответа нет — поле ждёт его, прежнее поручение не отвечает ничего', () => {
+    expect(read({}, background).page[0]).toMatchObject({ waitsFor: ['background'] });
+    const old = formOf(report([background]), HOST, 'Acme', undefined, { policy: true, terms: false }, { background: true }) as AtsForm;
+    expect(old.page[0]).not.toHaveProperty('saved');
+  });
+
+  it('вариант со своим условием выбирает кандидат', () => {
+    const odd = { ...background, options: [{ value: '1', label: 'Yes, and I waive my rights' }, { value: '0', label: 'No' }] };
+    expect(plan(read({ background: true }, odd)).entries).toEqual([]);
+  });
+
+  it('автоотклик ждёт только ответов из «Настроить»; ещё один вопрос — и форма достаётся кандидату', async () => {
+    const waiting = await run(read({}, background), { automatic: true });
+    expect(waiting).toMatchObject({ kind: 'ask', waitsForAnswers: true });
+    const mixed = await run(read({}, background, check('Why us?', 'textarea')), { automatic: true });
+    expect(mixed).not.toHaveProperty('waitsForAnswers');
   });
 });
