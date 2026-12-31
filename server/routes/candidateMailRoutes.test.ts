@@ -124,6 +124,30 @@ describe('письма кандидата (B1013)', () => {
     expect((await inbound(address, 'x')).json().data.result).toBe('closed');
   });
 
+  it('файл выгрузки: адрес, аккаунты, регистрации и письма, без кода, ключей и чужого', async () => {
+    const first = (await call('POST', `${MAIL}/claims`, claimBody)).json().data;
+    await inbound(first.address, 'Your verification code is 482913');
+    await call('POST', `${MAIL}/claims/${first.id}/accept`);
+    const pending = await call('GET', '/api/v1/candidate/export');
+    expect(pending.body).not.toContain('482913');
+    await call('POST', `${MAIL}/claims/${first.id}/finish`, { created: true });
+    await inbound(first.address, 'Приглашаем на интервью');
+    const other = await store.openMailbox({ candidateId: 'other', personalEmail: 'other@example.com', language: 'ru', displayName: 'Чужой' }, new Date());
+    await inbound(other.address, 'Чужое письмо');
+
+    const exported = await call('GET', '/api/v1/candidate/export');
+    const { mail } = exported.json().data;
+    expect(Object.keys(mail).sort()).toEqual(['accounts', 'address', 'forwardedTo', 'language', 'letters', 'registrations']);
+    expect(mail).toMatchObject({
+      address: first.address,
+      forwardedTo: 'maria@example.com',
+      accounts: [{ host: claimBody.host, company: claimBody.company }],
+      registrations: [{ host: claimBody.host, state: 'closed', senderDomain: 'ats.example' }],
+    });
+    expect(mail.letters.map((letter: { text: string }) => letter.text.trim()).sort()).toEqual(['Your verification code is •••', 'Приглашаем на интервью']);
+    expect(exported.body).not.toMatch(/482913|Чужое|other@example|deviceHash|_sealed/u);
+  });
+
   it('вход администратора «от имени» не видит писем ни в кабинете, ни в выгрузке', async () => {
     await call('POST', `${MAIL}/claims`, claimBody);
     expect((await call('GET', '/api/v1/candidate/export')).json().data.mail.address).toContain('@openqareer.com');

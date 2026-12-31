@@ -156,6 +156,11 @@ export class PostgresMailStore implements CandidateMailStore {
     return row ? this.toClaim(row) : null;
   }
 
+  async claims(candidateId: string): Promise<readonly MailClaim[]> {
+    const rows = await this.pool.query<ClaimRow>('SELECT * FROM candidate_mail_claims WHERE candidate_id = $1 ORDER BY created_at', [candidateId]);
+    return rows.map((row) => this.toClaim(row));
+  }
+
   async openClaims(candidateId: string, now: Date): Promise<readonly MailClaim[]> {
     const rows = await this.pool.query<ClaimRow>(
       `SELECT * FROM candidate_mail_claims WHERE candidate_id = $1 AND state <> 'closed' AND expires_at > $2 ORDER BY created_at`,
@@ -263,11 +268,11 @@ export class PostgresMailStore implements CandidateMailStore {
     );
   }
 
-  async letters(candidateId: string): Promise<readonly MailLetter[]> {
+  async letters(candidateId: string, scope: 'recent' | 'all' = 'recent'): Promise<readonly MailLetter[]> {
     const rows = await this.pool.query<LetterRow>(
       `SELECT id, kind, verified, account_id, content_sealed, received_at FROM candidate_mail_letters
-       WHERE candidate_id = $1 AND deleted_at IS NULL ORDER BY received_at DESC LIMIT ${LETTERS_SHOWN}`,
-      [candidateId],
+       WHERE candidate_id = $1 AND deleted_at IS NULL ORDER BY received_at DESC LIMIT $2`,
+      [candidateId, scope === 'all' ? null : LETTERS_SHOWN],
     );
     return rows.map((row) => ({
       ...(JSON.parse(this.seal.open(row.content_sealed, `letter:${row.id}`)) as LetterContent),

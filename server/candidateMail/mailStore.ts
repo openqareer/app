@@ -92,6 +92,8 @@ export interface CandidateMailStore {
 
   createClaim(claim: NewClaim, now: Date, expiresAt: Date): Promise<MailClaim>;
   claim(candidateId: string, claimId: string): Promise<MailClaim | null>;
+  /** Все заявки, что ещё хранятся, вместе с закрытыми: для выгрузки. */
+  claims(candidateId: string): Promise<readonly MailClaim[]>;
   openClaims(candidateId: string, now: Date): Promise<readonly MailClaim[]>;
   /** Отправитель подтверждён: код получает приложение. Если оно код не использует, письмо целиком уйдёт в `forwardAfter`. */
   acceptReview(candidateId: string, claimId: string, now: Date, forwardAfter: Date): Promise<boolean>;
@@ -105,7 +107,8 @@ export interface CandidateMailStore {
   lettersSince(candidateId: string, since: Date, verified: boolean): Promise<number>;
   /** `false` — такое письмо уже было. Письмо и решение по заявкам пишутся вместе. */
   saveLetter(letter: NewLetter, updates: readonly ClaimUpdate[], now: Date): Promise<boolean>;
-  letters(candidateId: string): Promise<readonly MailLetter[]>;
+  /** Последние письма для кабинета; `all` — все до одного, для выгрузки. */
+  letters(candidateId: string, scope?: 'recent' | 'all'): Promise<readonly MailLetter[]>;
   deleteLetter(candidateId: string, letterId: string, now: Date): Promise<boolean>;
 
   /** Берёт письма к пересылке и сразу отодвигает срок: второй процесс то же письмо не возьмёт. */

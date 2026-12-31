@@ -64,6 +64,22 @@ export async function exportCandidateMail(
   const isOwner = principal?.candidate?.id === candidate.id && !principal.impersonatedBy;
   const box = isOwner ? await store?.mailbox(candidate.id) : null;
   if (!store || !box) return {};
-  const letters = box.locked ? [] : await store.letters(candidate.id);
-  return { mail: { address: box.address, accounts: await store.accounts(candidate.id), letters } };
+  const [accounts, claims, letters] = await Promise.all([
+    store.accounts(candidate.id),
+    store.claims(candidate.id),
+    box.locked ? [] : store.letters(candidate.id, 'all'),
+  ]);
+  return {
+    mail: {
+      address: box.address,
+      forwardedTo: box.personalEmail,
+      language: box.language,
+      accounts,
+      // Код, ссылка и отпечаток устройства — не для файла: поля перечислены явно.
+      registrations: claims.map(({ host, company, platform, state, senderDomain, createdAt, expiresAt }) => ({
+        host, company, platform, state, senderDomain, createdAt, expiresAt,
+      })),
+      letters,
+    },
+  };
 }
