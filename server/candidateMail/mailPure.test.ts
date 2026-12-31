@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newMailAddress, normalizeMailAddress } from './mailAddress';
 import { isSenderVerified } from './mailSenderCheck';
-import { bodyMatches, signRequest, verifiedHeaders, type SignedHeaders } from './mailSignature';
+import { bodyMatches, headOf, signRequest, verifiedHeaders, type SignedHeaders } from './mailSignature';
 import { parseLetter } from './parseLetter';
 import { findVerification, withoutSecrets } from './verificationRules';
 
@@ -41,6 +41,7 @@ describe('подпись приёмника', () => {
     'x-oq-to': 'a',
     'x-oq-from': 'b',
     'x-oq-length': String(body.length),
+    'x-oq-head': headOf(body),
   };
   const signed = (over: Partial<SignedHeaders> = {}) => ({ ...headers, 'x-oq-signature': signRequest('POST', '/p', headers, secret), ...over });
 
@@ -55,6 +56,11 @@ describe('подпись приёмника', () => {
   it('тело другой длины не проходит', () => {
     expect(bodyMatches(headers, body)).toBe(true);
     expect(bodyMatches(headers, Buffer.from('письмо!'))).toBe(false);
+    // Та же длина, другое содержимое: подпись к чужому телу не подходит.
+    expect(bodyMatches(headers, Buffer.from(body).reverse())).toBe(false);
+    const big = Buffer.alloc(300 * 1_024, 'a');
+    expect(headOf(big)).toBe(headOf(big.subarray(0, 256 * 1_024)));
+    expect(headOf(big)).not.toBe(headOf(big.subarray(0, 256 * 1_024 - 1)));
   });
 });
 
