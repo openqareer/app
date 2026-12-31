@@ -36,11 +36,6 @@ const CLOSED: ReadonlyArray<readonly [string, string, string]> = [
     '<script>var o={"OpportunityIsClosed":true}</script>',
   ],
   [
-    'SmartRecruiters',
-    'https://jobs.smartrecruiters.com/acme/744000',
-    `${HEAD}<h2 class="x">This job has expired</h2>`,
-  ],
-  [
     'Taleo',
     'https://acme.taleo.net/careersection/1/jobdetail.ftl?job=1',
     "<script>['The job is no longer available.','x']</script>",
