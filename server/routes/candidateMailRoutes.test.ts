@@ -9,7 +9,7 @@ import { closePgLite, closePgTestPools, freshPgPool } from '../auth/postgres/pgT
 import { hasAccountMandate } from '../candidateMail/accountMandate';
 import { migrateMailSchema } from '../candidateMail/mailSchema';
 import { MailSeal } from '../candidateMail/mailSeal';
-import { signRequest, type SignedHeaders } from '../candidateMail/mailSignature';
+import { headOf, signRequest, type SignedHeaders } from '../candidateMail/mailSignature';
 import { PostgresMailStore } from '../candidateMail/postgresMailStore';
 import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 
@@ -87,7 +87,7 @@ function inbound(to: string, text: string, over: Partial<SignedHeaders> = {}) {
   const body = Buffer.from(['Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=ats.example', 'From: ATS <no-reply@ats.example>', 'Subject: x', '', text].join('\r\n'));
   const headers: SignedHeaders = {
     'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': String(Date.now()),
-    'x-oq-to': encodeURIComponent(to), 'x-oq-from': '', 'x-oq-length': String(body.length),
+    'x-oq-to': encodeURIComponent(to), 'x-oq-from': '', 'x-oq-length': String(body.length), 'x-oq-head': headOf(body),
   };
   const signature = signRequest('POST', INBOUND, headers, secret);
   return app.inject({ method: 'POST', url: INBOUND, headers: { ...headers, 'x-oq-signature': signature, 'content-type': 'application/octet-stream', ...over }, payload: body });
@@ -211,7 +211,7 @@ describe('письма кандидата (B1013)', () => {
     const SIZE = String(8 * 1_024 * 1_024);
     const start = () => new Promise<() => void>((resolve) => {
       const headers: SignedHeaders = {
-        'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': '1', 'x-oq-to': 'a', 'x-oq-from': '', 'x-oq-length': SIZE,
+        'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': '1', 'x-oq-to': 'a', 'x-oq-from': '', 'x-oq-length': SIZE, 'x-oq-head': '0'.repeat(64),
       };
       const client = request({ port, host: '127.0.0.1', path: INBOUND, method: 'POST', headers: {
         ...headers, 'x-oq-signature': signRequest('POST', INBOUND, headers, secret), 'content-length': SIZE, 'content-type': 'application/octet-stream',

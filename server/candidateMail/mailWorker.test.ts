@@ -57,6 +57,14 @@ describe('приёмник писем', () => {
     expect(headers && bodyMatches(headers, Buffer.from('letter'))).toBe(true);
     expect(decodeURIComponent(headers!['x-oq-to'])).toBe(address);
   });
+  it('начало большого письма приёмник и сервер считают одинаково', async () => {
+    const server = answer('stored');
+    vi.stubGlobal('fetch', server);
+    const big = Buffer.alloc(300 * 1_024, 'письмо');
+    await worker.email({ ...message(address), raw: new Response(big).body!, rawSize: big.length }, setup());
+    const headers = verifiedHeaders('POST', PATH, server.mock.calls[0][1]!.headers as Record<string, string>, new Map([['k1', secret]]), Date.now());
+    expect(headers && bodyMatches(headers, big)).toBe(true);
+  });
   it.each([['unknown', 'forward'], ['closed', 'setReject']] as const)('ответ %s → %s', async (result, action) => {
     vi.stubGlobal('fetch', answer(result));
     const incoming = message(address);
