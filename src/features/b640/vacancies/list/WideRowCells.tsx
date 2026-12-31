@@ -36,7 +36,7 @@ export function WideRole({ item, application, wanted, pick }: VacancyRowProps) {
             </Link>
           </h3>
           <div className="vw-co">
-            <CompanyName name={cluster.canonicalCompany} />
+            <CompanyName name={cluster.canonicalCompany} vacancyId={cluster.id} />
           </div>
           {applied || wanted || pick ? (
             <div className="vw-meta">

@@ -108,7 +108,7 @@ export function CompanyName({
   vacancyId,
 }: {
   readonly name: string | null | undefined;
-  readonly vacancyId?: string;
+  readonly vacancyId: string;
 }) {
   const text = name?.trim() ?? '';
   const path = companyNodePath(text, vacancyId);

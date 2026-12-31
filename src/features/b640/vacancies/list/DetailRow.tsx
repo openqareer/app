@@ -219,7 +219,7 @@ function SummaryRow({ item, env, responseId }: DetailRowProps) {
           <p className="vs-co">
             <Icon name="building" />
             <span>
-              <CompanyName name={company} />
+              <CompanyName name={company} vacancyId={cluster.id} />
               {industry ? (
                 <>
                   {' '}
