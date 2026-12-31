@@ -70,13 +70,16 @@ describe('the last dollars of the balance are kept for candidates', () => {
     runtime.close();
   });
 
-  it.each(['candidate-facts', 'structured-stage'])('%s is answered below it', async (task) => {
-    const { runtime, transport, ask, balance } = setup();
-    balance(0.4);
-    await expect(ask(task)).resolves.toMatchObject({ content: '{}' });
-    expect(transport).toHaveBeenCalledTimes(1);
-    runtime.close();
-  });
+  it.each(['candidate-facts', 'structured-stage', 'letter-facts'])(
+    '%s is answered below it',
+    async (task) => {
+      const { runtime, transport, ask, balance } = setup();
+      balance(0.4);
+      await expect(ask(task)).resolves.toMatchObject({ content: '{}' });
+      expect(transport).toHaveBeenCalledTimes(1);
+      runtime.close();
+    },
+  );
 
   it('a card the candidate opened himself is answered below it', async () => {
     const { runtime, ask, balance } = setup();
