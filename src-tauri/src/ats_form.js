@@ -726,9 +726,21 @@
       });
   }
   // Several documents behind one tick: the first link does not speak for the rest.
+  function linksOf(node) {
+    var ids = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    var named = ids.map(function (id) {
+      return byId(node, id);
+    });
+    return [node.closest('label'), labelFor(node), nearLabel(node)]
+      .concat(named)
+      .reduce(function (all, holder) {
+        return all.concat(
+          holder ? Array.prototype.slice.call(holder.querySelectorAll('a[href]')) : [],
+        );
+      }, []);
+  }
   function hasManyLinks(node) {
-    var holder = node.closest('label') || labelFor(node);
-    var links = holder ? Array.prototype.slice.call(holder.querySelectorAll('a[href]')) : [];
+    var links = linksOf(node);
     return links.some(function (link) {
       return link.href !== links[0].href;
     });
@@ -738,8 +750,7 @@
     if (node.matches(DAYFORCE_AGREE)) {
       return location.origin + location.pathname.split('/jobs/')[0] + '/clientPrivacyPolicy';
     }
-    var holder = node.closest('label') || labelFor(node);
-    var link = holder ? holder.querySelector('a[href]') : null;
+    var link = linksOf(node)[0];
     return link ? link.href : null;
   }
   function optionsOf(node, kind, form) {

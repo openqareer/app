@@ -96,6 +96,9 @@ describe('B1012: какие обязательные галочки поруче
     ['https://acme.com/legal/terms_of_use.html?lang=en', true],
     ['https://acme.com/', false],
     ['https://acme.com/terms/relocation', false],
+    ['https://acme.com/relocation/terms', false],
+    ['https://acme.com/training-repayment/terms', false],
+    ['https://acme.com/en-us/legal/privacy', true],
     ['https://acme.com/terms-of-work', false],
     ['https://acme.com/terms?doc=17', false],
     ['https://acme.com/terms#non-compete', false],
@@ -112,6 +115,7 @@ describe('B1012: какие обязательные галочки поруче
   it.each([
     ['https://evil.github.io/terms', 'acme.github.io'],
     ['https://evil.msk.ru/terms', 'acme.msk.ru'],
+    ['https://evil.azurewebsites.net/terms', 'acme.azurewebsites.net'],
   ])('чужой поддомен общего адреса — не та же площадка: %s', (link, host) =>
     expect(linksToRules(link, host, 'Other')).toBe(false));
 

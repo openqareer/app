@@ -94,6 +94,8 @@ export const isBareTermsLabel = (label: string): boolean =>
 /** Часть адреса целиком называет документ сайта: `terms-of-employment` сюда не входит. */
 const RULES_SEGMENT =
   /^(?:(?:site|website|service|general|legal|candidate|applicant)-)?(?:terms|tos|terms-(?:and-)?conditions|terms-of-(?:use|service)|conditions-of-use|privacy|(?:data-)?privacy-(?:policy|notice|statement)|privacy-and-terms|terms-and-privacy|usloviya(?:-ispolzovaniya)?|pravila|politika(?:-konfidencialnosti|-konfidentsialnosti)?)$/u;
+/** Разделы, которые о документе ничего не говорят. Любой другой раздел — незнакомый документ. */
+const NEUTRAL_SEGMENT = /^(?:[a-z]{2}(?:-[a-z]{2})?|legal|about|about-us|company|info|pages?|policies|policy|docs?|help|support|careers|jobs)$/u;
 /** Метки перехода и язык: на то, какой документ открыт, они не влияют. */
 const NEUTRAL_PARAM = /^(?:utm_\w+|lang|language|locale|hl)$/u;
 /** Условия работы, договор и подобное — обязательства кандидата, а не правила сайта. */
@@ -102,7 +104,7 @@ const words = (text: string): string => text.toLocaleLowerCase().replace(/[^\p{L
 
 /** Поддомены этих адресов раздают разным владельцам. */
 const SHARED_SITE =
-  /^(?:github|gitlab|vercel|netlify|web|firebaseapp|herokuapp|pages|workers|onrender|notion|wixsite|wordpress|blogspot|tilda|msk|spb|com|net|org)\.(?:io|app|com|dev|site|ws|ru)$/u;
+  /^(?:github|gitlab|vercel|netlify|web|firebaseapp|herokuapp|pages|workers|onrender|notion|wixsite|wordpress|blogspot|tilda|azurewebsites|cloudfront|amazonaws|webflow|squarespace|myshopify|msk|spb|com|net|org)\.(?:io|app|com|net|dev|site|ws|ru)$/u;
 
 /** `jobs.acme.com` и `www.acme.com` — один сайт; `acme.co.uk` и `other.co.uk` — разные. */
 function siteOf(host: string): string {
@@ -121,8 +123,9 @@ function isRulesPage(url: URL): boolean {
     return false;
   }
   if (OTHER_DUTY.test(address) || url.hash || ![...url.searchParams.keys()].every((key) => NEUTRAL_PARAM.test(key))) return false;
-  const last = url.pathname.toLowerCase().split('/').filter(Boolean).at(-1) ?? '';
-  return RULES_SEGMENT.test(last.replace(/\.(?:html?|php|aspx?|pdf)$/u, '').replace(/_/gu, '-'));
+  const parts = url.pathname.toLowerCase().replace(/_/gu, '-').split('/').filter(Boolean);
+  const last = (parts.at(-1) ?? '').replace(/\.(?:html?|php|aspx?|pdf)$/u, '');
+  return RULES_SEGMENT.test(last) && parts.slice(0, -1).every((part) => NEUTRAL_SEGMENT.test(part));
 }
 
 /** Ссылка ведёт на правила или политику площадки, где стоит форма, либо самого работодателя. */
