@@ -75,7 +75,7 @@
     },
     "jazzhr": {
       "domains": ["applytojob.com"],
-      "hosts": ["resumator.s3.amazonaws.com", "s3.amazonaws.com", "storage.googleapis.com"]
+      "hosts": ["resumator.s3.amazonaws.com"]
     },
     "zoho": {
       "domains": [
