@@ -69,6 +69,8 @@ test.describe('B813 C5: карточка вакансии на 1440', () => {
 
   for (const state of V2_STATES) {
     test(`состояние: ${state.name}`, async ({ page }) => {
+      // Год в дате появляется, только когда он прошёл; даты примеров — 2026-й.
+      await page.clock.setFixedTime(new Date('2026-12-15T09:00:00.000Z'));
       await state.open(page);
       const card = page.locator(state.card).first();
       for (const text of state.texts) {

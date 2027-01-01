@@ -43,7 +43,7 @@ function legacyDatabase(schema = BEFORE_B695): DatabaseSync {
   database.prepare("INSERT INTO candidates (id) VALUES ('candidate-a'), ('candidate-b')").run();
   const insert = database.prepare(`INSERT INTO candidate_notifications
     (id, candidate_id, event_kind, source_type, source_id, idempotency_key, created_at, expires_at, read_at)
-    VALUES (?, ?, ?, 'application', ?, ?, ?, '2027-01-01T00:00:00.000Z', ?)`);
+    VALUES (?, ?, ?, 'application', ?, ?, ?, '2099-01-01T00:00:00.000Z', ?)`);
   const delivery = database.prepare(`INSERT INTO candidate_notification_deliveries
     (notification_id, candidate_id, channel, status, attempts, next_attempt_at, updated_at)
     VALUES (?, ?, 'telegram', 'delivered', 1, ?, ?)`);
@@ -113,7 +113,7 @@ describe('B695: пересборка candidate_notifications под новый �
     const database = legacyDatabase();
     const insert = (id: string, kind: string) => database.prepare(`INSERT INTO candidate_notifications
       (id, candidate_id, event_kind, source_type, source_id, idempotency_key, created_at, expires_at)
-      VALUES (?, 'candidate-a', ?, 'linkedin_queue', 'q-1', ?, ?, '2027-01-01T00:00:00.000Z')`).run(id, kind, id, NOW);
+      VALUES (?, 'candidate-a', ?, 'linkedin_queue', 'q-1', ?, ?, '2099-01-01T00:00:00.000Z')`).run(id, kind, id, NOW);
     expect(() => insert('before', 'post_reminder')).toThrow(/CHECK/u);
 
     widenNotificationKinds(database);
