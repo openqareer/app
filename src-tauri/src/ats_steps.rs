@@ -5,7 +5,10 @@
 use crate::ats_apply::{
     current_target, note, page, place_of, poll, still_on_target, AtsFormState, Steady,
 };
-use crate::ats_model::{file_fields_of, form_report, is_id, listed, values_of, FormReport, Values};
+use crate::ats_model::{
+    file_fields_of, form_report, is_id, listed, path_code, values_of, FormReport, Values,
+};
+use crate::ats_target::AtsTarget;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::Mutex;
@@ -94,6 +97,43 @@ pub(crate) fn key_code(key: &str) -> String {
         .take(60)
         .collect()
 }
+/// Fields nobody names, as the page draws them around, and the addresses the
+/// page asked for its questions: tags and attribute names, never their words.
+pub(crate) fn unnamed_notes(form: &Value) -> Vec<(&'static str, String)> {
+    let fields = form["fields"].as_array().into_iter().flatten();
+    let around = fields
+        .filter_map(|field| field["around"].as_array())
+        .take(3);
+    let levels = around.flat_map(|levels| {
+        levels
+            .iter()
+            .filter_map(Value::as_str)
+            .enumerate()
+            .map(|(level, shape)| ("field_around", key_code(&format!("{level}-{shape}"))))
+    });
+    let sources = form["sources"].as_array().into_iter().flatten();
+    levels
+        .chain(
+            sources
+                .filter_map(Value::as_str)
+                // A path can carry an id or a token: only the words we know stay.
+                .map(|path| ("field_source", path_code(&path_end(path)))),
+        )
+        .collect()
+}
+
+/// The journal code keeps few parts of a path; the last ones name the request.
+fn path_end(path: &str) -> String {
+    let parts: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
+    parts[parts.len().saturating_sub(4)..].join("/")
+}
+
+/// SmartRecruiters now and then leaves «Next» unanswered. The page is the same
+/// one, so the step is pressed once more; «Submit» never goes this way.
+pub(crate) fn presses_again(adapter: &str, state: Option<&str>) -> bool {
+    adapter == "smartrecruiters" && state == Some("pending")
+}
+
 /// The section of past jobs for the journal: how many cards, buttons and fields
 /// it shows and what it calls its parts. No word of the candidate goes with it.
 pub(crate) fn section_notes(section: &Value) -> Vec<(&'static str, String)> {
@@ -260,6 +300,25 @@ fn next_refusal(
     (now != first).then_some("form_changed")
 }
 
+/// One press of «Next» and what the page became; no wait when nothing was pressed.
+async fn press_next(app: &AppHandle, target: &AtsTarget) -> Result<(Value, Value), String> {
+    let press = page(app, "next", &place_of(target)).await?;
+    if press["state"] != "clicked" {
+        return Ok((press, Value::Null));
+    }
+    let argument = moved_argument(place_of(target), &press["signature"]);
+    let refusal = Mutex::new(None);
+    let steady = Steady::default();
+    let pressed = Instant::now();
+    let last = poll(app, "moved", &argument, STEP_WAIT, move |value| {
+        refusal
+            .lock()
+            .is_ok_and(|mut since| arrived(&steady, &mut since, value, pressed, Instant::now()))
+    })
+    .await?;
+    Ok((press, last))
+}
+
 pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepReport, String> {
     let target = current_target(app, &request.vacancy_id)?;
     if !still_on_target(app, &target) {
@@ -278,7 +337,13 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
             run.filled = None;
         }
     }
-    let press = page(app, "next", &place_of(&target)).await?;
+    let (mut press, mut last) = press_next(app, &target).await?;
+    if presses_again(target.adapter, last["state"].as_str())
+        && values_of(&page(app, "snapshot", &Value::Null).await?) == request.values
+    {
+        note(app, "next", "pressed_again");
+        (press, last) = press_next(app, &target).await?;
+    }
     if press["state"] != "clicked" {
         let reason = listed(press["state"].as_str(), NEXT_REFUSALS, "press_unknown");
         let state = if reason == "captcha" {
@@ -288,16 +353,6 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
         };
         return Ok(stopped(state, Some(reason), Vec::new()));
     }
-    let argument = moved_argument(place_of(&target), &press["signature"]);
-    let refusal = Mutex::new(None);
-    let steady = Steady::default();
-    let pressed = Instant::now();
-    let last = poll(app, "moved", &argument, STEP_WAIT, move |value| {
-        refusal
-            .lock()
-            .is_ok_and(|mut since| arrived(&steady, &mut since, value, pressed, Instant::now()))
-    })
-    .await?;
     note(
         app,
         "next",
@@ -318,6 +373,9 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
             let report = form_report(&target, form, still_on_target(app, &target));
             if let Some((event, field)) = unread_reason(&report.form, &report.state) {
                 note(app, &event, if field.is_empty() { "none" } else { &field });
+            }
+            for (event, detail) in unnamed_notes(&report.form) {
+                note(app, event, &detail);
             }
             Ok(StepReport {
                 form: Some(report),
@@ -343,6 +401,32 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn unnamed_fields_are_described_in_journal_codes() {
+        let form = serde_json::json!({
+            "fields": [{ "label": "Name" }, { "around": ["spl-input.id.class<p", "div"] }],
+            "sources": ["/api/v1/postings/9f3a-token/questions"],
+        });
+        assert_eq!(
+            super::unnamed_notes(&form),
+            vec![
+                ("field_around", "0-spl-input-id-class-p".to_string()),
+                ("field_around", "1-div".to_string()),
+                ("field_source", "v1_postings_x_questions".to_string()),
+            ]
+        );
+        assert!(super::unnamed_notes(&serde_json::Value::Null).is_empty());
+    }
+
+    #[test]
+    fn next_is_pressed_again_only_on_an_unchanged_smartrecruiters_page() {
+        assert!(super::presses_again("smartrecruiters", Some("pending")));
+        assert!(!super::presses_again("dayforce", Some("pending")));
+        assert!(!super::presses_again("smartrecruiters", Some("moved")));
+        assert!(!super::presses_again("smartrecruiters", Some("invalid")));
+        assert!(!super::presses_again("smartrecruiters", None));
+    }
+
     #[test]
     fn section_notes_carry_counts_and_test_ids_only() {
         let section = serde_json::json!({"cards": 2, "buttons": 3, "fields": 0, "dates": 4, "ids": ["Work-Card"]});

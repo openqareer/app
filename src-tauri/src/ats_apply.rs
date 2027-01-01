@@ -470,6 +470,9 @@ async fn read_page(app: &AppHandle, target: &AtsTarget) -> Result<FormReport, St
     let fields = kinds_of(&form).len();
     let form = crate::ats_steps::with_menus(app, form).await;
     let report = form_report(target, form, still_on_target(app, target));
+    for (event, detail) in crate::ats_steps::unnamed_notes(&report.form) {
+        note(app, event, &detail);
+    }
     let detail = format!("{}_{}_fields{fields}", target.adapter, report.state);
     note(app, "read", &detail);
     Ok(report)

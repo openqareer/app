@@ -36,6 +36,8 @@
   var CARD_DATE =
     /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(?:\d{1,2},?\s+)?((?:19|20)\d\d)\b|\b(\d{1,2})\/(?:(\d{1,2})\/)?((?:19|20)\d\d)\b|\b((?:19|20)\d\d)-(\d\d)(?:-\d\d)?\b|\b((?:19|20)\d\d)\b/g;
   var CARD_NOW = /\b(present|current)\b/;
+  var AROUND_LEVELS = 6;
+  var OWN_DROPDOWN = 'spl-dropdown, spl-dropdown-search';
   function otherNames(value) {
     var wanted = value.trim().toLowerCase();
     var group = COUNTRY_NAMES.filter(function (names) {
@@ -629,27 +631,46 @@
         byIds(at.getAttribute('aria-labelledby'), at);
       if (said) return said;
     }
+    // A component around the field may carry the question for it alone.
+    for (var up = outOf(chain[chain.length - 1]); up; up = outOf(up)) {
+      if (!up.shadowRoot || findAll(up.shadowRoot, CONTROLS).length !== 1) continue;
+      var label = tidy(up.getAttribute('label'));
+      if (label) return label;
+    }
     return '';
+  }
+  // The element above, out of a shadow tree when there is no higher one inside it.
+  function outOf(node) {
+    return node.parentElement || node.getRootNode().host || null;
   }
   function isOtherField(part, own) {
     if (part === own || own.contains(part)) return false;
+    // A dropdown with its search box belongs to the field it drops from.
+    if (part.closest(OWN_DROPDOWN)) return false;
     if (part.matches('input:not([type="hidden"]), select, textarea')) return true;
     return Boolean(part.shadowRoot && findAll(part.shadowRoot, CONTROLS).length);
   }
   // The words before a field in the box that holds no other field: a heading of a
   // section names nothing.
   function wordsBefore(own) {
-    for (var at = own; at.parentElement; at = at.parentElement) {
-      var box = at.parentElement;
+    var at = own;
+    while (at) {
+      var box = at.parentElement || at.getRootNode();
+      if (box === document) return '';
       var parts = Array.prototype.slice.call(box.querySelectorAll('*'));
       var isShared = parts.some(function (part) {
-        return isOtherField(part, own);
+        // What was climbed out of holds this very field.
+        return isOtherField(part, at);
       });
-      if (isShared || box.matches(profile().root)) return '';
+      if (isShared || (box.matches && box.matches(profile().root))) return '';
       for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
-        var said = prev.matches('h1, h2, h3, h4, style') ? '' : text(prev);
+        var said = prev.matches('style') ? '' : text(prev);
+        // A heading names the field only when it asks; a section's title does not.
+        if (prev.matches('h1, h2, h3, h4') && !/[?*]\s*$/.test(said)) said = '';
         if (said) return said;
       }
+      // A shadow root is left through its host.
+      at = box.host || box;
     }
     return '';
   }
@@ -662,17 +683,39 @@
     var beside = own ? '' : wordsBefore(chain[chain.length - 1]);
     return { label: own || beside, isBorrowed: Boolean(beside) };
   }
-  // What stands around a field nobody names: element and attribute names only.
+  // What stands around a field nobody names: element and attribute names only,
+  // and the tags of what is drawn before it.
   function around(node) {
     var chain = componentOf(node);
     var said = [];
-    for (var at = chain[chain.length - 1]; at && said.length < 4; at = at.parentElement) {
+    for (var at = chain[chain.length - 1]; at && said.length < AROUND_LEVELS; at = outOf(at)) {
       var names = Array.prototype.map.call(at.attributes, function (one) {
         return one.name;
       });
-      said.push([at.tagName.toLowerCase()].concat(names).join('.'));
+      var before = [];
+      for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        before.push(prev.tagName.toLowerCase());
+      }
+      var shape = [at.tagName.toLowerCase()].concat(names).join('.');
+      said.push(before.length > 0 ? shape + '<' + before.slice(0, 3).join(',') : shape);
     }
     return said;
+  }
+  // Where the page itself got its questions from: paths of its own requests.
+  function sources() {
+    if (!window.performance || !performance.getEntriesByType) return [];
+    return performance
+      .getEntriesByType('resource')
+      .filter(function (entry) {
+        return /fetch|xmlhttprequest/.test(entry.initiatorType);
+      })
+      .map(function (entry) {
+        return new URL(entry.name, location.href).pathname;
+      })
+      .filter(function (path, index, all) {
+        return /question|screening|configuration|oneclick/i.test(path) && all.indexOf(path) === index;
+      })
+      .slice(0, 5);
   }
   function ownLabel(node) {
     var forLabel = labelFor(node);
@@ -1615,6 +1658,10 @@
     base.submitButtons = buttons.length;
     base.submitLabel = buttons.length === 1 ? caption(buttons[0]) : '';
     base.step = nextButtons(form).length > 0 ? 'next' : 'submit';
+    var isUnnamed = result.fields.some(function (field) {
+      return field.around;
+    });
+    if (isUnnamed) base.sources = sources();
     base.signature = signature(form);
     return base;
   }

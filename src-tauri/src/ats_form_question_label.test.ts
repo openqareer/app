@@ -68,6 +68,46 @@ describe('B1012: подпись вопроса SmartRecruiters', () => {
     expect(read(field('question_a', 'label="Notice period"'))[0]?.unread).toBe(false);
   });
 
+  const label = (html: string) => read(html)[0]?.label;
+
+  it('текст стоит снаружи теневого дерева, в котором лежит компонент', () => {
+    const html =
+      `<div><p>Are you able to work from Lisbon?</p><sr-question><template data-shadow>` +
+      `${field('question_a')}</template></sr-question></div>`;
+    expect(label(html)).toBe('Are you able to work from Lisbon?');
+  });
+
+  it('свой выпадающий список с поиском не считается соседним полем', () => {
+    const html =
+      `<div><p>Notice period?</p>${field('question_a')}<spl-dropdown><template data-shadow>` +
+      `<spl-dropdown-search><template data-shadow><input type="search"></template>` +
+      `</spl-dropdown-search></template></spl-dropdown></div>`;
+    expect(label(html)).toBe('Notice period?');
+  });
+
+  it('вопрос нарисован заголовком; заголовок без вопроса подписью не становится', () => {
+    expect(label(`<div><h4>Do you need a visa?</h4>${field('question_a')}</div>`)).toBe(
+      'Do you need a visa?',
+    );
+    expect(label(`<div><h4>Additional</h4>${field('question_a')}</div>`)).toBe('');
+  });
+
+  it('подпись стоит на внешнем компоненте с другим id', () => {
+    const html =
+      `<spl-form-field label="Notice period"><template data-shadow>${field('question_a')}` +
+      `</template></spl-form-field>`;
+    expect(label(html)).toBe('Notice period');
+  });
+
+  it('признаки поля без подписи называют соседей и ничего из их текста', () => {
+    const html =
+      `<oc-question><p>First</p>${field('question_a')}</oc-question>` +
+      `<oc-question><h5></h5><span></span>${field('question_b')}</oc-question>`;
+    const said = read(html)[1]?.around?.join(' ') ?? '';
+    expect(said).toContain('<span,h5');
+    expect(said).not.toContain('First');
+  });
+
   it('галочке текст рядом не подпись', () => {
     const html =
       `<div><p>I agree to everything</p><spl-checkbox id="c"><template data-shadow>` +
