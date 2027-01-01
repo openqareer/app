@@ -28,7 +28,7 @@ export const CONFIRMED_GONE_INSERT_SQL =
   'INSERT OR IGNORE INTO vacancy_confirmed_gone (vacancy_id, at) VALUES (?, ?)';
 
 /** Карточки, где есть участник с этим номером. */
-const CARDS_OF_SQL = `SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?1
+export const CARDS_OF_SQL = `SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?1
   UNION SELECT id FROM vacancy_clusters WHERE id = 'cluster-' || ?1`;
 
 /** По ключам, без разбора склейки. */
