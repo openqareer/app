@@ -7,7 +7,9 @@ const DECEMBER = 11;
 
 export function outdatedAmounts(amounts, now) {
   const neededYear = now.getUTCFullYear() + (now.getUTCMonth() === DECEMBER ? 1 : 0);
-  return amounts.filter(({ year }) => year < neededYear).map((item) => ({ ...item, neededYear }));
+  return Object.entries(amounts)
+    .filter(([, { year }]) => year < neededYear)
+    .map(([name, item]) => ({ ...item, name, neededYear }));
 }
 
 export function issueText(outdated) {
