@@ -82,6 +82,37 @@ describe('B1012: Dayforce перестраивает форму после ре�
     expect(page.snapshot()[`id:${TITLE}`]).toBe('Director');
   }, 30_000);
 
+  it.each([
+    ['осталась первая', 0],
+    ['осталась вторая', 1],
+  ])('спрошены две работы, %s: чужой ответ поверх неё не пишется', async (_, left) => {
+    const job = (index: number) =>
+      `<label for="jobPostingApplication_workHistory_${index}_title">Title</label>` +
+      `<input id="jobPostingApplication_workHistory_${index}_title">`;
+    const page = open(`<form id="application-form">${job(left)}</form>`);
+    const key = (index: number) => `id:${TITLE.replace('_0_', `_${index}_`)}`;
+    const results = await page.fill([
+      { key: key(0), value: 'Director' },
+      { key: key(1), value: 'Analyst' },
+    ]);
+    expect(results[key(left)]).toBe('set');
+    expect(results[key(1 - left)]).toBe('field_missing');
+    expect(page.value(TITLE.replace('_0_', `_${left}_`))).toBe(['Director', 'Analyst'][left]);
+  });
+
+  it('обе перенумерованы: n-я спрошенная встаёт в n-ю найденную', async () => {
+    const page = open(
+      `<form id="application-form"><input id="jobPostingApplication_workHistory_3_title">` +
+        `<input id="jobPostingApplication_workHistory_2_title"></form>`,
+    );
+    await page.fill([
+      { key: `id:${TITLE}`, value: 'Director' },
+      { key: `id:${TITLE.replace('_0_', '_1_')}`, value: 'Analyst' },
+    ]);
+    expect(page.value(TITLE.replace('_0_', '_2_'))).toBe('Director');
+    expect(page.value(TITLE.replace('_0_', '_3_'))).toBe('Analyst');
+  });
+
   it('страна находится и под другим своим названием', async () => {
     const page = open(
       `<form id="application-form"><label for="c">Country</label><select id="c">` +

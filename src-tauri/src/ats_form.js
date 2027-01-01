@@ -1560,19 +1560,46 @@
     }
     return node || renumbered(form, name);
   }
-  // A page that rebuilt its past jobs may draw the same one under another number.
+  // A page that rebuilt its past jobs may draw them under other numbers: the n-th
+  // asked for and not found takes the n-th found and not asked for, and never a
+  // job asked for under its own number.
   function renumbered(form, name) {
-    var past = /^(.*History_)\d+(_.*)$/.exec(name);
+    var past = /^(.*History_)(\d+)(_.*)$/.exec(name);
     if (!past) return null;
+    function numberOf(id) {
+      var at = /^(.*History_)(\d+)(_.*)$/.exec(id);
+      return at && at[1] === past[1] && at[3] === past[3] ? Number(at[2]) : null;
+    }
+    var asked = (window.__oqAtsKeys || [])
+      .map(function (key) {
+        return numberOf(key.slice(key.indexOf(':') + 1));
+      })
+      .filter(function (number) {
+        return number !== null;
+      });
     // Not `controls`: a past job waiting for the resume is left out of those.
-    return (
-      Array.prototype.slice.call(form.querySelectorAll('input, select, textarea')).filter(
-        function (candidate) {
-          var at = /^(.*History_)\d+(_.*)$/.exec(candidate.id);
-          return Boolean(at) && at[1] === past[1] && at[2] === past[2];
-        },
-      )[0] || null
-    );
+    var drawn = Array.prototype.slice
+      .call(form.querySelectorAll('input, select, textarea'))
+      .filter(function (node) {
+        return numberOf(node.id) !== null;
+      });
+    var free = drawn
+      .filter(function (node) {
+        return asked.indexOf(numberOf(node.id)) < 0;
+      })
+      .sort(function (a, b) {
+        return numberOf(a.id) - numberOf(b.id);
+      });
+    var lost = asked
+      .filter(function (number) {
+        return !drawn.some(function (node) {
+          return numberOf(node.id) === number;
+        });
+      })
+      .sort(function (a, b) {
+        return a - b;
+      });
+    return free[lost.indexOf(Number(past[2]))] || null;
   }
   function nodeFor(form, key) {
     var name = key.slice(key.indexOf(':') + 1);
