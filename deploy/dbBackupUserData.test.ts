@@ -1,8 +1,10 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { SITE_VAULT_KEYS_TABLE } from '../server/auth/siteVaultKeys';
 import { copyUserData, isRecollectable, parsePatterns } from './dbBackupUserData.mjs';
 
 const PATTERNS = parsePatterns('# кэши\nvacancy_pool\ncatalog_*\n\n');
@@ -73,6 +75,27 @@ describe('B777: копия пользовательских таблиц', () =>
   });
 });
 
+describe('отчёт копии в журнале', () => {
+  it('число строк по каждой таблице: убыль видно сравнением с прошлой ночью', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'b1013-'));
+    source(join(dir, 'source.db'));
+    writeFileSync(join(dir, 'patterns.txt'), PATTERNS.join('\n'));
+    const run = spawnSync(
+      process.execPath,
+      [
+        new URL('./dbBackupUserData.mjs', import.meta.url).pathname,
+        ...['source.db', 'users.db', 'patterns.txt'].map((name) => join(dir, name)),
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(run.status, run.stderr).toBe(0);
+    const report = JSON.parse(run.stdout) as { rows: number; byTable: Record<string, number> };
+    expect(report.byTable).toMatchObject({ candidates: 1, candidate_drafts: 1, applications: 1 });
+    expect(report.byTable).not.toHaveProperty('vacancy_pool');
+    expect(Object.values(report.byTable).reduce((sum, n) => sum + n, 0)).toBe(report.rows);
+  });
+});
+
 describe('B902: список таблиц, собираемых заново, — боевой файл', () => {
   const real = parsePatterns(
     readFileSync(new URL('./db-backup-recollectable.txt', import.meta.url), 'utf8'),
@@ -96,6 +119,23 @@ describe('B902: список таблиц, собираемых заново, �
     ]) {
       expect(isRecollectable(table, real), table).toBe(true);
     }
+  });
+
+  it('B1013: ключи к паролям площадок не едут в копию users, таблица в ней остаётся пустой', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'b1013-'));
+    const live = new DatabaseSync(join(dir, 'source.db'));
+    live.exec(`CREATE TABLE users (id TEXT PRIMARY KEY);
+      ${SITE_VAULT_KEYS_TABLE} STRICT;
+      INSERT INTO users VALUES ('u1');
+      INSERT INTO site_vault_keys VALUES ('u1', 'v1', 'd1', 'запечатанный-ключ', 't', 't');`);
+    live.close();
+    const report = copyUserData(join(dir, 'source.db'), join(dir, 'users.db'), real);
+    expect(report.rows).toEqual({ users: 1 });
+    expect(report.skipped).toEqual(['site_vault_keys']);
+    const copy = new DatabaseSync(join(dir, 'users.db'), { readOnly: true });
+    expect(copy.prepare('SELECT COUNT(*) AS n FROM site_vault_keys').get()).toEqual({ n: 0 });
+    copy.close();
+    expect(readFileSync(join(dir, 'users.db')).includes('запечатанный-ключ')).toBe(false);
   });
 
   it('данные кандидатов, учётные записи, платежи, согласия и ответы остаются в копии', () => {
