@@ -1,0 +1,14 @@
+<form data-form-primary="true" data-disable-html-validations="true" method="POST">
+  <div id="ulp-error-announcer" aria-live="assertive" aria-atomic="true"></div>
+  <input type="hidden" name="state" value="X">
+  <label id="username-label" for="username">Email address <span aria-hidden="true">*</span></label>
+  <input inputmode="email" id="username" type="text" aria-labelledby="username-label" aria-required="true" required="" autocomplete="email" name="username" value="">
+  <label id="password-label" for="password">Password <span aria-hidden="true">*</span></label>
+  <input id="password" type="password" aria-labelledby="password-label" aria-required="true" required="" autocomplete="current-password" name="password">
+  <button type="button" role="switch" aria-checked="false" aria-label="Show password" data-action="toggle"></button>
+  <p><a href="/u/login/password-reset-start/custom">Create or reset your password</a></p>
+  <button type="submit" value="default" data-action-button-primary="true" name="action">Sign in</button>
+</form>
+<form data-provider="google" data-form-secondary="true" method="post">
+  <button type="submit" data-provider="google" data-action-button-secondary="true">Continue with Google</button>
+</form>

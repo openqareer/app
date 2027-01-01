@@ -10,6 +10,7 @@ import { purgeCandidateAccount } from './candidateAccountData';
 import type { RouteDeps } from './deps';
 import { requireAdminMutation } from './adminAuth';
 import { authenticateSession, clearSessionCookie, sendError, withDeps } from './helpers';
+import { forgetVaultsOfCandidate } from './siteVaultAccess';
 
 /**
  * B689: «Удалить аккаунт» с отсрочкой. Запрос сразу ставит паузу автооткликов
@@ -74,6 +75,7 @@ const requestDeletion: Handler = async (deps, request, reply) => {
     existing ??
     deps.deletions.schedule(candidateId, now, deps.automationPause.pause(candidateId, now));
   // B810: с этого момента аккаунт закрыт — все сессии, на всех устройствах.
+  await forgetVaultsOfCandidate(deps, request, candidateId);
   const closedSessions = (await deps.authService.revokeCandidateSessions?.(candidateId)) ?? 0;
   clearSessionCookie(reply, deps.config.secureCookies);
   request.log.info(

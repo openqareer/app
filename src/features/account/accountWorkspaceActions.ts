@@ -14,6 +14,7 @@ import { apiErrorMessage } from '../coach/apiClient';
 import { clearOutreachStore } from '../outreach/outreachTrackingStore';
 import { triggerFileDownload } from '../resume/resumeExport';
 import { isTauriEnvironment } from '../../services/desktop/desktopBridge';
+import { eraseSiteAccounts } from '../../services/desktop/desktopSiteAccounts';
 import { requestAccountEmailChange, verifyAccountEmailChange } from './accountEmailChangeApi';
 import type { PendingAccountEmailChange } from './accountEmailChangeApi';
 import type { CareerAccountViewActions } from './accountViewTypes';
@@ -125,6 +126,7 @@ function dataActions(context: AccountWorkspaceActionContext) {
     },
     async deleteAccount() {
       await context.runAction(() => deleteCandidateAccount());
+      await eraseSiteAccounts();
       closeAccountSession(context);
     },
     async signOut() {

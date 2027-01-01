@@ -1,5 +1,6 @@
 import type { CabinetLanguage } from '../../../shared/i18n/language';
 import { systemLanguagesHeader } from '../i18n/systemLanguages';
+import { eraseSiteAccounts } from '../../services/desktop/desktopSiteAccounts';
 import { untilListBuilt } from '../b640/vacancies/listBuilding';
 import { apiMessages } from './apiMessages';
 import { shareInFlight } from './shareInFlight';
@@ -512,19 +513,15 @@ function clientDeviceHeader(): Record<string, string> {
 }
 
 export async function logout(): Promise<void> {
-  // Сначала спрашиваем сервер, потом стираем удостоверение. Порядок наоборот
-  // означал, что `POST /auth/logout` уходил без токена: в браузере сессию ещё
-  // опознавала cookie, а в десктопе cookie нет вовсе — и серверная сессия
-  // оставалась живой до истечения срока. Сервер отвечает `204` в обоих
-  // случаях, поэтому клиент об этом не узнавал (PRB-022).
+  // Удостоверение стираем после ответа сервера: без него выход из десктопа
+  // серверную сессию не гасил, а `204` этого не показывал (PRB-022).
   try {
-    const response = await apiFetch('/api/v1/auth/logout', {
-      method: 'POST',
-    });
+    const response = await apiFetch('/api/v1/auth/logout', { method: 'POST' });
     if (!response.ok) {
       await throwApiError(response);
     }
   } finally {
+    await eraseSiteAccounts();
     // Токен уходит в любом случае: отказ сети — не повод оставить кандидата
     // подписанным на устройстве, с которого он попросил выйти.
     setStoredSessionToken(null);
