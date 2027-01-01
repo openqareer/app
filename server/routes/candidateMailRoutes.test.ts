@@ -18,6 +18,7 @@ vi.mock('../candidateMail/accountMandate', () => ({ hasAccountMandate: vi.fn(() 
 
 const INBOUND = '/api/v1/integrations/candidate-mail';
 const MAIL = '/api/v1/candidate/mail';
+const PROBE = 'probe.abcdefgh@openqareer.com';
 const origin = 'http://localhost:3000';
 const secret = Buffer.alloc(32, 4);
 const claimBody = { host: 'jobs.nordwind.example', company: 'Nordwind', platform: 'ukg_pro' };
@@ -49,7 +50,7 @@ async function build(enabled = true, logDestination?: { write(line: string): voi
       telegramBotToken: 'test-bot',
       telegramOwnerChatId: '1',
       accountEmail: { apiKey: 'test-key-123', from: 'noreply@openqareer.com', publicBaseUrl: 'https://openqareer.com' },
-      candidateMail: { enabled, storage: { kind: 'postgres', urls: [] }, inboundKeys: new Map([['k1', secret]]), forwardFrom: 'letters@mail.openqareer.com' },
+      candidateMail: { enabled, storage: { kind: 'postgres', urls: [] }, inboundKeys: new Map([['k1', secret]]), forwardFrom: 'letters@mail.openqareer.com', probeAddress: PROBE },
     },
     authService,
     candidateStore: candidates,
@@ -88,8 +89,8 @@ afterAll(async () => {
 const call = (method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object, device = 'device-one') =>
   app.inject({ method, url, headers: { origin, cookie: 's=1', 'x-openqareer-device-id': device }, ...(payload ? { payload } : {}) });
 
-function inbound(to: string, text: string, over: Partial<SignedHeaders> = {}) {
-  const body = Buffer.from(['Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=ats.example', 'From: ATS <no-reply@ats.example>', 'Subject: x', '', text].join('\r\n'));
+function inbound(to: string, text: string, over: Partial<SignedHeaders> = {}, subject = 'Subject: x') {
+  const body = Buffer.from(['Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=ats.example', 'From: ATS <no-reply@ats.example>', subject, '', text].join('\r\n'));
   const headers: SignedHeaders = {
     'x-oq-key': 'k1', 'x-oq-timestamp': String(Date.now()), 'x-oq-received': String(Date.now()),
     'x-oq-to': encodeURIComponent(to), 'x-oq-from': '', 'x-oq-length': String(body.length), 'x-oq-head': headOf(body),
@@ -135,6 +136,13 @@ describe('письма кандидата (B1013)', () => {
     const told = resend.mock.calls.filter(([url]) => String(url).includes('api.telegram.org'));
     expect(told).toHaveLength(1);
     expect(JSON.stringify(told[0][1]?.body)).not.toMatch(/Привет|@/u);
+  });
+
+  it('проверочное письмо отмечается принятым и нигде не хранится', async () => {
+    const received = vi.spyOn(store, 'settleProbe');
+    const subject = 'Subject: Проверка приёма писем 6f1c7c2e-3b8a-4c1e-9d55-2a7b0e4f9a11';
+    expect((await inbound(PROBE, 'x', {}, subject)).json().data.result).toBe('stored');
+    expect(received).toHaveBeenCalledWith('6f1c7c2e-3b8a-4c1e-9d55-2a7b0e4f9a11');
   });
 
   it('файл выгрузки: адрес, аккаунты, регистрации и письма, без кода, ключей и чужого', async () => {

@@ -134,6 +134,13 @@ export interface CandidateMailStore {
   startUnlock(candidateId: string, codeHash: string, now: Date, expiresAt: Date): Promise<boolean>;
   finishUnlock(candidateId: string, codeHash: string, personalEmail: string, now: Date): Promise<boolean>;
 
+  /** Записывает новую пробу; `false` — прежняя отправлена позже `previousBefore`, её взял другой процесс. */
+  startProbe(probeId: string, now: Date, previousBefore: Date, alertAfter: Date): Promise<boolean>;
+  /** Номер пробы, о которой пора сообщить. До `retryAt` второй процесс её не возьмёт. */
+  takeMissingProbe(now: Date, retryAt: Date): Promise<string | null>;
+  /** Проба дошла или о ней сообщили; действует только на последнюю. */
+  settleProbe(probeId: string): Promise<void>;
+
   purge(candidateId: string): Promise<void>;
   close(): Promise<void>;
 }

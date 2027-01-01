@@ -1,6 +1,7 @@
 import { normalizeMailAddress } from './mailAddress';
 import { letterFingerprint } from './letterFingerprint';
 import { knownSenders } from './mailPlatforms';
+import { takeProbe } from './mailProbe';
 import { DAY_MS } from './mailRules';
 import type { CandidateMailStore, ClaimUpdate, ForwardMode, MailClaim, SaveOutcome, SiteAccount } from './mailStore';
 import { parseLetter, UNREADABLE_LETTER, type ParsedLetter } from './parseLetter';
@@ -14,6 +15,7 @@ export interface IntakeDeps {
   /** Согласие действует и кабинет не удаляется. */
   readonly accepts: (candidateId: string) => boolean;
   readonly sendersOf?: (platform: string) => readonly string[];
+  readonly probeAddress?: string | null;
 }
 
 const FORWARDED_PER_DAY = 50;
@@ -67,6 +69,7 @@ export async function takeLetter(
 ): Promise<IntakeResult> {
   const { store } = deps;
   const address = normalizeMailAddress(input.to);
+  if (address && address === deps.probeAddress) return takeProbe(store, input.raw);
   const box = address ? await store.mailboxByAddress(address) : null;
   if (!box) return 'unknown';
   const { candidateId } = box;

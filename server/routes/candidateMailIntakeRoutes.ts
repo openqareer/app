@@ -77,7 +77,7 @@ export function registerCandidateMailIntake(app: FastifyInstance, deps: MailRout
       if (Number.isNaN(receivedAt.getTime()) || to === null) return refuse(reply);
       const now = new Date();
       const result = await takeLetter(
-        { store: deps.mail.store, accepts: deps.mail.accepts },
+        { store: deps.mail.store, accepts: deps.mail.accepts, probeAddress: deps.mail.config.probeAddress },
         { to, raw: input.body, receivedAt },
         now,
       );

@@ -37,6 +37,13 @@ describe('настройка писем', () => {
       expect(() => read({ ...onFile, OPENQAREER_MAIL_DATABASE_PATH: wrong })).toThrow('отдельному файлу');
     }
   });
+  it('пробное письмо по умолчанию выключено, чужой адрес не подходит', () => {
+    expect(read(full)?.probeAddress).toBeNull();
+    expect(read({ ...full, OPENQAREER_MAIL_PROBE_ADDRESS: ' Probe.abcdefgh@openqareer.com ' })?.probeAddress).toBe('probe.abcdefgh@openqareer.com');
+    for (const wrong of ['support@openqareer.com', 'probe.abcdefgh@example.com']) {
+      expect(() => read({ ...full, OPENQAREER_MAIL_PROBE_ADDRESS: wrong })).toThrow('OPENQAREER_MAIL_PROBE_ADDRESS');
+    }
+  });
   it('ни одна редакция согласия пока не разрешает аккаунты', () => {
     expect(hasAccountMandate({ hasConsentVersion: () => true }, 'c1')).toBe(false);
   });

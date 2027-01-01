@@ -6,6 +6,7 @@ import { migrateMailSchema } from './mailSchema';
 import { MailSeal } from './mailSeal';
 import type { CandidateMailStore } from './mailStore';
 import { forwardDue, type ForwardDeps } from './mailForward';
+import type { MailProbe } from './mailProbe';
 import { PostgresMailStore } from './postgresMailStore';
 import { SqliteMailStore } from './sqliteMailStore';
 
@@ -49,6 +50,8 @@ export function candidateMailStoreFor(config: ServerConfig): CandidateMailStore 
 
 export interface SweepDeps extends Omit<ForwardDeps, 'onError'> {
   readonly log: Pick<FastifyBaseLogger, 'error'>;
+  /** Не задано — проверочное письмо не отправляется. */
+  readonly probe?: MailProbe;
 }
 
 /** Один проход: пересылка и стирание просроченного. Процессов может быть два. */
@@ -57,6 +60,7 @@ export async function sweepMail(deps: SweepDeps, clock: () => Date): Promise<voi
     deps.log.error({ step, errorName: error instanceof Error ? error.name : 'UnknownError' }, 'candidate-mail-sweep-failed');
   await forwardDue({ ...deps, onError: failed('forward') }, clock).catch(failed('forward'));
   await deps.store.expire(clock()).catch(failed('expire'));
+  await deps.probe?.(clock()).catch(failed('probe'));
 }
 
 /** Возвращает остановку. Проходы не накладываются: следующий ждёт окончания прежнего. */

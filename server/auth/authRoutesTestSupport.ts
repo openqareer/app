@@ -135,6 +135,7 @@ function createTestConfig(
             storage: { kind: 'sqlite' as const, path: join(directory, 'mail.db') },
             inboundKeys: new Map([['k1', Buffer.alloc(32, 4)]]),
             forwardFrom: 'letters@mail.openqareer.com',
+            probeAddress: null,
           },
         }
       : {}),

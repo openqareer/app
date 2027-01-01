@@ -69,6 +69,15 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     'CREATE INDEX candidate_mail_letters_list ON candidate_mail_letters (candidate_id, received_at DESC)',
     `CREATE INDEX candidate_mail_letters_due ON candidate_mail_letters (forward_after) WHERE forward IN ('full', 'notice')`,
   ],
+  [
+    // Одна строка: последнее проверочное письмо. Дошло или о нём уже сообщили — `alert_after` пуст.
+    `CREATE TABLE candidate_mail_probe (
+      slot INTEGER PRIMARY KEY CHECK (slot = 1),
+      probe_id TEXT NOT NULL,
+      sent_at TIMESTAMPTZ NOT NULL,
+      alert_after TIMESTAMPTZ
+    )`,
+  ],
 ];
 const LOCK_ID = 10_130_001;
 

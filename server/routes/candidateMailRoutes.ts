@@ -7,11 +7,13 @@ import type { CandidateMailConfig } from '../candidateMail/mailConfig';
 import { sendUnlockCode, type MailSenderConfig } from '../candidateMail/mailForward';
 import { ACCESS_FORWARD_DELAY_MS } from '../candidateMail/mailIntake';
 import { MAIL_PLATFORMS } from '../candidateMail/mailPlatforms';
+import { createMailProbe } from '../candidateMail/mailProbe';
 import { startMailSweep } from '../candidateMail/mailRuntime';
 import { MailSeal } from '../candidateMail/mailSeal';
 import type { CandidateMailStore, Mailbox, MailClaim } from '../candidateMail/mailStore';
 import type { AuthPrincipal } from '../auth/authTypes';
 import { requestLanguage } from '../i18n/requestLanguage';
+import { notifyOwner } from '../notifications/ownerTelegram';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import { registerCandidateMailIntake } from './candidateMailIntakeRoutes';
 import type { RouteDeps } from './deps';
@@ -199,7 +201,12 @@ export function registerCandidateMailRoutes(app: FastifyInstance, deps: RouteDep
   registerUnlock(app, bound);
   let stop: (() => void) | undefined;
   app.addHook('onReady', async () => {
-    stop = startMailSweep({ store, sender, accepts, fetchImpl, log: app.log });
+    const address = mail.config.probeAddress;
+    const alert = async (text: string): Promise<boolean> => {
+      app.log.error({ text }, 'candidate-mail-probe-alert');
+      return (await notifyOwner(config, text, fetchImpl)).status !== 'failed';
+    };
+    stop = startMailSweep({ store, sender, accepts, fetchImpl, log: app.log, ...(address ? { probe: createMailProbe({ store, sender, address, alert, fetchImpl }) } : {}) });
   });
   app.addHook('onClose', async () => stop?.());
 }

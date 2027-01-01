@@ -305,6 +305,28 @@ export class PostgresMailStore implements CandidateMailStore {
     });
   }
 
+  async startProbe(probeId: string, now: Date, previousBefore: Date, alertAfter: Date): Promise<boolean> {
+    const rows = await this.pool.query(
+      `INSERT INTO candidate_mail_probe (slot, probe_id, sent_at, alert_after) VALUES (1, $1, $2, $3)
+       ON CONFLICT (slot) DO UPDATE SET probe_id = excluded.probe_id, sent_at = excluded.sent_at, alert_after = excluded.alert_after
+       WHERE candidate_mail_probe.sent_at <= $4 RETURNING slot`,
+      [probeId, now, alertAfter, previousBefore],
+    );
+    return rows.length === 1;
+  }
+
+  async takeMissingProbe(now: Date, retryAt: Date): Promise<string | null> {
+    const [row] = await this.pool.query<{ probe_id: string }>(
+      'UPDATE candidate_mail_probe SET alert_after = $2 WHERE alert_after <= $1 RETURNING probe_id',
+      [now, retryAt],
+    );
+    return row?.probe_id ?? null;
+  }
+
+  async settleProbe(probeId: string): Promise<void> {
+    await this.pool.query('UPDATE candidate_mail_probe SET alert_after = NULL WHERE probe_id = $1', [probeId]);
+  }
+
   async purge(candidateId: string): Promise<void> {
     await this.pool.query('DELETE FROM candidate_mail_boxes WHERE candidate_id = $1', [candidateId]);
   }
