@@ -6493,7 +6493,7 @@
 "Это гарантия, что мне дадут визу?":["Garantiert mir das ein Visum?"],\
 "Как найти работу за границей":["So finden Sie Arbeit im Ausland"],\
 "Как уезжают работать":["So klappt der Job im Ausland"],\
-"Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник.":["Kein Ranking der „besten Länder“, sondern Relocation-Wege, die genau Ihnen offenstehen – mit Ihrer Staatsangehörigkeit, Ihrem Beruf, Ihren Sprachkenntnissen und Ihrer Familie. Nach den offiziellen Regeln 2026, jede Zahl mit Quelle."],\
+"Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам, у каждой цифры есть источник.":["Kein Ranking der „besten Länder“, sondern Relocation-Wege, die genau Ihnen offenstehen – mit Ihrer Staatsangehörigkeit, Ihrem Beruf, Ihren Sprachkenntnissen und Ihrer Familie. Nach den offiziellen Regeln, jede Zahl mit Quelle."],\
 "Оценка переезда · 6 вопросов · без регистрации":["Umzugscheck · 6 Fragen · ohne Anmeldung"],\
 "Работа за границей и релокация, пути по странам | OpenQareer":["Arbeiten im Ausland und Relocation: Wege je Land | OpenQareer"],\
 "Работа за границей: в какую страну вы можете переехать":["Arbeiten im Ausland: In welches Land können Sie umziehen?"],\
@@ -6966,7 +6966,7 @@
 "Откуда пороги зарплаты?":["Woher stammen die Gehaltsschwellen?"],\
 "Оффер в стране вне ЕС":["Jobangebot außerhalb der EU"],\
 "Переезд внутри ЕС":["Umzug innerhalb der EU"],\
-"Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.":["Sie reisen ein und suchen vor Ort. Beispiel: Chancenkarte in Deutschland – ab ",["amount"]," pro Monat auf dem Konto."],\
+"Приезжаете и ищете на месте. Например, Chancenkarte в Германии по правилам {year} года — от {amount} в месяц на счёте.":["Sie reisen ein und suchen vor Ort. Beispiel: Chancenkarte in Deutschland nach den Regeln von ",["year"]," – ab ",["amount"]," pro Monat auf dem Konto."],\
 "Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц.":["Sie arbeiten weiter für Ihren bisherigen Arbeitgeber. Beispiel: VAE – ab ",["amount"]," Einkommen pro Monat."],\
 "Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год.":["Der Arbeitgeber holt die Erlaubnis ein. Beispiel: Blaue Karte EU in Deutschland – ab ",["amount"]," pro Jahr."],\
 "Работодатель оформляет разрешение. Например, Skilled Worker в Великобритании — от {amount} в год.":["Der Arbeitgeber beantragt die Erlaubnis. Zum Beispiel Skilled Worker in Großbritannien — ab ",["amount"]," im Jahr."],\

@@ -25984,8 +25984,8 @@ msgid "Как уезжают работать"
 msgstr "How people move for work"
 
 #. js-lingui-explicit-id
-msgid "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник."
-msgstr "Not a “best countries” ranking, but the relocation routes actually open to you, given your citizenship, profession, language and family. Based on the official 2026 rules, with a source for every figure."
+msgid "Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам, у каждой цифры есть источник."
+msgstr "Not a “best countries” ranking, but the relocation routes actually open to you, given your citizenship, profession, language and family. Based on the official rules, with a source for every figure."
 
 #. js-lingui-explicit-id
 msgid "Оценка переезда · 6 вопросов · без регистрации"
@@ -27876,8 +27876,8 @@ msgid "Переезд внутри ЕС"
 msgstr "Moving within the EU"
 
 #. js-lingui-explicit-id
-msgid "Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте."
-msgstr "You arrive and search locally. For example, Germany’s Chancenkarte — from {amount} a month in the bank."
+msgid "Приезжаете и ищете на месте. Например, Chancenkarte в Германии по правилам {year} года — от {amount} в месяц на счёте."
+msgstr "You arrive and search locally. For example, Germany’s Chancenkarte under the {year} rules — from {amount} a month in the bank."
 
 #. js-lingui-explicit-id
 msgid "Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц."

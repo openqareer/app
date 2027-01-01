@@ -623,7 +623,7 @@ function CountryThresholds({ view }: { readonly view: SalaryCountryView }) {
           <h2 id="sp-thr">Какая зарплата нужна, чтобы переехать {view.toName} по работе</h2>
         </div>
         <p>
-          Пороги из правил {view.taxYear} года. Подходит ли вам какой-то из путей, зависит от
+          Пороги из правил {view.thresholdYears}. Подходит ли вам какой-то из путей, зависит от
           диплома, опыта и языка — это покажет оценка переезда.
         </p>
       </div>

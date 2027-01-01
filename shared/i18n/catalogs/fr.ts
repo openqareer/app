@@ -6493,7 +6493,7 @@
 "Это гарантия, что мне дадут визу?":["Est-ce la garantie d’obtenir un visa ?"],\
 "Как найти работу за границей":["Trouver un emploi à l’étranger"],\
 "Как уезжают работать":["Comment partir travailler"],\
-"Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам 2026 года, у каждой цифры есть источник.":["Pas un classement des « meilleurs pays », mais les voies ouvertes à vous, selon votre nationalité, métier, langue et famille. Règles officielles 2026 : chaque chiffre a sa source."],\
+"Не рейтинг «лучших стран», а пути релокации, которые открыты именно вам, с вашим гражданством, профессией, языком и семьёй. По официальным правилам, у каждой цифры есть источник.":["Pas un classement des « meilleurs pays », mais les voies ouvertes à vous, selon votre nationalité, métier, langue et famille. Règles officielles : chaque chiffre a sa source."],\
 "Оценка переезда · 6 вопросов · без регистрации":["Évaluation expatriation · 6 questions · sans inscription"],\
 "Работа за границей и релокация, пути по странам | OpenQareer":["Travail à l’étranger et expatriation, les voies par pays | OpenQareer"],\
 "Работа за границей: в какую страну вы можете переехать":["Travailler à l’étranger : dans quel pays pouvez-vous partir ?"],\
@@ -6966,7 +6966,7 @@
 "Откуда пороги зарплаты?":["D’où viennent les seuils de salaire ?"],\
 "Оффер в стране вне ЕС":["Proposition hors de l’UE"],\
 "Переезд внутри ЕС":["Partir au sein de l’UE"],\
-"Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.":["Vous arrivez et cherchez sur place. Ex. : Chancenkarte en Allemagne, dès ",["amount"]," par mois sur un compte."],\
+"Приезжаете и ищете на месте. Например, Chancenkarte в Германии по правилам {year} года — от {amount} в месяц на счёте.":["Vous arrivez et cherchez sur place. Ex. : Chancenkarte en Allemagne, règles de ",["year"],", dès ",["amount"]," par mois sur un compte."],\
 "Работаете на прежнего работодателя. Например, ОАЭ — от {amount} дохода в месяц.":["Vous gardez votre employeur actuel. Ex. : EAU, dès ",["amount"]," de revenus par mois."],\
 "Работодатель оформляет разрешение. Например, Blue Card в Германии — от {amount} в год.":["L’employeur obtient le permis. Ex. : carte bleue européenne en Allemagne, dès ",["amount"]," par an."],\
 "Работодатель оформляет разрешение. Например, Skilled Worker в Великобритании — от {amount} в год.":["L’employeur obtient le permis. Par exemple, Skilled Worker au Royaume-Uni : à partir de ",["amount"]," par an."],\

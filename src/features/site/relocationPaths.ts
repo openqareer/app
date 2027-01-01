@@ -64,8 +64,11 @@ function visaWays(facts: Facts): readonly RelocationWay[] {
       kind: 'search',
       title: t('Виза для поиска работы'),
       text: t(
-        'Приезжаете и ищете на месте. Например, Chancenkarte в Германии — от {amount} в месяц на счёте.',
-        { amount: amountOf(facts.opportunity) },
+        'Приезжаете и ищете на месте. Например, Chancenkarte в Германии по правилам {year} года — от {amount} в месяц на счёте.',
+        {
+          amount: amountOf(facts.opportunity),
+          year: String(facts.opportunity.source.dataYear),
+        },
       ),
     },
     remoteWay(facts),

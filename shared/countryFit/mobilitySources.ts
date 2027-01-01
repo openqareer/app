@@ -21,7 +21,7 @@ const source = (
 const first = '2026-10-10';
 /** Second pass: every pair checked against its official page for 2026. */
 const second = '2026-10-26';
-/** Yearly amounts checked for 2027. */
+/** Third pass: amounts checked again for 2027. */
 const third = '2027-01-01';
 
 /** The official Russian legal portal serves only plain http; it is still the primary source. */
@@ -73,7 +73,7 @@ export const sources = {
       }),
     BLUE_CARD_GENERAL.source,
     BLUE_CARD_GENERAL.year,
-    third,
+    BLUE_CARD_GENERAL.checkedAt,
   ),
   germanOpportunityCard: source(
     () => t('Правительство Германии: Chancenkarte, условия и баллы'),
@@ -85,7 +85,7 @@ export const sources = {
     () => t('Посольство Германии: средства на проживание для Chancenkarte'),
     OPPORTUNITY_CARD_FUNDS.source,
     OPPORTUNITY_CARD_FUNDS.year,
-    third,
+    OPPORTUNITY_CARD_FUNDS.checkedAt,
   ),
   germanFreelance: source(
     () => t('Закон Германии о пребывании (AufenthG), § 21: разрешение для свободных профессий'),

@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+  BLUE_CARD_GENERAL,
+  BLUE_CARD_REDUCED,
+  OPPORTUNITY_CARD_FUNDS,
+} from './countryFit/annualAmounts';
 import type { SalaryMarketSnapshot } from './salaryMarketSnapshot';
 import {
   faqStructuredData,
@@ -88,6 +93,16 @@ describe('salary country view (B351 06b)', () => {
     expect(view.thresholds.map((item) => item.amount)).toContain('53 100 € в год');
     expect(view.others.map((item) => item.slug)).toContain('cyprus');
     expect(view.faqs.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('labels the thresholds with the years of the amounts, not of the tax rates', () => {
+    const view = salaryCountryView('germany');
+    for (const { explanation, source } of view.thresholds)
+      expect(explanation).toContain(String(source.dataYear));
+    const years = [
+      ...new Set([BLUE_CARD_GENERAL, BLUE_CARD_REDUCED, OPPORTUNITY_CARD_FUNDS].map((a) => a.year)),
+    ].sort((a, b) => a - b);
+    expect(view.thresholdYears.match(/\d{4}/gu)?.map(Number)).toEqual(years);
   });
 
   it('lists catalog cities from 30 vacancies, the largest first', () => {

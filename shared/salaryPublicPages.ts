@@ -315,6 +315,8 @@ export interface SalaryCountryView {
   readonly reference: NetRow;
   readonly answer: string;
   readonly thresholds: readonly RelocationThreshold[];
+  /** «2027 года» or «2026 и 2027 годов»: the years of the amounts, not of the tax rates. */
+  readonly thresholdYears: string;
   readonly others: readonly (NetRow & {
     readonly slug: SalaryCountrySlug;
     readonly name: string;
@@ -404,6 +406,13 @@ function relocationThresholds(code: string): RelocationThreshold[] {
   return out;
 }
 
+function yearsOf(thresholds: readonly RelocationThreshold[]): string {
+  const years = [...new Set(thresholds.map(({ source }) => source.dataYear))].sort((a, b) => a - b);
+  return years.length > 1
+    ? `${years.slice(0, -1).join(', ')} и ${years.at(-1)} годов`
+    : `${years[0] ?? ''} года`;
+}
+
 function countryCities(code: string, catalog?: CountryCatalog) {
   const genitives = SALARY_COUNTRY_CITIES[code] ?? {};
   return (catalog?.cities ?? [])
@@ -477,6 +486,7 @@ export function salaryCountryView(
     ...(catalog ? { catalogDate: formatDate(catalog.readAt) } : {}),
     ...(pay ? { pay } : {}),
     taxYear: sample.taxYear,
+    thresholdYears: yearsOf(thresholds),
     assumptions: sample.assumptionSummary,
     rows,
     reference,

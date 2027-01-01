@@ -1,6 +1,10 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import {
+  BLUE_CARD_GENERAL,
+  OPPORTUNITY_CARD_FUNDS,
+} from '../../../shared/countryFit/annualAmounts';
 import { RelocationPage, relocationFacts } from './RelocationPage';
 
 describe('relocation public first paint (B354)', () => {
@@ -36,6 +40,19 @@ describe('relocation public first paint (B354)', () => {
     expect(facts.uaeRemote.currency).toBe('USD');
     expect(html).toContain('53 100 €');
     expect(html).toContain(`проверены ${facts.checkedAt.split('-').reverse().join('.')}`);
+  });
+
+  it('names the year of every yearly amount and when it was checked', () => {
+    const text = html.replace(/<[^>]+>/gu, '').replace(/\s+/gu, ' ');
+    const day = BLUE_CARD_GENERAL.checkedAt.split('-').reverse().join('.');
+    expect(text).toContain(`Blue Card в Германии в ${BLUE_CARD_GENERAL.year} году — от 53 100 €`);
+    expect(text.split(`по правилам ${OPPORTUNITY_CARD_FUNDS.year} года — от 1 091 €`)).toHaveLength(
+      3,
+    );
+    expect(text.split('1 091 €')).toHaveLength(3);
+    expect(text).toContain(`порог Blue Card на ${BLUE_CARD_GENERAL.year} год`);
+    expect(text).toContain(`bundesanzeiger.de, проверено ${day}`);
+    expect(text).not.toMatch(/официальным правилам \d{4}/u);
   });
 
   it('asks the first question with the step counter', () => {
