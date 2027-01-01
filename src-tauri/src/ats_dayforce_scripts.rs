@@ -180,6 +180,24 @@ fn an_offer_of_text_messages_is_closed_with_no() {
 }
 
 #[test]
+fn an_offer_on_the_next_page_is_closed_while_the_app_waits_for_it() {
+    let html = format!("{INFO}<div test-id=\"sms-consent-dialog\"><input type=\"radio\" name=\"s\" value=\"no\" checked></div><button id=\"save\" test-id=\"sms-consent-dialog-save-button\">Save</button>");
+    let setup = "document.getElementById('save').addEventListener('click', () => document.querySelector('[test-id=\"sms-consent-dialog\"]').remove());";
+    let place = json!({
+        "hosts": ["jobs.dayforcehcm.com"],
+        "path": "/acme/site/jobs/1/apply/manualApplication",
+    });
+    let argument = crate::ats_steps::moved_argument(place, &json!("/before|id:a"));
+    let scripts = [op("moved", argument.clone()), op("moved", argument)];
+    let Some(out) = run_on(&html, PAGE, setup, &scripts) else {
+        return;
+    };
+    assert_eq!(parsed(&out, 0)["form"]["state"], "loading");
+    assert_eq!(parsed(&out, 1)["form"]["state"], "ready");
+    assert_eq!(out["clicks"], json!(["save"]));
+}
+
+#[test]
 fn the_employers_questions_keep_their_words_and_choices() {
     let shifts =
         "name:jobPostingApplication_sections_0_questionnaire_questions_1_selectedOptionIds";

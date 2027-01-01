@@ -86,6 +86,10 @@ export interface AtsFormReport {
     readonly submitLabel?: string;
     /** 'next' — у формы есть следующий шаг: отправка на нём не нажимается. */
     readonly step?: 'next' | 'submit';
+    /** Как страницу увидел сам скрипт: для журнала, когда форма не читается. */
+    readonly state?: string;
+    readonly loaded?: boolean;
+    readonly offer?: boolean;
   };
 }
 

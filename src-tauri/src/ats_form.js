@@ -1482,6 +1482,7 @@
     var buttons = submitButtons(form);
     base.state = form.querySelector('input[type="password"]') ? 'account_required' : 'ready';
     if (!drawn(form) || offered) base.state = 'loading';
+    base.offer = offered;
     base.fields = result.fields;
     base.unkeyed = result.unkeyed;
     base.lost = result.lost;
@@ -2128,9 +2129,24 @@
     if (captcha()) return { state: 'captcha' };
     if (!form) return { state: 'pending' };
     var now = read();
-    if (now.signature && now.signature !== ARG.signature) return { state: 'moved', form: now };
+    var changed = Boolean(now.signature) && now.signature !== ARG.signature;
+    var grown = changed && onlyGrew(ARG.signature, now.signature);
+    if (changed && !grown) return { state: 'moved', form: now };
     var keys = invalidKeys(form);
-    return keys.length > 0 ? { state: 'invalid', keys: keys } : { state: 'pending' };
+    if (keys.length > 0) return { state: 'invalid', keys: keys };
+    return grown ? { state: 'grown', form: now } : { state: 'pending' };
+  }
+  // Every field of the page is still there, at the same address: more was added
+  // to it, or the old page has not left yet.
+  function onlyGrew(before, now) {
+    var was = before.split('|');
+    var is = now.split('|');
+    return (
+      was[0] === is[0] &&
+      was.slice(1).every(function (key) {
+        return is.indexOf(key, 1) >= 0;
+      })
+    );
   }
 
   function submit() {
