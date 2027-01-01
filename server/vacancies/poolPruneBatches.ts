@@ -8,6 +8,8 @@ import {
 import { confirmsAbsence } from './absentCards';
 import { closesByPageOnly } from './pageConfirmedRemoval';
 import { isCareerPlugSource } from './redirectEvidence';
+import { OldListTwins } from './oldListTwins';
+import { sourceQueueOn } from './sourceQueueFlag';
 import { createPruneTally, type PruneReason, type PruneReasons } from './pruneTally';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
@@ -217,6 +219,9 @@ const HELD_FROM_NOT_SEEN = /^(ats|src-fh)-(breezy|ashby|smartrecruiters)(-|$)/;
  */
 function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string[]): PruneSteps {
   // B878: двойника не читают, поэтому «не видели» про его строки ничего не значит.
+  // B911: при общей очереди старый список под доской не перечитывается: «не видели» про него
+  // ничего не значит. Его страницы спрашивает обход ссылок пропавших (`unseenLinkCheck.ts`).
+  const twins = sourceQueueOn() ? new OldListTwins(knownSourceIds) : undefined;
   const confirming = knownSourceIds.filter(
     (id) =>
       confirmsLiveness(id) &&
@@ -226,7 +231,8 @@ function* pruneNotSeenVacancies(pass: PrunePass, knownSourceIds: readonly string
       // B911: эти записи снимает только ответ их страницы или карточки.
       !closesByPageOnly(id) &&
       !confirmsAbsence(id) &&
-      !isCareerPlugSource(id),
+      !isCareerPlugSource(id) &&
+      !twins?.hasBoard(id),
   );
   if (confirming.length === 0) return;
   const cutoffMs = Date.now() - NOT_SEEN_PRUNE_DAYS * 24 * 60 * 60 * 1000;
