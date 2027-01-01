@@ -4,10 +4,11 @@ import { tmpdir } from 'node:os';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SALARY_MARKET_TEMPLATE } from '../../src/features/site/SalaryMarketPage';
-import type { MarketReport } from '../../shared/marketReport';
+import { MIN_NEW_YEAR_RANGES, type MarketReport } from '../../shared/marketReport';
 import { resetMarketReports, setMarketReports } from '../seo/marketReportSnapshot';
 import { setLandingStats } from '../landing/landingStatsCache';
 import { LANDING_STATS_SNAPSHOT } from '../../shared/landingStats';
+import { registerAeoRoutes } from '../seo/aeoRoutes';
 import { registerMarketReportRoutes } from './marketReportRoutes';
 
 const REPORT: MarketReport = {
@@ -34,8 +35,13 @@ async function app() {
   writeFileSync(file, TEMPLATE);
   const server = Fastify();
   registerMarketReportRoutes(server, { staticRoot: root });
+  registerAeoRoutes(server);
   await server.ready();
   return server;
+}
+
+function reportLine(body: string): string | undefined {
+  return body.split('\n').find((line) => line.includes('Рынок труда и вакансии'));
 }
 
 afterEach(() => resetMarketReports());
@@ -66,6 +72,43 @@ describe('market report routes', () => {
     expect(page.body).toContain('120 000');
     expect(page.body).not.toContain('Как считали');
   });
+
+  it.each([
+    { ranges: 121, before: 5_000, shown: '2026', hidden: '2027' },
+    { ranges: MIN_NEW_YEAR_RANGES - 1, before: 5_000, shown: '2026', hidden: '2027' },
+    { ranges: 121, before: 800, shown: '2026', hidden: '2027' },
+    { ranges: MIN_NEW_YEAR_RANGES, before: 5_000, shown: '2027', hidden: '2026' },
+    { ranges: 121, before: undefined, shown: '2027', hidden: '2026' },
+  ])(
+    'with $ranges ranges in 2027 and $before in 2026 names $shown everywhere',
+    async ({ ranges, before, shown, hidden }) => {
+      const dated = (year: string, withPeriodisedRange: number): MarketReport => ({
+        ...REPORT,
+        year,
+        generatedAt: `${year}-01-01`,
+        withPeriodisedRange,
+      });
+      setMarketReports([
+        dated('2027', ranges),
+        ...(before === undefined ? [] : [dated('2026', before)]),
+      ]);
+      const server = await app();
+      const html = (await server.inject('/reports')).body;
+      const texts = {
+        title: /<title>([^<]*)/u.exec(html)?.[1],
+        description: /name="description" content="([^"]*)/u.exec(html)?.[1],
+        heading: /<h1[^>]*>([^<]*)/u.exec(html)?.[1],
+        dataset: /"@type":"Dataset".*?"temporalCoverage":"\d+"/u.exec(html)?.[0],
+        period: /с 1 января[^<]*(?:<!-- -->)?\d{4}/u.exec(html)?.[0],
+        llms: reportLine((await server.inject('/llms.txt')).body),
+        llmsFull: reportLine((await server.inject('/llms-full.txt')).body),
+      };
+      for (const [place, text] of Object.entries(texts)) {
+        expect(text, place).toContain(shown);
+        expect(text, place).not.toContain(hidden);
+      }
+    },
+  );
 
   it('sends every retired per-month address to the yearly report with 301', async () => {
     setMarketReports([REPORT]);
