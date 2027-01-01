@@ -98,6 +98,26 @@ describe('B1012: работа и учёба из профиля', () => {
     expect([only.school, only.degree, only.schoolStart]).toEqual([undefined, undefined, undefined]);
   });
 
+  it.each(['Certified Scrum Master', 'Master class in negotiation', 'Web Master courses'])(
+    'курс «%s» — не магистратура: об учёбе спрашивают',
+    (course) => {
+      expect(of([], [school('Courses', course, '2023')]).degree).toBeUndefined();
+    },
+  );
+
+  it.each([
+    'Master of Science',
+    "Master's Degree",
+    'Masters degree in Finance',
+    'Master',
+    'M.Sc. in Physics',
+    'M.A. History',
+    'MBA',
+    'Магистр экономики',
+  ])('«%s» — магистратура', (title) => {
+    expect(of([], [school('University', title, '2012')]).degree).toBe(title);
+  });
+
   it('из двух текущих мест берётся начатое позже, в любом порядке', () => {
     const later = job('Founder', 'Later Co', '2026-07', true);
     const earlier = job('Director', 'Earlier Co', '2025-11', true);

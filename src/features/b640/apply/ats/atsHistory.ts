@@ -13,7 +13,8 @@ export interface HistoryFacts {
 
 const LEVELS: readonly RegExp[] = [
   /\b(ph\.?d|doctor|doctorate)|кандидат наук|доктор наук/iu,
-  /\b(mba|master|m\.?sc)|магистр/iu,
+  // Само слово master степенью не является: «Scrum Master», «Master class».
+  /\bmaster(?:['’]?s)? (?:of|degree)\b|\bmaster['’]s\b|^masters?$|\bm\.?sc\b|\bm\.a\.|\bmba\b|магистр/iu,
   /\b(bachelor|b\.?sc)|бакалавр/iu,
 ];
 
