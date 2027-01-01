@@ -5,10 +5,17 @@ import { FILE_ENTRY as RESUME, info, open } from './ats_form_page';
 const TITLE = 'jobPostingApplication_workHistory_0_title';
 const KEY = `id:${TITLE}`;
 const COMPANY = KEY.replace('_title', '_companyName');
-const ENTRIES = [{ key: KEY, value: 'Director' }, { key: COMPANY, value: 'Acme' }, RESUME];
+const START = KEY.replace('_title', '_effectiveStart');
+const ENTRIES = [
+  { key: KEY, value: 'Director' },
+  { key: COMPANY, value: 'Acme' },
+  { key: START, value: '03/01/2020' },
+  RESUME,
+];
+const WHEN = 'Mar 2020 – Present';
 const ADD = '<button type="button">Add Employment History</button>';
-const card = (position: number, total: number, words = 'Director, ACME') =>
-  `<div><b>${words}</b><button type="button" aria-label="Edit Employment History record ${position} of ${total}">e</button></div>`;
+const card = (position: number, total: number, words = 'Director | ACME', when = WHEN) =>
+  `<div><b>${words}</b><span>${when}</span><button type="button" aria-label="Edit Employment History record ${position} of ${total}">e</button></div>`;
 
 /** Разобрав файл, сайт заменяет поля прошлых работ тем, что в `inner`. */
 const rewritten = (inner: string, more = '') =>
@@ -41,8 +48,10 @@ describe('B1012: прошлые работы после разбора резю�
   }, 30_000);
 
   it.each([
-    ['другая должность', 'Analyst, Acme'],
-    ['другой работодатель', 'Director, Globex'],
+    ['другая должность', 'Analyst | Acme'],
+    ['другой работодатель', 'Director | Globex'],
+    ['должность длиннее спрошенной', 'Deputy Director | Acme'],
+    ['работодатель длиннее спрошенного', 'Director | Acme Holdings'],
   ])(
     'в карточке %s: запись не засчитывается',
     async (_, words) => {
@@ -54,9 +63,39 @@ describe('B1012: прошлые работы после разбора резю�
   );
 
   it('карточки идут в другом порядке: работа находится по словам', async () => {
-    const page = open(info, rewritten(card(1, 2, 'Analyst, Globex') + card(2, 2)));
+    const page = open(info, rewritten(card(1, 2, 'Analyst | Globex') + card(2, 2)));
     const results = await page.fill(ENTRIES);
     expect([results[KEY], results[COMPANY]]).toEqual(['on_card', 'on_card']);
+  }, 30_000);
+
+  it.each([
+    ['другой месяц', 'Apr 2020 – Present', 'field_missing'],
+    ['другой год', 'Mar 2019 – Present', 'field_missing'],
+    ['дата есть только у конца', 'Jan 2015 – Mar 2020', 'field_missing'],
+    ['даты нет', '', 'field_missing'],
+    ['числом', '3/2020 - Present', 'on_card'],
+    ['один год', '2020 – Present', 'on_card'],
+    ['полным месяцем', 'March 1, 2020 – Present', 'on_card'],
+  ])(
+    'дата начала сверяется отдельно: %s',
+    async (_, when, start) => {
+      const page = open(info, rewritten(card(1, 1, 'Director | Acme', when)));
+      const results = await page.fill(ENTRIES);
+      expect([results[KEY], results[START]]).toEqual(['on_card', start]);
+    },
+    30_000,
+  );
+
+  it('прочее спрошенное поле засчитывается, только когда оно видно на карточке', async () => {
+    const city = KEY.replace('_title', '_city');
+    const country = KEY.replace('_title', '_countryCode');
+    const page = open(info, rewritten(card(1, 1, 'Director | Acme | Berlin')));
+    const results = await page.fill([
+      ...ENTRIES,
+      { key: city, value: 'Berlin' },
+      { key: country, value: 'Germany' },
+    ]);
+    expect([results[city], results[country]]).toEqual(['on_card', 'field_missing']);
   }, 30_000);
 
   it('раздел пуст: нажимается «Add Employment History», поле заполняется', async () => {
@@ -81,6 +120,7 @@ describe('B1012: прошлые работы после разбора резю�
       cards: 1,
       buttons: 1,
       fields: 0,
+      dates: 1,
       ids: ['work-history-card'],
     });
   }, 30_000);

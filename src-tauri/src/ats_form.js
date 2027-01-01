@@ -30,6 +30,12 @@
   var CALM_SAME = 10;
   var CALM_TURNS = 60;
   var SECTION_IDS = 12;
+  var CARD_PARTS = /\s*[|·•—–]\s*|\s+-\s+/;
+  var MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  // A month by name with a year, MM/DD/YYYY or MM/YYYY, YYYY-MM, or a year alone.
+  var CARD_DATE =
+    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(?:\d{1,2},?\s+)?((?:19|20)\d\d)\b|\b(\d{1,2})\/(?:(\d{1,2})\/)?((?:19|20)\d\d)\b|\b((?:19|20)\d\d)-(\d\d)(?:-\d\d)?\b|\b((?:19|20)\d\d)\b/g;
+  var CARD_NOW = /\b(present|current)\b/;
   function otherNames(value) {
     var wanted = value.trim().toLowerCase();
     var group = COUNTRY_NAMES.filter(function (names) {
@@ -2284,8 +2290,8 @@
     section.buttons[0].click();
     await calm();
   }
-  // The words of one record's card: the widest box that holds its button alone.
-  function cardWords(button, cards) {
+  // One record's card: the widest box that holds its button alone.
+  function cardBox(button, cards) {
     var node = button;
     while (
       node.parentElement &&
@@ -2296,45 +2302,95 @@
     ) {
       node = node.parentElement;
     }
-    return text(node).toLowerCase();
+    return node;
   }
-  // A job counts as written only when a card names both its title and its employer:
+  function plainWords(value) {
+    return value.replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  // Whole lines of a card and their parts between its separators: a title inside
+  // a longer one is another title.
+  function cardTexts(card) {
+    var walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    var texts = [];
+    for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+      var whole = plainWords(node.nodeValue);
+      if (whole) texts.push(whole);
+    }
+    return texts;
+  }
+  // Dates in the order written: the first starts the job, the second ends it.
+  function datesIn(value) {
+    var found = [];
+    value.replace(CARD_DATE, function (all, name, year, first, second, slashed, iso, month, bare) {
+      if (name) found.push({ year: +year, month: MONTH_NAMES.indexOf(name) + 1 });
+      else if (slashed) found.push({ year: +slashed, month: +first > 12 ? +second : +first });
+      else if (iso) found.push({ year: +iso, month: +month });
+      else found.push({ year: +bare, month: 0 });
+      return all;
+    });
+    return found;
+  }
+  function isOnCard(entry, card) {
+    var value = plainWords(entry.value);
+    if (!value) return true;
+    var at = /Start/.test(entry.key) ? 0 : /End/.test(entry.key) ? 1 : -1;
+    if (at >= 0) {
+      var asked = datesIn(value)[0];
+      var shownAt = card.dates[at];
+      if (!asked || !shownAt || asked.year !== shownAt.year) return false;
+      return !asked.month || !shownAt.month || asked.month === shownAt.month;
+    }
+    if (/_isCurrent$/.test(entry.key)) return (value === 'true') === CARD_NOW.test(card.words);
+    return card.lines.indexOf(value) >= 0;
+  }
+  // A field counts as written only when the card of its job shows that very value:
   // the page reads the resume its own way, and a job read wrong is not the candidate's.
   function noteCards(results) {
     var section = pastAsked().length > 0 && historySection();
     if (!section) return null;
     var key = profile().history.key;
-    var free = section.cards.map(function (button) {
-      return cardWords(button, section.cards);
+    var cards = section.cards.map(function (button) {
+      var box = cardBox(button, section.cards);
+      var texts = cardTexts(box);
+      // Apart, not glued: «Acme» and «Mar 2020» of two elements stay two words.
+      var words = texts.join(' ');
+      var lines = texts.concat(
+        texts.reduce(function (parts, one) {
+          return parts.concat(one.split(CARD_PARTS));
+        }, []),
+      );
+      return { words: words, lines: lines, dates: datesIn(words) };
     });
+    var free = cards.slice();
     var jobs = {};
     pastAsked().forEach(function (entry) {
       var number = key.exec(entry.key)[1];
       jobs[number] = (jobs[number] || []).concat([entry]);
     });
     Object.keys(jobs).forEach(function (number) {
-      var named = jobs[number]
-        .filter(function (entry) {
-          return profile().history.named.test(entry.key);
-        })
-        .map(function (entry) {
-          return entry.value.replace(/\s+/g, ' ').trim().toLowerCase();
-        });
-      var place = free.findIndex(function (words) {
-        return named.every(function (value) {
-          return value && words.indexOf(value) >= 0;
+      var named = jobs[number].filter(function (entry) {
+        return profile().history.named.test(entry.key) && entry.value.trim();
+      });
+      var place = free.findIndex(function (card) {
+        return named.every(function (entry) {
+          return isOnCard(entry, card);
         });
       });
       if (named.length < 2 || place < 0) return;
-      free.splice(place, 1);
+      var card = free.splice(place, 1)[0];
       jobs[number].forEach(function (entry) {
-        if (results[entry.key] === 'field_missing') results[entry.key] = 'on_card';
+        if (results[entry.key] === 'field_missing' && isOnCard(entry, card)) {
+          results[entry.key] = 'on_card';
+        }
       });
     });
     return {
       cards: section.cards.length,
       buttons: section.buttons.length,
       fields: section.fields.length,
+      dates: cards.reduce(function (sum, card) {
+        return sum + card.dates.length;
+      }, 0),
       ids: section.ids,
     };
   }

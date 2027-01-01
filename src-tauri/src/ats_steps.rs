@@ -102,10 +102,11 @@ pub(crate) fn section_notes(section: &Value) -> Vec<(&'static str, String)> {
     }
     let count = |name: &str| section[name].as_u64().unwrap_or(0);
     let shape = format!(
-        "c{}-b{}-f{}",
+        "c{}-b{}-f{}-d{}",
         count("cards"),
         count("buttons"),
-        count("fields")
+        count("fields"),
+        count("dates")
     );
     let ids = section["ids"].as_array().into_iter().flatten();
     std::iter::once(("fill_section", shape))
@@ -344,12 +345,11 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
 mod tests {
     #[test]
     fn section_notes_carry_counts_and_test_ids_only() {
-        let section =
-            serde_json::json!({"cards": 2, "buttons": 3, "fields": 0, "ids": ["Work-Card"]});
+        let section = serde_json::json!({"cards": 2, "buttons": 3, "fields": 0, "dates": 4, "ids": ["Work-Card"]});
         assert_eq!(
             super::section_notes(&section),
             vec![
-                ("fill_section", "c2-b3-f0".to_string()),
+                ("fill_section", "c2-b3-f0-d4".to_string()),
                 ("fill_section_id", "work-card".to_string()),
             ]
         );
