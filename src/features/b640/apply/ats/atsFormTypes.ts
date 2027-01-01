@@ -29,6 +29,8 @@ export interface AtsOption {
 
 export interface AtsField {
   readonly key: string;
+  /** Имена элементов и атрибутов вокруг поля, у которого не нашлось подписи: для журнала. */
+  readonly around?: readonly string[];
   readonly label: string;
   readonly kind: AtsFieldKind;
   readonly role: string | null;

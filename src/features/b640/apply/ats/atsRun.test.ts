@@ -293,6 +293,24 @@ describe('отклик формой работодателя', () => {
     expect(desktop.submitAtsForm.mock.calls[0]![2].consentIds).toHaveLength(records);
   });
 
+  it('B1012: подпись, взятая из текста рядом, не подписывает за кандидата', () => {
+    const typed: AtsField = {
+      ...name,
+      key: 'id:sign',
+      label:
+        'Electronic signature: I certify that the information in this application is true and complete to the best of my knowledge',
+      autocomplete: null,
+    };
+    const signs = (unread: boolean) => {
+      const read = formOf(report([{ ...typed, unread }, why]), HOST, 'Acme', undefined, {
+        terms: true,
+        policy: true,
+      }) as AtsForm;
+      return read.page[0]?.signs ?? false;
+    };
+    expect([signs(false), signs(true)]).toEqual([true, false]);
+  });
+
   describe('B922: письмо файлом', () => {
     const letter = field('id:cover_letter', 'Cover Letter', { kind: 'file', required: false });
     const letterFile = { name: 'М Cover Letter.pdf', type: 'application/pdf', base64: 'AA==' };

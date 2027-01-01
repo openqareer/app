@@ -560,6 +560,69 @@
     }
     return null;
   }
+  // A component draws its field one or two shadow trees down and may name it on
+  // itself or leave the question beside it: from the input to the outermost
+  // element that answers to the same id.
+  function componentOf(node) {
+    var chain = [node];
+    for (var at = node.getRootNode().host; at; at = at.getRootNode().host) {
+      if (node.id && at.id === node.id) chain.push(at);
+    }
+    return chain;
+  }
+  function namedByComponent(chain) {
+    for (var index = 0; index < chain.length; index += 1) {
+      var at = chain[index];
+      var said =
+        tidy(at.getAttribute('label') || at.getAttribute('splarialabel')) ||
+        byIds(at.getAttribute('aria-labelledby'), at);
+      if (said) return said;
+    }
+    return '';
+  }
+  function isOtherField(part, own) {
+    if (part === own || own.contains(part)) return false;
+    if (part.matches('input:not([type="hidden"]), select, textarea')) return true;
+    return Boolean(part.shadowRoot && findAll(part.shadowRoot, CONTROLS).length);
+  }
+  // The words before a field in the box that holds no other field: a heading of a
+  // section names nothing.
+  function wordsBefore(own) {
+    for (var at = own; at.parentElement; at = at.parentElement) {
+      var box = at.parentElement;
+      var parts = Array.prototype.slice.call(box.querySelectorAll('*'));
+      var isShared = parts.some(function (part) {
+        return isOtherField(part, own);
+      });
+      if (isShared || box.matches(profile().root)) return '';
+      for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        var said = prev.matches('h1, h2, h3, h4, style') ? '' : text(prev);
+        if (said) return said;
+      }
+    }
+    return '';
+  }
+  // Words found beside a field may be only a part of what is asked: nothing is
+  // agreed to or signed on them. A tick is never named this way.
+  function componentLabel(node, kind) {
+    if (!profile().deep || kind === 'checkbox') return { label: '', isBorrowed: false };
+    var chain = componentOf(node);
+    var own = namedByComponent(chain);
+    var beside = own ? '' : wordsBefore(chain[chain.length - 1]);
+    return { label: own || beside, isBorrowed: Boolean(beside) };
+  }
+  // What stands around a field nobody names: element and attribute names only.
+  function around(node) {
+    var chain = componentOf(node);
+    var said = [];
+    for (var at = chain[chain.length - 1]; at && said.length < 4; at = at.parentElement) {
+      var names = Array.prototype.map.call(at.attributes, function (one) {
+        return one.name;
+      });
+      said.push([at.tagName.toLowerCase()].concat(names).join('.'));
+    }
+    return said;
+  }
   function ownLabel(node) {
     var forLabel = labelFor(node);
     var seen = plain(forLabel) || plain(node.closest('label')) || plain(nearLabel(node));
@@ -1295,6 +1358,8 @@
         (kind !== 'checkbox' && blockTitle(node)) ||
         ownLabel(node) ||
         groupLabel(node);
+      var borrowed = label ? null : componentLabel(node, kind);
+      if (borrowed) label = borrowed.label;
       if (profile().full) label = profile().full(node, kind, label);
       if (profile().letter && node.matches(profile().letter)) label = 'Cover Letter';
       var added = kind === 'checkbox' ? addedToTick(node, label) : '';
@@ -1317,9 +1382,10 @@
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
         links: addressesAt(node, kind),
         anchors: kind === 'checkbox' ? anchorsOf(node) : [],
-        unread: isApart,
+        unread: isApart || Boolean(borrowed && borrowed.isBorrowed),
         question: questionNumber(form, node, asked),
       });
+      if (!label && profile().deep) fields[fields.length - 1].around = around(node);
     });
     var lost = droppedKeys(form, all, offered, seen);
     found = null;

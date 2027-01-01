@@ -79,6 +79,8 @@ function isAsked(field: AtsField): boolean {
   const category = categoryOf(field);
   if (field.kind === 'file' || field.kind === 'password' || category === 'marketing') return false;
   if (isCoverLetter(field) || field.signs || mandatedValue(field)) return false;
+  // Без подписи спросить нечего: необязательное поле остаётся пустым.
+  if (!field.required && !tidy(field.label)) return false;
   if (field.kind === 'checkbox') {
     if (category === 'processing') return field.required && !isOwnProcessing(field);
     return category === 'fact' || category === 'composite' || field.required;
