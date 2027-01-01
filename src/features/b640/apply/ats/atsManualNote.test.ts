@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { logConnectorDiagnostic } from '../../../connections/connectorSession';
-import { formOf } from './atsRun';
+import { formOf, type AtsForm } from './atsRun';
 import type { AtsField, AtsFormReport } from './atsFormTypes';
 
 vi.mock('../../../connections/connectorSession', () => ({ logConnectorDiagnostic: vi.fn() }));
@@ -53,5 +53,23 @@ describe('B1012: большие списки и причина ручного р
   it('непрочитанная страница называется своим состоянием', () => {
     open([], 'unreadable');
     expect(noted()).toEqual([['manual_read_unreadable', undefined]]);
+  });
+
+  it('остановка после первого шага пишет устройство страницы без подписей и значений', () => {
+    const before = { passed: [field('id:name', 'Full name')] } as unknown as AtsForm;
+    const fields = [field('id:Sms Consent', 'Имя Фамилия', { kind: 'checkbox', required: false })];
+    const report = {
+      state: 'unreadable',
+      adapter: 'dayforce',
+      host: 'h',
+      form: { fields, step: 'next', state: 'loading', loaded: true, offer: true },
+    } as unknown as AtsFormReport;
+    formOf(report, 'h', 'Acme', before);
+    expect(noted()).toEqual([
+      ['page_state', 'loading_fields1_loaded1_offer1'],
+      ['page_field', 'o_checkbox_sms-consent'],
+      ['manual_read_unreadable', undefined],
+    ]);
+    expect(JSON.stringify(noted())).not.toContain('Имя');
   });
 });
