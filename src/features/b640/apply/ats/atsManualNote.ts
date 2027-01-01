@@ -35,3 +35,17 @@ export function notePage(fields: readonly AtsField[], seen: AtsFormReport['form'
       `${required ? 'r' : 'o'}_${kind}_${keyCode(key)}`.slice(0, 60),
     );
 }
+
+/** Что стоит вокруг поля без подписи: по этому видно, где площадка держит вопрос. */
+export function noteBeyond(fields: readonly AtsField[], code: string, key?: string): void {
+  for (const part of fields.find((field) => field.key === key)?.around ?? [])
+    logConnectorDiagnostic(
+      'ats-form',
+      'page_around',
+      part
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '-')
+        .slice(0, 60),
+    );
+  noteManual(code, key);
+}

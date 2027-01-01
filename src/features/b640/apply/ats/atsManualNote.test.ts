@@ -72,4 +72,29 @@ describe('B1012: большие списки и причина ручного р
     ]);
     expect(JSON.stringify(noted())).not.toContain('Имя');
   });
+
+  it('поле без подписи: необязательное не останавливает анкету, обязательное пишет устройство', () => {
+    const report = (required: boolean) =>
+      ({
+        state: 'ready',
+        adapter: 'smartrecruiters',
+        host: 'h',
+        form: {
+          fields: [
+            field('id:why', 'Why us?'),
+            field('id:q', '', { required, around: ['spl-autocomplete.id.required', 'div.class'] }),
+          ],
+          step: 'next',
+        },
+      }) as unknown as AtsFormReport;
+    const kept = formOf(report(false), 'h', 'Acme') as AtsForm;
+    expect(kept.page).toHaveLength(2);
+    expect(noted()).toEqual([]);
+    formOf(report(true), 'h', 'Acme');
+    expect(noted()).toEqual([
+      ['page_around', 'spl-autocomplete-id-required'],
+      ['page_around', 'div-class'],
+      ['manual_no_label', 'q'],
+    ]);
+  });
 });

@@ -43,7 +43,7 @@ import {
 import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
-import { noteManual, notePage } from './atsManualNote';
+import { noteBeyond, noteManual, notePage } from './atsManualNote';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -231,7 +231,7 @@ export function formOf(
   const beyond = beyondForm(allFields(fitted));
   if (!beyond) return fitted;
   if (isLater) notePage(page, report.form);
-  noteManual(beyond.code, beyond.key);
+  noteBeyond(page, beyond.code, beyond.key);
   const asksConsent = page.some(isMarketing);
   return { ...manual('other', host), ...(asksConsent ? { consent: true as const } : {}) };
 }
