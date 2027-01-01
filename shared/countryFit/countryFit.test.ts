@@ -46,7 +46,8 @@ describe('Country Fit mobility scenarios', () => {
     const result = evaluateCountryFit('DE', {
       citizenshipCountryCodes: ['RU'],
       hasJobOffer: true,
-      annualOfferSalary: { amount: 50_700, currency: 'EUR' },
+      annualOfferSalary: { amount: 53_100, currency: 'EUR' },
+      asOf: '2027-01-01',
       recognizedDegreeCountryCodes: ['DE'],
       blueCardExceptionEligible: false,
       isItProfessional: false,
@@ -59,7 +60,8 @@ describe('Country Fit mobility scenarios', () => {
     const eligible = evaluateCountryFit('DE', {
       citizenshipCountryCodes: ['RU'],
       hasJobOffer: true,
-      annualOfferSalary: { amount: 45_934.2, currency: 'EUR' },
+      annualOfferSalary: { amount: 48_108.6, currency: 'EUR' },
+      asOf: '2027-01-01',
       recognizedDegreeCountryCodes: [],
       isItProfessional: true,
       relevantExperienceYearsByWindow: { '7': 3 },
@@ -68,7 +70,8 @@ describe('Country Fit mobility scenarios', () => {
     const insufficientExperience = evaluateCountryFit('DE', {
       citizenshipCountryCodes: ['RU'],
       hasJobOffer: true,
-      annualOfferSalary: { amount: 45_934.2, currency: 'EUR' },
+      annualOfferSalary: { amount: 48_108.6, currency: 'EUR' },
+      asOf: '2027-01-01',
       recognizedDegreeCountryCodes: [],
       isItProfessional: true,
       relevantExperienceYearsByWindow: { '7': 2 },
@@ -92,15 +95,20 @@ describe('Country Fit mobility scenarios', () => {
       partnerQualifiedAndApplying: false,
     } as const;
     const score = calculateGermanOpportunityCardPoints(profile);
-    const candidate = evaluateCountryFit('DE', {
+    const fitOn = (asOf: string) => evaluateCountryFit('DE', {
       citizenshipCountryCodes: ['RU'],
+      asOf,
       completedFormalQualification: true,
       minimumMonthlyFunds: { amount: 1_091, currency: 'EUR' },
       germanyOpportunityCard: profile,
     });
 
     expect(score).toEqual({ points: 11, complete: true, missingCriteria: [] });
-    expect(candidate.scenarios.find(({ id }) => id === 'job_seeker_visa')?.status).toBe('available');
+    const jobSeeker = (asOf: string) => fitOn(asOf).scenarios.find(({ id }) => id === 'job_seeker_visa');
+    expect(jobSeeker('2026-12-31')?.status).toBe('available');
+    // The amount for 2027 is not published: last year's one does not confirm the route.
+    expect(jobSeeker('2027-01-01')?.status).toBe('unknown');
+    expect(jobSeeker('2027-01-01')?.reasons.join(' ')).toContain('Уточните сумму на 2027 год');
 
     const incomplete = calculateGermanOpportunityCardPoints({ ...profile, age: null, partnerQualifiedAndApplying: null });
     expect(incomplete.complete).toBe(false);
@@ -187,7 +195,7 @@ describe('Country Fit mobility scenarios', () => {
       if (!('amount' in threshold)) continue;
       expect(threshold.source.url).toMatch(/^https:\/\//);
       expect(Number.isInteger(threshold.source.dataYear)).toBe(true);
-      expect(threshold.source.retrievedAt).toBe('2026-10-10');
+      expect(threshold.source.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
 

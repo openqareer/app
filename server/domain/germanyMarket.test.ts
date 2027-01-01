@@ -23,7 +23,7 @@ describe('Germany market route pack', () => {
   it('shows a Blue Card signal with the exact dated threshold and evidence', () => {
     const result = evaluateGermanyMarket(
       germanyMarketSubmissionSchema.parse(base),
-      new Date('2026-08-01T00:00:00Z'),
+      new Date('2027-01-01T00:00:00Z'),
     );
 
     expect(result.packStatus).toBe('current');
@@ -31,13 +31,24 @@ describe('Germany market route pack', () => {
     expect(result.routes[0]).toMatchObject({
       id: 'eu-blue-card',
       status: 'strong-signal',
-      threshold: { amountEur: 50_700, validForYear: 2026 },
+      threshold: { amountEur: 53_100, validForYear: 2027 },
       missingEvidence: [],
     });
     expect(result.routes[0].evidence[0]).toMatch(
       /^Предложение: €55.000 брутто в год$/,
     );
     expect(result.caveat).toMatch(/не юридическое решение/i);
+  });
+
+  it('uses the reduced threshold of the year', () => {
+    const at = (grossAnnualSalaryEur: number) =>
+      evaluateGermanyMarket(
+        { ...base, blueCardBand: 'reduced', grossAnnualSalaryEur },
+        new Date('2027-01-01T00:00:00Z'),
+      ).recommendedRouteId;
+
+    expect(at(48_108)).toBeNull();
+    expect(at(48_109)).toBe('eu-blue-card');
   });
 
   it('never assumes eligibility when offer, recognition or funds are unknown', () => {
@@ -53,7 +64,7 @@ describe('Germany market route pack', () => {
         fundsMonthlyEur: null,
         languageEvidence: 'unknown',
       },
-      new Date('2026-08-01T00:00:00Z'),
+      new Date('2027-01-01T00:00:00Z'),
     );
 
     expect(result.recommendedRouteId).toBeNull();
@@ -77,18 +88,20 @@ describe('Germany market route pack', () => {
         blueCardBand: 'unknown',
         fundsMonthlyEur: 1_200,
       },
-      new Date('2026-08-01T00:00:00Z'),
+      new Date('2027-01-01T00:00:00Z'),
     );
 
-    expect(result.recommendedRouteId).toBe('opportunity-card');
+    // The funds amount is known only for 2026, so the route is not recommended as confirmed.
+    expect(result.recommendedRouteId).toBeNull();
     expect(result.routes.find((route) => route.id === 'opportunity-card')).toMatchObject({
       status: 'possible-needs-check',
       threshold: { amountEur: 1_091, cadence: 'monthly', validForYear: 2026 },
+      missingEvidence: [expect.stringContaining('на 2027 год')],
     });
   });
 
   it('fails closed when the annual official rule pack is stale', () => {
-    const result = evaluateGermanyMarket(base, new Date('2027-01-02T00:00:00Z'));
+    const result = evaluateGermanyMarket(base, new Date('2028-01-02T00:00:00Z'));
 
     expect(result.packStatus).toBe('stale');
     expect(result.recommendedRouteId).toBeNull();

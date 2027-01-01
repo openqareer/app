@@ -434,8 +434,8 @@ describe('OpenQareer API boundary', () => {
   });
 
   it('evaluates and returns a dated Germany route without eligibility claims', async () => {
-    // Правила Германии внесены на 2026 год; отказ после него проверяет germanyMarket.test.ts.
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T09:00:00Z') });
+    // Пороги Германии внесены на 2027 год; отказ после него проверяет germanyMarket.test.ts.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-06-15T09:00:00Z') });
     onTestFinished(() => void vi.useRealTimers());
     const app = await createApp();
     const authorization = candidateAuthorization(app);
@@ -462,7 +462,7 @@ describe('OpenQareer API boundary', () => {
     expect(response.json().data).toMatchObject({
       country: 'DE',
       result: {
-        packVersion: 'DE-2026.1',
+        packVersion: 'DE-2027.1',
         recommendedRouteId: 'eu-blue-card',
       },
     });
@@ -471,6 +471,7 @@ describe('OpenQareer API boundary', () => {
       url: '/api/v1/candidate/me',
       headers: { authorization },
     });
+    expect(snapshot.json().data.germanyMarket.result).toEqual(response.json().data.result);
     expect(snapshot.json().data.germanyMarket.result.caveat).toMatch(/не юридическое решение/i);
   });
 });

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
+  evaluateGermanyMarket,
   germanyMarketSubmissionSchema,
   type GermanyMarketResult,
   type GermanyMarketSubmission,
@@ -9,7 +10,6 @@ import type { SealedText } from './sealedText';
 
 interface MarketRow {
   submission_cipher: string;
-  result_cipher: string;
   created_at: string;
   updated_at: string;
 }
@@ -50,25 +50,18 @@ export class SqliteMarketRepository {
 
   get(candidateId: string): StoredGermanyMarket | null {
     const row = this.database.prepare(
-      `SELECT submission_cipher, result_cipher, created_at, updated_at
+      `SELECT submission_cipher, created_at, updated_at
        FROM market_profiles WHERE candidate_id = ? AND country = 'DE'`,
     ).get(candidateId) as MarketRow | undefined;
     if (!row) return null;
     const submission = germanyMarketSubmissionSchema.parse(
       this.open(candidateId, 'submission', row.submission_cipher),
     );
-    const result = this.open(
-      candidateId,
-      'result',
-      row.result_cipher,
-    ) as GermanyMarketResult;
-    if (result.country !== 'DE' || result.packVersion !== 'DE-2026.1') {
-      throw new Error('invalid stored market result');
-    }
     return {
       country: 'DE',
       submission,
-      result,
+      // Сохранённый вывод мог быть сделан по порогам прошлого года, поэтому считаем заново.
+      result: evaluateGermanyMarket(submission),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };

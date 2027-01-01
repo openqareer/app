@@ -6192,8 +6192,8 @@ msgid "Маршрут действует для IT-профессии, треб�
 msgstr "La vía se aplica a profesiones IT que requieren competencias de nivel universitario."
 
 #. js-lingui-explicit-id
-msgid "Минимум средств на проживание за месяц в 2026 году."
-msgstr "Fondos mínimos de manutención por mes en 2026."
+msgid "Минимум средств на проживание за месяц в {year} году."
+msgstr "Fondos mínimos de manutención por mes en {year}."
 
 #. js-lingui-explicit-id
 msgid "Минимум шесть баллов по официальной системе."
@@ -6244,8 +6244,8 @@ msgid "ОАЭ"
 msgstr "EAU"
 
 #. js-lingui-explicit-id
-msgid "Общий порог валовой годовой зарплаты на 2026 год."
-msgstr "Umbral general de salario bruto anual para 2026."
+msgid "Общий порог валовой годовой зарплаты на {year} год."
+msgstr "Umbral general de salario bruto anual para {year}."
 
 #. js-lingui-explicit-id
 msgid "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них."
@@ -6300,8 +6300,8 @@ msgid "Сингапур"
 msgstr "Singapur"
 
 #. js-lingui-explicit-id
-msgid "Сниженный валовой годовой порог Blue Card на 2026 год."
-msgstr "Umbral reducido de salario bruto anual de la Blue Card para 2026."
+msgid "Сниженный валовой годовой порог Blue Card на {year} год."
+msgstr "Umbral reducido de salario bruto anual de la Blue Card para {year}."
 
 #. js-lingui-explicit-id
 msgid "Сниженный порог применяется только к предусмотренным категориям."
@@ -6824,6 +6824,10 @@ msgid "Изменения Закона Черногории об иностра�
 msgstr "Reformas de la Ley de Extranjería de Montenegro (Sl. list CG 3/2026), arts. 18 y 60a: visado D y residencia para nómadas digitales"
 
 #. js-lingui-explicit-id
+msgid "МВД Германии: пороги зарплаты EU Blue Card на {year} год"
+msgstr "Ministerio del Interior de Alemania: umbrales salariales de la EU Blue Card para {year}"
+
+#. js-lingui-explicit-id
 msgid "МИД Армении: граждане России въезжают без визы по всем видам паспортов"
 msgstr "Ministerio de Asuntos Exteriores de Armenia: los ciudadanos rusos entran sin visado con cualquier tipo de pasaporte"
 
@@ -6856,16 +6860,20 @@ msgid "Официальный портал ОАЭ: работа по госте�
 msgstr "Portal oficial de los EAU: prohibido trabajar con visado de visitante o turista"
 
 #. js-lingui-explicit-id
+msgid "Посольство Германии: средства на проживание для Chancenkarte"
+msgstr "Embajada de Alemania: fondos de manutención para la Chancenkarte"
+
+#. js-lingui-explicit-id
 msgid "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим"
 msgstr "Decreto del Gabinete de Ministros de Uzbekistán n.º 408, anexos 4 y 5: categorías de visados, visado IT y régimen sin visado"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: Chancenkarte, баллы и средства на 2026 год"
-msgstr "Gobierno de Alemania: Chancenkarte, puntos y fondos para 2026"
+msgid "Правительство Германии: Chancenkarte, условия и баллы"
+msgstr "Gobierno de Alemania: Chancenkarte, requisitos y puntos"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год"
-msgstr "Gobierno de Alemania: requisitos de la EU Blue Card y umbrales salariales para 2026"
+msgid "Правительство Германии: требования EU Blue Card"
+msgstr "Gobierno de Alemania: requisitos de la EU Blue Card"
 
 #. js-lingui-explicit-id
 msgid "Правительство Сербии: виза D выдаётся под найденную работу"
@@ -27384,8 +27392,8 @@ msgid "Работодатели смотрят на результаты и на
 msgstr "Las empresas se fijan en los resultados y las habilidades, no en el título: las tareas que ya has resuelto suelen coincidir con los requisitos de puestos cercanos. Empieza por una lista de tus tareas y busca ofertas donde se llamen de otra forma."
 
 #. js-lingui-explicit-id
-msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €."
-msgstr "Permiso de trabajo en la UE para especialistas con título y una oferta de trabajo a partir de un umbral salarial. En Alemania, en 2026, el umbral general es de 50.700 € al año y para profesiones con escasez, de 45.934 €."
+msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}."
+msgstr "Permiso de trabajo en la UE para especialistas con título y una oferta de trabajo a partir de un umbral salarial. En Alemania, en {year}, el umbral general es de {general} al año y para profesiones con escasez, de {reduced}."
 
 #. js-lingui-explicit-id
 msgid "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь."
@@ -27808,8 +27816,8 @@ msgid "{blueCard} в год до налогов по общему правилу
 msgstr "{blueCard} brutos al año según la regla general y {reduced} para especialistas en IT sin título y las categorías específicas que indica la normativa."
 
 #. js-lingui-explicit-id
-msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
-msgstr "La Blue Card en Alemania parte de {blueCard} brutos al año ({reduced} para especialistas en IT sin título y categorías específicas); la Chancenkarte, de {funds} al mes en cuenta; teletrabajo desde los EAU, de {remote} de ingresos al mes. Umbrales de la normativa oficial de 2026, comprobados el {date}."
+msgid "Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}."
+msgstr "La Blue Card en Alemania en {blueCardYear} parte de {blueCard} brutos al año ({reduced} para especialistas en IT sin título y categorías específicas); la Chancenkarte, según las normas de {fundsYear}, de {funds} al mes en cuenta; teletrabajo desde los EAU, de {remote} de ingresos al mes. Umbrales de la normativa oficial, comprobados el {date}."
 
 #. js-lingui-explicit-id
 msgid "Виза для поиска работы"

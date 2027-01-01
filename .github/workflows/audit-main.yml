@@ -42,3 +42,20 @@ jobs:
             gh issue edit "$issue" --body-file body.md
             gh issue comment "$issue" --body "Список уязвимостей в main изменился, см. описание задачи."
           fi
+      # Yearly official amounts (EU Blue Card and others): reminds from December, never fails a PR.
+      - name: Sync the issue about yearly amounts
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/annual-amounts-issue.mjs > amounts.md
+          gh label create annual-amounts --force --color FBCA04 --description "Official amounts of the year need an update" >/dev/null
+          issue="$(gh issue list --label annual-amounts --state open --json number --jq '.[0].number // empty')"
+          if [ ! -s amounts.md ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "Все суммы обновлены."
+          elif [ -z "$issue" ]; then
+            gh issue create --label annual-amounts --title "Обновить официальные суммы на новый год" --body-file amounts.md
+          elif [ "$(gh issue view "$issue" --json body --jq .body | tr -d '\r')" != "$(cat amounts.md)" ]; then
+            gh issue edit "$issue" --body-file amounts.md
+          fi

@@ -1,5 +1,6 @@
 import { t } from '../i18n/t';
 import type { TaxDataSource } from '../taxData/types';
+import { BLUE_CARD_GENERAL, OPPORTUNITY_CARD_FUNDS } from './annualAmounts';
 
 /** Название источника переводится вместе со страницей, поэтому читается при показе. */
 const source = (
@@ -20,6 +21,8 @@ const source = (
 const first = '2026-10-10';
 /** Second pass: every pair checked against its official page for 2026. */
 const second = '2026-10-26';
+/** Yearly amounts checked for 2027. */
+const third = '2027-01-01';
 
 /** The official Russian legal portal serves only plain http; it is still the primary source. */
 const OFFICIAL_HTTP_ONLY_HOSTS: ReadonlySet<string> = new Set(['pravo.gov.ru']);
@@ -58,16 +61,31 @@ export const sources = {
     first,
   ),
   germanBlueCard: source(
-    () => t('Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год'),
+    () => t('Правительство Германии: требования EU Blue Card'),
     'https://www.make-it-in-germany.com/en/visa-residence/types/eu-blue-card',
     2026,
     first,
   ),
+  germanBlueCardSalary: source(
+    () =>
+      t('МВД Германии: пороги зарплаты EU Blue Card на {year} год', {
+        year: String(BLUE_CARD_GENERAL.year),
+      }),
+    BLUE_CARD_GENERAL.source,
+    BLUE_CARD_GENERAL.year,
+    third,
+  ),
   germanOpportunityCard: source(
-    () => t('Правительство Германии: Chancenkarte, баллы и средства на 2026 год'),
+    () => t('Правительство Германии: Chancenkarte, условия и баллы'),
     'https://www.make-it-in-germany.com/en/visa-residence/opportunity-card/job-search',
     2026,
     first,
+  ),
+  germanOpportunityCardFunds: source(
+    () => t('Посольство Германии: средства на проживание для Chancenkarte'),
+    OPPORTUNITY_CARD_FUNDS.source,
+    OPPORTUNITY_CARD_FUNDS.year,
+    third,
   ),
   germanFreelance: source(
     () => t('Закон Германии о пребывании (AufenthG), § 21: разрешение для свободных профессий'),
@@ -160,7 +178,7 @@ export const sources = {
       ),
     'https://www.gdrfad.gov.ae/en/services/64154a31-ec6d-11ec-140b-0050569629e8',
     2026,
-    second,
+    third,
   ),
   serbiaWork: source(
     () => t('Правительство Сербии: единый ВНЖ и разрешение на работу для иностранцев'),

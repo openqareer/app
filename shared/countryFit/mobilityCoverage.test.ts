@@ -68,7 +68,7 @@ describe('Country Fit route coverage', () => {
       ]);
       for (const source of sources) {
         expect(isVerifiableSource(source), source.url).toBe(true);
-        expect(source.retrievedAt).toMatch(/^2026-\d{2}-\d{2}$/);
+        expect(source.retrievedAt).toMatch(/^202[67]-\d{2}-\d{2}$/);
         expect(Number.isInteger(source.dataYear)).toBe(true);
       }
     }

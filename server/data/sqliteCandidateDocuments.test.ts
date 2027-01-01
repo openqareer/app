@@ -208,7 +208,8 @@ describe('SQLite candidate documents, subscriptions, assessments and commands', 
     expect(store.getSnapshot(candidateA.id).germanyMarket).toMatchObject({
       country: 'DE',
       submission: { grossAnnualSalaryEur: 60_000 },
-      result: { recommendedRouteId: 'eu-blue-card' },
+      // Saved under the 2026 rules, read back under the current ones.
+      result: evaluateGermanyMarket({ ...submission, grossAnnualSalaryEur: 60_000 }),
     });
     expect(store.getSnapshot(candidateB.id).germanyMarket).toBeNull();
     store.close();

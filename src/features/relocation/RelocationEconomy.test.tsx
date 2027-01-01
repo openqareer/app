@@ -23,8 +23,8 @@ describe('RelocationEconomy', () => {
 
     const content = host?.textContent?.replace(/\s+/gu, ' ');
     expect(content).toContain('Зарплата ниже порога');
-    expect(content).toContain('50 700 €');
-    expect(host?.textContent).toContain('2026');
+    expect(content).toContain('53 100 €');
+    expect(host?.textContent).toContain('Шкала 2027');
   });
 
   it('does not show a below-threshold warning when income exceeds known routes', () => {

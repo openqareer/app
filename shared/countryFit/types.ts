@@ -54,6 +54,8 @@ export type MobilityRequirement =
       readonly kind: 'minimum_annual_salary';
       readonly amount: number;
       readonly currency: string;
+      /** Set when the amount is announced anew each year. */
+      readonly validForYear?: number;
     } & SourcedRequirement)
   | ({
       readonly kind: 'minimum_offer_salary';
@@ -72,6 +74,7 @@ export type MobilityRequirement =
       readonly kind: 'minimum_monthly_funds';
       readonly amount: number;
       readonly currency: string;
+      readonly validForYear?: number;
     } & SourcedRequirement)
   | ({
       readonly kind: 'minimum_remote_income';
@@ -135,7 +138,7 @@ export interface MobilityCandidateProfile {
   readonly citizenshipCountryCodes?: readonly string[];
   /** Documents from the questionnaire; a valid permit is a residence right in its country. */
   readonly residenceDocuments?: readonly MobilityResidenceDocument[];
-  /** The candidate's local date (YYYY-MM-DD) that document expiry is checked against. */
+  /** The candidate's local date (YYYY-MM-DD) that document expiry and yearly amounts are checked against. */
   readonly asOf?: string;
   readonly currentCountryCode?: string;
   readonly hasJobOffer?: boolean;

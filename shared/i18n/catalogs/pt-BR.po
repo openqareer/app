@@ -6192,8 +6192,8 @@ msgid "Маршрут действует для IT-профессии, треб�
 msgstr "A rota vale para profissões de TI que exigem competências de nível superior."
 
 #. js-lingui-explicit-id
-msgid "Минимум средств на проживание за месяц в 2026 году."
-msgstr "Mínimo mensal para subsistência em 2026."
+msgid "Минимум средств на проживание за месяц в {year} году."
+msgstr "Mínimo mensal para subsistência em {year}."
 
 #. js-lingui-explicit-id
 msgid "Минимум шесть баллов по официальной системе."
@@ -6244,8 +6244,8 @@ msgid "ОАЭ"
 msgstr "EAU"
 
 #. js-lingui-explicit-id
-msgid "Общий порог валовой годовой зарплаты на 2026 год."
-msgstr "Limite geral de salário bruto anual para 2026."
+msgid "Общий порог валовой годовой зарплаты на {year} год."
+msgstr "Limite geral de salário bruto anual para {year}."
 
 #. js-lingui-explicit-id
 msgid "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них."
@@ -6300,8 +6300,8 @@ msgid "Сингапур"
 msgstr "Singapura"
 
 #. js-lingui-explicit-id
-msgid "Сниженный валовой годовой порог Blue Card на 2026 год."
-msgstr "Limite bruto anual reduzido da Blue Card para 2026."
+msgid "Сниженный валовой годовой порог Blue Card на {year} год."
+msgstr "Limite bruto anual reduzido da Blue Card para {year}."
 
 #. js-lingui-explicit-id
 msgid "Сниженный порог применяется только к предусмотренным категориям."
@@ -6824,6 +6824,10 @@ msgid "Изменения Закона Черногории об иностра�
 msgstr "Alterações da Lei de Estrangeiros de Montenegro (Sl. list CG 3/2026), arts. 18 e 60a: visto D e residência de nômade digital"
 
 #. js-lingui-explicit-id
+msgid "МВД Германии: пороги зарплаты EU Blue Card на {year} год"
+msgstr "Ministério do Interior da Alemanha: pisos salariais da EU Blue Card para {year}"
+
+#. js-lingui-explicit-id
 msgid "МИД Армении: граждане России въезжают без визы по всем видам паспортов"
 msgstr "Ministério das Relações Exteriores da Armênia: cidadãos russos entram sem visto com qualquer tipo de passaporte"
 
@@ -6856,16 +6860,20 @@ msgid "Официальный портал ОАЭ: работа по госте�
 msgstr "Portal oficial dos EAU: é proibido trabalhar com visto de visitante ou turista"
 
 #. js-lingui-explicit-id
+msgid "Посольство Германии: средства на проживание для Chancenkarte"
+msgstr "Embaixada da Alemanha: recursos para subsistência com a Chancenkarte"
+
+#. js-lingui-explicit-id
 msgid "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим"
 msgstr "Resolução do Gabinete de Ministros do Uzbequistão nº 408, anexos 4 e 5: categorias de visto, visto de TI e isenção de visto"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: Chancenkarte, баллы и средства на 2026 год"
-msgstr "Governo da Alemanha: Chancenkarte, pontos e recursos para 2026"
+msgid "Правительство Германии: Chancenkarte, условия и баллы"
+msgstr "Governo da Alemanha: Chancenkarte, requisitos e pontos"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год"
-msgstr "Governo da Alemanha: requisitos da EU Blue Card e pisos salariais de 2026"
+msgid "Правительство Германии: требования EU Blue Card"
+msgstr "Governo da Alemanha: requisitos da EU Blue Card"
 
 #. js-lingui-explicit-id
 msgid "Правительство Сербии: виза D выдаётся под найденную работу"
@@ -27384,8 +27392,8 @@ msgid "Работодатели смотрят на результаты и на
 msgstr "Empregadores olham resultados e competências, não o diploma: as tarefas que você já resolveu muitas vezes coincidem com os requisitos de cargos próximos. Comece pela lista das suas tarefas e encontre vagas em que elas aparecem com outro nome."
 
 #. js-lingui-explicit-id
-msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €."
-msgstr "Autorização de trabalho na UE para profissionais com diploma e oferta acima do salário mínimo exigido. Na Alemanha, em 2026, o piso geral é de 50.700 € por ano; para profissões em falta, 45.934 €."
+msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}."
+msgstr "Autorização de trabalho na UE para profissionais com diploma e oferta acima do salário mínimo exigido. Na Alemanha, em {year}, o piso geral é de {general} por ano; para profissões em falta, {reduced}."
 
 #. js-lingui-explicit-id
 msgid "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь."
@@ -27808,8 +27816,8 @@ msgid "{blueCard} в год до налогов по общему правилу
 msgstr "{blueCard} brutos por ano pela regra geral e {reduced} para profissionais de TI sem diploma e categorias específicas previstas nas regras."
 
 #. js-lingui-explicit-id
-msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
-msgstr "Blue Card na Alemanha a partir de {blueCard} brutos por ano ({reduced} para profissionais de TI sem diploma e categorias específicas); Chancenkarte a partir de {funds} por mês em conta; trabalho remoto nos EAU a partir de {remote} de renda mensal. Limites das regras oficiais de 2026, verificados em {date}."
+msgid "Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}."
+msgstr "Blue Card na Alemanha em {blueCardYear}: a partir de {blueCard} brutos por ano ({reduced} para profissionais de TI sem diploma e categorias específicas); Chancenkarte pelas regras de {fundsYear}: a partir de {funds} por mês em conta; trabalho remoto nos EAU a partir de {remote} de renda mensal. Limites das regras oficiais, verificados em {date}."
 
 #. js-lingui-explicit-id
 msgid "Виза для поиска работы"
