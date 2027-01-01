@@ -106,20 +106,29 @@ function MoneyRow({
   );
 }
 
+/** Источники с одной датой проверки стоят вместе: у суммы года своя дата. */
 function Sources({ sources }: { readonly sources: readonly TaxDataSource[] }) {
   if (sources.length === 0) return null;
+  const dates = [...new Set(sources.map(({ retrievedAt }) => retrievedAt))];
   return (
     <p className="rl-src">
       {t('Источник:')}{' '}
-      {sources.map((source, index) => (
-        <React.Fragment key={source.url}>
-          {index > 0 && ', '}
-          <a href={source.url} target="_blank" rel="noopener noreferrer" title={source.title}>
-            {sourceHost(source)}
-          </a>
+      {dates.map((date, group) => (
+        <React.Fragment key={date}>
+          {group > 0 && '; '}
+          {sources
+            .filter(({ retrievedAt }) => retrievedAt === date)
+            .map((source, index) => (
+              <React.Fragment key={source.url}>
+                {index > 0 && ', '}
+                <a href={source.url} target="_blank" rel="noopener noreferrer" title={source.title}>
+                  {sourceHost(source)}
+                </a>
+              </React.Fragment>
+            ))}
+          {t(', проверено {date}', { date: formatDate(date) })}
         </React.Fragment>
       ))}
-      {t(', проверено {date}', { date: formatDate(sources[0]?.retrievedAt ?? '') })}
     </p>
   );
 }

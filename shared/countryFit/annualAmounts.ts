@@ -7,6 +7,8 @@ export interface AnnualAmount {
   readonly amount: number;
   readonly year: number;
   readonly source: string;
+  /** Когда сумму сверили с источником. */
+  readonly checkedAt: string;
 }
 
 const BLUE_CARD_NOTICE_2027 =
@@ -17,6 +19,7 @@ export const BLUE_CARD_GENERAL: AnnualAmount = {
   amount: 53_100,
   year: 2027,
   source: BLUE_CARD_NOTICE_2027,
+  checkedAt: '2027-01-01',
 };
 
 /** AufenthG § 18g (1) 2 and (2): 45.3 % of the ceiling; also IT specialists without a degree. */
@@ -24,6 +27,7 @@ export const BLUE_CARD_REDUCED: AnnualAmount = {
   amount: 48_108.6,
   year: 2027,
   source: BLUE_CARD_NOTICE_2027,
+  checkedAt: '2027-01-01',
 };
 
 /** No official amount for 2027 was found on 2027-01-01; the last published one stays with its year. */
@@ -31,6 +35,7 @@ export const OPPORTUNITY_CARD_FUNDS: AnnualAmount = {
   amount: 1_091,
   year: 2026,
   source: 'https://nairobi.diplo.de/ke-en/service/visa-entry/2660108-2660108',
+  checkedAt: '2027-01-01',
 };
 
 export const ANNUAL_AMOUNTS = {
