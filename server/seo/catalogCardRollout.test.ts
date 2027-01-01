@@ -240,8 +240,12 @@ describe('the rollout keeps the loop free (B761)', () => {
       nowMs: NOW.getTime(),
       quota: 2,
     });
-    expect(inThread).toEqual(chooseCardRolloutCandidates(db, NOW, 2));
-    expect(inThread).toHaveLength(2);
+    expect(inThread.cards).toEqual(chooseCardRolloutCandidates(db, NOW, 2));
+    expect(inThread.cards).toHaveLength(2);
+    expect(inThread.longestRead).toMatchObject({
+      ms: expect.any(Number),
+      sql: expect.stringContaining('SELECT'),
+    });
   });
 
   it('the drop sweep pauses between windows', async () => {

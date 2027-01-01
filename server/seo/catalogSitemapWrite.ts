@@ -12,13 +12,21 @@ import {
   computeSitemapFiles,
   computeSitemapListings,
   readCatalogSitemaps,
-  type ListingRow,
   prepareSitemapTables,
   writeCatalogSitemaps,
 } from './catalogSitemapJob';
 import type { CardSelectionReport } from './catalogSitemapCardSelection';
 import { sitemapCardsEnabled } from './sitemapCardsSwitch';
-import { clearListings, saveListings, savedListings } from './catalogSitemapSteps';
+import {
+  clearListings,
+  saveListings,
+  saveListingTotal,
+  savedListings,
+} from './catalogSitemapSteps';
+import type { LongestRead } from '../data/timedReads';
+import type { WindowTotals } from '../landing/landingWindows';
+import type { ListingRow } from './sitemapListingCounts';
+import { checkListings, expectedListings, type ListingsCheck } from './sitemapListingsCheck';
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
 import { file as sitemapFile, type SitemapFile, type SitemapUrl } from './sitemapXml';
@@ -34,6 +42,16 @@ export interface YandexRejected {
   readonly previous: number;
 }
 
+/** B1000: чем занят первый шаг; нет, если списки взяты из отметки. */
+export interface ListingsReport {
+  readonly check: ListingsCheck;
+  readonly windows: WindowTotals;
+  readonly countMs: number;
+  /** Сколько запись набора держала замок. */
+  readonly lockMs: number;
+  readonly salaryRead?: LongestRead;
+}
+
 export interface SitemapBuildSummary {
   readonly files: ReadonlyArray<{ readonly name: string; readonly urlCount: number }>;
   readonly urlsJson: readonly string[];
@@ -45,6 +63,7 @@ export interface SitemapBuildSummary {
   readonly cardsHeld?: boolean;
   /** B912: the Yandex file came out empty or halved, so the previous one stayed. */
   readonly yandexRejected?: YandexRejected;
+  readonly listingsReport?: ListingsReport;
   /** Прод 10.12: где уходит время и чтение запуска (мс по фазам). */
   readonly phasesMs: {
     readonly listings: number;
@@ -91,21 +110,42 @@ function publishListings(
   reader: DatabaseSync,
   writer: DatabaseSync,
   now: Date,
-): { readonly listings: SitemapUrl[]; readonly yandexRejected?: YandexRejected } {
+): {
+  readonly listings: SitemapUrl[];
+  readonly report?: ListingsReport;
+  readonly yandexRejected?: YandexRejected;
+} {
   const saved = savedListings(writer, now.getTime());
   if (saved) return { listings: saved };
+  const expected = expectedListings(writer, now);
+  const started = Date.now();
+  let counted: Pick<ListingsReport, 'check' | 'windows' | 'countMs'> | undefined;
   let counts: readonly ListingRow[] = [];
-  const listings = computeSitemapListings(reader, now, writer, pauseClusterWrite, (rows) => {
-    counts = rows;
-  });
+  let salaryRead: LongestRead | undefined;
+  const listings = computeSitemapListings(
+    reader,
+    now,
+    writer,
+    pauseClusterWrite,
+    (rows, windows) => {
+      const countMs = Date.now() - started;
+      counts = rows;
+      counted = { check: checkListings(expected, rows), windows, countMs };
+    },
+    (longest) => (salaryRead = longest),
+  );
   const pages = computeListingPages(reader, listings);
   // В /sitemap.xml уходит только приоритетный набор.
   const published = priorityPublishedFiles(pages);
   const yandex = yandexListsFile(writer, counts, published);
-  const files = [...published, yandex.file];
-  writeCatalogSitemaps(writer, files, now, pauseClusterWrite);
+  const lockMs = writeCatalogSitemaps(writer, [...published, yandex.file], now);
+  if (counted) saveListingTotal(writer, counted.check.built, now.getTime());
   saveListings(writer, listings, now.getTime());
-  return { listings, ...(yandex.rejected ? { yandexRejected: yandex.rejected } : {}) };
+  return {
+    listings,
+    ...(counted ? { report: { ...counted, lockMs, ...(salaryRead ? { salaryRead } : {}) } } : {}),
+    ...(yandex.rejected ? { yandexRejected: yandex.rejected } : {}),
+  };
 }
 
 export async function computeAndWriteSitemaps(
@@ -116,7 +156,7 @@ export async function computeAndWriteSitemaps(
 ): Promise<SitemapBuildSummary> {
   const t0 = Date.now();
   prepareSitemapTables(writer);
-  const { listings, yandexRejected } = publishListings(reader, writer, now);
+  const { listings, report, yandexRejected } = publishListings(reader, writer, now);
   const t1 = Date.now();
   // Полный набор нужен Indexing API, архиву и IndexNow.
   let cardSelection: CardSelectionReport | undefined;
@@ -138,6 +178,7 @@ export async function computeAndWriteSitemaps(
     ...(cardSelection ? { cardSelection } : {}),
     ...(cardsHeld ? { cardsHeld } : {}),
     ...(yandexRejected ? { yandexRejected } : {}),
+    ...(report ? { listingsReport: report } : {}),
     phasesMs: { listings: t1 - t0, cards: t2 - t1, archive: Date.now() - t2 },
   };
 }

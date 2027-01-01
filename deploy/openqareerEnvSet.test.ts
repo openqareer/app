@@ -461,6 +461,7 @@ describe('openqareer-env-set: долгие чтения главной (B1000)',
 
   it.each([
     ['OPENQAREER_LANDING_WINDOWS', ['on', 'off'], ['ON', '0', 'count', '']],
+    ['OPENQAREER_SITEMAP_WINDOWS', ['on', 'off'], ['ON', '0', 'count', '']],
     ['OPENQAREER_POOL_COUNTS_READ', ['0', '1'], ['on', '2', '01', '']],
   ])('%s принимает только свои значения', (key, accepted, refused) => {
     const file = emptyFile();

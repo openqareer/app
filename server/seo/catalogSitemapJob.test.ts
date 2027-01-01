@@ -14,8 +14,8 @@ import {
   readCatalogSitemaps,
   sitemapCardPortion,
   writeCatalogSitemaps,
-  type ListingRow,
 } from './catalogSitemapJob';
+import type { ListingRow } from './sitemapListingCounts';
 import {
   SITEMAP_FILE_URL_LIMIT,
   buildSitemapFiles,

@@ -36,3 +36,26 @@ export function saveListings(
 export function clearListings(database: DatabaseSync): void {
   database.prepare("DELETE FROM catalog_sitemap_steps WHERE step = 'listings'").run();
 }
+
+/** Четыре пропущенные сборки: старше с этим числом не сверяют, иначе отказ повторялся бы вечно. */
+const TOTAL_MAX_AGE_MS = 24 * 60 * 60_000;
+
+/** B1000: сколько списков было в прошлой записанной карте; `clearListings` эту отметку не трогает. */
+export function savedListingTotal(database: DatabaseSync, nowMs: number): number | null {
+  database.exec(TABLE_SQL);
+  const row = database
+    .prepare(
+      "SELECT finished_ms, urls_json FROM catalog_sitemap_steps WHERE step = 'listing-total'",
+    )
+    .get() as { finished_ms: number; urls_json: string } | undefined;
+  if (!row || nowMs - row.finished_ms > TOTAL_MAX_AGE_MS) return null;
+  const total: unknown = JSON.parse(row.urls_json);
+  return typeof total === 'number' ? total : null;
+}
+
+export function saveListingTotal(database: DatabaseSync, total: number, nowMs: number): void {
+  database.exec(TABLE_SQL);
+  database
+    .prepare("INSERT OR REPLACE INTO catalog_sitemap_steps VALUES ('listing-total', ?, ?)")
+    .run(nowMs, JSON.stringify(total));
+}

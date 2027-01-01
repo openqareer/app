@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   nextWindowRows,
   readInWindows,
+  streamInWindows,
   walLimitGuard,
   type WindowRead,
   WalLimitError,
@@ -48,6 +49,29 @@ describe('readInWindows', () => {
     expect(windows).toBeGreaterThan(1);
     expect(guard).toHaveBeenCalledTimes(windows);
     expect(pause).toHaveBeenCalledTimes(windows - 1);
+  });
+
+  it('streams the same rows one by one and leaves no read open between windows', () => {
+    folder = mkdtempSync(join(tmpdir(), 'oq-stream-windows-'));
+    const path = join(folder, 'db.sqlite');
+    const writer = new DatabaseSync(path);
+    writer.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0;');
+    writer.exec('CREATE TABLE items (id TEXT PRIMARY KEY, active INTEGER NOT NULL) STRICT');
+    const insert = writer.prepare('INSERT INTO items (id, active) VALUES (?, ?)');
+    for (let index = 0; index < 10; index += 1) insert.run(`id-${index}`, index % 2);
+    const reader = new DatabaseSync(path, { readOnly: true });
+    const seen: string[] = [];
+    const busy: unknown[] = [];
+    const pause = () => {
+      insert.run(`late-${busy.length}`, 1);
+      busy.push(writer.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get()?.busy);
+    };
+    const options = { firstRows: 3, targetMs: 1e9, maxRows: 3, pause };
+    streamInWindows<{ id: string }>(reader, QUERY, (row) => seen.push(row.id), options);
+    expect(seen).toEqual(['id-1', 'id-3', 'id-5', 'id-7', 'id-9']);
+    expect(busy).toEqual([0, 0, 0]);
+    reader.close();
+    writer.close();
   });
 
   it('keeps every window within maxRows and reports where it was', () => {

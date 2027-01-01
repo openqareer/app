@@ -598,6 +598,7 @@ function listingSummaryOf(row: CatalogListingRow): CatalogListingSummary {
       : {}),
     path,
     count: row.count,
+    ...(row.main_count === undefined ? {} : { mainCount: row.main_count }),
   };
 }
 
@@ -685,7 +686,8 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
   private readonly clock: () => number;
 
   constructor(options: SqliteVacancyPoolStoreOptions) {
-    [this.matchReader, this.backgroundReader] = [options.matchReader, options.backgroundMatchReader];
+    this.matchReader = options.matchReader;
+    this.backgroundReader = options.backgroundMatchReader;
     const { writeChunkSize = DEFAULT_POOL_WRITE_CHUNK, writeBudgetMs } = options;
     this.writeChunkSize = Math.max(1, Math.floor(writeChunkSize));
     this.writeBudgetMs = Math.max(0, writeBudgetMs ?? DEFAULT_POOL_WRITE_BUDGET_MS);
@@ -717,8 +719,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     this.database.exec(VACANCY_CLUSTER_INPUT_TABLE);
     this.database.exec(VACANCY_POOL_GONE_TABLE + CONFIRMED_GONE_TABLES);
     this.database.exec(ABSENT_QUEUE_TABLE + FEED_RELISTED_TABLE);
-    this.database.exec(VACANCY_CLUSTERS_TABLE);
-    this.database.exec(VACANCY_CATALOG_ENTRIES_TABLE);
+    this.database.exec(VACANCY_CLUSTERS_TABLE + VACANCY_CATALOG_ENTRIES_TABLE);
     this.database.exec(CATALOG_TEXT_HIDDEN_TABLE_SQL);
     this.database.exec(CATALOG_TOTALS_TABLE + CATALOG_LISTINGS_TABLE + CATALOG_ENTRIES_TOTAL_TABLE);
     this.database.exec(

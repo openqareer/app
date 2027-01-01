@@ -7,6 +7,8 @@ export interface CatalogListingRow {
   readonly role_label: string | null;
   readonly role_title: string | null;
   readonly count: number;
+  /** B978: число по главному городу; есть, только когда `count` дополнен остальными городами. */
+  readonly main_count?: number;
 }
 
 /** Меньше карточек — страницы места или места с ролью нет. */
