@@ -142,6 +142,8 @@ const button = (root: ParentNode, text: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Экран дописывает год к датам прошлых лет, а примеры здесь за 2026-й.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T09:00:00Z') });
   api.getOverview.mockResolvedValue({ primaryWorkplace: null });
   resume.getResumeStudio.mockResolvedValue({ projection: { master: null } });
   api.listGoalCards.mockResolvedValue({ items: [hiring], archived: [archived] });
@@ -151,6 +153,7 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount();
   view = null;
+  vi.useRealTimers();
   document.body.innerHTML = '';
 });
 

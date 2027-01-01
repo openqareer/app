@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { CoachProviderError, type CoachProvider } from './providers/coachProvider';
 import {
   candidateAuthorization,
@@ -434,6 +434,9 @@ describe('OpenQareer API boundary', () => {
   });
 
   it('evaluates and returns a dated Germany route without eligibility claims', async () => {
+    // Правила Германии внесены на 2026 год; отказ после него проверяет germanyMarket.test.ts.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T09:00:00Z') });
+    onTestFinished(() => void vi.useRealTimers());
     const app = await createApp();
     const authorization = candidateAuthorization(app);
     const response = await app.inject({
