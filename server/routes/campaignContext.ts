@@ -8,6 +8,7 @@ import {
 import { campaignFacts } from '../vacancies/campaignFacts';
 import { regionOfVacancy } from '../vacancies/vacancyGeography';
 import { careerGeographyOf } from '../vacancies/careerGeography';
+import { homePlaceOf } from '../vacancies/homePlaceOrder';
 import { roleTitlesRu } from '../vacancies/roleTitleRu';
 import { careerRoleId } from '../../shared/roleProposals';
 import type { RouteDeps } from './deps';
@@ -67,7 +68,7 @@ export function readCampaign(
   const explicit: StoredCampaignSelection | null =
     parsed?.success && parsed.data.campaign ? parsed.data.campaign : null;
 
-  const resolution = resolveCampaign({
+  const resolved = resolveCampaign({
     memory: campaignFacts(memory, snapshot?.resume?.draft.experience ?? []),
     resumeTargetRole,
     profileRegions,
@@ -82,6 +83,10 @@ export function readCampaign(
     ...(decisionProfile?.salaryCurrency ? { salaryCurrency: decisionProfile.salaryCurrency } : {}),
     ...(vacancyCountsByRole ? { vacancyCountsByRole } : {}),
   });
+  // Рынки, выбранные в фильтре, — тоже явное условие.
+  const homePlace =
+    resolved.regions.value.length === 0 ? homePlaceOf(profileLocation, decisionProfile) : undefined;
+  const resolution: CampaignResolution = homePlace ? { ...resolved, homePlace } : resolved;
   // Понижение тарифа сразу сужает подбор: роли сверх лимита тарифа в подборе не участвуют.
   // Лимит тарифа читается из базы, только когда ролей больше одной: меньше любого лимита среза нет.
   const limit =

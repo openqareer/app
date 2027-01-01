@@ -64,7 +64,7 @@ export async function warmMatchedList(
     titleParseStore,
     filters,
     sourceRegistry: cachedMatchedSourceRegistry(engine).registry,
-    order: withWantedCompanyOrder(deps, candidateId, sort, orderLog, 'background', targetRoles),
+    order: withWantedCompanyOrder(deps, candidateId, sort, orderLog, 'background', targetRoles, campaign.homePlace),
     ...engineListReads(engine),
   };
   const list = await backgroundStep('list:build', () => warmMatchedListCache(input, log));

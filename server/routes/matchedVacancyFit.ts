@@ -19,6 +19,7 @@ import { createVacancyFitContextReader, readVacancyFitTarget } from './vacancyFi
 import { createGeoBlocker } from './vacancyFitGeoBlocks';
 import { vacancyFitProfileStamp } from '../domain/vacancyFitProfileStamp';
 import { createCandidateWindowCache } from './candidateWindowCache';
+import { homeFirst, homeOrderKey, type HomePlace } from '../vacancies/homePlaceOrder';
 import { mapYielding } from '../vacancies/mapYielding';
 import { queueRowsYielding } from './queueRowsYielding';
 
@@ -139,15 +140,23 @@ export function matchedOrderChoiceKeys(
   deps: RouteDeps,
   candidateId: string,
   sort: VacancySort,
+  home?: HomePlace,
 ): Pick<MatchedOrder, 'cacheKey' | 'fitStamp'> {
   return {
     fitStamp: deps.vacancyMechanics ? fitProfileStamp(deps, candidateId) : 'none',
-    cacheKey: sort.by === 'fit' ? FIT_ORDER_RULE : '',
+    cacheKey: fitOrderKey(sort, home),
   };
 }
 
 /** A stored list built by an older rule must not be served again: part of the list's `choice`. */
 export const FIT_ORDER_RULE = `percent-date-v2:${VACANCY_FIT_ALGORITHM_VERSION}`;
+
+/** Свои выше — только в порядке по умолчанию; «Деньги» и обратный порядок кандидат выбрал сам. */
+const homeOf = (sort: VacancySort, home: HomePlace | undefined): HomePlace | undefined =>
+  sort.by === 'fit' && sort.dir === 'desc' ? home : undefined;
+
+const fitOrderKey = (sort: VacancySort, home: HomePlace | undefined): string =>
+  sort.by === 'fit' ? `${FIT_ORDER_RULE}${homeOrderKey(homeOf(sort, home))}` : '';
 
 /** B789 (владелец 25.11): процент, затем дата — отметка «Хочу» и роль порядок процентов не меняют. */
 export function withWantedCompanyOrder(
@@ -157,13 +166,18 @@ export function withWantedCompanyOrder(
   log?: FitOrderLog,
   use: FitOrderUse = 'read',
   targetRoles: readonly string[] = [],
+  home?: HomePlace,
 ): MatchedOrder {
   const isExact = targetRoles.length > 0 ? exactRoleTest(targetRoles) : undefined;
   const byFit = withVacancyFitOrder(deps, candidateId, sort, log, use, isExact);
   if (sort.by !== 'fit') return Object.assign(byFit, { cacheKey: '', dataKey: '' });
   // 01.11: a result that landed must reach the ordered list too, not wait out the list window.
   const dataKey = String(deps.vacancyMechanics?.cachedVacancyIds(candidateId).size ?? 0);
-  return Object.assign(byFit, { cacheKey: FIT_ORDER_RULE, dataKey });
+  const keys = { cacheKey: fitOrderKey(sort, home), dataKey };
+  const near = homeOf(sort, home);
+  if (!near) return Object.assign(byFit, keys);
+  const ordered = (items: readonly MatchedVacancyItem[]) => homeFirst(byFit(items), near);
+  return Object.assign(ordered, byFit, keys);
 }
 
 /** Rows read on one list request when their percent landed after the order snapshot. */

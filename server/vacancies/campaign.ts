@@ -16,6 +16,7 @@
  */
 
 import type { CareerGeography } from './careerGeography';
+import type { HomePlace } from './homePlaceOrder';
 import { jobTitleOfRoleFact } from './roleEvidenceTitle';
 
 export interface CampaignMemoryFact {
@@ -117,6 +118,8 @@ export interface CampaignResolution {
   readonly careerGeography?: CareerGeography;
   /** Валюта условий кандидата: фильтр «Зарплата» начинается с неё (CPO 26.10). */
   readonly salaryCurrency?: string;
+  /** Места не названы: страна профиля ставит свои вакансии выше, ничего не отсекая. */
+  readonly homePlace?: HomePlace;
 }
 
 export interface ResolveCampaignInput {

@@ -72,7 +72,7 @@ export function readB640Sealed(
       candidateStore: deps.candidateStore,
       candidateId,
       filters,
-      order: matchedOrderChoiceKeys(deps, candidateId, saved),
+      order: matchedOrderChoiceKeys(deps, candidateId, saved, context.campaign.homePlace),
     });
     slice = sealed ? sealedSlice(sealed, input.offset, input.limit) : undefined;
   } catch (error) {
