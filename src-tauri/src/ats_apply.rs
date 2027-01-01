@@ -519,7 +519,12 @@ pub async fn fill_form(app: &AppHandle, request: FillRequest) -> Result<FillRepo
     }
     note(app, "fill", &format!("fields{}", results.len()));
     for rejected in rejected_fields(&request.entries, &results, &values, &kinds) {
-        note(app, "fill_rejected", &rejected);
+        note(app, "fill_rejected", &rejected.0);
+        note(
+            app,
+            "fill_rejected_key",
+            &crate::ats_steps::key_code(&rejected.1),
+        );
     }
     Ok(FillReport { results, values })
 }

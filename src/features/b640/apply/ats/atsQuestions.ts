@@ -107,7 +107,7 @@ function shapeOf(
   field: AtsField,
 ): Pick<
   QuestionnaireQuestion,
-  'kind' | 'options' | 'multiple' | 'singleLine' | 'numeric' | 'limits'
+  'kind' | 'options' | 'multiple' | 'singleLine' | 'date' | 'numeric' | 'limits'
 > {
   if (field.kind === 'checkbox') {
     return field.required
@@ -116,6 +116,7 @@ function shapeOf(
   }
   const options = optionsOf(field).map((option) => tidy(option.label));
   if (options.length === 0) {
+    if (field.kind === 'date') return { kind: 'text', singleLine: true, date: true };
     if (isNumeric(field)) {
       const limits = field.limits ? { limits: field.limits } : {};
       return { kind: 'text', singleLine: true, numeric: true, ...limits };

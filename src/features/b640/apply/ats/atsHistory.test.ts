@@ -3,6 +3,7 @@ import type { ResumeDocument } from '../../../resume/resumeTypes';
 import { factsOf } from './atsFacts';
 import { identityOf } from './atsIdentity';
 import { planForm } from './atsFieldPlan';
+import { atsFormInput } from './atsQuestions';
 import type { AtsField } from './atsFormTypes';
 
 const said = (value: string) => ({ value }) as never;
@@ -149,5 +150,20 @@ describe('B1012: работа и учёба из профиля', () => {
       'Top University',
       'Master of Science in Economics',
     ]);
+  });
+
+  it('поле даты спрашивается датой, а ответ не в виде ГГГГ-ММ-ДД спрашивается снова', () => {
+    const start = field('education', 'Start Date', { kind: 'date' });
+    const asked = atsFormInput('https://jobs.example.com/1', [start], facts);
+    expect(asked.questions[0]).toMatchObject({ kind: 'text', singleLine: true, date: true });
+    const plan = (answer: string) =>
+      planForm(
+        [start],
+        { ...facts, answers: { [start.key]: answer } },
+        { host: 'h', mandateAccepted: true, now: new Date('2027-01-01') },
+      );
+    expect(plan('2005-09-01').entries.map((entry) => entry.value)).toEqual(['2005-09-01']);
+    expect(plan('09/01/2005').entries).toEqual([]);
+    expect(plan('09/01/2005').questions).toHaveLength(1);
   });
 });

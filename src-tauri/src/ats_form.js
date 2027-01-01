@@ -6,6 +6,40 @@
   var DAYFORCE_PAST =
     'form[id^="workHistory-"], form[id^="educationHistory-"], form[id^="reference-"]';
   var DAYFORCE_AGREE = '[test-id="client-privacy-policy-modal-agree-checkbox"]';
+  // One country under the names boards give it: a list is chosen from by either.
+  var COUNTRY_NAMES = [
+    ['russia', 'russian federation'],
+    ['united states', 'united states of america', 'usa'],
+    ['united kingdom', 'great britain', 'uk'],
+    ['south korea', 'korea, republic of', 'republic of korea'],
+    ['vietnam', 'viet nam'],
+    ['czech republic', 'czechia'],
+    ['turkey', 'türkiye', 'turkiye'],
+    ['iran', 'iran, islamic republic of'],
+    ['moldova', 'moldova, republic of'],
+    ['netherlands', 'the netherlands'],
+    ['united arab emirates', 'uae'],
+    ['tanzania', 'tanzania, united republic of'],
+    ['venezuela', 'venezuela, bolivarian republic of'],
+    ['bolivia', 'bolivia, plurinational state of'],
+    ['north macedonia', 'macedonia'],
+    ["côte d'ivoire", "cote d'ivoire", 'ivory coast'],
+    ['hong kong', 'hong kong sar china', 'hong kong sar'],
+  ];
+  // How long a page has to keep still before it is taken as done rebuilding.
+  var CALM_SAME = 10;
+  var CALM_TURNS = 60;
+  function otherNames(value) {
+    var wanted = value.trim().toLowerCase();
+    var group = COUNTRY_NAMES.filter(function (names) {
+      return names.indexOf(wanted) >= 0;
+    })[0];
+    return group
+      ? group.filter(function (name) {
+          return name !== wanted;
+        })
+      : [];
+  }
   // One board family per entry, known by its own markup. `block` is one question,
   // `title` its label, `mark` a required sign that is not an attribute.
   // «Email* (required)», in any language of the page, is a marked «Email».
@@ -214,6 +248,8 @@
       onlyRequired: DAYFORCE_PAST,
       // The page writes the past jobs itself from the resume it has taken.
       resumeFirst: '[id="jobPostingApplication_files_resume"]',
+      // Its «Import Resume» reads the file and writes the whole form over.
+      importer: '[test-id="import-resume-section"]',
       list: '.ant-select input[role="combobox"]',
       listBox: '.ant-select',
       listValue: '.ant-select-selection-item',
@@ -664,12 +700,20 @@
   // A field the page can do without, or one that depends on an answer not given yet.
   function leftOut(node) {
     var known = profile();
+    if (isImporter(node)) return true;
     if (known.statement && node.matches(known.statement) && tooLong(node)) return true;
     if (known.onlyRequired && node.closest(known.onlyRequired)) {
       return !(blockOf(node) && isMarked(node)) || Boolean(known.resumeFirst && fromResume(node));
     }
     if (!known.waits || !node.closest(known.waits) || node.matches(known.waitsFor)) return false;
     return !(window.__oqAtsChosen || {})[known.waitsFor];
+  }
+  // The file input that hands the file to the page to read, where the form has
+  // another one of the same name that only attaches it.
+  function isImporter(node) {
+    var known = profile().importer;
+    if (!known || !node.id || !node.closest(known)) return false;
+    return document.querySelectorAll('[id="' + node.id + '"]').length > 1;
   }
   // Past jobs wait for the resume, or for a page filled without one; then only
   // what it did not say is asked, and a field once asked stays asked.
@@ -1505,6 +1549,31 @@
     );
   }
 
+  function byName(form, name) {
+    var node = document.getElementById(name);
+    if (node && isImporter(node)) {
+      node = Array.prototype.slice
+        .call(document.querySelectorAll('[id="' + name + '"]'))
+        .filter(function (twin) {
+          return !isImporter(twin);
+        })[0];
+    }
+    return node || renumbered(form, name);
+  }
+  // A page that rebuilt its past jobs may draw the same one under another number.
+  function renumbered(form, name) {
+    var past = /^(.*History_)\d+(_.*)$/.exec(name);
+    if (!past) return null;
+    // Not `controls`: a past job waiting for the resume is left out of those.
+    return (
+      Array.prototype.slice.call(form.querySelectorAll('input, select, textarea')).filter(
+        function (candidate) {
+          var at = /^(.*History_)\d+(_.*)$/.exec(candidate.id);
+          return Boolean(at) && at[1] === past[1] && at[2] === past[2];
+        },
+      )[0] || null
+    );
+  }
   function nodeFor(form, key) {
     var name = key.slice(key.indexOf(':') + 1);
     if (key.indexOf('id:') === 0 && profile().deep) {
@@ -1517,7 +1586,7 @@
     var uploaded = key.indexOf('id:') === 0 && uploadedFor(form, name);
     if (uploaded) return uploaded;
     if (key.indexOf('id:') === 0) {
-      var node = document.getElementById(name);
+      var node = byName(form, name);
       return node && form.contains(node) ? node : null;
     }
     return (
@@ -1578,6 +1647,11 @@
     readFields(form).fields.forEach(function (field) {
       var node = nodeFor(form, field.key);
       if (node) values[field.key] = valueOf(form, node);
+    });
+    // A field the page renumbered is still the one the app asked to fill.
+    (window.__oqAtsKeys || []).forEach(function (key) {
+      var node = values[key] === undefined ? nodeFor(form, key) : null;
+      if (node) values[key] = valueOf(form, node);
     });
     Object.keys(heldFiles()).forEach(function (key) {
       if (!values[key] && isHeld(key)) values[key] = heldFiles()[key].value;
@@ -1646,9 +1720,11 @@
     return node.value !== '' && Number(node.value) === number ? 'set' : 'value_refused';
   }
   function setSelect(node, value) {
-    var option = Array.prototype.slice.call(node.options).filter(function (candidate) {
-      return candidate.value === value || text(candidate) === value;
-    })[0];
+    var options = Array.prototype.slice.call(node.options);
+    var option =
+      options.filter(function (candidate) {
+        return candidate.value === value || text(candidate) === value;
+      })[0] || exactly(options, value);
     if (!option) return 'option_missing';
     node.value = option.value;
     fire(node, 'input');
@@ -1791,17 +1867,22 @@
   }
   // Exactly the named option; a near match is the candidate's choice, not ours.
   function exactly(options, value) {
-    var wanted = value.trim().toLowerCase();
-    return options.filter(function (option) {
-      return text(option).toLowerCase() === wanted;
-    })[0];
+    return [value.trim().toLowerCase()].concat(otherNames(value)).reduce(function (match, name) {
+      return (
+        match ||
+        options.filter(function (option) {
+          return text(option).toLowerCase() === name;
+        })[0]
+      );
+    }, undefined);
   }
   async function setCombobox(node, value) {
     openMenu(node);
     var options = await menuFor(node, '');
     var match = exactly(options, value);
     // A place search may answer to the town alone, not to the whole row.
-    var queries = node.tagName === 'INPUT' ? [value, value.split(',')[0].trim()] : [];
+    var queries =
+      node.tagName === 'INPUT' ? [value, value.split(',')[0].trim()].concat(otherNames(value)) : [];
     for (var i = 0; !match && i < queries.length; i += 1) {
       if (i && queries[i] === queries[0]) break;
       options = await menuFor(node, queries[i]);
@@ -2034,20 +2115,69 @@
     if (slow) await wait(ADDRESS_WAIT_MS);
     return node && kindOf(node) === 'file' ? settledFile(form, entry, places, result) : result;
   }
+  // `written`: what each field held right after it was filled. It lives as long
+  // as the filling does: the page keeps no copy of the candidate's answers.
+  async function fillOne(form, entry, results, written) {
+    try {
+      results[entry.key] = await setEntry(form, entry);
+      var node = nodeFor(form, entry.key);
+      if (node && !entry.file) written[entry.key] = valueOf(form, node);
+    } catch (_) {
+      results[entry.key] = 'fill_failed';
+    }
+  }
+  function picture() {
+    var form = findForm();
+    return (form ? controls(form) : [])
+      .map(function (node) {
+        return node.id + '=' + node.value;
+      })
+      .join('|');
+  }
+  async function calm() {
+    var last = '';
+    for (var turn = 0, same = 0; turn < CALM_TURNS && same < CALM_SAME; turn += 1) {
+      await wait(HELD_WAIT_MS);
+      var now = picture();
+      var busy = profile().busy && document.querySelector(profile().busy);
+      same = now === last && !busy ? same + 1 : 0;
+      last = now;
+    }
+  }
+  // A page that reads the resume writes itself over: the file goes first, the
+  // rest once it keeps still, and what it took away is written once more.
+  async function fillAll(form, results) {
+    var rebuilds = Boolean(profile().resumeFirst);
+    var files = ARG.entries.filter(function (entry) {
+      return rebuilds && entry.file;
+    });
+    var rest = ARG.entries.filter(function (entry) {
+      return files.indexOf(entry) < 0;
+    });
+    var written = {};
+    window.__oqAtsKeys = ARG.entries.map(function (entry) {
+      return entry.key;
+    });
+    for (var i = 0; i < files.length; i += 1) await fillOne(form, files[i], results, written);
+    if (files.length > 0) await calm();
+    for (var j = 0; j < rest.length; j += 1) await fillOne(form, rest[j], results, written);
+    if (!rebuilds || rest.length === 0) return;
+    await calm();
+    for (var k = 0; k < rest.length; k += 1) {
+      var node = nodeFor(form, rest[k].key);
+      var isKept = node && valueOf(form, node) === written[rest[k].key];
+      if (results[rest[k].key] !== 'set' || !isKept) {
+        await fillOne(form, rest[k], results, written);
+      }
+    }
+  }
   function fill() {
     var form = findForm();
     if (!form) return { state: 'form_missing' };
     var job = { done: false, results: {} };
     window.__oqAtsJob = job;
     (async function () {
-      for (var i = 0; i < ARG.entries.length; i += 1) {
-        var entry = ARG.entries[i];
-        try {
-          job.results[entry.key] = await setEntry(form, entry);
-        } catch (_) {
-          job.results[entry.key] = 'fill_failed';
-        }
-      }
+      await fillAll(form, job.results);
       window.__oqAtsFilled = true;
       job.done = true;
     })();

@@ -80,7 +80,7 @@ fn unread_reason(form: &Value, state: &str) -> Option<(String, String)> {
 }
 
 /// A field name as the diagnostics journal takes it; never a value.
-fn key_code(key: &str) -> String {
+pub(crate) fn key_code(key: &str) -> String {
     let name = key.split_once(':').map_or(key, |(_, name)| name);
     name.chars()
         .map(|c| c.to_ascii_lowercase())
