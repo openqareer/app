@@ -11,7 +11,11 @@ import approvedList from './adpListOnce/approved.json';
 import { CARDS_OF_SQL } from './closeEmptiedCards';
 import { readDiskCapacity } from './diskCapacity';
 import { hasHiddenTable } from './expiredPurgeCards';
-import { missingReferenceTables, referencedByPeople } from './expiredPurgeReferences';
+import {
+  memberKeysReady,
+  missingReferenceTables,
+  referencedByPeople,
+} from './expiredPurgeReferences';
 import { createLoopGate } from './loopGate';
 import { createWalGate } from './textFillGuard';
 import type { VacancyLink } from './vacancyPoolStore';
@@ -25,6 +29,8 @@ export const ADP_LIST_ONCE_APPROVED: readonly AdpListItem[] = approvedList;
 export const ADP_LIST_ONCE_CHECKED_MS = Date.parse('2027-01-01T23:02:00+03:00');
 const FRESH_MS = 24 * 60 * 60_000;
 const PORTION = 50;
+/** Записей на один вопрос о людях; между вопросами пауза такта. */
+const PEOPLE_PORTION = 100;
 const PAUSE_MS = 5_000;
 
 export type AdpListOnceMode = 'off' | 'count' | 'on' | 'undo';
@@ -67,8 +73,6 @@ export interface AdpListOnceOptions {
   };
 }
 
-type PeopleNumber = number | 'not_counted';
-
 export interface AdpListOnceReport {
   readonly mode: AdpListOnceMode;
   readonly stopped?: AdpListRefusal | 'stale' | 'emptied_off' | 'not_keyed';
@@ -83,10 +87,9 @@ export interface AdpListOnceReport {
   readonly cardsEmptied?: number;
   /** Останутся открытыми: та же вакансия ADP лежит под другим источником вне списка. */
   readonly cardsKeptByCopy?: number;
-  readonly saved?: PeopleNumber;
-  readonly responded?: PeopleNumber;
-  /** Разных номеров, на которые у людей есть любая ссылка. */
-  readonly referenced?: PeopleNumber;
+  /** Разных номеров, на которые у людей есть ссылка любого вида; `null` — не посчитано. */
+  readonly peopleLinked?: number | null;
+  readonly peopleReason?: 'people_elsewhere' | 'tables_missing' | 'member_keys_not_ready';
   readonly stale?: boolean;
 }
 
@@ -103,7 +106,27 @@ const sourceOf = (id: string): string => id.slice(0, id.indexOf(':'));
 const isAdpCopy = (id: string, number: string): boolean =>
   /^(?:ats|src-fh)-adpmyjobs-/u.test(id) && numberOf(id) === number;
 
+/** Почему про людей спросить нельзя: тогда пишется `null`, а не ноль. */
+function peopleUnknown(
+  database: DatabaseSync,
+  elsewhere: boolean,
+): AdpListOnceReport['peopleReason'] {
+  if (elsewhere) return 'people_elsewhere';
+  if (missingReferenceTables(database).length > 0) return 'tables_missing';
+  return memberKeysReady(database) ? undefined : 'member_keys_not_ready';
+}
+
+/** Счёт до снятия, пока вопрос о людях идёт порциями. */
+interface Counting {
+  readonly ids: readonly string[];
+  readonly report: AdpListOnceReport;
+  readonly linked: ReadonlySet<string>;
+  readonly asked: number;
+}
+
 export class AdpListOnce {
+  private counting: Counting | undefined;
+
   constructor(private readonly options: AdpListOnceOptions) {}
 
   step(): AdpListOnceReport {
@@ -150,16 +173,15 @@ export class AdpListOnce {
     return rows.map((row) => row.id);
   }
 
-  private count(): AdpListOnceReport {
+  /** Всё, кроме людей: считается сразу, до снятия — после него ключи карточек пропадут. */
+  private countCards(): Counting {
     const ids = this.openIds();
     const removing = new Set(ids);
-    const cards = new Map<string, string[]>();
     const emptied = new Set<string>();
     const keptByCopy = new Set<string>();
     let wouldDetach = 0;
     for (const id of ids) {
       const own = this.cardsOf(id);
-      cards.set(id, own);
       let detach = own.length > 0;
       for (const card of own) {
         const staying = this.liveIds(card).filter((other) => !removing.has(other));
@@ -169,53 +191,34 @@ export class AdpListOnce {
       }
       if (detach) wouldDetach += 1;
     }
-    return {
+    const report: AdpListOnceReport = {
       mode: 'count',
       wouldRemove: ids.length,
       numbers: new Set(ids.map(numberOf)).size,
       wouldDetach,
       cardsEmptied: emptied.size,
       cardsKeptByCopy: keptByCopy.size,
-      ...this.people(cards),
       stale: this.stale(),
     };
+    return { ids, report, linked: new Set(), asked: 0 };
   }
 
-  /** Только числа разных вакансий: без людей и без их записей. */
-  private people(
-    cards: ReadonlyMap<string, readonly string[]>,
-  ): Pick<AdpListOnceReport, 'saved' | 'responded' | 'referenced'> {
+  /**
+   * Шаг счёта: очередная порция записей у людей. Вопрос задаёт та же `referencedByPeople`, что у
+   * чистки; наружу идёт только число.
+   */
+  private count(): AdpListOnceReport {
     const { database, peopleElsewhere } = this.options;
-    const missing = missingReferenceTables(database);
-    if (peopleElsewhere || missing.includes('applications')) {
-      return { saved: 'not_counted', responded: 'not_counted', referenced: 'not_counted' };
-    }
-    const saved = database.prepare(
-      `SELECT 1 FROM applications WHERE stage = 'saved'
-         AND cluster_id IN (SELECT value FROM json_each(?)) LIMIT 1`,
-    );
-    const responded = [
-      `SELECT 1 FROM applications WHERE stage <> 'saved'
-         AND cluster_id IN (SELECT value FROM json_each(?)) LIMIT 1`,
-      ...(missing.includes('vacancy_applications')
-        ? []
-        : [
-            `SELECT 1 FROM vacancy_applications
-               WHERE cluster_id IN (SELECT value FROM json_each(?)) LIMIT 1`,
-          ]),
-    ].map((sql) => database.prepare(sql));
-    const numbers = { saved: new Set<string>(), responded: new Set<string>() };
-    for (const [id, own] of cards) {
-      const forms = JSON.stringify([id, `cluster-${id}`, ...own]);
-      if (saved.get(forms)) numbers.saved.add(numberOf(id));
-      if (responded.some((query) => query.get(forms))) numbers.responded.add(numberOf(id));
-    }
-    const referenced = referencedByPeople(database, [...cards.keys()]);
-    return {
-      saved: numbers.saved.size,
-      responded: numbers.responded.size,
-      referenced: new Set([...referenced].map(numberOf)).size,
-    };
+    const state = this.counting ?? this.countCards();
+    const peopleReason = peopleUnknown(database, peopleElsewhere);
+    if (peopleReason) return { ...state.report, peopleLinked: null, peopleReason };
+    const part = state.ids.slice(state.asked, state.asked + PEOPLE_PORTION);
+    const found = [...referencedByPeople(database, part)].map(numberOf);
+    const linked = new Set([...state.linked, ...found]);
+    const asked = state.asked + part.length;
+    const left = state.ids.length - asked;
+    this.counting = left > 0 ? { ...state, linked, asked } : undefined;
+    return left > 0 ? { mode: 'count', left } : { ...state.report, peopleLinked: linked.size };
   }
 
   /** Порция: недоделанные с прошлого раза и новые открытые, которых нет в журнале. */

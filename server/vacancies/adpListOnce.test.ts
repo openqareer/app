@@ -16,6 +16,7 @@ import {
   type AdpListOnceOptions,
 } from './adpListOnce';
 import { createEmptiedCardCloser } from './closeEmptiedCards';
+import { PEOPLE_REFERENCES } from './expiredPurgeReferences';
 import { MultiSourceVacancyEngine } from './multiSourceVacancyEngine';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -90,9 +91,13 @@ async function world(boards: Readonly<Record<string, string[]>>) {
   });
   for (const board of Object.keys(boards)) await engine.syncSource(board);
   const database = pool.transactionDatabase();
+  database.exec('CREATE TABLE IF NOT EXISTS applications (cluster_id TEXT, stage TEXT)');
+  for (const [table, column] of PEOPLE_REFERENCES) {
+    database.exec(`CREATE TABLE IF NOT EXISTS ${table} (${column} TEXT)`);
+  }
   database.exec(
-    `CREATE TABLE applications (cluster_id TEXT, stage TEXT);
-     CREATE TABLE vacancy_applications (cluster_id TEXT)`,
+    `CREATE TABLE IF NOT EXISTS cluster_keys_backfill_state (id INTEGER PRIMARY KEY, completed INTEGER);
+     INSERT OR REPLACE INTO cluster_keys_backfill_state (id, completed) VALUES (1, 1)`,
   );
   const all = <T>(sql: string, ...values: string[]) => database.prepare(sql).all(...values) as T[];
   const closeAll = () => {
@@ -203,19 +208,48 @@ describe('разовое снятие по списку', () => {
       wouldDetach: 2,
       cardsEmptied: 1,
       cardsKeptByCopy: 1,
-      saved: 1,
-      responded: 1,
+      peopleLinked: 2,
     });
     expect(site.expired()).toEqual([]);
     expect(site.all("SELECT name FROM sqlite_master WHERE name = 'adp_once_removed'")).toEqual([]);
   });
 
-  it('count без базы людей так и говорит', async () => {
+  it('count без базы людей пишет null, а не ноль', async () => {
     const site = await prepared();
 
     const report = site.job('count', LIST, { peopleElsewhere: true }).step();
 
-    expect(report).toMatchObject({ saved: 'not_counted', responded: 'not_counted' });
+    expect(report).toMatchObject({ peopleLinked: null, peopleReason: 'people_elsewhere' });
+  });
+
+  it('ссылка прямо на вакансию и через карточку с другим номером', async () => {
+    const site = await world({ [OTHER]: ['1'], [ACME]: ['1', '2'] });
+    const card = site.all<{ id: string }>(
+      "SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?",
+      `${ACME}:1`,
+    )[0]!.id;
+    expect(card).not.toContain(ACME);
+    const list = [item(ACME, '1'), item(ACME, '2')];
+    const linked = () => site.job('count', list).step().peopleLinked;
+    expect(linked()).toBe(0);
+
+    site.database.prepare('INSERT INTO manual_apply_queue VALUES (?)').run(`${ACME}:2`);
+    expect(linked()).toBe(1);
+
+    site.database.prepare('INSERT INTO applications VALUES (?, ?)').run(card, 'saved');
+    expect(linked()).toBe(2);
+  });
+
+  it('вопрос о людях идёт порциями не больше ста записей', async () => {
+    const keys = Array.from({ length: 101 }, (_, index) => String(index));
+    const site = await world({ [ACME]: keys });
+    const job = site.job(
+      'count',
+      keys.map((key) => item(ACME, key)),
+    );
+
+    expect(job.step()).toEqual({ mode: 'count', left: 1 });
+    expect(job.step()).toMatchObject({ wouldRemove: 101, peopleLinked: 0 });
   });
 
   it.each<[string, Partial<AdpListOnceOptions>]>([
