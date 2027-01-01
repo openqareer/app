@@ -46,6 +46,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_ENGLISH_USERNAMES: '*',
   OPENQAREER_EXA_API_KEY: 'exa-abc',
   OPENQAREER_EXPIRED_PURGE: 'dry',
+  OPENQAREER_EXPIRED_PURGE_BEFORE: '2026-12-25',
   OPENQAREER_EXPIRED_PURGE_PER_DAY: '0',
   OPENQAREER_EXPIRED_PURGE_TOTAL: '0',
   OPENQAREER_EXPIRED_PURGE_UNLINKED: '0',
@@ -344,6 +345,21 @@ describe.each([
   it.each(['-1', '1.5', '07', 'all', ''])('не принимает %j', (value) => {
     expect(() => run(`${key}=${value}\n`, envFile())).toThrow(/unexpected shape/u);
   });
+});
+
+describe('openqareer-env-set: граница чистки снятых (B878)', () => {
+  const KEY = 'OPENQAREER_EXPIRED_PURGE_BEFORE';
+
+  it('принимает дату', () => {
+    expect(run(`${KEY}=2026-12-25\n`, envFile())).toContain(`${KEY} set`);
+  });
+
+  it.each(['', '25.12.2026', '2026-13-01', '2026-12-32', '2026-12-25T00:00', '0'])(
+    'не принимает %j',
+    (value) => {
+      expect(() => run(`${KEY}=${value}\n`, envFile())).toThrow(/unexpected shape/u);
+    },
+  );
 });
 
 describe('openqareer-env-set: площадки мимо туннеля форм (B1011)', () => {

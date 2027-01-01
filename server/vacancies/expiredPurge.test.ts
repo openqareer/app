@@ -72,6 +72,7 @@ function setup(count = 3) {
       mode,
       perDay: 100,
       total: 100,
+      before: '2100-01-01',
       budgetMs: Infinity,
       now: () => NOW,
       windowRows,
@@ -138,6 +139,7 @@ describe('B878 purge of long-expired vacancies', () => {
       mode: 'on',
       perDay: 100,
       total: 100,
+      before: '2100-01-01',
       now: () => NOW,
       beforeRemove: () => shownAgain(store, '2026-12-15T00:00:00.000Z'),
     });
@@ -333,6 +335,7 @@ describe('B878 purge of long-expired vacancies', () => {
         mode: 'on',
         perDay: 100,
         total: 100,
+        before: '2100-01-01',
         now: () => NOW + 200 * 86_400_000,
       }),
     );
@@ -353,6 +356,7 @@ describe('B878 purge of long-expired vacancies', () => {
         mode: 'on',
         perDay: 100,
         total: 100,
+        before: '2100-01-01',
         now: () => NOW,
         beforeRemove,
       }),
@@ -367,6 +371,7 @@ describe('B878 purge of long-expired vacancies', () => {
       mode: 'on',
       perDay: 100,
       total: 100,
+      before: '2100-01-01',
       peopleElsewhere: true,
     });
     expect(() => purge.step()).toThrow('not in SQLite');

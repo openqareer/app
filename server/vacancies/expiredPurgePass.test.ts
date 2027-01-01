@@ -80,6 +80,7 @@ function setup(count: number, url?: (n: number) => string) {
       mode: 'on',
       perDay: 1_000,
       total: 1_000,
+      before: '2100-01-01',
       budgetMs: Infinity,
       now: () => NOW,
       ...options,
@@ -158,6 +159,81 @@ describe('проход чистки в базе (B878)', () => {
     });
     expect(finishPass(open())).toMatchObject({ expired: 4, unchecked: 2, removed: 2 });
     expect(left()).toBe(2);
+  });
+
+  const expire = (database: DatabaseSync, n: number, at: string) =>
+    database.prepare('UPDATE vacancy_pool SET expired_at = ? WHERE id = ?').run(at, idOf(n));
+
+  it('постоянная дата держит набор: снятые с неё и позже не удаляются, сколько бы ни прошло', () => {
+    const { database, open, left } = setup(3);
+    expire(database, 2, '2026-12-01T23:59:59.999Z');
+    expire(database, 3, '2026-12-02T00:00:00.000Z');
+    const later = { before: '2026-12-02', now: () => NOW + 30 * DAY };
+    for (const mode of ['dry', 'on'] as const)
+      expect(finishPass(open({ ...later, mode }))).toMatchObject({ expired: 2, removed: 2 });
+    expect(left()).toBe(1);
+  });
+
+  it('дата только сужает: правило 7 дней остаётся', () => {
+    const { database, open, left } = setup(2);
+    expire(database, 2, new Date(NOW - 7 * DAY + 1).toISOString());
+    expect(finishPass(open({ before: '2026-12-16' }))).toMatchObject({ expired: 1, removed: 1 });
+    expect(left()).toBe(1);
+  });
+
+  it.each([undefined, '', ' '])(
+    'без даты (%j) удаление отказывает, пробный проход идёт',
+    (before) => {
+      const { open, left } = setup(2);
+      expect(() => open({ before })).toThrow('cut-off date is not set');
+      expect(finishPass(open({ mode: 'dry', before }))).toMatchObject({ removed: 2 });
+      expect(left()).toBe(2);
+    },
+  );
+
+  it.each(['25.12.2026', '2026-02-30', '2026-13-01', '2026-12-25T00:00', 'вчера', '0'])(
+    'неверная дата %j — отказ и в пробном проходе',
+    (before) => {
+      const { open, left } = setup(1);
+      for (const mode of ['dry', 'on'] as const)
+        expect(() => open({ mode, before })).toThrow('cut-off date is not valid');
+      expect(left()).toBe(1);
+    },
+  );
+
+  it('с другой датой проход и счёт начинаются заново, общий предел помнит удалённое', () => {
+    const { database, open } = setup(4);
+    expire(database, 4, '2026-12-03T00:00:00.000Z');
+    expect(open({ before: '2026-12-02', perDay: 2 }).step()).toMatchObject({ removed: 2 });
+    const step = finishPass(open({ before: '2026-12-04' }));
+    expect(step).toMatchObject({ expired: 2, removed: 2, removedTotal: 4 });
+    expect(step.breakdown?.byDay).toMatchObject({
+      '2026-12-01': { removed: 1 },
+      '2026-12-03': { removed: 1 },
+    });
+  });
+
+  it('счёт по дням снятия и площадкам одинаков в dry и on; hh.ru и оставленные в него не входят', () => {
+    const { database, open } = setup(9, (n) => `https://${n === 9 ? 'hh.ru' : 'example.com'}/${n}`);
+    for (const n of [6, 7, 8, 9]) expire(database, n, '2026-12-03T10:00:00.000Z');
+    database.prepare('INSERT INTO applications (cluster_id) VALUES (?)').run(`cluster-${idOf(8)}`);
+    const dry = finishPass(open({ mode: 'dry', windowRows: 2 }));
+    expect(dry).toMatchObject({ removed: 7, unchecked: 1, referenced: 1 });
+    expect(dry.breakdown).toEqual({
+      byPlatform: { 'ats-test': 7 },
+      byDay: {
+        '2026-12-01': { removed: 5, examples: expect.any(Array) },
+        '2026-12-03': {
+          removed: 2,
+          examples: [
+            `${idOf(6)} снята 2026-12-03T10:00:00.000Z ${SOURCE}`,
+            `${idOf(7)} снята 2026-12-03T10:00:00.000Z ${SOURCE}`,
+          ],
+        },
+      },
+    });
+    expect(dry.breakdown?.byDay['2026-12-01']?.examples).toHaveLength(3);
+    expect(finishPass(open({ windowRows: 2 })).breakdown).toEqual(dry.breakdown);
   });
 
   it('пробный проход считает всё, предел суток его не держит', () => {

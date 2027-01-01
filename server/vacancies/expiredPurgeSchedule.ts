@@ -26,6 +26,8 @@ interface PurgeLog {
 export interface ExpiredPurgeScheduleOptions {
   readonly perDay: number;
   readonly total: number;
+  /** `ГГГГ-ММ-ДД`: удаляются только снятые до неё; без неё `on` отказывает. */
+  readonly before?: string;
   readonly acceptedUnlinked?: number;
   readonly peopleElsewhere?: boolean;
   /** Почему уступить сайту или остальному обслуживанию. */
@@ -37,7 +39,13 @@ function createRun(
   purge: ExpiredPurge,
   waiting: () => string | undefined,
   log: PurgeLog,
-  context: Readonly<{ mode: string; perDay: number; total: number; peopleElsewhere: boolean }>,
+  context: Readonly<{
+    mode: string;
+    perDay: number;
+    total: number;
+    before?: string;
+    peopleElsewhere: boolean;
+  }>,
 ): () => number {
   let waitedFor: string | undefined;
   let steps = 0;
@@ -56,13 +64,16 @@ function createRun(
     waitedFor = reason;
     if (reason) return WAIT_MS;
     const startedAt = performance.now();
-    const { passFinished, examples, missingTables, ...tally } = purge.step();
+    const { passFinished, examples, missingTables, breakdown, ...tally } = purge.step();
     maxStepMs = Math.max(maxStepMs, Math.round(performance.now() - startedAt));
     steps += 1;
     if (passFinished) {
       if (missingTables.length > 0 || context.peopleElsewhere)
         log.error({ ...context, missingTables }, 'expired-purge-references-incomplete');
       log.info({ ...context, ...tally, maxStepMs, examples, missingTables }, 'expired-purge-pass');
+      // Отдельной строкой: вместе с примерами могла бы не поместиться в предел journald.
+      const { mode, before } = context;
+      log.info({ mode, before, removed: tally.removed, ...breakdown }, 'expired-purge-breakdown');
     } else if (steps % REPORT_EVERY_STEPS === 0) {
       log.info({ ...context, ...tally, maxStepMs }, 'expired-purge-progress');
     }
@@ -75,8 +86,9 @@ export function scheduleExpiredPurge(
   database: DatabaseSync,
   mode: ExpiredPurgeMode,
   log: PurgeLog,
-  { perDay, total, acceptedUnlinked, peopleElsewhere = false, load }: ExpiredPurgeScheduleOptions,
+  { load, peopleElsewhere = false, ...limits }: ExpiredPurgeScheduleOptions,
 ): () => void {
+  const { perDay, total, before } = limits;
   if (mode === 'off') return () => undefined;
   if (mode === 'on' && (perDay === 0 || total === 0)) {
     log.info({ mode, perDay, total }, 'expired-purge-stopped');
@@ -90,14 +102,8 @@ export function scheduleExpiredPurge(
   const run = (): void => {
     let delay: number;
     try {
-      purge ??= createExpiredPurge(database, {
-        mode,
-        perDay,
-        total,
-        acceptedUnlinked,
-        peopleElsewhere,
-      });
-      next ??= createRun(purge, waiting, log, { mode, perDay, total, peopleElsewhere });
+      purge ??= createExpiredPurge(database, { ...limits, mode, peopleElsewhere });
+      next ??= createRun(purge, waiting, log, { mode, perDay, total, before, peopleElsewhere });
       delay = next();
     } catch (error: unknown) {
       const { name, message } = error as Error;

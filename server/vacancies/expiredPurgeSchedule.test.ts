@@ -43,13 +43,19 @@ async function prodLikeDatabase(name: string): Promise<string> {
   return databasePath;
 }
 
-function watch(databasePath: string, mode: 'dry' | 'on' = 'dry', perDay = 0, total = 0) {
+function watch(
+  databasePath: string,
+  mode: 'dry' | 'on' = 'dry',
+  perDay = 0,
+  total = 0,
+  before: string | undefined = mode === 'on' ? '2026-12-25' : undefined,
+) {
   const database = new DatabaseSync(databasePath);
   database.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0;');
   const info = vi.fn();
   const error = vi.fn();
   vi.useFakeTimers();
-  const stop = scheduleExpiredPurge(database, mode, { info, error }, { perDay, total });
+  const stop = scheduleExpiredPurge(database, mode, { info, error }, { perDay, total, before });
   return { database, info, error, stop };
 }
 
@@ -174,6 +180,26 @@ describe('расписание чистки (B878)', () => {
     const { info } = watch(await prodLikeDatabase(`zero-${perDay}.sqlite`), 'on', perDay, total);
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(info.mock.calls).toEqual([[{ mode: 'on', perDay, total }, 'expired-purge-stopped']]);
+  });
+
+  it.each([' ', '25.12.2026'])('режим on с датой %j не удаляет и пишет отказ', async (before) => {
+    const name = before.trim() ? 'bad-date' : 'no-date';
+    const { info, error } = watch(await prodLikeDatabase(`${name}.sqlite`), 'on', 5, 5, before);
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(passes(info)).toBe(0);
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: expect.stringContaining('cut-off date') }),
+      'expired-purge-failed',
+    );
+  });
+
+  it('итог прохода называет дату, дни снятия и площадки отдельной строкой', async () => {
+    const { info } = watch(await prodLikeDatabase('days.sqlite'), 'dry', 0, 0, '2026-12-25');
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(info).toHaveBeenCalledWith(
+      { mode: 'dry', before: '2026-12-25', removed: 0, byDay: {}, byPlatform: {} },
+      'expired-purge-breakdown',
+    );
   });
 
   it('исчерпав общий предел, останавливается и пишет об этом один раз', async () => {

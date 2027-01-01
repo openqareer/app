@@ -53,6 +53,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_ENGLISH_USERNAMES
   OPENQAREER_EXA_API_KEY
   OPENQAREER_EXPIRED_PURGE
+  OPENQAREER_EXPIRED_PURGE_BEFORE
   OPENQAREER_EXPIRED_PURGE_PER_DAY
   OPENQAREER_EXPIRED_PURGE_TOTAL
   OPENQAREER_EXPIRED_PURGE_UNLINKED
@@ -196,6 +197,9 @@ readonly EXPIRED_PURGE_PATTERN='^(off|dry|on)$'
 # ссылки на вакансию решено удалять, без ключа — ни с одним.
 readonly EXPIRED_PURGE_LIMIT_KEY='^OPENQAREER_EXPIRED_PURGE_(PER_DAY|TOTAL|UNLINKED)$'
 readonly EXPIRED_PURGE_LIMIT_PATTERN='^(0|[1-9][0-9]{0,5})$'
+# Граница той же чистки: дата UTC, удаляются только снятые до неё.
+readonly EXPIRED_PURGE_BEFORE_KEY='^OPENQAREER_EXPIRED_PURGE_BEFORE$'
+readonly EXPIRED_PURGE_BEFORE_PATTERN='^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
 # Закрытие карточек, где не осталось живых вакансий (B891): on/off.
 readonly CLOSE_DEAD_CARDS_KEY='^OPENQAREER_CLOSE_DEAD_CARDS$'
 readonly CLOSE_DEAD_CARDS_PATTERN='^(on|off)$'
@@ -389,6 +393,8 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$value" =~ $EXPIRED_PURGE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $EXPIRED_PURGE_LIMIT_KEY ]]; then
     [[ "$value" =~ $EXPIRED_PURGE_LIMIT_PATTERN ]] || fail "value for $key has an unexpected shape"
+  elif [[ "$key" =~ $EXPIRED_PURGE_BEFORE_KEY ]]; then
+    [[ "$value" =~ $EXPIRED_PURGE_BEFORE_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $CLOSE_DEAD_CARDS_KEY ]]; then
     [[ "$value" =~ $CLOSE_DEAD_CARDS_PATTERN ]] || fail "value for $key has an unexpected shape"
   elif [[ "$key" =~ $MATCH_LEAD_KEY ]]; then
