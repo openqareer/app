@@ -43,7 +43,7 @@ import {
 import { isEmployerTemplate, isOwnPolicyLabel, namesEmployer } from './atsOwnConsent';
 import { contactDraft } from './atsContactDraft';
 import { withKnownOptions } from './atsKnownOptions';
-import { noteManual } from './atsManualNote';
+import { noteManual, notePage } from './atsManualNote';
 import { recordConsents, sendAtsForm, settle, type AtsConsentContext } from './atsSend';
 
 /** B787: форма работодателя целиком — от чтения до одного нажатия. Экрана здесь нет. */
@@ -71,6 +71,8 @@ export interface AtsForm {
   readonly isLetterPlaced?: true;
   /** Номера согласий пройденных страниц: они записаны до «Далее». */
   readonly recorded: readonly string[];
+  /** Согласия, уже лежащие в журнале: поле, оставшееся после «Далее», второй раз не пишется. */
+  readonly consented?: readonly string[];
 }
 
 export const allFields = (form: AtsForm): readonly AtsField[] => [...form.passed, ...form.page];
@@ -191,7 +193,9 @@ export function formOf(
 ): AtsForm | AtsManual {
   const host = report.host || fallbackHost;
   if (report.state === 'vacancy_closed') return { ...manual('other', host), closed: true };
+  const isLater = Boolean(before?.passed.length);
   if (report.state !== 'ready') {
+    if (isLater) notePage(report.form?.fields ?? [], report.form);
     noteManual(`read_${report.state}`);
     return manual(READ_REASONS[report.state], host);
   }
@@ -212,7 +216,8 @@ export function formOf(
     adapter: report.adapter,
     host,
     page,
-    passed: before?.passed ?? [],
+    // Поле, оставшееся на странице после «Далее», — то же поле, а не второе такое.
+    passed: (before?.passed ?? []).filter((old) => !page.some(({ key }) => key === old.key)),
     step: report.form.step ?? 'submit',
     consents: before?.consents ?? [],
     ...(scope.policy ? { scope } : {}),
@@ -220,10 +225,12 @@ export function formOf(
     ...(before?.isLetterless ? { isLetterless: true as const } : {}),
     ...(before?.isLetterPlaced ? { isLetterPlaced: true as const } : {}),
     recorded: before?.recorded ?? [],
+    ...(before?.consented ? { consented: before.consented } : {}),
   };
   const fitted = { ...form, page: fitOptions(page, form.passed) };
   const beyond = beyondForm(allFields(fitted));
   if (!beyond) return fitted;
+  if (isLater) notePage(page, report.form);
   noteManual(beyond.code, beyond.key);
   const asksConsent = page.some(isMarketing);
   return { ...manual('other', host), ...(asksConsent ? { consent: true as const } : {}) };
@@ -475,9 +482,19 @@ function letterFilePlace({ page, passed }: AtsForm): AtsField | undefined {
   return page.find((field) => isCoverLetterFile(field) && (field.required || !isGiven));
 }
 
+const consentMark = ({ key, text, link }: AtsConsentRecord): string =>
+  JSON.stringify([key, text, link]);
+
 const pageFilled = (form: AtsForm, plan: AtsPlan, values: Filled['values']): Page => ({
   kind: 'filled',
-  form: { ...form, ...placed(form, plan), consents: [...form.consents, ...plan.consents] },
+  form: {
+    ...form,
+    ...placed(form, plan),
+    consents: [
+      ...form.consents,
+      ...plan.consents.filter((consent) => !form.consented?.includes(consentMark(consent))),
+    ],
+  },
   values,
 });
 
@@ -642,9 +659,11 @@ const lacksLetter = (input: AtsRunInput, form: AtsForm): boolean =>
 /** До кнопки отправки не дошло: записанные согласия остаются, отклик по ним не ушёл. */
 async function stopped(
   { journal }: AtsRunDeps,
-  { recorded }: AtsForm,
+  { recorded, passed, page, step }: AtsForm,
   result: AtsRunResult,
 ): Promise<AtsRunResult> {
+  const isBroken = ['manual', 'refused', 'failed'].includes(result.kind);
+  if (isBroken && (passed.length > 0 || step === 'next')) notePage(page);
   await settle(journal, recorded, 'failed');
   return result;
 }
@@ -678,7 +697,8 @@ export async function runAtsForm(
       }
       const ids = await recordConsents(consentContext(input), form.consents, deps);
       if (!ids) return stopped(deps, form, { kind: 'failed' });
-      form = { ...form, consents: [], recorded: [...form.recorded, ...ids] };
+      const consented = [...(form.consented ?? []), ...form.consents.map(consentMark)];
+      form = { ...form, consents: [], recorded: [...form.recorded, ...ids], consented };
       const next = await turnPage(input, deps, form, page.values);
       if ('kind' in next) return stopped(deps, form, next);
       const read = (key: string, query: string) =>
