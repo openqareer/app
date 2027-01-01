@@ -35,6 +35,8 @@ export interface AtsField {
   readonly required: boolean;
   /** Подсказка разметки (given-name, email, tel): не зависит от языка подписи. */
   readonly autocomplete?: string | null;
+  /** Подсказка в пустом поле: по ней виден формат даты. */
+  readonly placeholder?: string | null;
   readonly options: readonly AtsOption[];
   readonly accept: string | null;
   /** Границы числа у `number` и `range`. */

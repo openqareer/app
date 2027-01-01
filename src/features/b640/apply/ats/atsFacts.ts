@@ -6,6 +6,7 @@ import { approvedResumeFile, letterFile } from '../model/approvedResumeFileApi';
 import { splitName } from '../../../../../shared/candidateName';
 import { transliterate } from '../../../../../shared/transliterate';
 import type { IdentityFacts } from './atsIdentity';
+import { historyFacts } from './atsHistory';
 import type { AtsFile } from './atsFormTypes';
 
 type ApprovedResume = ApprovedVacancyLetterResult['resume'] | null;
@@ -39,7 +40,11 @@ function place(location: string | undefined): Pick<IdentityFacts, 'city' | 'coun
   return parts.length > 1 ? { city: parts[0], country: parts.at(-1) } : { city: parts[0] };
 }
 
-export function factsOf({ contact }: Pick<ResumeDocument, 'contact'>): IdentityFacts {
+export function factsOf({
+  contact,
+  ...past
+}: Pick<ResumeDocument, 'contact'> &
+  Partial<Pick<ResumeDocument, 'experience' | 'education'>>): IdentityFacts {
   const text = (value: string | null | undefined) => value?.trim() || undefined;
   const fullName = text(contact.fullName);
   const location = text(contact.location);
@@ -56,6 +61,7 @@ export function factsOf({ contact }: Pick<ResumeDocument, 'contact'>): IdentityF
     ),
     location,
     ...place(location),
+    ...historyFacts(past),
   };
 }
 

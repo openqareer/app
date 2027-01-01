@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import type { ResumeDocument } from '../../../resume/resumeTypes';
+import { factsOf } from './atsFacts';
+import { identityOf } from './atsIdentity';
+import { planForm } from './atsFieldPlan';
+import type { AtsField } from './atsFormTypes';
+
+const said = (value: string) => ({ value }) as never;
+const job = (title: string, employer: string, start: string, current = false) =>
+  ({
+    title: said(title),
+    employer: said(employer),
+    startDate: said(start),
+    current: said(current as never),
+  }) as never;
+const school = (institution: string, qualification: string, end: string) =>
+  ({
+    institution: said(institution),
+    qualification: said(qualification),
+    startDate: null,
+    endDate: said(end),
+  }) as never;
+
+const facts = factsOf({
+  contact: { fullName: 'Ann Lee', links: [] },
+  experience: [job('Analyst', 'Old Co', '2015-02'), job('Director', 'New Co', '2021-03', true)],
+  education: [
+    school('First School', 'Bachelor of Science', '2008'),
+    school('Top University', 'Master of Science in Economics', '2012'),
+  ],
+} as unknown as ResumeDocument);
+
+const field = (
+  section: 'work' | 'education',
+  name: string,
+  more: Partial<AtsField> = {},
+): AtsField => ({
+  key: `id:jobPostingApplication_${section}History_0_x`,
+  label: `${section === 'work' ? 'Employment' : 'Education'} History: ${name}`,
+  kind: 'text',
+  role: null,
+  required: true,
+  options: [],
+  accept: null,
+  link: null,
+  ...more,
+});
+const value = (one: AtsField) => identityOf(one, [one], facts);
+
+describe('B1012: работа и учёба из профиля', () => {
+  it('берутся последнее место работы и последняя учёба', () => {
+    expect(value(field('work', 'Position Title'))).toBe('Director');
+    expect(value(field('work', 'Employer Name'))).toBe('New Co');
+    expect(value(field('education', 'School'))).toBe('Top University');
+    expect(value(field('education', 'Degree'))).toBe('Master of Science in Economics');
+  });
+
+  it('степень из списка — по уровню, а без подходящего пункта спрашивается', () => {
+    const degree = (labels: string[]) =>
+      field('education', 'Degree', {
+        kind: 'combobox',
+        options: labels.map((label) => ({ value: label, label })),
+      });
+    expect(value(degree(["Bachelor's Degree", "Master's Degree"]))).toBe("Master's Degree");
+    expect(value(degree(['High School', 'Other']))).toBeUndefined();
+  });
+
+  it.each([
+    ['MM/YYYY', '03/2021'],
+    ['YYYY-MM', '2021-03'],
+    ['MMM YYYY', 'Mar 2021'],
+    ['MM/DD/YYYY', undefined],
+    ['Select date', undefined],
+  ])('дата в формате поля %s, день не придумывается', (placeholder, expected) => {
+    expect(value(field('work', 'Start Date', { placeholder }))).toBe(expected);
+  });
+
+  it('чего в профиле нет — спрашивается: год начала учёбы и второе место', () => {
+    expect(value(field('education', 'Start Date', { placeholder: 'YYYY' }))).toBeUndefined();
+    const second = {
+      ...field('work', 'Employer Name'),
+      key: 'id:jobPostingApplication_workHistory_1_x',
+    };
+    expect(value(second)).toBeUndefined();
+  });
+
+  it('ставится в форму само, а не спрашивается', () => {
+    const fields = [
+      field('work', 'Position Title'),
+      field('work', 'Employer Name'),
+      field('work', 'Start Date', { placeholder: 'MM/YYYY' }),
+      field('education', 'School'),
+      field('education', 'Degree'),
+    ].map((one, at) => ({ ...one, key: one.key.replace('_x', `_${at}`) }));
+    const plan = planForm(
+      fields,
+      { ...facts, answers: {} },
+      { host: 'h', mandateAccepted: true, now: new Date('2027-01-01') },
+    );
+    expect(plan.questions).toEqual([]);
+    expect(plan.entries.map((entry) => entry.value)).toEqual([
+      'Director',
+      'New Co',
+      '03/2021',
+      'Top University',
+      'Master of Science in Economics',
+    ]);
+  });
+});

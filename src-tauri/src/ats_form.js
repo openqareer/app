@@ -1310,6 +1310,7 @@
         role: node.getAttribute('role'),
         required: isRequired(node, label) || sendsDefault(node, kind),
         autocomplete: node.getAttribute('autocomplete'),
+        placeholder: node.getAttribute('placeholder'),
         options: optionsOf(node, kind, form),
         accept: kind === 'file' ? node.getAttribute('accept') : null,
         limits: limitsOf(node, kind),
