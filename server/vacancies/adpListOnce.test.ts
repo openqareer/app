@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacancy';
 import {
   ADP_LIST_ONCE_APPROVED,
@@ -25,7 +25,11 @@ const ACME = 'ats-adpmyjobs-acme';
 const BETA = 'ats-adpmyjobs-beta';
 const FEED = 'src-fh-adpmyjobs-acme';
 const OTHER = 'ats-lever-acme';
+/** Часы теста заданы: доску читают раньше снятия, от времени машины исход не зависит. */
+const SEEN = ADP_LIST_ONCE_CHECKED_MS - 60 * 60_000;
 const NOW = ADP_LIST_ONCE_CHECKED_MS + 60 * 60_000;
+/** Чтение доски уже после снятия. */
+const LATER = NOW + 60 * 60_000;
 
 const closers: Array<() => void> = [];
 afterEach(() => {
@@ -182,10 +186,16 @@ describe('разовое снятие по списку', () => {
   /** `1` — одна на двух досках, `2` — только на acme, `3` — есть копия из ленты вне списка. */
   const BOARDS = { [ACME]: ['1', '2', '3'], [OTHER]: ['1'], [FEED]: ['3'] };
   const LIST = [item(ACME, '1'), item(ACME, '2'), item(ACME, '3')];
-  const empty = [BOARDS] as const;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: SEEN });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   async function prepared() {
-    const site = await world(empty[0]);
+    const site = await world(BOARDS);
     const cardOf = (id: string) =>
       site.all<{ cluster_id: string }>(
         "SELECT cluster_id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?",
@@ -330,6 +340,7 @@ describe('разовое снятие по списку', () => {
     site.closeAll();
     const before = site.cards();
 
+    vi.setSystemTime(LATER);
     site.listed.set(ACME, []);
     await site.engine.syncSource(ACME);
 
@@ -337,11 +348,33 @@ describe('разовое снятие по списку', () => {
     expect(site.cards()).toEqual(before);
   });
 
+  it('чтение без номера после снятия не сдвигает «видели», карточка закрывается', async () => {
+    vi.stubEnv('OPENQAREER_ADP_LIST_REMOVAL', 'off');
+    const site = await prepared();
+    const card = site.cardOf(`${ACME}:2`);
+    const seen = () =>
+      site.all<{ observed_ms: number }>(
+        'SELECT observed_ms FROM vacancy_pool_index WHERE id = ?',
+        `${ACME}:2`,
+      )[0]!.observed_ms;
+    expect(seen()).toBe(SEEN);
+    site.job('on', LIST).step();
+
+    vi.setSystemTime(LATER);
+    site.listed.set(ACME, ['1', '3']);
+    await site.engine.syncSource(ACME);
+
+    expect(seen()).toBe(SEEN);
+    site.closeAll();
+    expect(site.cards().map((one) => one.id)).not.toContain(card);
+  });
+
   it('номер снова в списке — открывается и возвращается в каталог', async () => {
     const site = await prepared();
     site.job('on', LIST).step();
     site.closeAll();
 
+    vi.setSystemTime(LATER);
     await site.engine.syncSource(ACME);
 
     expect(site.expired()).toEqual([]);
