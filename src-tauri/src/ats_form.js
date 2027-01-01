@@ -602,10 +602,14 @@
     }
     return '';
   }
-  function componentLabel(node) {
-    if (!profile().deep) return '';
+  // Words found beside a field may be only a part of what is asked: nothing is
+  // agreed to or signed on them. A tick is never named this way.
+  function componentLabel(node, kind) {
+    if (!profile().deep || kind === 'checkbox') return { label: '', isBorrowed: false };
     var chain = componentOf(node);
-    return namedByComponent(chain) || wordsBefore(chain[chain.length - 1]);
+    var own = namedByComponent(chain);
+    var beside = own ? '' : wordsBefore(chain[chain.length - 1]);
+    return { label: own || beside, isBorrowed: Boolean(beside) };
   }
   // What stands around a field nobody names: element and attribute names only.
   function around(node) {
@@ -1353,8 +1357,9 @@
         (grouped && groupLabel(node)) ||
         (kind !== 'checkbox' && blockTitle(node)) ||
         ownLabel(node) ||
-        groupLabel(node) ||
-        componentLabel(node);
+        groupLabel(node);
+      var borrowed = label ? null : componentLabel(node, kind);
+      if (borrowed) label = borrowed.label;
       if (profile().full) label = profile().full(node, kind, label);
       if (profile().letter && node.matches(profile().letter)) label = 'Cover Letter';
       var added = kind === 'checkbox' ? addedToTick(node, label) : '';
@@ -1377,7 +1382,7 @@
         manyLinks: kind === 'checkbox' && hasManyLinks(node),
         links: addressesAt(node, kind),
         anchors: kind === 'checkbox' ? anchorsOf(node) : [],
-        unread: isApart,
+        unread: isApart || Boolean(borrowed && borrowed.isBorrowed),
         question: questionNumber(form, node, asked),
       });
       if (!label && profile().deep) fields[fields.length - 1].around = around(node);

@@ -12,7 +12,8 @@ const field = (id: string, attributes = '') =>
   `<template data-shadow><input id="${id}" role="combobox" aria-required="true">` +
   `</template></spl-input></template></spl-autocomplete>`;
 
-function read(questions: string): { label: string; around?: string[] }[] {
+type Read = { label: string; unread?: boolean; around?: string[] };
+function read(questions: string): Read[] {
   const dom = new JSDOM(
     `<oc-oneclick-form-root><oc-oneclick-form><div><h3>Screening questions</h3>${questions}</div>` +
       `<button data-test="footer-submit">Send</button></oc-oneclick-form></oc-oneclick-form-root>`,
@@ -59,5 +60,18 @@ describe('B1012: подпись вопроса SmartRecruiters', () => {
     );
     expect(fields.map((one) => one.label)).toEqual(['First', '']);
     expect(fields[1]?.around?.join(' ')).toContain('spl-autocomplete');
+  });
+
+  it('текст рядом помечен: за кандидата по нему не соглашаются и не подписывают', () => {
+    const html = `<div><p>I agree to the processing of my data</p>${field('question_a')}</div>`;
+    expect(read(html)[0]?.unread).toBe(true);
+    expect(read(field('question_a', 'label="Notice period"'))[0]?.unread).toBe(false);
+  });
+
+  it('галочке текст рядом не подпись', () => {
+    const html =
+      `<div><p>I agree to everything</p><spl-checkbox id="c"><template data-shadow>` +
+      `<input id="c" type="checkbox"></template></spl-checkbox></div>`;
+    expect(read(html)[0]?.label).toBe('');
   });
 });

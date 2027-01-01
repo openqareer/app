@@ -146,7 +146,7 @@ function mandateOf(
   employer: string,
 ): Pick<AtsField, 'mandated' | 'isBesideLetter' | 'signs'> {
   if (!field.required) return {};
-  if (field.kind === 'text' && signsTruth(field.label))
+  if (field.kind === 'text' && !field.unread && signsTruth(field.label))
     return { signs: true, ...(hasLetter ? { isBesideLetter: true } : {}) };
   // Вокруг радио, списка и «да/нет» текст страницы не читается: такое согласие остаётся кандидату.
   if (field.kind !== 'checkbox' || field.unread || leadsToOtherDuty(field)) return {};
