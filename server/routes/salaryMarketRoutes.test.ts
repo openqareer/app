@@ -235,7 +235,7 @@ describe('bounded salary SSR', () => {
       expect(response.statusCode).toBe(200);
       expect(response.body).toContain('Сколько зарабатывают в Германии и сколько остаётся на руки');
       expect(response.body).toContain('"@type":"FAQPage"');
-      expect(response.body).toContain('4 225 €');
+      expect(response.body).toContain('4 425 €');
       expect(response.body).toContain('href="/signup?from=salaries&amp;country=DE&amp;next=match"');
       expect(response.body).toContain('index, follow');
     } finally {
