@@ -84,6 +84,30 @@ describe('B1012: работа и учёба из профиля', () => {
     expect(value(second)).toBeUndefined();
   });
 
+  const of = (experience: unknown[], education: unknown[]) =>
+    factsOf({ contact: { links: [] }, experience, education } as unknown as ResumeDocument);
+
+  it('курс позже диплома не заменяет степень; без степени о ней спрашивают', () => {
+    const course = school('GeekBrains', 'Professional Program', '2023');
+    const degree = school('Institute', 'Bachelor of Engineering', '2010');
+    expect(of([], [course, degree])).toMatchObject({
+      school: 'Institute',
+      degree: 'Bachelor of Engineering',
+    });
+    const only = of([], [course]);
+    expect([only.school, only.degree, only.schoolStart]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('из двух текущих мест берётся начатое позже, в любом порядке', () => {
+    const later = job('Founder', 'Later Co', '2026-07', true);
+    const earlier = job('Director', 'Earlier Co', '2025-11', true);
+    for (const list of [
+      [later, earlier],
+      [earlier, later],
+    ])
+      expect(of(list, []).employer).toBe('Later Co');
+  });
+
   it('ставится в форму само, а не спрашивается', () => {
     const fields = [
       field('work', 'Position Title'),

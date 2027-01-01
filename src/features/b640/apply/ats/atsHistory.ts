@@ -11,6 +11,15 @@ export interface HistoryFacts {
   readonly schoolStart?: string;
 }
 
+const LEVELS: readonly RegExp[] = [
+  /\b(ph\.?d|doctor|doctorate)|кандидат наук|доктор наук/iu,
+  /\b(mba|master|m\.?sc)|магистр/iu,
+  /\b(bachelor|b\.?sc)|бакалавр/iu,
+];
+
+const levelOf = (degree: string): RegExp | undefined =>
+  LEVELS.find((pattern) => pattern.test(degree));
+
 type Dated = { readonly startDate: { readonly value: string } | null };
 
 const latest = <T extends Dated>(items: readonly T[], date: (item: T) => string): T | undefined =>
@@ -20,10 +29,13 @@ export function historyFacts({
   experience = [],
   education = [],
 }: Partial<Pick<ResumeDocument, 'experience' | 'education'>>): HistoryFacts {
-  const job =
-    experience.find((one) => one.current?.value) ??
-    latest(experience, (one) => one.startDate?.value ?? '');
-  const study = latest(education, (one) => (one.endDate ?? one.startDate)?.value ?? '');
+  const current = experience.filter((one) => one.current?.value);
+  const job = latest(current.length ? current : experience, (one) => one.startDate?.value ?? '');
+  // Курс — не степень: без записи со степенью об учёбе спрашивается у кандидата.
+  const study = latest(
+    education.filter((one) => levelOf(one.qualification?.value ?? '')),
+    (one) => (one.endDate ?? one.startDate)?.value ?? '',
+  );
   const said = (fact: { readonly value: string } | null | undefined) =>
     fact?.value.trim() || undefined;
   return {
@@ -71,15 +83,9 @@ function dated(value: string, { kind, placeholder }: AtsField): string | undefin
   return (FORMATS[format]!(parts[1]!, parts[2], parts[3]) as string | undefined) || undefined;
 }
 
-const LEVELS: readonly RegExp[] = [
-  /\b(ph\.?d|doctor|doctorate)|кандидат наук|доктор наук/iu,
-  /\b(mba|master|m\.?sc)|магистр/iu,
-  /\b(bachelor|b\.?sc)|бакалавр/iu,
-];
-
 /** Степень из списка — пункт того же уровня, если он один. */
 function degreeOption(degree: string, { options }: AtsField): string | undefined {
-  const level = LEVELS.find((pattern) => pattern.test(degree));
+  const level = levelOf(degree);
   const fitting = level ? options.filter(({ label }) => level.test(label)) : [];
   return fitting.length === 1 ? fitting[0]!.label : undefined;
 }
