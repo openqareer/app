@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ResumeDraft } from './domain/resumeDraft';
-import { seedResume, setup, type Candidates } from './testHelpers/letterApprovalHarness';
+import { removeVacancy, seedResume, setup, type Candidates } from './testHelpers/letterApprovalHarness';
 
 const URL = '/api/v1/candidate/vacancies/cluster-99';
 
@@ -115,4 +115,19 @@ it('B953: прежнее приложение читает резюме по ver
   expect(version.snapshot.document.contact.location).toBeNull();
   candidates.deleteDocument(candidateId, resume.documentId);
   expect((await read()).statusCode).toBe(404);
+});
+
+it('вакансии уже нет в базе: остаётся одобренное резюме, одобрять заново нечего', async () => {
+  const { candidates, candidateId, approval, general, readApproval, engine } = await approvedFree();
+  seedResume(candidates, candidateId, 'Директор по платформе');
+  expect((await readApproval()).json().data.approval.resumeOutdated).toBe(true);
+  removeVacancy(engine);
+
+  const kept = await general('approved');
+  expect(kept.statusCode).toBe(200);
+  expect(titles(kept)).toEqual(['Head of Platform']);
+  expect(kept.json().data.changed).toBe(false);
+  const read = (await readApproval()).json().data.approval;
+  expect(read.resume.documentId).toBe(approval.resume.documentId);
+  expect(read).not.toHaveProperty('resumeOutdated');
 });

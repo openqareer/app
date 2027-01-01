@@ -214,22 +214,32 @@
       font-weight: 600;
       text-decoration: none;
     }
+    /* Не хватает ширины — «Пропустить» уходит под цель, карточка полей страницы не раздвигает. */
     .b640 [data-b640-start] .st-foot {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      flex-wrap: nowrap;
       justify-content: space-between;
-      gap: var(--career-space-1) var(--career-space-2);
+      gap: var(--career-space-1) 0;
       margin-block-start: var(--career-space-4);
     }
     .b640 [data-b640-start] .st-foot > .btn.is-quiet {
       margin-inline-end: calc(-1 * var(--career-space-3));
     }
+    .b640 [data-b640-start] .st-act.st-foot .btn.is-quiet {
+      margin-inline: auto calc(-1 * var(--career-space-2));
+      padding-inline-start: var(--career-space-1);
+    }
+    .b640 [data-b640-start] .st-goal select {
+      min-inline-size: 0;
+      text-overflow: ellipsis;
+    }
     .b640 [data-b640-start] .st-goal {
+      min-inline-size: 0;
+      max-inline-size: 100%;
       display: inline-flex;
       align-items: center;
-      gap: var(--career-space-2);
+      gap: var(--career-space-1);
       font-size: var(--career-text-xs);
       color: var(--career-text-dim);
     }

@@ -1294,6 +1294,7 @@
 "Поле granted должно быть true или false.":["Le champ granted doit valoir true ou false."],\
 "Сохранение согласия временно недоступно. Попробуйте ещё раз позже.":["Le consentement ne peut pas être enregistré pour le moment. Réessayez plus tard."],\
 "Такого раздела нет.":["Cette section n’existe pas."],\
+"Не получилось":["Ça n’a pas marché"],\
 "Навык уже подтверждён, неудачная попытка его не меняет.":["Cette compétence est déjà confirmée, et une tentative échouée n’y change rien."],\
 "не подтверждено":["non confirmé"],\
 "Попытка не найдена.":["Cette tentative est introuvable."],\
@@ -2070,7 +2071,6 @@
 "Вход закрыт. Вернуть: {address}":["La connexion est fermée. Pour restaurer : ",["address"]],\
 "Выйти":["Se déconnecter"],\
 "Данные сотрутся через 30 дней":["Vos données seront effacées dans 30 jours"],\
-"Не получилось":["Ça n’a pas marché"],\
 "Оставить":["Conserver"],\
 "Профиль, отклики и дневник сотрутся через 30 дней.":["Votre profil, vos candidatures et votre journal seront effacés dans 30 jours."],\
 "Удаление аккаунта":["Suppression du compte"],\
@@ -3245,6 +3245,7 @@
 "Подбираем роли":["Recherche de postes"],\
 "Роли поиска":["Postes visés"],\
 "Сравнить роли":["Comparer les postes"],\
+"Заменить роль":["Remplacer le poste"],\
 "Вакансии по роли «{label}»":["Offres pour ",["label"]],\
 "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["La fourchette provient des offres ouvertes avec salaire indiqué. Chaque poste indique combien d’entre elles ont un salaire. Là où il n’y en a aucune, nous n’affichons pas de fourchette."],\
 "Ролей пока нет — добавьте опыт в профиль":["Aucun poste pour l’instant. Ajoutez votre expérience à votre profil"],\

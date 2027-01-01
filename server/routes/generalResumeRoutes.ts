@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { t } from '../../shared/i18n/t';
 import { letterFactSource } from '../domain/letterFreshness';
+import { resolveSendableCluster } from '../vacancies/recordLost';
 import type { RouteDeps } from './deps';
 import { approvedDocument, documentForVacancy, withDigest } from './generalResume';
 import { authenticateCandidate, sendError, withDeps } from './helpers';
@@ -17,7 +18,8 @@ function approvedGeneral(deps: RouteDeps, candidateId: string, vacancyId: string
   const saved = approvedDocument(deps, candidateId, approval.resume.documentId);
   if (!saved) return null;
   const approved = withDigest(saved.document);
-  if (saved.sent) return { ...approved, changed: false };
+  // Вакансии уже нет: новое резюме не собрать, остаётся одобренное.
+  if (saved.sent || !resolveSendableCluster(deps.multiSourceEngine, vacancyId)) return { ...approved, changed: false };
   const current = withDigest(documentForVacancy(currentMaster(deps, candidateId).document));
   return { ...approved, changed: approved.digest !== current.digest };
 }

@@ -192,17 +192,29 @@
       gap: var(--career-space-2);
       background: var(--career-bg);
     }
-    .b640 .cm-dock p {
+    .b640 .cm-dock > p {
       margin: 0;
       text-align: center;
       font-size: var(--career-text-xs);
       color: var(--career-text-soft);
     }
-    .b640 .cm-dock .btn {
+    .b640 .cm-dock > .btn {
       justify-content: center;
       min-block-size: 50px;
       border-radius: 25px;
       font-size: var(--career-text-md);
+    }
+    .b640 .cm-refusal {
+      padding: var(--career-space-3) var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .cm-refusal > p {
+      margin: 0;
+    }
+    .b640 .cm-page:has(.cm-refusal) {
+      padding-block-end: calc(var(--career-space-12) * 3);
     }
     div.b640:has(.cm-dock) #career-main {
       padding-block-end: calc(

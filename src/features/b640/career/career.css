@@ -1159,6 +1159,16 @@
 }
 
 @layer b640.sections {
+  /* Отказ по ролям: действия под текстом, а не столбцами рядом с ним. */
+  .b640 .re-line.cr-refusal {
+    flex-wrap: wrap;
+  }
+  .b640 .re-line.cr-refusal > span {
+    flex: 1 1 calc(100% - var(--career-space-8));
+  }
+}
+
+@layer b640.sections {
   @media (max-width: 767px) {
     .b640 .sk-toast .btn.is-quiet {
       padding-inline: var(--career-space-2);

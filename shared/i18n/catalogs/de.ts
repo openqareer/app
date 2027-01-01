@@ -1294,6 +1294,7 @@
 "Поле granted должно быть true или false.":["Das Feld granted muss true oder false sein."],\
 "Сохранение согласия временно недоступно. Попробуйте ещё раз позже.":["Die Einwilligung lässt sich gerade nicht speichern. Versuchen Sie es später erneut."],\
 "Такого раздела нет.":["Diesen Bereich gibt es nicht."],\
+"Не получилось":["Das hat nicht geklappt"],\
 "Навык уже подтверждён, неудачная попытка его не меняет.":["Diese Fähigkeit ist bereits bestätigt; ein misslungener Versuch ändert daran nichts."],\
 "не подтверждено":["nicht bestätigt"],\
 "Попытка не найдена.":["Dieser Versuch wurde nicht gefunden."],\
@@ -2070,7 +2071,6 @@
 "Вход закрыт. Вернуть: {address}":["Anmeldung gesperrt. Wiederherstellen: ",["address"]],\
 "Выйти":["Abmelden"],\
 "Данные сотрутся через 30 дней":["Ihre Daten werden in 30 Tagen gelöscht"],\
-"Не получилось":["Das hat nicht geklappt"],\
 "Оставить":["Behalten"],\
 "Профиль, отклики и дневник сотрутся через 30 дней.":["Ihr Profil, Ihre Bewerbungen und Ihr Tagebuch werden in 30 Tagen gelöscht."],\
 "Удаление аккаунта":["Konto löschen"],\
@@ -3245,6 +3245,7 @@
 "Подбираем роли":["Rollen werden gesucht"],\
 "Роли поиска":["Zielrollen"],\
 "Сравнить роли":["Rollen vergleichen"],\
+"Заменить роль":["Rolle ersetzen"],\
 "Вакансии по роли «{label}»":["Stellen für ",["label"]],\
 "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["Die Spanne stammt aus offenen Stellen mit angegebenem Gehalt. Bei jeder Rolle sehen Sie, wie viele davon ein Gehalt nennen. Wo es keine gibt, zeigen wir keine Spanne."],\
 "Ролей пока нет — добавьте опыт в профиль":["Noch keine Rollen. Fügen Sie Ihrem Profil Erfahrung hinzu"],\

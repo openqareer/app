@@ -4,7 +4,13 @@ import { ladderRefusalText } from '../../tariffs/ladderRefusals';
 
 /** Причина, по которой роли поиска не сохранились, и выход из неё. */
 export type PickFailure =
-  | { readonly kind: 'tariff'; readonly text: string; readonly exit: string }
+  | {
+      readonly kind: 'tariff';
+      readonly text: string;
+      readonly exit: string;
+      /** Тариф с одной ролью: новую можно поставить вместо прежней. */
+      readonly replaceable: boolean;
+    }
   | { readonly kind: 'retry'; readonly text: string }
   | { readonly kind: 'stop'; readonly text: string };
 
@@ -18,6 +24,9 @@ function exitLabel(error: CoachApiError): string {
     : t('Другие роли на Standard');
 }
 
+const isReplaceable = (error: CoachApiError): boolean =>
+  error.code === 'role_limit' && error.details.max === 1;
+
 /**
  * Отказ тарифа называется своими словами и ведёт к тарифам; «попробуйте ещё раз» —
  * только для сети и сбоев сервера, где повтор может помочь.
@@ -26,7 +35,8 @@ export function pickFailureOf(error: unknown): PickFailure {
   if (error instanceof CoachApiError) {
     const text = ladderRefusalText(error);
     if (text && (error.code === 'role_limit' || error.code === 'role_change_locked')) {
-      return { kind: 'tariff', text, exit: exitLabel(error) };
+      const replaceable = isReplaceable(error);
+      return { kind: 'tariff', text, exit: exitLabel(error), replaceable };
     }
     if (error.code === 'too_many_roles') return { kind: 'stop', text: error.message };
     if (!error.retryable) return { kind: 'stop', text: PICK_STOP };

@@ -1,8 +1,8 @@
 import { t } from '../../../../shared/i18n/t';
-import { Button, Link, StatusLine } from '../kit';
-import { buildNodePath } from '../routes';
+import { Button, StatusLine } from '../kit';
 import { RoleLimitLine, roleChangeText } from '../vacancies/list/RoleLimitLine';
-import type { RolePick } from './useRolePick';
+import { replaceRoleLabel, RoleRefusal } from './RoleRefusal';
+import { searchButtonLabel, type RolePick } from './useRolePick';
 
 export interface RolePickStatusProps {
   readonly pick: RolePick;
@@ -14,15 +14,19 @@ export interface RolePickStatusProps {
 export function RolePickStatus({ pick, retry = false }: RolePickStatusProps) {
   const { failure } = pick;
   if (pick.state !== 'error' || !failure) return <RoleLimitLine textOf={roleChangeText} />;
-  let action = null;
   if (failure.kind === 'tariff') {
-    action = (
-      <Link className="row-act" to={buildNodePath('t01')}>
-        {failure.exit}
-      </Link>
+    const { title, chosen } = pick.single;
+    return (
+      <RoleRefusal
+        failure={failure}
+        label={chosen ? replaceRoleLabel() : searchButtonLabel([title])}
+        onReplace={() => void pick.searchSingle()}
+      />
     );
-  } else if (failure.kind === 'retry' && retry) {
-    action = <Button onClick={() => void pick.search()}>{t('Повторить')}</Button>;
   }
+  const action =
+    failure.kind === 'retry' && retry ? (
+      <Button onClick={() => void pick.search()}>{t('Повторить')}</Button>
+    ) : null;
   return <StatusLine state="err" text={failure.text} action={action} />;
 }

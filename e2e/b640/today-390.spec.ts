@@ -176,5 +176,13 @@ test.describe('B838: «Сегодня» на 390', () => {
     expect(second.dock?.gapToTabs).toBeLessThanOrEqual(12);
     await expectLastActionReachable(page);
     await expectGates(page);
+    // Карточка держит поля страницы и на узких телефонах, «Пропустить» — внутри неё.
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const card = (await page.locator('.st-next').boundingBox())!;
+      const skip = (await page.getByRole('button', { name: 'Пропустить' }).boundingBox())!;
+      expect(Math.round(card.x + card.width)).toBe(width - 16);
+      expect(skip.x + skip.width).toBeLessThanOrEqual(card.x + card.width);
+    }
   });
 });
