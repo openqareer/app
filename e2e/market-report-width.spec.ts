@@ -2,8 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from './fixtures/test';
 
 /** Страницу /reports собирает сервер, а в e2e его нет: готовый HTML печатает отдельный процесс. */
-const html = execFileSync('node', ['--import', 'tsx', 'e2e/helpers/renderMarketReport.ts'], {
-  encoding: 'utf8',
+let html = '';
+test.beforeAll(() => {
+  html = execFileSync('node', ['--import', 'tsx', 'e2e/helpers/renderMarketReport.ts'], {
+    encoding: 'utf8',
+  });
 });
 
 for (const width of [280, 390, 1440]) {
