@@ -3,6 +3,8 @@
 export const MARKET_REPORTS_ROOT = '/reports';
 /** A figure from fewer observations is an anecdote; it is not printed. */
 export const MIN_REPORT_SAMPLE = 5;
+/** Ranges with a stated pay period a new year needs before it replaces the previous one on the page. */
+export const MIN_NEW_YEAR_RANGES = 1_000;
 
 export interface MarketReportSalaryGroup {
   readonly currency: string;

@@ -21,6 +21,7 @@ import { openYearWalk, type Accumulator, type YearWalk } from './marketReportWal
 import type { PublicPage } from '../../shared/publicPages';
 import {
   MARKET_REPORTS_ROOT,
+  MIN_NEW_YEAR_RANGES,
   MIN_REPORT_SAMPLE,
   marketReportTitle,
   type MarketDashboardExtras,
@@ -225,9 +226,16 @@ export function readMarketReports(database: DatabaseSync): MarketReport[] {
   });
 }
 
-/** A year with fewer vacancies than the sample floor is not published. */
+/**
+ * Newest first; the first one is the year every surface shows. A year below the sample floor is
+ * not published, and a year that has just begun waits behind the previous one until it has enough
+ * ranges: on 1 January its medians would describe a single day.
+ */
 export function publishableReports(reports: readonly MarketReport[]): MarketReport[] {
-  return reports.filter((report) => report.vacancies >= MIN_REPORT_SAMPLE);
+  const published = reports.filter((report) => report.vacancies >= MIN_REPORT_SAMPLE);
+  const ready = published.findIndex((report) => report.withPeriodisedRange >= MIN_NEW_YEAR_RANGES);
+  if (ready >= 0) return published.slice(ready);
+  return published.length > 1 ? published.slice(1) : published;
 }
 
 /** The only public page: the report of the newest published year. */
