@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 
 import allowedList from './adpListOnce/allowed.json';
 import approvedList from './adpListOnce/approved.json';
-import { CARDS_OF_SQL } from './closeEmptiedCards';
+import { CARDS_OF_SQL, LIVE_MEMBER_SQL } from './closeEmptiedCards';
 import { readDiskCapacity } from './diskCapacity';
 import { hasHiddenTable } from './expiredPurgeCards';
 import {
@@ -32,6 +32,8 @@ const PORTION = 50;
 /** Записей на один вопрос о людях; между вопросами пауза такта. */
 const PEOPLE_PORTION = 100;
 const PAUSE_MS = 5_000;
+/** Столько неудач подряд, и задание останавливается до перезапуска. */
+const MAX_FAILURES = 5;
 
 export type AdpListOnceMode = 'off' | 'count' | 'on' | 'undo';
 
@@ -261,9 +263,11 @@ export class AdpListOnce {
   private detach(batch: readonly string[]): number {
     const { database, engine } = this.options;
     const url = database.prepare('SELECT url FROM vacancy_pool_index WHERE id = ?');
+    // Нужен только факт: полный список участников большой карточки здесь не читается.
+    const live = database.prepare(LIVE_MEMBER_SQL);
     const links = batch.flatMap((id) => {
       const cards = this.cardsOf(id);
-      const alive = cards.length > 0 && cards.every((card) => this.liveIds(card).length > 0);
+      const alive = cards.length > 0 && cards.every((card) => live.get(card) !== undefined);
       return alive && url.get(id) ? [{ id, url: '' }] : [];
     });
     engine.detachExpired(links);
@@ -299,13 +303,52 @@ export class AdpListOnce {
   }
 }
 
+type AdpListOnceLog = Record<
+  'info' | 'error',
+  (context: Record<string, unknown>, message: string) => void
+>;
+
+/** Такты с паузой, пока есть что делать; подряд неудач не больше `MAX_FAILURES`. */
+function runInSteps(database: DatabaseSync, job: AdpListOnce, log: AdpListOnceLog): () => void {
+  const walOpen = createWalGate();
+  const loopFree = createLoopGate();
+  let timer: NodeJS.Timeout | undefined;
+  let stopped = false;
+  let failures = 0;
+  function run(): void {
+    let again = true;
+    try {
+      const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
+      // Пропуск такта по сторожам — не неудача.
+      if (walOpen(wal) && loopFree()) {
+        const report = job.step();
+        failures = 0;
+        log.info({ ...report }, 'adp-list-once');
+        again = (report.left ?? 0) > 0;
+      }
+    } catch (error: unknown) {
+      log.error({ errorName: (error as Error).name }, 'adp-list-once-failed');
+      // Закрытая при остановке службы база — не неудача задания.
+      if (database.isOpen !== false) failures += 1;
+      if (failures >= MAX_FAILURES) {
+        again = false;
+        // Не окончание: после перезапуска обслуживания работа продолжится по журналу.
+        log.error({ failures, state: 'остановлено' }, 'adp-list-once-stopped');
+      }
+    }
+    if (again && !stopped) timer = setTimeout(run, PAUSE_MS).unref();
+  }
+  timer = setTimeout(run, PAUSE_MS).unref();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
+
 export function scheduleAdpListOnce(
   database: DatabaseSync,
   deps: Pick<AdpListOnceOptions, 'pool' | 'engine'>,
-  log: {
-    info(context: Record<string, unknown>, message: string): void;
-    error(context: Record<string, unknown>, message: string): void;
-  },
+  log: AdpListOnceLog,
   options: { readonly peopleElsewhere: boolean; readonly env?: NodeJS.ProcessEnv },
 ): () => void {
   const env = options.env ?? process.env;
@@ -322,27 +365,5 @@ export function scheduleAdpListOnce(
     emptiedCardsOff: env.OPENQAREER_EMPTIED_CARDS === 'off',
     peopleElsewhere: options.peopleElsewhere,
   });
-  const walOpen = createWalGate();
-  const loopFree = createLoopGate();
-  let timer: NodeJS.Timeout | undefined;
-  let stopped = false;
-  function run(): void {
-    let again = true;
-    try {
-      const wal = readDiskCapacity(database.location() ?? undefined)?.walSizeMb ?? 0;
-      if (walOpen(wal) && loopFree()) {
-        const report = job.step();
-        log.info({ ...report }, 'adp-list-once');
-        again = (report.left ?? 0) > 0;
-      }
-    } catch (error: unknown) {
-      log.error({ errorName: (error as Error).name }, 'adp-list-once-failed');
-    }
-    if (again && !stopped) timer = setTimeout(run, PAUSE_MS).unref();
-  }
-  timer = setTimeout(run, PAUSE_MS).unref();
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
-  };
+  return runInSteps(database, job, log);
 }

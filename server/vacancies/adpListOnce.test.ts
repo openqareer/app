@@ -11,6 +11,7 @@ import {
   AdpListOnce,
   adpListOnceMode,
   listRefusal,
+  scheduleAdpListOnce,
   type AdpListItem,
   type AdpListOnceMode,
   type AdpListOnceOptions,
@@ -396,5 +397,41 @@ describe('разовое снятие по списку', () => {
     site.job('on', [item(ACME, '1')]).step();
 
     expect(site.expired()).toEqual([`${ACME}:1`]);
+  });
+});
+
+describe('расписание', () => {
+  function run(database: object) {
+    vi.useFakeTimers();
+    const errors: string[] = [];
+    const stop = scheduleAdpListOnce(
+      database as never,
+      { pool: {} as never, engine: {} as never },
+      { info: () => undefined, error: (_context, message) => errors.push(message) },
+      { peopleElsewhere: false, env: { OPENQAREER_ADP_LIST_ONCE: 'count' } },
+    );
+    vi.advanceTimersByTime(10 * 60_000);
+    stop();
+    vi.useRealTimers();
+    return errors;
+  }
+  const broken = () => {
+    throw new Error('сломано');
+  };
+
+  it('после пяти неудач подряд останавливается', () => {
+    const errors = run({ isOpen: true, location: () => null, prepare: broken, exec: broken });
+
+    expect(errors).toEqual([
+      ...Array.from({ length: 5 }, () => 'adp-list-once-failed'),
+      'adp-list-once-stopped',
+    ]);
+  });
+
+  it('закрытая база неудачей не считается', () => {
+    const errors = run({ isOpen: false, location: () => null, prepare: broken, exec: broken });
+
+    expect(errors.length).toBeGreaterThan(5);
+    expect(errors).not.toContain('adp-list-once-stopped');
   });
 });
