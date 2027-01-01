@@ -3,7 +3,8 @@
 // db-backup-recollectable.txt. Новая таблица без строки в списке попадает в копию сама.
 // Источник читается в одной транзакции: копия согласована на один момент. Тени FTS5 не пишутся
 // напрямую (защищённый режим node:sqlite): поиск заполняется вставкой строк и индексируется заново.
-// CLI: node dbBackupUserData.mjs <база> <копия> <файл шаблонов> → отчёт JSON на stdout.
+// CLI: node dbBackupUserData.mjs <база> <копия> <файл шаблонов> → отчёт JSON на stdout: в журнале видно,
+// сколько строк скопировано из каждой таблицы.
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -122,6 +123,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   );
   const total = Object.values(report.rows).reduce((sum, value) => sum + value, 0);
   process.stdout.write(
-    `${JSON.stringify({ tables: Object.keys(report.rows).length, rows: total, skipped: report.skipped.length, ms: report.ms })}\n`,
+    `${JSON.stringify({ tables: Object.keys(report.rows).length, rows: total, skipped: report.skipped.length, ms: report.ms, byTable: report.rows })}\n`,
   );
 }
