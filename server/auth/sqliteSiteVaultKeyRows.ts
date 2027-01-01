@@ -12,7 +12,10 @@ export class SqliteSiteVaultKeyRows implements SiteVaultKeyRows {
     this.database.exec(`${SITE_VAULT_KEYS_TABLE} STRICT`);
   }
 
-  /** Тело синхронное: чужой запрос этого процесса внутрь транзакции не попадает. */
+  /**
+   * Тело синхронное: чужой запрос этого процесса внутрь транзакции не попадает. Очередь по пользователю
+   * не нужна: BEGIN IMMEDIATE пропускает к записи по одному.
+   */
   async run(statements: readonly VaultStatement[]): Promise<readonly { key_sealed: string }[]> {
     this.database.exec('BEGIN IMMEDIATE');
     try {

@@ -1,4 +1,3 @@
-/* eslint-disable max-lines-per-function -- один набор случаев на обе базы */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -164,7 +163,7 @@ describe.each([['SQLite', sqlite], ['PostgreSQL', postgres]] as const)('ключ
     const { keys, sql } = await start();
     await keys.create(vault('v1'), NOW);
     await keys.create(vault('v2', 'stranger', 'u2'), NOW);
-    await keys.forgetCandidate('c1');
+    await keys.forgetUser('u1');
     expect((await sql('SELECT vault_id FROM site_vault_keys')).map((row) => row.vault_id)).toEqual(['v2']);
     await sql("DELETE FROM users WHERE id = 'u2'").catch(() => sql("DELETE FROM candidates WHERE id = 'c2'"));
     expect(await sql('SELECT * FROM site_vault_keys')).toEqual([]);

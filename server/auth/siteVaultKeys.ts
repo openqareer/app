@@ -10,8 +10,11 @@ export type VaultStatement = readonly [sql: string, params: readonly string[]];
 
 /** Знаки `?` в запросах общие; PostgreSQL-реализация сама ставит номера. */
 export interface SiteVaultKeyRows {
-  /** Все запросы подряд одной транзакцией; ответ — строки последнего. */
-  run(statements: readonly VaultStatement[]): Promise<readonly { key_sealed: string }[]>;
+  /**
+   * Все запросы подряд одной транзакцией; ответ — строки последнего.
+   * `queueFor` — пользователь, чьи одновременные транзакции идут по очереди.
+   */
+  run(statements: readonly VaultStatement[], queueFor?: string): Promise<readonly { key_sealed: string }[]>;
   close(): Promise<void> | void;
 }
 
@@ -60,8 +63,6 @@ export class SiteVaultKeyStore {
     const dayAgo = new Date(now.getTime() - DAY_MS).toISOString();
     const sealed = this.texts.seal(randomBytes(KEY_BYTES).toString('base64url'), `${userId}\0${vaultId}`);
     const [row] = await this.rows.run([
-      // Запись той же строки пользователя ставит одновременные запросы в очередь.
-      ['UPDATE users SET id = id WHERE id = ?', [userId]],
       [
         `DELETE FROM site_vault_keys WHERE user_id = ? AND EXISTS (SELECT 1 FROM sessions s WHERE ${OWN_SESSION} AND s.user_id = site_vault_keys.user_id)
            AND vault_id = (SELECT vault_id FROM site_vault_keys WHERE user_id = ? ORDER BY opened_at, vault_id LIMIT 1)
@@ -76,7 +77,7 @@ export class SiteVaultKeyStore {
          RETURNING key_sealed`,
         [vaultId, sealed, at, at, tokenHash, userId, userId, userId, dayAgo, userId, vaultId],
       ],
-    ]);
+    ], userId);
     return row ? this.open(row.key_sealed, userId, vaultId) : null;
   }
 
@@ -125,11 +126,8 @@ export class SiteVaultKeyStore {
   }
 
   /** Удаление кабинета. */
-  async forgetCandidate(candidateId: string): Promise<void> {
-    await this.rows.run([[
-      'DELETE FROM site_vault_keys WHERE user_id IN (SELECT id FROM users WHERE candidate_id = ?)',
-      [candidateId],
-    ]]);
+  async forgetUser(userId: string): Promise<void> {
+    await this.rows.run([['DELETE FROM site_vault_keys WHERE user_id = ?', [userId]]]);
   }
 
   async close(): Promise<void> {

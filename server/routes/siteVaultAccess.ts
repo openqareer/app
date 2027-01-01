@@ -1,9 +1,12 @@
+import { DatabaseSync } from 'node:sqlite';
 import type { FastifyRequest } from 'fastify';
 import { hashToken } from '../auth/authCoreUtils';
 import { PostgresSiteVaultKeyRows } from '../auth/postgres/postgresSiteVaultKeyRows';
 import { SiteVaultKeyStore } from '../auth/siteVaultKeys';
 import { SqliteSiteVaultKeyRows } from '../auth/sqliteSiteVaultKeyRows';
+import { userDirectoryFor } from '../auth/userDirectory';
 import { usersPostgresPoolFor } from '../data/postgres/usersPostgresPool';
+import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { RouteDeps } from './deps';
 import { extractSessionToken } from './helpers';
 
@@ -51,5 +54,18 @@ export const forgetVaultsOfOtherDevices = (deps: Deps, request: FastifyRequest):
 export const forgetVaultsOfDevice = (deps: Deps, request: FastifyRequest, sessionId: string): Promise<void> =>
   forget(deps, request, (keys, tokenHash) => keys.forgetDevice(tokenHash, sessionId));
 
+async function userIdOf({ config }: Deps, candidateId: string): Promise<string | undefined> {
+  const database = new DatabaseSync(config.databasePath, { readOnly: true });
+  try {
+    applySqliteBusyTimeout(database);
+    return (await userDirectoryFor(config, database).usersOfCandidates([candidateId])).get(candidateId)?.userId;
+  } finally {
+    database.close();
+  }
+}
+
 export const forgetVaultsOfCandidate = (deps: Deps, request: FastifyRequest, candidateId: string): Promise<void> =>
-  forget(deps, request, (keys) => keys.forgetCandidate(candidateId));
+  forget(deps, request, async (keys) => {
+    const userId = await userIdOf(deps, candidateId);
+    if (userId) await keys.forgetUser(userId);
+  });
