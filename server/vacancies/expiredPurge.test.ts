@@ -71,6 +71,7 @@ function setup(count = 3) {
     createExpiredPurge(database, {
       mode,
       perDay: 100,
+      total: 100,
       budgetMs: Infinity,
       now: () => NOW,
       windowRows,
@@ -136,6 +137,7 @@ describe('B878 purge of long-expired vacancies', () => {
     const step = createExpiredPurge(database, {
       mode: 'on',
       perDay: 100,
+      total: 100,
       now: () => NOW,
       beforeRemove: () => shownAgain(store, '2026-12-15T00:00:00.000Z'),
     });
@@ -327,7 +329,12 @@ describe('B878 purge of long-expired vacancies', () => {
     finishPass(purge());
     database.prepare('INSERT INTO applications (cluster_id) VALUES (?)').run(`cluster-${SOURCE}:2`);
     finishPass(
-      createExpiredPurge(database, { mode: 'on', perDay: 100, now: () => NOW + 200 * 86_400_000 }),
+      createExpiredPurge(database, {
+        mode: 'on',
+        perDay: 100,
+        total: 100,
+        now: () => NOW + 200 * 86_400_000,
+      }),
     );
     expect(database.prepare('SELECT id FROM vacancy_pool_gone').all()).toEqual([
       { id: `${SOURCE}:2` },
@@ -342,7 +349,13 @@ describe('B878 purge of long-expired vacancies', () => {
         .prepare('INSERT INTO applications (cluster_id) VALUES (?)')
         .run(`cluster-${SOURCE}:1`);
     finishPass(
-      createExpiredPurge(database, { mode: 'on', perDay: 100, now: () => NOW, beforeRemove }),
+      createExpiredPurge(database, {
+        mode: 'on',
+        perDay: 100,
+        total: 100,
+        now: () => NOW,
+        beforeRemove,
+      }),
     );
     expect(rows()).toHaveLength(3);
   });
@@ -350,7 +363,12 @@ describe('B878 purge of long-expired vacancies', () => {
   it('refuses to delete when people data is not in SQLite', () => {
     const { store, database, rows } = setup();
     store.markExpired([`${SOURCE}:1`], OLD);
-    const purge = createExpiredPurge(database, { mode: 'on', perDay: 100, peopleElsewhere: true });
+    const purge = createExpiredPurge(database, {
+      mode: 'on',
+      perDay: 100,
+      total: 100,
+      peopleElsewhere: true,
+    });
     expect(() => purge.step()).toThrow('not in SQLite');
     expect(rows()).toHaveLength(3);
   });

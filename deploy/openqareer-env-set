@@ -54,6 +54,7 @@ readonly ALLOWED_KEYS=(
   OPENQAREER_EXA_API_KEY
   OPENQAREER_EXPIRED_PURGE
   OPENQAREER_EXPIRED_PURGE_PER_DAY
+  OPENQAREER_EXPIRED_PURGE_TOTAL
   OPENQAREER_EXPIRED_PURGE_UNLINKED
   OPENQAREER_FOREIGN_SALARY
   OPENQAREER_FOREIGN_SOURCES
@@ -190,9 +191,9 @@ readonly LINK_REVIEW_USD_PATTERN='^((0|[1-9][0-9]{0,1})(\.[0-9]{1,4})?|100(\.0{1
 # Чистка снятых вакансий (B878): выключена, только счёт или удаление.
 readonly EXPIRED_PURGE_KEY='^OPENQAREER_EXPIRED_PURGE$'
 readonly EXPIRED_PURGE_PATTERN='^(off|dry|on)$'
-# Чистка снятых (B878): сколько удалять за сутки, 0 её останавливает; со сколькими откликами без
+# Чистка снятых (B878): сколько удалять за сутки и всего, 0 её останавливает; со сколькими откликами без
 # ссылки на вакансию решено удалять, без ключа — ни с одним.
-readonly EXPIRED_PURGE_LIMIT_KEY='^OPENQAREER_EXPIRED_PURGE_(PER_DAY|UNLINKED)$'
+readonly EXPIRED_PURGE_LIMIT_KEY='^OPENQAREER_EXPIRED_PURGE_(PER_DAY|TOTAL|UNLINKED)$'
 readonly EXPIRED_PURGE_LIMIT_PATTERN='^(0|[1-9][0-9]{0,5})$'
 # Закрытие карточек, где не осталось живых вакансий (B891): on/off.
 readonly CLOSE_DEAD_CARDS_KEY='^OPENQAREER_CLOSE_DEAD_CARDS$'

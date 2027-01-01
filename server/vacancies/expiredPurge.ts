@@ -6,6 +6,8 @@
  * страница не ответила «нет»: снятие под вопросом.
  * `OPENQAREER_EXPIRED_PURGE`: `dry` — только счёт, `on` — удаление; иначе выключен.
  * `OPENQAREER_EXPIRED_PURGE_PER_DAY` — сколько удалять за сутки; без ключа ничего.
+ * `OPENQAREER_EXPIRED_PURGE_TOTAL` — сколько удалить всего, считая с первого удаления под этим
+ * пределом: согласие на удаление разовое, новые сутки его не продлевают; без ключа ничего.
  * `OPENQAREER_EXPIRED_PURGE_UNLINKED` — со сколькими откликами без `cluster_id` решено удалять.
  */
 import type { DatabaseSync } from 'node:sqlite';
@@ -45,6 +47,10 @@ const PORTION_ROWS = 100;
 /** На чтение порции и столько же на её запись. */
 const BUDGET_MS = 40;
 
+/** hh.ru на проверку не отвечает: закрыта ли вакансия, узнать нельзя, поэтому её не удаляем. */
+const UNCHECKABLE_SOURCES: ReadonlySet<string> = new Set(['src-hh-search']);
+const UNCHECKABLE_URL = /^https?:\/\/(?:[^/?#]+\.)?hh\.ru(?:[/?#:]|$)/iu;
+
 export type ExpiredPurgeMode = 'off' | 'dry' | 'on';
 
 export function expiredPurgeMode(value: string | undefined): ExpiredPurgeMode {
@@ -60,6 +66,8 @@ export function expiredPurgeLimit(value: string | undefined): number {
 export interface ExpiredPurgeStep extends ExpiredPurgeTally {
   readonly passFinished: boolean;
   readonly examples: readonly string[];
+  /** Удалено под общим пределом за всё время. */
+  readonly removedTotal: number;
   /** Таблиц со ссылками людей нет в базе: в `on` это отказ. */
   readonly missingTables: readonly string[];
   /** Отклики, чью вакансию по открытым столбцам не узнать. */
@@ -79,6 +87,8 @@ export interface ExpiredPurge {
   stage(): PurgeStage;
   /** Сколько ждать до порции: законченный проход ждёт свои сутки, исчерпанный предел — новых. */
   restMs(): number;
+  /** Общий предел исчерпан: без нового больше ничего не удалится. */
+  totalSpent(): boolean;
   /** Одна порция. После `passFinished` следующий вызов начинает сначала. */
   step(): ExpiredPurgeStep;
 }
@@ -87,6 +97,8 @@ export interface ExpiredPurgeOptions {
   readonly mode: Exclude<ExpiredPurgeMode, 'off'>;
   /** Предел удалений за сутки UTC. */
   readonly perDay: number;
+  /** Предел удалений за всё время, вместе с уже удалёнными под ним. */
+  readonly total: number;
   /** Столько откликов без `cluster_id` решено не считать помехой; больше — отказ. */
   readonly acceptedUnlinked?: number;
   readonly now?: () => number;
@@ -109,7 +121,8 @@ interface ExpiredRow {
   readonly bytes: number;
 }
 
-type Verdict = 'distrusted' | 'listed' | 'referenced' | 'large' | 'changed' | 'removed';
+type Verdict =
+  'distrusted' | 'listed' | 'unchecked' | 'referenced' | 'large' | 'changed' | 'removed';
 
 /** Разобранная чтением: без `row` — снята недавно. */
 interface Judged {
@@ -161,13 +174,17 @@ function heldByListing(sql: Statements, listing: Listing, nowMs: number): boolea
   );
 }
 
+const uncheckable = ({ sourceId, url }: ExpiredRow): boolean =>
+  UNCHECKABLE_SOURCES.has(sourceId) || UNCHECKABLE_URL.test(url);
+
 function judge(sql: Statements, id: string, nowMs: number): Judged {
   const cutoff = new Date(nowMs - EXPIRED_PURGE_AGE_DAYS * DAY_MS).toISOString();
   const row = sql.expired.get(id, cutoff) as unknown as ExpiredRow | undefined;
   if (!row) return { id };
   if (!sql.trusted(id, row.sourceId, row.expiredAt, row.url))
     return { id, row, verdict: 'distrusted' };
-  return { id, row, verdict: heldByListing(sql, row, nowMs) ? 'listed' : 'removed' };
+  if (heldByListing(sql, row, nowMs)) return { id, row, verdict: 'listed' };
+  return { id, row, verdict: uncheckable(row) ? 'unchecked' : 'removed' };
 }
 
 interface Portion {
@@ -223,7 +240,7 @@ interface Pass {
   readonly sql: Statements;
   readonly saved: ReturnType<typeof openPurgeState>;
   readonly remove: boolean;
-  /** Сколько ещё можно удалить сегодня. */
+  /** Сколько ещё можно удалить: меньшее из остатка суток и общего. */
   readonly room: number;
   readonly budgetMs: number;
   readonly nowMs: number;
@@ -259,8 +276,7 @@ function applyPortion(pass: Pass, from: PurgeState, portion: Portion): PurgeStat
     state = { ...state, expired: state.expired + 1, [verdict]: state[verdict] + 1 };
   }
   const removed = state.removed - from.removed;
-  if (pass.remove && removed > 0)
-    saved.saveRemovedToday(nowMs, saved.removedToday(nowMs) + removed);
+  if (pass.remove && removed > 0) saved.saveRemoved(nowMs, removed);
   if (examples !== kept) saved.saveExamples(examples);
   if (done < portion.judged.length) return state;
   const passed = { ...state, after: portion.end };
@@ -308,17 +324,31 @@ function sweepCards(
   return next;
 }
 
+/** Остаток под пределами; пробный проход ничего не удаляет и в них не упирается. */
+function removalLeft(
+  saved: Pass['saved'],
+  { mode, perDay, total }: Pick<ExpiredPurgeOptions, 'mode' | 'perDay' | 'total'>,
+) {
+  const ever = (): number => (mode === 'on' ? Math.max(0, total - saved.removedTotal()) : Infinity);
+  const today = (nowMs: number): number =>
+    mode === 'on' ? Math.max(0, perDay - saved.removedToday(nowMs)) : Infinity;
+  return {
+    now: (nowMs: number): number => Math.min(ever(), today(nowMs)),
+    // Уборка старых карточек заканчивает начатый проход: вакансий она не удаляет.
+    spent: (): boolean => ever() === 0 && saved.load().cardsAfter < 0,
+  };
+}
+
 export function createExpiredPurge(
   database: DatabaseSync,
   options: ExpiredPurgeOptions,
 ): ExpiredPurge {
-  const { mode, perDay, now = Date.now, windowRows = WINDOW_ROWS, budgetMs = BUDGET_MS } = options;
+  const { mode, now = Date.now, windowRows = WINDOW_ROWS, budgetMs = BUDGET_MS } = options;
   database.exec(VACANCY_POOL_GONE_TABLE + FEED_RELISTED_TABLE);
   const saved = openPurgeState(database, mode);
   let sql: Statements | undefined;
   let stage: PurgeStage = 'references';
-  const roomToday = (nowMs: number): number =>
-    mode === 'on' ? Math.max(0, perDay - saved.removedToday(nowMs)) : Infinity;
+  const left = removalLeft(saved, options);
 
   /** Состояние после порции: пул, за ним старые карточки, за ними отдых. */
   function advance(from: PurgeState, nowMs: number): PurgeState {
@@ -331,8 +361,8 @@ export function createExpiredPurge(
     options.beforeRemove?.();
     stage = 'remove';
     return writeBriefly(database, () => {
-      const room = roomToday(nowMs);
-      const pass = { database, sql: sql!, saved, remove: mode === 'on', room, budgetMs, nowMs };
+      const remove = mode === 'on';
+      const pass = { database, sql: sql!, saved, remove, room: left.now(nowMs), budgetMs, nowMs };
       const next = applyPortion(pass, from, portion);
       saved.save(next);
       return next;
@@ -344,8 +374,9 @@ export function createExpiredPurge(
     restMs() {
       stage = 'cursor-read';
       const nowMs = now();
-      return restOf(saved.load(), roomToday(nowMs), nowMs);
+      return restOf(saved.load(), left.now(nowMs), nowMs);
     },
+    totalSpent: left.spent,
     step() {
       stage = 'references';
       const blind = refuseBlindPass(database, options);
@@ -356,7 +387,7 @@ export function createExpiredPurge(
       const { after: _after, cardsAfter: _cards, finishedAtMs, ...tally } = next;
       const passFinished = finishedAtMs > 0;
       const examples = passFinished ? pickExamples(saved.loadExamples()) : [];
-      return { ...tally, ...blind, examples, passFinished };
+      return { ...tally, ...blind, removedTotal: saved.removedTotal(), examples, passFinished };
     },
   };
 }

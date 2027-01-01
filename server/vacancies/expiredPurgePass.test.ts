@@ -19,14 +19,14 @@ const dirs: string[] = [];
 afterEach(() => dirs.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 const idOf = (n: number): string => `${SOURCE}:${String(n).padStart(4, '0')}`;
-const vacancy = (n: number): UnifiedVacancy =>
+const vacancy = (n: number, url = `https://example.com/${n}`): UnifiedVacancy =>
   ({
     id: idOf(n),
     title: `Engineer ${n}`,
     company: 'Acme',
     publishedAt: '2026-09-20T00:00:00.000Z',
     description: 'long text '.repeat(50),
-    url: `https://example.com/${n}`,
+    url,
     provenance: {
       sourceId: SOURCE,
       externalId: String(n).padStart(4, '0'),
@@ -51,14 +51,14 @@ const cardOf = (record: UnifiedVacancy): VacancyCluster => ({
 });
 
 /** Снято `count` записей, запись 0 открыта: источник жив. */
-function setup(count: number) {
+function setup(count: number, url?: (n: number) => string) {
   const dir = mkdtempSync(join(tmpdir(), 'oq-purge-pass-'));
   dirs.push(dir);
   const databasePath = join(dir, 'pool.db');
   const store = new SqliteVacancyPoolStore({ databasePath });
   store.replaceSourceSlice(
     SOURCE,
-    Array.from({ length: count + 1 }, (_, n) => vacancy(n)),
+    Array.from({ length: count + 1 }, (_, n) => vacancy(n, url?.(n))),
   );
   store.saveSourceState({
     sourceId: SOURCE,
@@ -79,6 +79,7 @@ function setup(count: number) {
     createExpiredPurge(database, {
       mode: 'on',
       perDay: 1_000,
+      total: 1_000,
       budgetMs: Infinity,
       now: () => NOW,
       ...options,
@@ -114,6 +115,49 @@ describe('проход чистки в базе (B878)', () => {
     open({ perDay: 0 }).step();
     expect(left()).toBe(3);
     expect(open({ perDay: 0 }).restMs()).toBeGreaterThan(0);
+  });
+
+  it('общий предел переживает сутки, конец прохода и перезапуск; дальше — только с новым пределом', () => {
+    const { open, left } = setup(5);
+    const first = open({ total: 3 });
+    expect(first.step()).toMatchObject({ removed: 3, removedTotal: 3, passFinished: false });
+    expect(first.totalSpent()).toBe(true);
+    const nextWeek = open({ total: 3, now: () => NOW + 7 * DAY });
+    expect(nextWeek.totalSpent()).toBe(true);
+    nextWeek.step();
+    expect(left()).toBe(2);
+    expect(open({ total: 4 }).step()).toMatchObject({ removedTotal: 4, passFinished: false });
+    expect(left()).toBe(1);
+    const later = open({ total: 4, now: () => NOW + 2 * DAY });
+    expect(later.totalSpent()).toBe(true);
+    later.step();
+    expect(left()).toBe(1);
+  });
+
+  it('пробный проход общий предел не тратит и не упирается в него', () => {
+    const { open, left } = setup(3);
+    const dry = open({ mode: 'dry', perDay: 0, total: 0 });
+    expect(dry.totalSpent()).toBe(false);
+    expect(finishPass(dry)).toMatchObject({ removed: 3, removedTotal: 0 });
+    expect(finishPass(open({ total: 3 }))).toMatchObject({ removed: 3, removedTotal: 3 });
+    expect(left()).toBe(0);
+  });
+
+  it('вакансии hh.ru не удаляет и называет их число: закрытие там не проверить', () => {
+    const { open, left } = setup(4, (n) =>
+      n === 1
+        ? 'https://spb.hh.ru/vacancy/1'
+        : n === 2
+          ? 'https://hh.ru/vacancy/2'
+          : `https://nothh.ru/${n}`,
+    );
+    expect(finishPass(open({ mode: 'dry' }))).toMatchObject({
+      expired: 4,
+      unchecked: 2,
+      removed: 2,
+    });
+    expect(finishPass(open())).toMatchObject({ expired: 4, unchecked: 2, removed: 2 });
+    expect(left()).toBe(2);
   });
 
   it('пробный проход считает всё, предел суток его не держит', () => {
