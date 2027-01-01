@@ -273,7 +273,12 @@ describe('B891: официальная лента показывает снят�
       .prepare('UPDATE vacancy_pool_index SET observed_ms = ? WHERE id = ?')
       .run(Date.now() - 20 * DAY, id);
     readyForPurge(database);
-    createExpiredPurge(database, { mode: 'on', perDay: 10, total: 10 }).step();
+    createExpiredPurge(database, {
+      mode: 'on',
+      perDay: 10,
+      total: 10,
+      before: '2100-01-01',
+    }).step();
     expect(database.prepare('SELECT count(*) AS n FROM vacancy_pool_gone').get()).toEqual({ n: 1 });
     return { ...setup, id, before };
   }

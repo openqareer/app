@@ -133,6 +133,7 @@ describe('перенос вместе с удалением закрытых (B8
         mode: 'on',
         perDay: COUNT,
         total: COUNT,
+        before: '2100-01-01',
         now: () => NOW,
         windowRows: 10,
         beforeRemove: () => move.step(7),
@@ -159,6 +160,7 @@ describe('перенос вместе с удалением закрытых (B8
       mode: 'on',
       perDay: COUNT,
       total: COUNT,
+      before: '2100-01-01',
       now: () => NOW,
     });
     const move = createMatchRowMove(moving, 'on');

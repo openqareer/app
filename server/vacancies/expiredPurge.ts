@@ -8,10 +8,18 @@
  * `OPENQAREER_EXPIRED_PURGE_PER_DAY` — сколько удалять за сутки; без ключа ничего.
  * `OPENQAREER_EXPIRED_PURGE_TOTAL` — сколько удалить всего, считая с первого удаления под этим
  * пределом: согласие на удаление разовое, новые сутки его не продлевают; без ключа ничего.
+ * `OPENQAREER_EXPIRED_PURGE_BEFORE` — дата UTC: удаляются только снятые до неё; без неё `on` — отказ.
  * `OPENQAREER_EXPIRED_PURGE_UNLINKED` — со сколькими откликами без `cluster_id` решено удалять.
  */
 import type { DatabaseSync } from 'node:sqlite';
 import { writeBriefly } from '../data/sqliteBriefLock';
+import { ExpiredPurgeRefused, purgeBefore } from './expiredPurgeBefore';
+import {
+  addRemoved,
+  NO_BREAKDOWN,
+  reportBreakdown,
+  type BreakdownReport,
+} from './expiredPurgeBreakdown';
 import { cardRecord, dropOldCards } from './expiredPurgeCards';
 import type { PurgeStage } from './expiredPurgeFailure';
 import {
@@ -22,12 +30,10 @@ import {
   unlinkedApplications,
 } from './expiredPurgeReferences';
 import { VACANCY_POOL_GONE_TABLE } from './expiredPurgeSchema';
+import { addExample, NO_EXAMPLES, pickExamples } from './expiredPurgeExamples';
 import {
-  addExample,
   DAY_MS,
-  NO_EXAMPLES,
   openPurgeState,
-  pickExamples,
   START,
   type ExpiredPurgeTally,
   type PurgeState,
@@ -66,20 +72,14 @@ export function expiredPurgeLimit(value: string | undefined): number {
 export interface ExpiredPurgeStep extends ExpiredPurgeTally {
   readonly passFinished: boolean;
   readonly examples: readonly string[];
+  /** Только у законченного прохода. */
+  readonly breakdown?: BreakdownReport;
   /** Удалено под общим пределом за всё время. */
   readonly removedTotal: number;
   /** Таблиц со ссылками людей нет в базе: в `on` это отказ. */
   readonly missingTables: readonly string[];
   /** Отклики, чью вакансию по открытым столбцам не узнать. */
   readonly unlinkedApplications: number;
-}
-
-/** Без полной картины ссылок людей удалять нельзя. */
-export class ExpiredPurgeRefused extends Error {
-  constructor(reason: string) {
-    super(reason);
-    this.name = 'ExpiredPurgeRefused';
-  }
 }
 
 export interface ExpiredPurge {
@@ -99,6 +99,8 @@ export interface ExpiredPurgeOptions {
   readonly perDay: number;
   /** Предел удалений за всё время, вместе с уже удалёнными под ним. */
   readonly total: number;
+  /** Дата `ГГГГ-ММ-ДД` (UTC): удаляются только снятые до неё. */
+  readonly before?: string;
   /** Столько откликов без `cluster_id` решено не считать помехой; больше — отказ. */
   readonly acceptedUnlinked?: number;
   readonly now?: () => number;
@@ -177,8 +179,13 @@ function heldByListing(sql: Statements, listing: Listing, nowMs: number): boolea
 const uncheckable = ({ sourceId, url }: ExpiredRow): boolean =>
   UNCHECKABLE_SOURCES.has(sourceId) || UNCHECKABLE_URL.test(url);
 
-function judge(sql: Statements, id: string, nowMs: number): Judged {
-  const cutoff = new Date(nowMs - EXPIRED_PURGE_AGE_DAYS * DAY_MS).toISOString();
+/** Порог в 7 дней, но не позже постоянной границы. */
+function cutoffAt(nowMs: number, before: string | undefined): string {
+  const aged = new Date(nowMs - EXPIRED_PURGE_AGE_DAYS * DAY_MS).toISOString();
+  return before !== undefined && before < aged ? before : aged;
+}
+
+function judge(sql: Statements, id: string, cutoff: string, nowMs: number): Judged {
   const row = sql.expired.get(id, cutoff) as unknown as ExpiredRow | undefined;
   if (!row) return { id };
   if (!sql.trusted(id, row.sourceId, row.expiredAt, row.url))
@@ -198,15 +205,21 @@ interface Portion {
 function readPortion(
   sql: Statements,
   after: string,
-  { windowRows, budgetMs, nowMs }: Readonly<Record<'windowRows' | 'budgetMs' | 'nowMs', number>>,
+  {
+    windowRows,
+    budgetMs,
+    nowMs,
+    before,
+  }: Readonly<Record<'windowRows' | 'budgetMs' | 'nowMs', number>> & { readonly before?: string },
 ): Portion {
   const startedAt = performance.now();
+  const cutoff = cutoffAt(nowMs, before);
   const rows = sql.window.all(after, windowRows) as unknown as { id: string; expired: number }[];
   const expired = rows.filter((row) => row.expired === 1).slice(0, PORTION_ROWS);
   const judged: Judged[] = [];
   for (const { id } of expired) {
     if (judged.length > 0 && performance.now() - startedAt >= budgetMs) break;
-    judged.push(judge(sql, id, nowMs));
+    judged.push(judge(sql, id, cutoff, nowMs));
   }
   const whole = judged.length === rows.filter((row) => row.expired === 1).length;
   const end = (whole ? rows.at(-1)?.id : judged.at(-1)?.id) ?? after;
@@ -258,6 +271,7 @@ function applyPortion(pass: Pass, from: PurgeState, portion: Portion): PurgeStat
   };
   const kept = saved.loadExamples();
   let examples = from.removed === 0 ? NO_EXAMPLES : kept;
+  let breakdown = from.removed === 0 ? NO_BREAKDOWN : saved.loadBreakdown();
   let state = from;
   let done = 0;
   for (const item of portion.judged) {
@@ -270,7 +284,9 @@ function applyPortion(pass: Pass, from: PurgeState, portion: Portion): PurgeStat
     if (!verdict || !item.row) continue;
     if (verdict === 'removed') {
       const { id, expiredAt, sourceId, bytes } = item.row;
-      examples = addExample(examples, state.removed, `${id} снята ${expiredAt} ${sourceId}`);
+      const text = `${id} снята ${expiredAt} ${sourceId}`;
+      examples = addExample(examples, state.removed, text);
+      breakdown = addRemoved(breakdown, item.row, text);
       state = { ...state, bytes: state.bytes + bytes };
     }
     state = { ...state, expired: state.expired + 1, [verdict]: state[verdict] + 1 };
@@ -278,6 +294,7 @@ function applyPortion(pass: Pass, from: PurgeState, portion: Portion): PurgeStat
   const removed = state.removed - from.removed;
   if (pass.remove && removed > 0) saved.saveRemoved(nowMs, removed);
   if (examples !== kept) saved.saveExamples(examples);
+  if (removed > 0) saved.saveBreakdown(breakdown);
   if (done < portion.judged.length) return state;
   const passed = { ...state, after: portion.end };
   if (!portion.poolDone) return passed;
@@ -339,13 +356,28 @@ function removalLeft(
   };
 }
 
+/** Итог порции; примеры и разбивка — только у законченного прохода. */
+function reportStep(saved: Pass['saved'], state: PurgeState) {
+  const { after: _after, cardsAfter: _cards, finishedAtMs, ...tally } = state;
+  const counted = { ...tally, removedTotal: saved.removedTotal() };
+  if (finishedAtMs === 0) return { ...counted, examples: [], passFinished: false };
+  const breakdown = tally.removed > 0 ? saved.loadBreakdown() : NO_BREAKDOWN;
+  return {
+    ...counted,
+    examples: pickExamples(saved.loadExamples()),
+    breakdown: reportBreakdown(breakdown),
+    passFinished: true,
+  };
+}
+
 export function createExpiredPurge(
   database: DatabaseSync,
   options: ExpiredPurgeOptions,
 ): ExpiredPurge {
   const { mode, now = Date.now, windowRows = WINDOW_ROWS, budgetMs = BUDGET_MS } = options;
+  const before = purgeBefore(mode, options.before);
   database.exec(VACANCY_POOL_GONE_TABLE + FEED_RELISTED_TABLE);
-  const saved = openPurgeState(database, mode);
+  const saved = openPurgeState(database, mode, before);
   let sql: Statements | undefined;
   let stage: PurgeStage = 'references';
   const left = removalLeft(saved, options);
@@ -357,7 +389,7 @@ export function createExpiredPurge(
       return writeBriefly(database, () => sweepCards(database, saved, from, nowMs));
     }
     stage = 'read';
-    const portion = readPortion(sql!, from.after, { windowRows, budgetMs, nowMs });
+    const portion = readPortion(sql!, from.after, { windowRows, budgetMs, nowMs, before });
     options.beforeRemove?.();
     stage = 'remove';
     return writeBriefly(database, () => {
@@ -384,10 +416,7 @@ export function createExpiredPurge(
       stage = 'cursor-read';
       const state = saved.load();
       const next = advance(state.finishedAtMs > 0 ? START : state, now());
-      const { after: _after, cardsAfter: _cards, finishedAtMs, ...tally } = next;
-      const passFinished = finishedAtMs > 0;
-      const examples = passFinished ? pickExamples(saved.loadExamples()) : [];
-      return { ...tally, ...blind, removedTotal: saved.removedTotal(), examples, passFinished };
+      return { ...reportStep(saved, next), ...blind };
     },
   };
 }

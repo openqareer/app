@@ -1,10 +1,10 @@
 /** B878: что чистка снятых помнит в базе: место прохода, счёт, примеры и сколько удалено за сутки. */
 import type { DatabaseSync } from 'node:sqlite';
 import { createPassCursor } from '../maintenance/passCursor';
+import { NO_BREAKDOWN, type RemovedBreakdown } from './expiredPurgeBreakdown';
+import { NO_EXAMPLES, type ExampleSample } from './expiredPurgeExamples';
 
 export const DAY_MS = 24 * 60 * 60_000;
-/** Столько примеров уходит в журнал. */
-export const EXAMPLES = 50;
 
 export interface ExpiredPurgeTally {
   /** Снятые дольше порога. */
@@ -51,30 +51,6 @@ export const START: PurgeState = {
   bytes: 0,
 };
 
-/** Каждая `stride`-я из удаляемых: шаг растёт вместе с проходом, и примеры стоят по нему ровно. */
-export interface ExampleSample {
-  readonly stride: number;
-  readonly items: readonly string[];
-}
-
-export const NO_EXAMPLES: ExampleSample = { stride: 1, items: [] };
-
-/** `index` — которая по счёту удаляемая запись прохода. */
-export function addExample(sample: ExampleSample, index: number, text: string): ExampleSample {
-  if (index % sample.stride !== 0) return sample;
-  const items = [...sample.items, text];
-  if (items.length < EXAMPLES * 2) return { ...sample, items };
-  return { stride: sample.stride * 2, items: items.filter((_, place) => place % 2 === 0) };
-}
-
-export function pickExamples({ items }: ExampleSample): readonly string[] {
-  if (items.length <= EXAMPLES) return items;
-  return Array.from(
-    { length: EXAMPLES },
-    (_, place) => items[Math.floor((place * items.length) / EXAMPLES)]!,
-  );
-}
-
 interface DayCount {
   readonly day: number;
   readonly removed: number;
@@ -90,17 +66,22 @@ const hasShapeOf =
       return Array.isArray(initial) ? Array.isArray(stored) : typeof stored === typeof initial;
     });
 
-export function openPurgeState(database: DatabaseSync, mode: string) {
+export function openPurgeState(database: DatabaseSync, mode: string, before = '') {
   const pass = createPassCursor<PurgeState>(database, {
     name: `expired-purge-${mode}`,
-    // 5: отдельно считаются неподтверждаемые; прежний счёт с новым не складывается.
-    version: '5',
+    // 6: счёт по дням снятия; с другой границей набор другой, и проход начинается заново.
+    version: `6:${before}`,
     accepts: hasShapeOf(START),
   });
   const examples = createPassCursor<ExampleSample>(database, {
     name: `expired-purge-${mode}-examples`,
     version: '1',
     accepts: hasShapeOf(NO_EXAMPLES),
+  });
+  const breakdown = createPassCursor<RemovedBreakdown>(database, {
+    name: `expired-purge-${mode}-breakdown`,
+    version: '1',
+    accepts: hasShapeOf(NO_BREAKDOWN),
   });
   const removedOn = createPassCursor<DayCount>(database, {
     name: 'expired-purge-day',
@@ -123,6 +104,8 @@ export function openPurgeState(database: DatabaseSync, mode: string) {
     save: pass.save,
     loadExamples: (): ExampleSample => examples.load() ?? NO_EXAMPLES,
     saveExamples: examples.save,
+    loadBreakdown: (): RemovedBreakdown => breakdown.load() ?? NO_BREAKDOWN,
+    saveBreakdown: breakdown.save,
     /** Удалено за сутки UTC, в которые попадает `nowMs`. */
     removedToday,
     removedTotal,
