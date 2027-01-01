@@ -664,10 +664,11 @@ try {
   stopJobs.push(
     schedulePoolCompact(semanticDatabase, compactMode, log, { load: compactLoad.waiting }),
   );
-  // B878: чистка снятых; включает OPENQAREER_EXPIRED_PURGE=dry|on, удаляет не больше OPENQAREER_EXPIRED_PURGE_PER_DAY.
+  // B878: чистка снятых; включает OPENQAREER_EXPIRED_PURGE=dry|on, удаляет не больше _PER_DAY за сутки и _TOTAL всего.
   stopJobs.push(
     scheduleExpiredPurge(semanticDatabase, purgeMode, log, {
       perDay: expiredPurgeLimit(process.env.OPENQAREER_EXPIRED_PURGE_PER_DAY),
+      total: expiredPurgeLimit(process.env.OPENQAREER_EXPIRED_PURGE_TOTAL),
       acceptedUnlinked: expiredPurgeLimit(process.env.OPENQAREER_EXPIRED_PURGE_UNLINKED),
       peopleElsewhere: config.usersDatabase?.kind === 'postgres',
       load: compactLoad.waiting,

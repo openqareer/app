@@ -47,6 +47,7 @@ const KEYS: Readonly<Record<string, string>> = {
   OPENQAREER_EXA_API_KEY: 'exa-abc',
   OPENQAREER_EXPIRED_PURGE: 'dry',
   OPENQAREER_EXPIRED_PURGE_PER_DAY: '0',
+  OPENQAREER_EXPIRED_PURGE_TOTAL: '0',
   OPENQAREER_EXPIRED_PURGE_UNLINKED: '0',
   OPENQAREER_FOREIGN_SOURCES: 'count',
   OPENQAREER_FORMS_TUNNEL_DISABLED: 'lever,jazzhr',
@@ -333,6 +334,7 @@ describe.each([
   'OPENQAREER_JAZZHR_NEW_CARDS_PER_DAY',
   'OPENQAREER_PAYCOM_NEW_CARDS_PER_DAY',
   'OPENQAREER_EXPIRED_PURGE_PER_DAY',
+  'OPENQAREER_EXPIRED_PURGE_TOTAL',
   'OPENQAREER_EXPIRED_PURGE_UNLINKED',
 ])('openqareer-env-set: суточная порция %s (B911)', (key) => {
   it.each(['0', '2000', '100000'])('принимает целое %s', (value) => {

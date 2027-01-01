@@ -132,6 +132,7 @@ describe('перенос вместе с удалением закрытых (B8
       const purge = createExpiredPurge(purging, {
         mode: 'on',
         perDay: COUNT,
+        total: COUNT,
         now: () => NOW,
         windowRows: 10,
         beforeRemove: () => move.step(7),
@@ -154,7 +155,12 @@ describe('перенос вместе с удалением закрытых (B8
 
   it('вакансию, удалённую между чтением порции и её записью, перенос не возвращает', () => {
     finish('back');
-    const purge = createExpiredPurge(purging, { mode: 'on', perDay: COUNT, now: () => NOW });
+    const purge = createExpiredPurge(purging, {
+      mode: 'on',
+      perDay: COUNT,
+      total: COUNT,
+      now: () => NOW,
+    });
     const move = createMatchRowMove(moving, 'on');
     let step: unknown;
     const exec = moving.exec.bind(moving);

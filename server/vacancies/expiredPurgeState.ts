@@ -13,6 +13,8 @@ export interface ExpiredPurgeTally {
   readonly distrusted: number;
   /** Оставлены: площадка показывает запись после снятия (B891). */
   readonly listed: number;
+  /** Оставлены: площадка на проверку не отвечает (`uncheckable`), закрытие не подтвердить. */
+  readonly unchecked: number;
   /** Оставлены: на них ссылается что-то у людей. */
   readonly referenced: number;
   /** Оставлены: их карточка держит слишком много участников. */
@@ -41,6 +43,7 @@ export const START: PurgeState = {
   expired: 0,
   distrusted: 0,
   listed: 0,
+  unchecked: 0,
   referenced: 0,
   large: 0,
   changed: 0,
@@ -90,8 +93,8 @@ const hasShapeOf =
 export function openPurgeState(database: DatabaseSync, mode: string) {
   const pass = createPassCursor<PurgeState>(database, {
     name: `expired-purge-${mode}`,
-    // 4: проход идёт по id узкой таблицы и помнит, когда закончился.
-    version: '4',
+    // 5: отдельно считаются неподтверждаемые; прежний счёт с новым не складывается.
+    version: '5',
     accepts: hasShapeOf(START),
   });
   const examples = createPassCursor<ExampleSample>(database, {
@@ -104,18 +107,32 @@ export function openPurgeState(database: DatabaseSync, mode: string) {
     version: '1',
     accepts: hasShapeOf({ day: 0, removed: 0 }),
   });
+  /** Удалено под общим пределом за всё время: сутки, проходы и перезапуски его не обнуляют. */
+  const removedEver = createPassCursor<{ readonly removed: number }>(database, {
+    name: 'expired-purge-total',
+    version: '1',
+    accepts: hasShapeOf({ removed: 0 }),
+  });
+  const removedToday = (nowMs: number): number => {
+    const count = removedOn.load();
+    return count?.day === Math.floor(nowMs / DAY_MS) ? count.removed : 0;
+  };
+  const removedTotal = (): number => removedEver.load()?.removed ?? 0;
   return {
     load: (): PurgeState => pass.load() ?? START,
     save: pass.save,
     loadExamples: (): ExampleSample => examples.load() ?? NO_EXAMPLES,
     saveExamples: examples.save,
     /** Удалено за сутки UTC, в которые попадает `nowMs`. */
-    removedToday(nowMs: number): number {
-      const count = removedOn.load();
-      return count?.day === Math.floor(nowMs / DAY_MS) ? count.removed : 0;
-    },
-    saveRemovedToday(nowMs: number, removed: number): void {
-      removedOn.save({ day: Math.floor(nowMs / DAY_MS), removed });
+    removedToday,
+    removedTotal,
+    /** Порция добавлена к обоим счётам. */
+    saveRemoved(nowMs: number, removed: number): void {
+      removedOn.save({
+        day: Math.floor(nowMs / DAY_MS),
+        removed: removedToday(nowMs) + removed,
+      });
+      removedEver.save({ removed: removedTotal() + removed });
     },
   };
 }

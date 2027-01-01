@@ -12,6 +12,8 @@ const AFTER_BUSY_MS = 5_000;
 const AFTER_FAILURE_MS = 60 * 60_000;
 /** Старт обслуживания занят своими проходами; ждать дольше нельзя — выкатки перезапускают его часто. */
 const FIRST_STEP_MS = 2 * 60_000;
+/** Новый общий предел приходит только с перезапуском. */
+const AFTER_TOTAL_MS = 24 * 60 * 60_000;
 const REPORT_EVERY_STEPS = 500;
 /** Расчёт главной, карта сайта и отчёт рынка: читают диск минутами и держат WAL. */
 export const YIELD_TO = ['landing-stats', 'catalog-sitemaps', 'market-report'] as const;
@@ -23,6 +25,7 @@ interface PurgeLog {
 
 export interface ExpiredPurgeScheduleOptions {
   readonly perDay: number;
+  readonly total: number;
   readonly acceptedUnlinked?: number;
   readonly peopleElsewhere?: boolean;
   /** Почему уступить сайту или остальному обслуживанию. */
@@ -34,12 +37,18 @@ function createRun(
   purge: ExpiredPurge,
   waiting: () => string | undefined,
   log: PurgeLog,
-  context: { readonly mode: string; readonly perDay: number; readonly peopleElsewhere: boolean },
+  context: Readonly<{ mode: string; perDay: number; total: number; peopleElsewhere: boolean }>,
 ): () => number {
   let waitedFor: string | undefined;
   let steps = 0;
   let maxStepMs = 0;
+  let spentSaid = false;
   return () => {
+    if (purge.totalSpent()) {
+      if (!spentSaid) log.info({ ...context }, 'expired-purge-total-reached');
+      spentSaid = true;
+      return AFTER_TOTAL_MS;
+    }
     const restMs = purge.restMs();
     if (restMs > 0) return restMs;
     const reason = waiting();
@@ -66,11 +75,11 @@ export function scheduleExpiredPurge(
   database: DatabaseSync,
   mode: ExpiredPurgeMode,
   log: PurgeLog,
-  { perDay, acceptedUnlinked, peopleElsewhere = false, load }: ExpiredPurgeScheduleOptions,
+  { perDay, total, acceptedUnlinked, peopleElsewhere = false, load }: ExpiredPurgeScheduleOptions,
 ): () => void {
   if (mode === 'off') return () => undefined;
-  if (mode === 'on' && perDay === 0) {
-    log.info({ mode, perDay }, 'expired-purge-stopped');
+  if (mode === 'on' && (perDay === 0 || total === 0)) {
+    log.info({ mode, perDay, total }, 'expired-purge-stopped');
     return () => undefined;
   }
   const guards = compactGuards(database, { load });
@@ -84,10 +93,11 @@ export function scheduleExpiredPurge(
       purge ??= createExpiredPurge(database, {
         mode,
         perDay,
+        total,
         acceptedUnlinked,
         peopleElsewhere,
       });
-      next ??= createRun(purge, waiting, log, { mode, perDay, peopleElsewhere });
+      next ??= createRun(purge, waiting, log, { mode, perDay, total, peopleElsewhere });
       delay = next();
     } catch (error: unknown) {
       const { name, message } = error as Error;

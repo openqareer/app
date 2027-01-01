@@ -9,6 +9,7 @@ import { SqliteCandidateStore } from '../data/sqliteCandidateStore';
 import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
 import { openSideTablesForPurgeTest } from '../routes/accountPurgeTestHarness';
 import { scheduleExpiredPurge } from './expiredPurgeSchedule';
+import { openPurgeState } from './expiredPurgeState';
 import { readyForPurge } from './expiredPurgeTestHarness';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
@@ -42,13 +43,13 @@ async function prodLikeDatabase(name: string): Promise<string> {
   return databasePath;
 }
 
-function watch(databasePath: string, mode: 'dry' | 'on' = 'dry', perDay = 0) {
+function watch(databasePath: string, mode: 'dry' | 'on' = 'dry', perDay = 0, total = 0) {
   const database = new DatabaseSync(databasePath);
   database.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0;');
   const info = vi.fn();
   const error = vi.fn();
   vi.useFakeTimers();
-  const stop = scheduleExpiredPurge(database, mode, { info, error }, { perDay });
+  const stop = scheduleExpiredPurge(database, mode, { info, error }, { perDay, total });
   return { database, info, error, stop };
 }
 
@@ -65,6 +66,7 @@ describe('расписание чистки (B878)', () => {
         expired: 0,
         distrusted: 0,
         listed: 0,
+        unchecked: 0,
         referenced: 0,
         large: 0,
         changed: 0,
@@ -156,7 +158,7 @@ describe('расписание чистки (B878)', () => {
       database,
       'dry',
       { info, error: vi.fn() },
-      { perDay: 0, load: () => reason },
+      { perDay: 0, total: 0, load: () => reason },
     );
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(passes(info)).toBe(0);
@@ -165,9 +167,25 @@ describe('расписание чистки (B878)', () => {
     expect(passes(info)).toBe(1);
   });
 
-  it('режим on без предела в сутки ничего не запускает', async () => {
-    const { info } = watch(await prodLikeDatabase('zero.sqlite'), 'on', 0);
+  it.each([
+    [0, 9_600],
+    [9_600, 0],
+  ])('режим on с пределами %i в сутки и %i всего ничего не запускает', async (perDay, total) => {
+    const { info } = watch(await prodLikeDatabase(`zero-${perDay}.sqlite`), 'on', perDay, total);
     await vi.advanceTimersByTimeAsync(60 * 60_000);
-    expect(info.mock.calls).toEqual([[{ mode: 'on', perDay: 0 }, 'expired-purge-stopped']]);
+    expect(info.mock.calls).toEqual([[{ mode: 'on', perDay, total }, 'expired-purge-stopped']]);
+  });
+
+  it('исчерпав общий предел, останавливается и пишет об этом один раз', async () => {
+    const databasePath = await prodLikeDatabase('spent.sqlite');
+    const database = new DatabaseSync(databasePath);
+    openPurgeState(database, 'on').saveRemoved(Date.now(), 5);
+    database.close();
+    const { info, error } = watch(databasePath, 'on', 100, 5);
+    await vi.advanceTimersByTimeAsync(3 * 24 * 60 * 60_000);
+    expect(error).not.toHaveBeenCalled();
+    expect(info.mock.calls).toEqual([
+      [expect.objectContaining({ mode: 'on', total: 5 }), 'expired-purge-total-reached'],
+    ]);
   });
 });
