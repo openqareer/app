@@ -10,7 +10,11 @@ import { StartScreen } from './StartScreen';
 
 type View = { draft: unknown; reader: unknown; importReview: unknown };
 /** `after` — что сервер отдаёт, когда файл уже разобран. */
-const server = vi.hoisted(() => ({ view: {} as unknown, after: {} as unknown }));
+const server = vi.hoisted(() => ({
+  view: {} as unknown,
+  after: {} as unknown,
+  campaign: (): Promise<unknown> => Promise.resolve({ roles: { value: [] } }),
+}));
 const student = {
   candidate: {},
   experience: [],
@@ -44,6 +48,10 @@ vi.mock('../profile/statusChoice', async (original) => ({
 vi.mock('../../coach/coachApi', async (original) => ({
   ...(await original<object>()),
   getRoleHypotheses: async () => [],
+}));
+vi.mock('../career/careerApi', async (original) => ({
+  ...(await original<object>()),
+  loadFreshCampaign: () => server.campaign(),
 }));
 vi.mock('../career/conditionsApi', async (original) => ({
   ...(await original<object>()),
@@ -97,6 +105,7 @@ async function upload() {
 
 beforeEach(() => {
   server.view = nothing;
+  server.campaign = async () => ({ roles: { value: [] } });
 });
 afterEach(() => {
   view?.unmount();
@@ -159,5 +168,50 @@ describe('B877: резюме разобрано, всё уже принято', 
     await settle();
 
     expect(text()).not.toContain('Загрузить резюме');
+  });
+});
+
+describe('после разбора главный шаг — вакансии, если роль для подбора уже есть', () => {
+  const actions = () =>
+    [...view!.container.querySelectorAll('.st-act a')].map((link) => [
+      link.textContent,
+      link.getAttribute('href'),
+    ]);
+  async function parse() {
+    await open();
+    await press('Пропустить');
+    server.after = read(worker);
+    await upload();
+  }
+
+  it('роль есть: «Смотреть вакансии», затем «Показать роли»; второй ссылки на вакансии нет', async () => {
+    server.campaign = async () => ({ roles: { value: ['Кладовщик'] } });
+    await parse();
+
+    expect(actions()).toEqual([
+      ['Смотреть вакансии', '/app/vacancies'],
+      ['Показать роли', '/app/career/roles'],
+    ]);
+    expect(text()).not.toContain('Открыть вакансии');
+    expect(text()).toContain('Спросить ИИ-консультанта');
+  });
+
+  it('роли нет или она не прочиталась: прежние действия', async () => {
+    await parse();
+    expect(actions().map(([label]) => label)).toEqual(['Показать роли', 'Проверить опыт']);
+    expect(text()).toContain('Открыть вакансии');
+
+    view!.unmount();
+    resetResumeImport();
+    server.view = nothing;
+    server.campaign = () => Promise.reject(new Error('нет связи'));
+    await parse();
+    expect(actions().map(([label]) => label)).toEqual(['Показать роли', 'Проверить опыт']);
+  });
+
+  it('пока роль читается, кнопок нет: главная не подменяется под пальцем', async () => {
+    server.campaign = () => new Promise(() => undefined);
+    await parse();
+    expect(actions()).toEqual([]);
   });
 });

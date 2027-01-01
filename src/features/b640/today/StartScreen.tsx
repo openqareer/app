@@ -1,6 +1,6 @@
 import { t } from '../../../../shared/i18n/t';
 import { importOrder } from '../../i18n/importOrder';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
@@ -10,11 +10,14 @@ import { useHhOffered } from '../profile/hhOffer';
 import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
 import { ReplaceDialog, useUpload } from '../profile/SourcesScreen';
+import { loadFreshCampaign } from '../career/careerApi';
 import { useNarrowScreen } from '../career/useNarrowScreen';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { DEFAULT_GOAL, START_GOALS, START_GOAL_SHORT } from './startModel';
-import { DoneStep } from './StartDone';
+import { NEW_ENTRY_ID } from '../profile/newExperience';
+import { useLoad } from './useLoad';
+import { DoneStep, type SearchRole } from './StartDone';
 import { ReadingStep } from './StartReading';
 import './start.css';
 
@@ -24,8 +27,14 @@ interface StartScreenProps {
   readonly onFinish: () => void;
 }
 
-/** `done`: после разбора на телефоне действия показаны карточками (макет g03, 390). */
-function OpenNow({ done }: { readonly done: boolean }) {
+interface OpenNowProps {
+  /** После разбора на телефоне действия показаны карточками (макет g03, 390). */
+  readonly done?: boolean;
+  /** Вакансии уже ведёт главная кнопка — второй раз их не предлагаем. */
+  readonly vacancies?: boolean;
+}
+
+function OpenNow({ done = false, vacancies = true }: OpenNowProps) {
   return (
     <section
       className={done ? 'st-card st-open is-done' : 'st-card st-open'}
@@ -33,18 +42,40 @@ function OpenNow({ done }: { readonly done: boolean }) {
     >
       <h2 id="st-open-t">{t('Можно уже сейчас')}</h2>
       <div className="st-open-list">
-        <Link className="btn is-quiet" to={buildNodePath('s07')}>
-          <Icon name="brief2" />
-{t('Открыть вакансии')}
-          {done ? <Icon name="right" /> : null}
-        </Link>
+        {vacancies ? (
+          <Link className="btn is-quiet" to={buildNodePath('s07')}>
+            <Icon name="brief2" />
+            {t('Открыть вакансии')}
+            {done ? <Icon name="right" /> : null}
+          </Link>
+        ) : null}
         <Link className="btn is-quiet" to={CONSULTANT_PATH}>
           <Icon name="chat" />
-{t('Спросить ИИ-консультанта')}
+          {t('Спросить ИИ-консультанта')}
           {done ? <Icon name="right" /> : null}
         </Link>
       </div>
     </section>
+  );
+}
+
+/** Роль, по которой собран подбор, решает, что главное после разбора: вакансии или выбор роли. */
+function AfterResume({
+  cards,
+  onFinish,
+}: {
+  readonly cards: boolean;
+  readonly onFinish: () => void;
+}) {
+  const campaign = useLoad(loadFreshCampaign);
+  let searchRole: SearchRole = 'none';
+  if (campaign.state === 'loading') searchRole = 'reading';
+  else if (campaign.state === 'ready' && campaign.data.roles.value.length > 0) searchRole = 'found';
+  return (
+    <>
+      <DoneStep searchRole={searchRole} onFinish={onFinish} />
+      <OpenNow done={cards} vacancies={searchRole === 'none'} />
+    </>
   );
 }
 
@@ -153,7 +184,7 @@ function GoalSelect({
 }) {
   return (
     <label className="st-goal">
-{t('Цель')}
+      {t('Цель')}
       <select
         aria-label={t('Цель поиска')}
         value={goal}
@@ -166,6 +197,35 @@ function GoalSelect({
         ))}
       </select>
     </label>
+  );
+}
+
+/** Подключения hh.ru и LinkedIn работают на компьютере; на телефоне — то, что доводится до конца. */
+function OtherWays() {
+  const hh = useHhOffered();
+  const narrow = useNarrowScreen();
+  return (
+    <div className="st-alts">
+      {narrow ? (
+        <Alt icon="edit" to={buildNodePath('p07', { entryId: NEW_ENTRY_ID })}>
+          {t('Заполнить вручную')}
+        </Alt>
+      ) : (
+        importOrder(
+          hh ? (
+            <Alt key="hh" icon="brief2" to={buildNodePath('a11')}>
+              {t('Импортировать из hh.ru')}
+            </Alt>
+          ) : null,
+          <Alt key="linkedin" icon="linkedin" to={buildNodePath('a03')}>
+            {t('Импортировать из LinkedIn')}
+          </Alt>,
+        )
+      )}
+      <Alt icon="mic" to={CONSULTANT_PATH}>
+        {t('Расскажу сам')}
+      </Alt>
+    </div>
   );
 }
 
@@ -182,7 +242,6 @@ function ExperienceStep({
   readonly fileError: string | null;
   readonly onFile: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
-  const hh = useHhOffered();
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t">
       <h2 id="st-next-t">{t('Расскажите о своём опыте')}</h2>
@@ -190,21 +249,7 @@ function ExperienceStep({
         {t('По нему покажем, кем вы можете работать и сколько за это платят.')}
       </p>
       <ResumeDrop fileError={fileError} onFile={onFile} />
-      <div className="st-alts">
-        {importOrder(
-          hh ? (
-            <Alt key="hh" icon="brief2" to={buildNodePath('a11')}>
-              {t('Импортировать из hh.ru')}
-            </Alt>
-          ) : null,
-          <Alt key="linkedin" icon="linkedin" to={buildNodePath('a03')}>
-            {t('Импортировать из LinkedIn')}
-          </Alt>,
-        )}
-        <Alt icon="mic" to={CONSULTANT_PATH}>
-          {t('Расскажу сам')}
-        </Alt>
-      </div>
+      <OtherWays />
       <div className="st-act st-foot">
         <GoalSelect goal={goal} onGoal={onGoal} />
         <Button variant="quiet" onClick={onFinish}>
@@ -300,6 +345,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   // Разбор увиден здесь: «Скрыть» на плашке не должен вернуть шаг загрузки (B877).
   if (resume.step === 'done' && state.step !== 'read') state.setStep('read');
   let body;
+  let openNow: ReactNode = <OpenNow />;
   const startOver = () => {
     state.upload.cancel();
     resetResumeImport();
@@ -309,7 +355,8 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   } else if (resume.step === 'error') {
     body = <ImportError message={resume.message} onRetry={startOver} />;
   } else if (resume.step === 'done' || state.step === 'read') {
-    body = <DoneStep onFinish={onFinish} />;
+    body = <AfterResume cards={narrow && resume.step === 'done'} onFinish={onFinish} />;
+    openNow = null;
   } else if (state.step === 'goal') {
     body = (
       <GoalStep
@@ -335,7 +382,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   return (
     <div className="col" data-b640-start="">
       {body}
-      <OpenNow done={narrow && resume.step === 'done'} />
+      {openNow}
       <StartReplace upload={state.upload} />
     </div>
   );

@@ -164,7 +164,40 @@ function PhoneHead(props: HeadProps) {
   );
 }
 
-export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
+/** Есть ли роль, по которой уже собран подбор; `reading` — ответа ещё нет. */
+export type SearchRole = 'reading' | 'found' | 'none';
+
+interface Action {
+  readonly label: string;
+  readonly to: string;
+}
+
+/** Роль есть — сразу к вакансиям; роли нет — прежний путь через выбор роли. */
+function doneActions(found: boolean, noPlaces: boolean): readonly [Action, Action] {
+  const roles = buildNodePath('s10');
+  if (found) {
+    return [
+      { label: t('Смотреть вакансии'), to: buildNodePath('s07') },
+      { label: t('Показать роли'), to: roles },
+    ];
+  }
+  return noPlaces
+    ? [
+        { label: t('Выбрать роль'), to: roles },
+        { label: t('Открыть профиль'), to: buildNodePath('s01') },
+      ]
+    : [
+        { label: t('Показать роли'), to: roles },
+        { label: t('Проверить опыт'), to: buildNodePath('p04') },
+      ];
+}
+
+interface DoneStepProps {
+  readonly searchRole: SearchRole;
+  readonly onFinish: () => void;
+}
+
+export function DoneStep({ searchRole, onFinish }: DoneStepProps) {
   const narrow = useNarrowScreen();
   const draft = useLoad(readDraft);
   const roles = useLoad(getRoleHypotheses);
@@ -182,6 +215,7 @@ export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
   const read = draft.state === 'ready' ? draft.data : null;
   // B877: у резюме без мест работы нет «вашего опыта» — дальше роль и профиль.
   const noPlaces = read !== null && read.experience.length === 0;
+  const [main, second] = doneActions(searchRole === 'found', noPlaces);
   const head = { title: noPlaces ? t('Резюме прочитано') : t('Ваш опыт из резюме'), found };
   return (
     <section className="st-card st-next st-done" aria-labelledby="st-next-t" aria-live="polite">
@@ -191,17 +225,17 @@ export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
       ) : null}
       {read && !narrow ? <Read draft={read} searchLocations={searchLocations} /> : null}
       <div className="st-act">
-        <Link className="btn is-primary" to={buildNodePath('s10')} onClick={onFinish}>
-          {noPlaces ? t('Выбрать роль') : t('Показать роли')}
-        </Link>
-        <Link
-          className="btn is-quiet"
-          to={buildNodePath(noPlaces ? 's01' : 'p04')}
-          onClick={onFinish}
-        >
-          {noPlaces ? t('Открыть профиль') : t('Проверить опыт')}
-          {narrow ? <Icon name="right" /> : null}
-        </Link>
+        {searchRole === 'reading' ? null : (
+          <>
+            <Link className="btn is-primary" to={main.to} onClick={onFinish}>
+              {main.label}
+            </Link>
+            <Link className="btn is-quiet" to={second.to} onClick={onFinish}>
+              {second.label}
+              {narrow ? <Icon name="right" /> : null}
+            </Link>
+          </>
+        )}
       </div>
     </section>
   );

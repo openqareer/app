@@ -207,6 +207,10 @@
       gap: var(--career-space-3);
       margin-block-start: var(--career-space-6);
     }
+    /* Пока читается роль, место кнопок занято: карточка не растёт под пальцем. */
+    .b640 .st-done .st-act {
+      min-block-size: 52px;
+    }
     .b640 .st-choice,
     .b640 .st-drop,
     .b640 .st-alts,
