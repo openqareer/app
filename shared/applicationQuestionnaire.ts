@@ -31,6 +31,8 @@ export interface QuestionnaireQuestion {
   readonly multiple?: boolean;
   /** Поле формы в одну строку: имя, почта, телефон. */
   readonly singleLine?: boolean;
+  /** Ответ — дата `ГГГГ-ММ-ДД`: поле формы принимает только её. */
+  readonly date?: boolean;
   /** Поле формы принимает только число. */
   readonly numeric?: boolean;
   /** Границы числового поля. */

@@ -131,6 +131,7 @@ export function atsQuestions(raw: AtsFormInput['questions']): readonly Questionn
             ...base,
             kind: 'text',
             ...(item.singleLine ? { singleLine: true } : {}),
+            ...(item.date ? { date: true } : {}),
             ...(item.numeric ? { numeric: true } : {}),
             ...(item.numeric && item.limits ? { limits: item.limits } : {}),
           }

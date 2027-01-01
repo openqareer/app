@@ -176,6 +176,7 @@ const atsFormSchema = z
             required: z.boolean(),
             kind: z.enum(['text', 'choice']),
             singleLine: z.boolean().optional(),
+            date: z.boolean().optional(),
             numeric: z.boolean().optional(),
             limits: numberLimitsSchema.optional(),
             options: z.array(z.string().min(1).max(200)).max(300).optional(),

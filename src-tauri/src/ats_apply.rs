@@ -39,7 +39,9 @@ const WINDOW_SIZE: (f64, f64) = (920.0, 720.0);
 const READ_WAIT: Duration = Duration::from_secs(45);
 /// Reads in a row that find the same fields on a loaded page: boards draw late.
 const STEADY_READS: usize = 3;
-const FILL_WAIT: Duration = Duration::from_secs(90);
+// A file the board reads, two waits for the page to keep still and a second
+// write of what it took away: a long form takes minutes.
+const FILL_WAIT: Duration = Duration::from_secs(180);
 const OUTCOME_WAIT: Duration = Duration::from_secs(45);
 const CODE_BUTTON_WAIT: Duration = Duration::from_secs(3);
 const POLL: Duration = Duration::from_millis(500);
@@ -519,7 +521,12 @@ pub async fn fill_form(app: &AppHandle, request: FillRequest) -> Result<FillRepo
     }
     note(app, "fill", &format!("fields{}", results.len()));
     for rejected in rejected_fields(&request.entries, &results, &values, &kinds) {
-        note(app, "fill_rejected", &rejected);
+        note(app, "fill_rejected", &rejected.0);
+        note(
+            app,
+            "fill_rejected_key",
+            &crate::ats_steps::key_code(&rejected.1),
+        );
     }
     Ok(FillReport { results, values })
 }

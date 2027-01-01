@@ -219,7 +219,7 @@ function AnswerField({ fieldId, question, value, state, invalid, hint }: AnswerF
     onBlur: () => state.save(),
   };
   return question.singleLine ? (
-    <input type="text" {...shared} />
+    <input type={question.date ? 'date' : 'text'} {...shared} />
   ) : (
     <textarea rows={2} {...shared} />
   );

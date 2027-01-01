@@ -58,7 +58,6 @@ fn the_first_page_is_read_without_the_past_jobs() {
     assert_eq!(
         labels,
         [
-            ("Resume Upload", "file", false),
             ("Email Address", "text", true),
             ("Confirm Email Address", "text", true),
             ("First Name", "text", true),
@@ -66,6 +65,8 @@ fn the_first_page_is_read_without_the_past_jobs() {
             ("Preferred Contact Method", "combobox", true),
             ("Country", "combobox", false),
             ("How did you hear about this job?", "combobox", true),
+            // The attachment, not «Import Resume» at the top of the page.
+            ("Resume Upload", "file", false),
             ("Cover Letter", "file", false),
             ("Additional Documents", "file", false),
         ]

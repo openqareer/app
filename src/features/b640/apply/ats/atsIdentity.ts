@@ -1,8 +1,9 @@
 import { labelFact, NOT_CANDIDATE, tidyLabel } from '../../../../../shared/candidateField';
 import type { AtsField } from './atsFormTypes';
+import { historyOf, type HistoryFacts } from './atsHistory';
 
 /** B787: поля о самом кандидате. Узнаются по разметке формы, затем по фиксированным подписям. */
-export interface IdentityFacts {
+export interface IdentityFacts extends HistoryFacts {
   readonly fullName?: string;
   readonly firstName?: string;
   readonly lastName?: string;
@@ -14,7 +15,7 @@ export interface IdentityFacts {
   readonly country?: string;
   readonly website?: string;
 }
-type Fact = keyof IdentityFacts;
+type Fact = Exclude<keyof IdentityFacts, keyof HistoryFacts>;
 
 /** Разметка формы: не зависит от языка подписи. */
 const AUTOCOMPLETE: Readonly<Record<string, Fact>> = {
@@ -47,6 +48,8 @@ export function identityOf(
   fields: readonly AtsField[],
   facts: IdentityFacts,
 ): string | undefined {
+  const past = historyOf(field, facts);
+  if (past !== null) return past;
   const fact = identityFact(field, fields);
   const value = fact ? facts[fact]?.trim() : undefined;
   if (!value || field.options.length === 0) return value || undefined;

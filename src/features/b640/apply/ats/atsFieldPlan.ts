@@ -234,6 +234,8 @@ const AFFIRMATIVE =
  */
 function answerStep(field: AtsField, answer: string, context: PlanContext): Step {
   const entry = { key: field.key, value: answer };
+  // Поле даты берёт только такую запись: прежний ответ другими знаками спрашивается снова.
+  if (field.kind === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(answer)) return { ask: 'no_answer' };
   // У вопроса с несколькими галочками ответ — варианты через перевод строки.
   const picked = field.kind === 'checkbox_group' ? answer.split('\n').filter(Boolean) : [answer];
   const chosen = picked.map(

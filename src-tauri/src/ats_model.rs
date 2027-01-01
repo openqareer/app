@@ -230,7 +230,7 @@ pub(crate) fn rejected_fields(
     results: &BTreeMap<String, String>,
     values: &Values,
     kinds: &BTreeMap<String, &'static str>,
-) -> Vec<String> {
+) -> Vec<(String, String)> {
     entries
         .iter()
         .filter_map(|entry| {
@@ -240,11 +240,12 @@ pub(crate) fn rejected_fields(
             let given = entry.file.is_some() || !entry.value.is_empty();
             let empty = values.get(&entry.key).is_none_or(String::is_empty);
             let kind = kinds.get(&entry.key).copied().unwrap_or("unknown");
-            match result {
-                "set" if given && empty => Some(format!("{kind}_not_kept")),
-                "set" => None,
-                code => Some(format!("{kind}_{code}")),
-            }
+            let code = match result {
+                "set" if given && empty => "not_kept",
+                "set" => return None,
+                code => code,
+            };
+            Some((format!("{kind}_{code}"), entry.key.clone()))
         })
         .collect()
 }
