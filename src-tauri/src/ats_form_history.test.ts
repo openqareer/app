@@ -4,10 +4,11 @@ import { FILE_ENTRY as RESUME, info, open } from './ats_form_page';
 
 const TITLE = 'jobPostingApplication_workHistory_0_title';
 const KEY = `id:${TITLE}`;
-const ENTRIES = [{ key: KEY, value: 'Director' }, RESUME];
+const COMPANY = KEY.replace('_title', '_companyName');
+const ENTRIES = [{ key: KEY, value: 'Director' }, { key: COMPANY, value: 'Acme' }, RESUME];
 const ADD = '<button type="button">Add Employment History</button>';
-const card = (position: number, total: number) =>
-  `<div><b>Analyst</b><button type="button" aria-label="Edit Employment History record ${position} of ${total}">e</button></div>`;
+const card = (position: number, total: number, words = 'Director, ACME') =>
+  `<div><b>${words}</b><button type="button" aria-label="Edit Employment History record ${position} of ${total}">e</button></div>`;
 
 /** Разобрав файл, сайт заменяет поля прошлых работ тем, что в `inner`. */
 const rewritten = (inner: string, more = '') =>
@@ -35,8 +36,27 @@ describe('B1012: прошлые работы после разбора резю�
   it('карточек меньше, чем спрошено работ: лишняя остаётся пропажей', async () => {
     const page = open(info, rewritten(card(1, 1)));
     const second = KEY.replace('_0_', '_1_');
-    const results = await page.fill([ENTRIES[0], { key: second, value: 'Analyst' }, RESUME]);
+    const results = await page.fill([...ENTRIES, { key: second, value: 'Analyst' }]);
     expect([results[KEY], results[second]]).toEqual(['on_card', 'field_missing']);
+  }, 30_000);
+
+  it.each([
+    ['другая должность', 'Analyst, Acme'],
+    ['другой работодатель', 'Director, Globex'],
+  ])(
+    'в карточке %s: запись не засчитывается',
+    async (_, words) => {
+      const page = open(info, rewritten(card(1, 1, words)));
+      const results = await page.fill(ENTRIES);
+      expect([results[KEY], results[COMPANY]]).toEqual(['field_missing', 'field_missing']);
+    },
+    30_000,
+  );
+
+  it('карточки идут в другом порядке: работа находится по словам', async () => {
+    const page = open(info, rewritten(card(1, 2, 'Analyst, Globex') + card(2, 2)));
+    const results = await page.fill(ENTRIES);
+    expect([results[KEY], results[COMPANY]]).toEqual(['on_card', 'on_card']);
   }, 30_000);
 
   it('раздел пуст: нажимается «Add Employment History», поле заполняется', async () => {

@@ -255,6 +255,7 @@
       history: {
         box: '[test-id="work-history"]',
         key: /workHistory_(\d+)_/,
+        named: /_(title|companyName)$/,
         card: /^edit .+ record \d+ of \d+$/i,
         add: 'add employment history',
       },
@@ -2283,26 +2284,52 @@
     section.buttons[0].click();
     await calm();
   }
-  // A job the page shows as a card of its own is written: the n-th asked, the n-th card.
+  // The words of one record's card: the widest box that holds its button alone.
+  function cardWords(button, cards) {
+    var node = button;
+    while (
+      node.parentElement &&
+      cards.filter(function (other) {
+        return node.parentElement.contains(other);
+      }).length === 1 &&
+      !node.parentElement.matches(profile().history.box)
+    ) {
+      node = node.parentElement;
+    }
+    return text(node).toLowerCase();
+  }
+  // A job counts as written only when a card names both its title and its employer:
+  // the page reads the resume its own way, and a job read wrong is not the candidate's.
   function noteCards(results) {
     var section = pastAsked().length > 0 && historySection();
     if (!section) return null;
     var key = profile().history.key;
-    var numbers = pastAsked()
-      .map(function (entry) {
-        return Number(key.exec(entry.key)[1]);
-      })
-      .sort(function (a, b) {
-        return a - b;
-      })
-      .filter(function (number, index, all) {
-        return all.indexOf(number) === index;
-      });
+    var free = section.cards.map(function (button) {
+      return cardWords(button, section.cards);
+    });
+    var jobs = {};
     pastAsked().forEach(function (entry) {
-      var place = numbers.indexOf(Number(key.exec(entry.key)[1]));
-      if (results[entry.key] === 'field_missing' && place < section.cards.length) {
-        results[entry.key] = 'on_card';
-      }
+      var number = key.exec(entry.key)[1];
+      jobs[number] = (jobs[number] || []).concat([entry]);
+    });
+    Object.keys(jobs).forEach(function (number) {
+      var named = jobs[number]
+        .filter(function (entry) {
+          return profile().history.named.test(entry.key);
+        })
+        .map(function (entry) {
+          return entry.value.replace(/\s+/g, ' ').trim().toLowerCase();
+        });
+      var place = free.findIndex(function (words) {
+        return named.every(function (value) {
+          return value && words.indexOf(value) >= 0;
+        });
+      });
+      if (named.length < 2 || place < 0) return;
+      free.splice(place, 1);
+      jobs[number].forEach(function (entry) {
+        if (results[entry.key] === 'field_missing') results[entry.key] = 'on_card';
+      });
     });
     return {
       cards: section.cards.length,
