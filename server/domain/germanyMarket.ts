@@ -1,4 +1,13 @@
 import { z } from 'zod';
+import {
+  BLUE_CARD_GENERAL,
+  BLUE_CARD_REDUCED,
+  OPPORTUNITY_CARD_FUNDS,
+} from '../../shared/countryFit/annualAmounts';
+
+/** Меняется вместе с порогами года. */
+const GERMANY_PACK_VERSION = 'DE-2027.1';
+const PACK_REVIEWED_AT = '2027-01-01';
 
 export const germanyMarketSubmissionSchema = z.object({
   workAuthorization: z.enum([
@@ -56,7 +65,7 @@ interface OfficialSource {
   title: string;
   url: string;
   publisher: string;
-  reviewedAt: '2026-08-01';
+  reviewedAt: string;
 }
 
 interface GermanyRoute {
@@ -69,16 +78,16 @@ interface GermanyRoute {
   threshold: {
     amountEur: number;
     cadence: 'annual' | 'monthly';
-    validForYear: 2026;
+    validForYear: number;
   } | null;
   sourceIds: string[];
 }
 
 export interface GermanyMarketResult {
   country: 'DE';
-  packVersion: 'DE-2026.1';
+  packVersion: string;
   packStatus: 'current' | 'stale';
-  reviewedAt: '2026-08-01';
+  reviewedAt: string;
   recommendedRouteId: GermanyRouteId | null;
   routes: GermanyRoute[];
   globalMissingEvidence: string[];
@@ -94,11 +103,23 @@ const SOURCES: Record<string, OfficialSource> = {
     publisher: 'Federal Government of Germany',
     reviewedAt: '2026-08-01',
   },
+  blueCardSalary: {
+    title: 'Mindestgehälter für die Blaue Karte EU',
+    url: BLUE_CARD_GENERAL.source,
+    publisher: 'Federal Ministry of the Interior (Bundesanzeiger)',
+    reviewedAt: PACK_REVIEWED_AT,
+  },
   opportunityCard: {
     title: 'Opportunity Card questions and answers',
     url: 'https://www.make-it-in-germany.com/en/visa-residence/opportunity-card/questions-answers',
     publisher: 'Federal Government of Germany',
     reviewedAt: '2026-08-01',
+  },
+  opportunityCardFunds: {
+    title: 'Job search opportunity card',
+    url: OPPORTUNITY_CARD_FUNDS.source,
+    publisher: 'German Embassy',
+    reviewedAt: PACK_REVIEWED_AT,
   },
   recognition: {
     title: 'Who needs recognition?',
@@ -124,13 +145,14 @@ export function evaluateGermanyMarket(
   input: GermanyMarketSubmission,
   asOf: Date = new Date(),
 ): GermanyMarketResult {
-  if (asOf.getUTCFullYear() !== 2026) {
+  const year = asOf.getUTCFullYear();
+  if (year !== BLUE_CARD_GENERAL.year) {
     return staleResult();
   }
   const routes = [
     existingAuthorisationRoute(input),
     blueCardRoute(input),
-    opportunityCardRoute(input),
+    opportunityCardRoute(input, year),
     recognitionRoute(input),
   ];
   const strong = routes.find((route) => route.status === 'strong-signal');
@@ -142,9 +164,9 @@ export function evaluateGermanyMarket(
   );
   return {
     country: 'DE',
-    packVersion: 'DE-2026.1',
+    packVersion: GERMANY_PACK_VERSION,
     packStatus: 'current',
-    reviewedAt: '2026-08-01',
+    reviewedAt: PACK_REVIEWED_AT,
     recommendedRouteId: strong?.id ?? opportunity?.id ?? null,
     routes: rankRoutes(routes),
     globalMissingEvidence: globalUnknowns(input),
@@ -192,7 +214,8 @@ function blueCardRoute(input: GermanyMarketSubmission): GermanyRoute {
       sourceIds: ['blueCard'],
     });
   }
-  const threshold = input.blueCardBand === 'reduced' ? 45_934.2 : 50_700;
+  const { amount: threshold, year: validForYear } =
+    input.blueCardBand === 'reduced' ? BLUE_CARD_REDUCED : BLUE_CARD_GENERAL;
   const missing = blueCardMissingEvidence(input, threshold);
   const evidence = [
     ...(input.grossAnnualSalaryEur === null
@@ -212,8 +235,8 @@ function blueCardRoute(input: GermanyMarketSubmission): GermanyRoute {
     summary: 'Маршрут для квалифицированной работы с предложением, подходящей квалификацией и годовым порогом зарплаты.',
     evidence,
     missingEvidence: missing,
-    threshold: { amountEur: threshold, cadence: 'annual', validForYear: 2026 },
-    sourceIds: ['blueCard', 'recognition', 'visaPortal'],
+    threshold: { amountEur: threshold, cadence: 'annual', validForYear },
+    sourceIds: ['blueCard', 'blueCardSalary', 'recognition', 'visaPortal'],
   });
 }
 
@@ -244,7 +267,7 @@ function blueCardMissingEvidence(
   ];
 }
 
-function opportunityCardRoute(input: GermanyMarketSubmission): GermanyRoute {
+function opportunityCardRoute(input: GermanyMarketSubmission, year: number): GermanyRoute {
   if (input.jobOffer !== 'no') {
     return route({
       id: 'opportunity-card',
@@ -254,20 +277,25 @@ function opportunityCardRoute(input: GermanyMarketSubmission): GermanyRoute {
       sourceIds: ['opportunityCard'],
     });
   }
+  const funds = OPPORTUNITY_CARD_FUNDS;
   const missing = [
     ...(input.qualification === 'none' || input.qualification === 'unknown'
       ? ['Подтверждение квалификации для skilled-worker или points route']
       : []),
     ...(input.fundsMonthlyEur === null
       ? ['Подтверждение средств на проживание']
-      : input.fundsMonthlyEur < 1_091
-        ? ['Средства ниже ориентира €1 091 в месяц']
+      : input.fundsMonthlyEur < funds.amount
+        ? [`Средства ниже ориентира €${formatEur(funds.amount)} в месяц`]
         : []),
     ...(input.qualification !== 'recognized-comparable' &&
     (input.languageEvidence === 'below' || input.languageEvidence === 'unknown')
       ? ['Языковое подтверждение для points route']
       : []),
   ];
+  const unconfirmed =
+    funds.year < year
+      ? [`Уточнить сумму на проживание на ${year} год: известна сумма за ${funds.year} год`]
+      : [];
   return route({
     id: 'opportunity-card',
     title: 'Opportunity Card',
@@ -277,9 +305,9 @@ function opportunityCardRoute(input: GermanyMarketSubmission): GermanyRoute {
       input.fundsMonthlyEur === null
         ? []
         : [`Доступно на проживание: €${formatEur(input.fundsMonthlyEur)} в месяц`],
-    missingEvidence: missing,
-    threshold: { amountEur: 1_091, cadence: 'monthly', validForYear: 2026 },
-    sourceIds: ['opportunityCard', 'visaPortal'],
+    missingEvidence: [...missing, ...unconfirmed],
+    threshold: { amountEur: funds.amount, cadence: 'monthly', validForYear: funds.year },
+    sourceIds: ['opportunityCard', 'opportunityCardFunds', 'visaPortal'],
   });
 }
 
@@ -345,9 +373,9 @@ function candidateConstraints(input: GermanyMarketSubmission): string[] {
 function staleResult(): GermanyMarketResult {
   return {
     country: 'DE',
-    packVersion: 'DE-2026.1',
+    packVersion: GERMANY_PACK_VERSION,
     packStatus: 'stale',
-    reviewedAt: '2026-08-01',
+    reviewedAt: PACK_REVIEWED_AT,
     recommendedRouteId: null,
     routes: [],
     globalMissingEvidence: ['Обновить официальный rule pack для текущего года'],

@@ -101,8 +101,10 @@ function visaPaths(facts: Facts): RelocationPaths {
   return {
     ways: visaWays(facts),
     summary: t(
-      'Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}.',
+      'Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}.',
       {
+        blueCardYear: String(facts.blueCard.source.dataYear),
+        fundsYear: String(facts.opportunity.source.dataYear),
         blueCard: amountOf(facts.blueCard),
         reduced: amountOf(facts.blueCardReduced),
         funds: amountOf(facts.opportunity),

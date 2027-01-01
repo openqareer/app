@@ -458,7 +458,7 @@ export function salaryCountryView(
     ...(blueCard
       ? [
           {
-            question: `Какая зарплата нужна для Blue Card в ${sample.taxYear} году?`,
+            question: `Какая зарплата нужна для Blue Card в ${blueCard.source.dataYear} году?`,
             answer: `Общий порог — ${blueCard.amount} до налогов. ${thresholds
               .filter((item) => item !== blueCard && item.amount.endsWith('в год'))
               .map((item) => `${item.label} — ${item.amount}.`)

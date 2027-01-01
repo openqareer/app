@@ -1,5 +1,6 @@
 import { t } from '../i18n/t';
 import type { TaxDataSource } from '../taxData/types';
+import { BLUE_CARD_GENERAL, BLUE_CARD_REDUCED, OPPORTUNITY_CARD_FUNDS } from './annualAmounts';
 import { isVerifiableSource, sources } from './mobilitySources';
 import {
   domesticScenario,
@@ -382,10 +383,14 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
           },
           {
             kind: 'minimum_annual_salary',
-            amount: 50_700,
+            amount: BLUE_CARD_GENERAL.amount,
+            validForYear: BLUE_CARD_GENERAL.year,
             currency: 'EUR',
-            source: sources.germanBlueCard,
-            explanation: () => t('Общий порог валовой годовой зарплаты на 2026 год.'),
+            source: sources.germanBlueCardSalary,
+            explanation: () =>
+              t('Общий порог валовой годовой зарплаты на {year} год.', {
+                year: String(BLUE_CARD_GENERAL.year),
+              }),
           },
         ]),
         path(
@@ -412,10 +417,14 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
             },
             {
               kind: 'minimum_annual_salary',
-              amount: 45_934.2,
+              amount: BLUE_CARD_REDUCED.amount,
+              validForYear: BLUE_CARD_REDUCED.year,
               currency: 'EUR',
-              source: sources.germanBlueCard,
-              explanation: () => t('Сниженный валовой годовой порог Blue Card на 2026 год.'),
+              source: sources.germanBlueCardSalary,
+              explanation: () =>
+                t('Сниженный валовой годовой порог Blue Card на {year} год.', {
+                  year: String(BLUE_CARD_REDUCED.year),
+                }),
             },
           ],
         ),
@@ -443,10 +452,14 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
           },
           {
             kind: 'minimum_annual_salary',
-            amount: 45_934.2,
+            amount: BLUE_CARD_REDUCED.amount,
+            validForYear: BLUE_CARD_REDUCED.year,
             currency: 'EUR',
-            source: sources.germanBlueCard,
-            explanation: () => t('Сниженный валовой годовой порог Blue Card на 2026 год.'),
+            source: sources.germanBlueCardSalary,
+            explanation: () =>
+              t('Сниженный валовой годовой порог Blue Card на {year} год.', {
+                year: String(BLUE_CARD_REDUCED.year),
+              }),
           },
         ]),
       ]),
@@ -463,10 +476,14 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
             },
             {
               kind: 'minimum_monthly_funds',
-              amount: 1_091,
+              amount: OPPORTUNITY_CARD_FUNDS.amount,
+              validForYear: OPPORTUNITY_CARD_FUNDS.year,
               currency: 'EUR',
-              source: sources.germanOpportunityCard,
-              explanation: () => t('Минимум средств на проживание за месяц в 2026 году.'),
+              source: sources.germanOpportunityCardFunds,
+              explanation: () =>
+                t('Минимум средств на проживание за месяц в {year} году.', {
+                  year: String(OPPORTUNITY_CARD_FUNDS.year),
+                }),
             },
           ],
         ),
@@ -489,10 +506,14 @@ const countries: Readonly<Record<string, CountryMobilityData>> = {
           },
           {
             kind: 'minimum_monthly_funds',
-            amount: 1_091,
+            amount: OPPORTUNITY_CARD_FUNDS.amount,
+            validForYear: OPPORTUNITY_CARD_FUNDS.year,
             currency: 'EUR',
-            source: sources.germanOpportunityCard,
-            explanation: () => t('Минимум средств на проживание за месяц в 2026 году.'),
+            source: sources.germanOpportunityCardFunds,
+            explanation: () =>
+              t('Минимум средств на проживание за месяц в {year} году.', {
+                year: String(OPPORTUNITY_CARD_FUNDS.year),
+              }),
           },
         ]),
       ]),

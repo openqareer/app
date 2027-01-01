@@ -31,10 +31,10 @@ describe('relocation public first paint (B354)', () => {
 
   it('takes every threshold from shared/countryFit', () => {
     const facts = relocationFacts();
-    expect(facts.blueCard.amount).toBe(50_700);
+    expect(facts.blueCard.amount).toBe(53_100);
     expect(facts.opportunity.amount).toBe(1_091);
     expect(facts.uaeRemote.currency).toBe('USD');
-    expect(html).toContain('50 700 €');
+    expect(html).toContain('53 100 €');
     expect(html).toContain(`проверены ${facts.checkedAt.split('-').reverse().join('.')}`);
   });
 

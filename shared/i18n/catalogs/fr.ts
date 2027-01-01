@@ -1545,7 +1545,7 @@
 "Код профессии должен подходить для Skilled Worker.":["Le code métier doit être éligible au visa Skilled Worker."],\
 "Кыргызстан":["Kirghizistan"],\
 "Маршрут действует для IT-профессии, требующей навыков уровня высшего образования.":["La voie vise les métiers IT exigeant des compétences de niveau supérieur."],\
-"Минимум средств на проживание за месяц в 2026 году.":["Minimum de ressources mensuelles en 2026."],\
+"Минимум средств на проживание за месяц в {year} году.":["Minimum de ressources mensuelles en ",["year"],"."],\
 "Минимум шесть баллов по официальной системе.":["Au moins six points au barème officiel."],\
 "Нужна полностью признанная профессиональная или академическая квалификация.":["Une qualification professionnelle ou universitaire pleinement reconnue est requise."],\
 "Нужна сопоставимая квалификация; работа должна соответствовать квалификации.":["Une qualification comparable est requise ; l’emploi doit y correspondre."],\
@@ -1558,7 +1558,7 @@
 "Нужно предложение работы от одобренного работодателя.":["Il faut une offre d’un employeur agréé."],\
 "Нужно соответствовать профессиональному уровню 1–3 по классификации MOHRE.":["Niveau professionnel 1 à 3 de la classification MOHRE requis."],\
 "ОАЭ":["EAU"],\
-"Общий порог валовой годовой зарплаты на 2026 год.":["Seuil général de salaire annuel brut pour 2026."],\
+"Общий порог валовой годовой зарплаты на {year} год.":["Seuil général de salaire annuel brut pour ",["year"],"."],\
 "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них.":["En général, au moins 41 700 £ et le taux du métier visé : le plus élevé des deux s’applique."],\
 "Португалия":["Portugal"],\
 "После подписания договора работодатель оформляет разрешение на работу, затем рабочую визу.":["Une fois le contrat signé, l’employeur demande le permis de travail, puis le visa de travail."],\
@@ -1572,7 +1572,7 @@
 "Сербия":["Serbie"],\
 "Сербия не входит в ЕАЭС. Для местной работы нужно подтвердить единый ВНЖ/разрешение или конкретное краткосрочное исключение по виду работы и сроку пребывания.":["La Serbie n’est pas membre de l’UEEA. Un emploi local exige un permis unique de séjour et de travail, ou une exemption de courte durée précise selon l’activité et le séjour."],\
 "Сингапур":["Singapour"],\
-"Сниженный валовой годовой порог Blue Card на 2026 год.":["Seuil annuel brut réduit de la carte bleue européenne pour 2026."],\
+"Сниженный валовой годовой порог Blue Card на {year} год.":["Seuil annuel brut réduit de la carte bleue européenne pour ",["year"],"."],\
 "Сниженный порог применяется только к предусмотренным категориям.":["Le seuil réduit ne vaut que pour les catégories prévues."],\
 "США":["États-Unis"],\
 "Требуется медицинская страховка.":["Une assurance santé est exigée."],\
@@ -1703,6 +1703,7 @@
 "Закон Узбекистана «О занятости населения», ст. 107 и 111: подтверждение права на трудовую деятельность":["Loi ouzbèke « sur l’emploi de la population », art. 107 et 111 : confirmation du droit d’exercer une activité salariée"],\
 "Закон Черногории об иностранцах (Sl. list CG 12/2018), ст. 38: цели временного проживания и ВНЖ на 9 месяцев для поиска работы после учёбы или исследований":["Loi monténégrine sur les étrangers (Sl. list CG 12/2018), art. 38 : motifs de séjour temporaire et titre de 9 mois pour chercher un emploi après études ou recherches"],\
 "Изменения Закона Черногории об иностранцах (Sl. list CG 3/2026), ст. 18 и 60a: виза D и ВНЖ цифрового кочевника":["Modification de la loi monténégrine sur les étrangers (Sl. list CG 3/2026), art. 18 et 60a : visa D et titre de séjour de nomade numérique"],\
+"МВД Германии: пороги зарплаты EU Blue Card на {year} год":["Ministère allemand de l’Intérieur : seuils de salaire de la carte bleue européenne pour ",["year"]],\
 "МИД Армении: граждане России въезжают без визы по всем видам паспортов":["Ministère des Affaires étrangères d’Arménie : les citoyens russes entrent sans visa avec tout type de passeport"],\
 "МИД Армении: при безвизовом режиме — не более 180 дней в году":["MAE d’Arménie : sans visa, 180 jours par an au maximum"],\
 "МИД Грузии: граждане России въезжают без визы и пребывают 1 год (постановление № 255)":["Ministère des Affaires étrangères de Géorgie : les citoyens russes entrent sans visa et séjournent 1 an (décret n° 255)"],\
@@ -1711,9 +1712,10 @@
 "Официальный портал ОАЭ: виза для поиска работы и критерии образования/квалификации":["Portail officiel des EAU : visa de recherche d’emploi et critères de diplôme et de qualification"],\
 "Официальный портал ОАЭ: оффер, договор, разрешение на работу и рабочая виза":["Portail officiel des EAU : offre, contrat, permis et visa de travail"],\
 "Официальный портал ОАЭ: работа по гостевой или туристической визе запрещена":["Portail officiel des EAU : travail interdit avec un visa visiteur ou touristique"],\
+"Посольство Германии: средства на проживание для Chancenkarte":["Ambassade d’Allemagne : ressources pour vivre avec la Chancenkarte"],\
 "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим":["Arrêté du Cabinet des ministres d’Ouzbékistan n° 408, annexes 4 et 5 : catégories de visas, visa IT et dispense de visa"],\
-"Правительство Германии: Chancenkarte, баллы и средства на 2026 год":["Gouvernement allemand : Chancenkarte, points et ressources pour 2026"],\
-"Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год":["Gouvernement allemand : conditions de la carte bleue européenne et seuils de salaire 2026"],\
+"Правительство Германии: Chancenkarte, условия и баллы":["Gouvernement allemand : Chancenkarte, conditions et points"],\
+"Правительство Германии: требования EU Blue Card":["Gouvernement allemand : conditions de la carte bleue européenne"],\
 "Правительство Сербии: виза D выдаётся под найденную работу":["Gouvernement serbe : le visa D est délivré pour un emploi trouvé"],\
 "Правительство Сербии: единый ВНЖ и разрешение на работу для иностранцев":["Gouvernement serbe : permis unique de séjour et de travail pour les étrangers"],\
 "Правительство Сербии: цифровые кочевники — налоговые льготы без отдельного ВНЖ":["Gouvernement serbe : nomades numériques — avantages fiscaux sans titre de séjour dédié"],\
@@ -6843,7 +6845,7 @@
 "Работает отклик в одно нажатие: ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете, и приложение для Mac или Windows отправляет отклик. Одно резюме всем подряд мы не рассылаем: без вашего нажатия ничего не уходит.":["La candidature en un clic fonctionne : l’IA prépare le CV, la lettre et les réponses au formulaire, vous cliquez, et l’application pour Mac ou Windows envoie la candidature. Nous n’envoyons pas le même CV à tout le monde : sans votre clic, rien ne part."],\
 "Работают ли автоотклики?":["Les candidatures automatiques fonctionnent-elles ?"],\
 "Работодатели смотрят на результаты и навыки, а не на диплом: задачи, которые вы уже решали, часто совпадают с требованиями смежных должностей. Начните со списка своих задач и найдите вакансии, где они названы по-другому.":["Les employeurs regardent les résultats et les compétences plutôt que le diplôme : les problèmes que vous avez déjà résolus recoupent souvent les exigences de postes voisins. Commencez par lister vos missions et cherchez les offres qui les nomment autrement."],\
-"Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €.":["Un permis de travail dans l’UE pour les personnes diplômées disposant d’une offre atteignant un seuil de salaire. En Allemagne, en 2026, le seuil général est de 50 700 € par an, et de 45 934 € pour les métiers en pénurie."],\
+"Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}.":["Un permis de travail dans l’UE pour les personnes diplômées disposant d’une offre atteignant un seuil de salaire. En Allemagne, en ",["year"],", le seuil général est de ",["general"]," par an, et de ",["reduced"]," pour les métiers en pénurie."],\
 "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь.":["Parlez de vos projets comme on parle d’un emploi quand on a de l’expérience : la mission, ce que vous avez fait, le résultat. Préparez des questions sur ce que vous apprendrez."],\
 "Резюме и письма собираются только из фактов вашего профиля, и вы правите текст до отправки.":["Les CV et les lettres sont composés uniquement à partir des faits de votre profil, et vous corrigez le texte avant l’envoi."],\
 "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит.":["Un recruteur consacre quelques secondes à un CV. Si le premier écran ne contient ni les mots de l’offre ni des chiffres, il n’y aura pas de réponse. Autre cause possible : le poste est déjà pourvu, mais l’annonce reste en ligne."],\
@@ -6949,7 +6951,7 @@
 "Резюме для работодателя за рубежом":["CV pour un employeur à l’étranger"],\
 "Тарифы и что в них входит":["Les formules et leur contenu"],\
 "{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила.":[["blueCard"]," brut par an en règle générale et ",["reduced"]," pour les informaticiens sans diplôme et les autres catégories prévues par les règles."],\
-"Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}.":["Carte bleue européenne en Allemagne dès ",["blueCard"]," brut par an (",["reduced"]," pour les informaticiens sans diplôme et certaines catégories) ; Chancenkarte dès ",["funds"]," par mois sur un compte ; télétravail depuis les EAU dès ",["remote"]," de revenus par mois. Seuils des règles officielles 2026, vérifiés le ",["date"],"."],\
+"Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}.":["Carte bleue européenne en Allemagne en ",["blueCardYear"]," : dès ",["blueCard"]," brut par an (",["reduced"]," pour les informaticiens sans diplôme et certaines catégories) ; Chancenkarte selon les règles de ",["fundsYear"]," : dès ",["funds"]," par mois sur un compte ; télétravail depuis les EAU dès ",["remote"]," de revenus par mois. Seuils des règles officielles, vérifiés le ",["date"],"."],\
 "Виза для поиска работы":["Visa de recherche d’emploi"],\
 "Внутри ЕС разрешение на работу не нужно; Skilled Worker в Великобритании — от {skilled} в год до налогов; удалёнка из ОАЭ — от {remote} дохода в месяц. Официальные правила (europa.eu, gov.uk, u.ae), проверены {date}.":["Au sein de l’UE, aucun permis de travail n’est nécessaire ; Skilled Worker au Royaume-Uni à partir de ",["skilled"]," brut par an ; télétravail depuis les EAU à partir de ",["remote"]," de revenus par mois. Règles officielles (europa.eu, gov.uk, u.ae), vérifiées le ",["date"],"."],\
 "Выберите путь переезда под ваш профиль. Внутри ЕС разрешение на работу не нужно, за пределами это оффер компании с разрешением или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.":["Choisissez la voie adaptée à votre profil. Au sein de l’UE, aucun permis de travail n’est nécessaire ; en dehors, il y a l’offre d’entreprise avec permis ou le télétravail depuis un autre pays. L’évaluation montre les voies qui vous sont ouvertes."],\

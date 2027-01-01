@@ -82,10 +82,10 @@ describe('salary country view (B351 06b)', () => {
   it('takes every net figure from the tax calculator', () => {
     const view = salaryCountryView('germany');
     expect(view.reference.gross).toBe('5 000 €');
-    expect(view.rows.some((row) => row.note === 'порог Blue Card' && row.gross === '4 225 €')).toBe(
+    expect(view.rows.some((row) => row.note === 'порог Blue Card' && row.gross === '4 425 €')).toBe(
       true,
     );
-    expect(view.thresholds.map((item) => item.amount)).toContain('50 700 € в год');
+    expect(view.thresholds.map((item) => item.amount)).toContain('53 100 € в год');
     expect(view.others.map((item) => item.slug)).toContain('cyprus');
     expect(view.faqs.length).toBeGreaterThanOrEqual(2);
   });

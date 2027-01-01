@@ -1545,7 +1545,7 @@
 "Код профессии должен подходить для Skilled Worker.":["The occupation code must be eligible for Skilled Worker."],\
 "Кыргызстан":["Kyrgyzstan"],\
 "Маршрут действует для IT-профессии, требующей навыков уровня высшего образования.":["The route applies to IT occupations that require degree-level skills."],\
-"Минимум средств на проживание за месяц в 2026 году.":["Minimum living funds per month in 2026."],\
+"Минимум средств на проживание за месяц в {year} году.":["Minimum living funds per month in ",["year"],"."],\
 "Минимум шесть баллов по официальной системе.":["At least six points under the official system."],\
 "Нужна полностью признанная профессиональная или академическая квалификация.":["A fully recognised professional or academic qualification is required."],\
 "Нужна сопоставимая квалификация; работа должна соответствовать квалификации.":["A comparable qualification is required; the job must match it."],\
@@ -1558,7 +1558,7 @@
 "Нужно предложение работы от одобренного работодателя.":["You need a job offer from an approved employer."],\
 "Нужно соответствовать профессиональному уровню 1–3 по классификации MOHRE.":["You must be in professional skill level 1–3 under the MOHRE classification."],\
 "ОАЭ":["UAE"],\
-"Общий порог валовой годовой зарплаты на 2026 год.":["General gross annual salary threshold for 2026."],\
+"Общий порог валовой годовой зарплаты на {year} год.":["General gross annual salary threshold for ",["year"],"."],\
 "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них.":["A salary of at least £41,700 and the going rate for the occupation is usually required — whichever is higher."],\
 "Португалия":["Portugal"],\
 "После подписания договора работодатель оформляет разрешение на работу, затем рабочую визу.":["Once the contract is signed, the employer arranges the work permit, then the work visa."],\
@@ -1572,7 +1572,7 @@
 "Сербия":["Serbia"],\
 "Сербия не входит в ЕАЭС. Для местной работы нужно подтвердить единый ВНЖ/разрешение или конкретное краткосрочное исключение по виду работы и сроку пребывания.":["Serbia is not in the EAEU. To work locally you need to confirm a single residence/work permit, or a specific short-term exemption for the type of work and length of stay."],\
 "Сингапур":["Singapore"],\
-"Сниженный валовой годовой порог Blue Card на 2026 год.":["Reduced gross annual Blue Card threshold for 2026."],\
+"Сниженный валовой годовой порог Blue Card на {year} год.":["Reduced gross annual Blue Card threshold for ",["year"],"."],\
 "Сниженный порог применяется только к предусмотренным категориям.":["The reduced threshold applies only to the specified categories."],\
 "США":["United States"],\
 "Требуется медицинская страховка.":["Health insurance is required."],\
@@ -1703,6 +1703,7 @@
 "Закон Узбекистана «О занятости населения», ст. 107 и 111: подтверждение права на трудовую деятельность":["Uzbekistan Law on Employment of the Population, Art. 107 and 111: confirmation of the right to work"],\
 "Закон Черногории об иностранцах (Sl. list CG 12/2018), ст. 38: цели временного проживания и ВНЖ на 9 месяцев для поиска работы после учёбы или исследований":["Montenegro Law on Foreigners (Sl. list CG 12/2018), Art. 38: purposes of temporary residence and 9-month permit to look for work after study or research"],\
 "Изменения Закона Черногории об иностранцах (Sl. list CG 3/2026), ст. 18 и 60a: виза D и ВНЖ цифрового кочевника":["Amendments to Montenegro’s Law on Foreigners (Sl. list CG 3/2026), Art. 18 and 60a: D visa and digital nomad residence permit"],\
+"МВД Германии: пороги зарплаты EU Blue Card на {year} год":["German Interior Ministry: EU Blue Card salary thresholds for ",["year"]],\
 "МИД Армении: граждане России въезжают без визы по всем видам паспортов":["Armenian Ministry of Foreign Affairs: Russian citizens enter without a visa on any type of passport"],\
 "МИД Армении: при безвизовом режиме — не более 180 дней в году":["Armenian Foreign Ministry: under visa-free entry — no more than 180 days a year"],\
 "МИД Грузии: граждане России въезжают без визы и пребывают 1 год (постановление № 255)":["Georgian Ministry of Foreign Affairs: Russian citizens enter without a visa and stay 1 year (decree No. 255)"],\
@@ -1711,9 +1712,10 @@
 "Официальный портал ОАЭ: виза для поиска работы и критерии образования/квалификации":["UAE official portal: job seeker visa and education/qualification criteria"],\
 "Официальный портал ОАЭ: оффер, договор, разрешение на работу и рабочая виза":["UAE official portal: job offer, contract, work permit and work visa"],\
 "Официальный портал ОАЭ: работа по гостевой или туристической визе запрещена":["UAE official portal: working on a visitor or tourist visa is prohibited"],\
+"Посольство Германии: средства на проживание для Chancenkarte":["German Embassy: living funds for the Chancenkarte"],\
 "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим":["Uzbekistan Cabinet of Ministers Resolution No. 408, Annexes 4 and 5: visa categories, IT visa and visa-free entry"],\
-"Правительство Германии: Chancenkarte, баллы и средства на 2026 год":["German Federal Government: Chancenkarte, points and funds for 2026"],\
-"Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год":["German Federal Government: EU Blue Card requirements and 2026 salary thresholds"],\
+"Правительство Германии: Chancenkarte, условия и баллы":["German Federal Government: Chancenkarte, requirements and points"],\
+"Правительство Германии: требования EU Blue Card":["German Federal Government: EU Blue Card requirements"],\
 "Правительство Сербии: виза D выдаётся под найденную работу":["Government of Serbia: D visa is issued for a job already found"],\
 "Правительство Сербии: единый ВНЖ и разрешение на работу для иностранцев":["Government of Serbia: single residence and work permit for foreign nationals"],\
 "Правительство Сербии: цифровые кочевники — налоговые льготы без отдельного ВНЖ":["Government of Serbia: digital nomads — tax relief with no separate residence permit"],\
@@ -6843,7 +6845,7 @@
 "Работает отклик в одно нажатие: ИИ готовит резюме, письмо и ответы на анкету, вы нажимаете, и приложение для Mac или Windows отправляет отклик. Одно резюме всем подряд мы не рассылаем: без вашего нажатия ничего не уходит.":["One-click apply works: AI prepares the resume, letter and form answers, you click, and the Mac or Windows app sends the application. We don’t blast one resume to everyone: nothing goes out without your click."],\
 "Работают ли автоотклики?":["Does auto-apply work?"],\
 "Работодатели смотрят на результаты и навыки, а не на диплом: задачи, которые вы уже решали, часто совпадают с требованиями смежных должностей. Начните со списка своих задач и найдите вакансии, где они названы по-другому.":["Employers look at results and skills, not the diploma: tasks you’ve already handled often match the requirements of adjacent roles. Start with a list of your tasks and find jobs that describe them differently."],\
-"Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €.":["An EU work permit for specialists with a degree and an offer above the salary threshold. In Germany in 2026, the general threshold is €50,700 a year, and €45,934 for shortage occupations."],\
+"Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}.":["An EU work permit for specialists with a degree and an offer above the salary threshold. In Germany in ",["year"],", the general threshold is ",["general"]," a year, and ",["reduced"]," for shortage occupations."],\
 "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь.":["Describe projects the way experienced people describe work: task, what you did, result. Prepare questions about what you’ll learn."],\
 "Резюме и письма собираются только из фактов вашего профиля, и вы правите текст до отправки.":["Resumes and letters are built only from the facts in your profile, and you edit the text before sending."],\
 "Рекрутер тратит на резюме секунды. Если в первом экране нет слов из вакансии и цифр — ответа не будет. Ещё одна причина — вакансия уже закрыта, но висит.":["A recruiter spends seconds on a resume. If the first screen has no words from the job post and no numbers, there will be no reply. Another reason: the job is already filled but still listed."],\
@@ -6949,7 +6951,7 @@
 "Резюме для работодателя за рубежом":["CV for an employer abroad"],\
 "Тарифы и что в них входит":["Plans and what\'s included"],\
 "{blueCard} в год до налогов по общему правилу и {reduced} для IT-специалистов без диплома и отдельных категорий, которые называют правила.":[["blueCard"]," a year before tax under the general rule, and ",["reduced"]," for IT specialists without a degree and the other categories named in the rules."],\
-"Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}.":["Germany’s Blue Card from ",["blueCard"]," a year before tax (",["reduced"]," for IT specialists without a degree and certain other categories); Chancenkarte from ",["funds"]," a month in the bank; remote work from the UAE from ",["remote"]," monthly income. Thresholds from the official 2026 rules, checked ",["date"],"."],\
+"Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}.":["Germany’s Blue Card in ",["blueCardYear"],": from ",["blueCard"]," a year before tax (",["reduced"]," for IT specialists without a degree and certain other categories); Chancenkarte under the ",["fundsYear"]," rules: from ",["funds"]," a month in the bank; remote work from the UAE from ",["remote"]," monthly income. Thresholds from the official rules, checked ",["date"],"."],\
 "Виза для поиска работы":["Job seeker visa"],\
 "Внутри ЕС разрешение на работу не нужно; Skilled Worker в Великобритании — от {skilled} в год до налогов; удалёнка из ОАЭ — от {remote} дохода в месяц. Официальные правила (europa.eu, gov.uk, u.ae), проверены {date}.":["No work permit is needed within the EU; the UK Skilled Worker route starts at ",["skilled"]," a year before tax; remote work from the UAE starts at ",["remote"]," monthly income. Official rules (europa.eu, gov.uk, u.ae), checked ",["date"],"."],\
 "Выберите путь переезда под ваш профиль. Внутри ЕС разрешение на работу не нужно, за пределами это оффер компании с разрешением или удалённая работа из другой страны. Оценка показывает, какие пути открыты вам.":["Choose the relocation route that suits your profile. No work permit is needed within the EU; outside it there is a job offer with a permit or remote work from another country. The assessment shows which routes are open to you."],\

@@ -6192,8 +6192,8 @@ msgid "Маршрут действует для IT-профессии, треб�
 msgstr "Der Weg gilt für IT-Berufe, die Kenntnisse auf Hochschulniveau erfordern."
 
 #. js-lingui-explicit-id
-msgid "Минимум средств на проживание за месяц в 2026 году."
-msgstr "Mindestbetrag für den Lebensunterhalt pro Monat im Jahr 2026."
+msgid "Минимум средств на проживание за месяц в {year} году."
+msgstr "Mindestbetrag für den Lebensunterhalt pro Monat im Jahr {year}."
 
 #. js-lingui-explicit-id
 msgid "Минимум шесть баллов по официальной системе."
@@ -6244,8 +6244,8 @@ msgid "ОАЭ"
 msgstr "VAE"
 
 #. js-lingui-explicit-id
-msgid "Общий порог валовой годовой зарплаты на 2026 год."
-msgstr "Allgemeine Brutto-Jahresgehaltsschwelle für 2026."
+msgid "Общий порог валовой годовой зарплаты на {year} год."
+msgstr "Allgemeine Brutto-Jahresgehaltsschwelle für {year}."
 
 #. js-lingui-explicit-id
 msgid "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них."
@@ -6300,8 +6300,8 @@ msgid "Сингапур"
 msgstr "Singapur"
 
 #. js-lingui-explicit-id
-msgid "Сниженный валовой годовой порог Blue Card на 2026 год."
-msgstr "Abgesenkte Brutto-Jahresschwelle der Blauen Karte EU für 2026."
+msgid "Сниженный валовой годовой порог Blue Card на {year} год."
+msgstr "Abgesenkte Brutto-Jahresschwelle der Blauen Karte EU für {year}."
 
 #. js-lingui-explicit-id
 msgid "Сниженный порог применяется только к предусмотренным категориям."
@@ -6824,6 +6824,10 @@ msgid "Изменения Закона Черногории об иностра�
 msgstr "Änderungen des Ausländergesetzes Montenegros (Sl. list CG 3/2026), Art. 18 und 60a: Visum D und Aufenthaltstitel für digitale Nomaden"
 
 #. js-lingui-explicit-id
+msgid "МВД Германии: пороги зарплаты EU Blue Card на {year} год"
+msgstr "Bundesinnenministerium: Gehaltsschwellen der Blauen Karte EU für {year}"
+
+#. js-lingui-explicit-id
 msgid "МИД Армении: граждане России въезжают без визы по всем видам паспортов"
 msgstr "Außenministerium Armeniens: russische Staatsangehörige reisen mit allen Passarten visumfrei ein"
 
@@ -6856,16 +6860,20 @@ msgid "Официальный портал ОАЭ: работа по госте�
 msgstr "Offizielles Portal der VAE: Arbeiten mit Besucher- oder Touristenvisum ist verboten"
 
 #. js-lingui-explicit-id
+msgid "Посольство Германии: средства на проживание для Chancenkarte"
+msgstr "Deutsche Botschaft: Mittel für den Lebensunterhalt bei der Chancenkarte"
+
+#. js-lingui-explicit-id
 msgid "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим"
 msgstr "Verordnung des Ministerkabinetts Usbekistans Nr. 408, Anlagen 4 und 5: Visakategorien, IT-Visum und visumfreie Regelung"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: Chancenkarte, баллы и средства на 2026 год"
-msgstr "Bundesregierung: Chancenkarte, Punkte und Finanzmittel für 2026"
+msgid "Правительство Германии: Chancenkarte, условия и баллы"
+msgstr "Bundesregierung: Chancenkarte, Voraussetzungen und Punkte"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год"
-msgstr "Bundesregierung: Anforderungen und Gehaltsschwellen der Blauen Karte EU für 2026"
+msgid "Правительство Германии: требования EU Blue Card"
+msgstr "Bundesregierung: Anforderungen der Blauen Karte EU"
 
 #. js-lingui-explicit-id
 msgid "Правительство Сербии: виза D выдаётся под найденную работу"
@@ -27384,8 +27392,8 @@ msgid "Работодатели смотрят на результаты и на
 msgstr "Arbeitgeber schauen auf Ergebnisse und Fähigkeiten, nicht auf den Abschluss: Aufgaben, die Sie schon gelöst haben, decken sich oft mit den Anforderungen verwandter Positionen. Beginnen Sie mit einer Liste Ihrer Aufgaben und finden Sie Stellen, in denen sie anders heißen."
 
 #. js-lingui-explicit-id
-msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €."
-msgstr "Eine Arbeitserlaubnis der EU für Fachkräfte mit Hochschulabschluss und einem Angebot ab einer Gehaltsschwelle. In Deutschland liegt die allgemeine Schwelle 2026 bei 50.700 € im Jahr, für Engpassberufe bei 45.934 €."
+msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}."
+msgstr "Eine Arbeitserlaubnis der EU für Fachkräfte mit Hochschulabschluss und einem Angebot ab einer Gehaltsschwelle. In Deutschland liegt die allgemeine Schwelle {year} bei {general} im Jahr, für Engpassberufe bei {reduced}."
 
 #. js-lingui-explicit-id
 msgid "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь."
@@ -27808,8 +27816,8 @@ msgid "{blueCard} в год до налогов по общему правилу
 msgstr "{blueCard} brutto pro Jahr nach der allgemeinen Regel und {reduced} für IT-Spezialisten ohne Hochschulabschluss sowie für bestimmte Gruppen, die die Vorschriften nennen."
 
 #. js-lingui-explicit-id
-msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
-msgstr "Blaue Karte EU in Deutschland ab {blueCard} brutto pro Jahr ({reduced} für IT-Spezialisten ohne Hochschulabschluss und bestimmte Gruppen); Chancenkarte ab {funds} pro Monat auf dem Konto; Remote-Arbeit aus den VAE ab {remote} Einkommen pro Monat. Schwellenwerte aus den offiziellen Regeln 2026, geprüft am {date}."
+msgid "Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}."
+msgstr "Blaue Karte EU in Deutschland {blueCardYear}: ab {blueCard} brutto pro Jahr ({reduced} für IT-Spezialisten ohne Hochschulabschluss und bestimmte Gruppen); Chancenkarte nach den Regeln von {fundsYear}: ab {funds} pro Monat auf dem Konto; Remote-Arbeit aus den VAE ab {remote} Einkommen pro Monat. Schwellenwerte aus den offiziellen Regeln, geprüft am {date}."
 
 #. js-lingui-explicit-id
 msgid "Виза для поиска работы"

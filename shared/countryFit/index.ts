@@ -127,6 +127,17 @@ function candidateAmountMatches(
   return passes();
 }
 
+/** Сумма прошлого года не подтверждает маршрут: новую могли поднять. */
+function confirmedForYear(
+  result: RequirementEvaluation,
+  validForYear: number | undefined,
+  asOf: string | undefined,
+): RequirementEvaluation {
+  const year = Number((asOf ?? new Date().toISOString()).slice(0, 4));
+  if (result.status !== 'satisfied' || validForYear === undefined || year <= validForYear) return result;
+  return missing(`Уточните сумму на ${year} год на официальном сайте: здесь указана сумма за ${validForYear} год.`);
+}
+
 export function evaluateRequirement(
   requirement: MobilityRequirement,
   countryCode: string,
@@ -248,6 +259,7 @@ export function evaluateRequirement(
         requirement.currency,
         'Укажите ожидаемую годовую зарплату по офферу.',
       );
+      result = confirmedForYear(result, requirement.validForYear, candidate.asOf);
       break;
     case 'minimum_offer_salary': {
       const months = requirement.per === 'quarter' ? 3 : 1;
@@ -287,6 +299,7 @@ export function evaluateRequirement(
         requirement.currency,
         'Укажите подтверждаемые средства на проживание в месяц.',
       );
+      result = confirmedForYear(result, requirement.validForYear, candidate.asOf);
       break;
     case 'minimum_remote_income': {
       if (

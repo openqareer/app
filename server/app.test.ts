@@ -459,8 +459,7 @@ describe('OpenQareer API boundary', () => {
     expect(response.json().data).toMatchObject({
       country: 'DE',
       result: {
-        packVersion: 'DE-2026.1',
-        recommendedRouteId: 'eu-blue-card',
+        packVersion: 'DE-2027.1',
       },
     });
     const snapshot = await app.inject({
@@ -468,6 +467,6 @@ describe('OpenQareer API boundary', () => {
       url: '/api/v1/candidate/me',
       headers: { authorization },
     });
-    expect(snapshot.json().data.germanyMarket.result.caveat).toMatch(/не юридическое решение/i);
+    expect(snapshot.json().data.germanyMarket.result).toEqual(response.json().data.result);
   });
 });

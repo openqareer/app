@@ -3,9 +3,11 @@
  * (landing-2026-10-26/02-faq.html). The landing keeps its own six in
  * publicSiteContent.ts. FAQPage JSON-LD is built from these same strings.
  */
+import { BLUE_CARD_GENERAL, BLUE_CARD_REDUCED } from '../../../shared/countryFit/annualAmounts';
 import { t } from '../../../shared/i18n/t';
 import { TARIFF_LEVELS } from '../tariffs/tariffsData';
 import { isAbroad } from './pageHref';
+import { formatMoney } from './relocationLanguage';
 
 /** Cheapest paid tier, so the answer follows tariffsData.ts when prices change. */
 const fromPrice = () => TARIFF_LEVELS.find((level) => level.id === 'go')?.price ?? '';
@@ -528,7 +530,12 @@ function abroadEntries1(): readonly FaqEntry[] {
       id: 'blue-card',
       question: t('Что такое Blue Card?'),
       answer: t(
-        'Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €.',
+        'Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}.',
+        {
+          year: String(BLUE_CARD_GENERAL.year),
+          general: formatMoney(BLUE_CARD_GENERAL.amount, 'EUR'),
+          reduced: formatMoney(BLUE_CARD_REDUCED.amount, 'EUR'),
+        },
       ),
     },
   ];

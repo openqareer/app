@@ -194,7 +194,7 @@ interface StoredGermanyMarket {
   country: 'DE';
   submission: GermanyMarketSubmission;
   result: {
-    packVersion: 'DE-2026.1';
+    packVersion: string;
     packStatus: 'current' | 'stale';
     reviewedAt: string;
     recommendedRouteId: string | null;

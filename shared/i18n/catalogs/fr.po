@@ -6192,8 +6192,8 @@ msgid "Маршрут действует для IT-профессии, треб�
 msgstr "La voie vise les métiers IT exigeant des compétences de niveau supérieur."
 
 #. js-lingui-explicit-id
-msgid "Минимум средств на проживание за месяц в 2026 году."
-msgstr "Minimum de ressources mensuelles en 2026."
+msgid "Минимум средств на проживание за месяц в {year} году."
+msgstr "Minimum de ressources mensuelles en {year}."
 
 #. js-lingui-explicit-id
 msgid "Минимум шесть баллов по официальной системе."
@@ -6244,8 +6244,8 @@ msgid "ОАЭ"
 msgstr "EAU"
 
 #. js-lingui-explicit-id
-msgid "Общий порог валовой годовой зарплаты на 2026 год."
-msgstr "Seuil général de salaire annuel brut pour 2026."
+msgid "Общий порог валовой годовой зарплаты на {year} год."
+msgstr "Seuil général de salaire annuel brut pour {year}."
 
 #. js-lingui-explicit-id
 msgid "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них."
@@ -6300,8 +6300,8 @@ msgid "Сингапур"
 msgstr "Singapour"
 
 #. js-lingui-explicit-id
-msgid "Сниженный валовой годовой порог Blue Card на 2026 год."
-msgstr "Seuil annuel brut réduit de la carte bleue européenne pour 2026."
+msgid "Сниженный валовой годовой порог Blue Card на {year} год."
+msgstr "Seuil annuel brut réduit de la carte bleue européenne pour {year}."
 
 #. js-lingui-explicit-id
 msgid "Сниженный порог применяется только к предусмотренным категориям."
@@ -6824,6 +6824,10 @@ msgid "Изменения Закона Черногории об иностра�
 msgstr "Modification de la loi monténégrine sur les étrangers (Sl. list CG 3/2026), art. 18 et 60a : visa D et titre de séjour de nomade numérique"
 
 #. js-lingui-explicit-id
+msgid "МВД Германии: пороги зарплаты EU Blue Card на {year} год"
+msgstr "Ministère allemand de l’Intérieur : seuils de salaire de la carte bleue européenne pour {year}"
+
+#. js-lingui-explicit-id
 msgid "МИД Армении: граждане России въезжают без визы по всем видам паспортов"
 msgstr "Ministère des Affaires étrangères d’Arménie : les citoyens russes entrent sans visa avec tout type de passeport"
 
@@ -6856,16 +6860,20 @@ msgid "Официальный портал ОАЭ: работа по госте�
 msgstr "Portail officiel des EAU : travail interdit avec un visa visiteur ou touristique"
 
 #. js-lingui-explicit-id
+msgid "Посольство Германии: средства на проживание для Chancenkarte"
+msgstr "Ambassade d’Allemagne : ressources pour vivre avec la Chancenkarte"
+
+#. js-lingui-explicit-id
 msgid "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим"
 msgstr "Arrêté du Cabinet des ministres d’Ouzbékistan n° 408, annexes 4 et 5 : catégories de visas, visa IT et dispense de visa"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: Chancenkarte, баллы и средства на 2026 год"
-msgstr "Gouvernement allemand : Chancenkarte, points et ressources pour 2026"
+msgid "Правительство Германии: Chancenkarte, условия и баллы"
+msgstr "Gouvernement allemand : Chancenkarte, conditions et points"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год"
-msgstr "Gouvernement allemand : conditions de la carte bleue européenne et seuils de salaire 2026"
+msgid "Правительство Германии: требования EU Blue Card"
+msgstr "Gouvernement allemand : conditions de la carte bleue européenne"
 
 #. js-lingui-explicit-id
 msgid "Правительство Сербии: виза D выдаётся под найденную работу"
@@ -27384,8 +27392,8 @@ msgid "Работодатели смотрят на результаты и на
 msgstr "Les employeurs regardent les résultats et les compétences plutôt que le diplôme : les problèmes que vous avez déjà résolus recoupent souvent les exigences de postes voisins. Commencez par lister vos missions et cherchez les offres qui les nomment autrement."
 
 #. js-lingui-explicit-id
-msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €."
-msgstr "Un permis de travail dans l’UE pour les personnes diplômées disposant d’une offre atteignant un seuil de salaire. En Allemagne, en 2026, le seuil général est de 50 700 € par an, et de 45 934 € pour les métiers en pénurie."
+msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}."
+msgstr "Un permis de travail dans l’UE pour les personnes diplômées disposant d’une offre atteignant un seuil de salaire. En Allemagne, en {year}, le seuil général est de {general} par an, et de {reduced} pour les métiers en pénurie."
 
 #. js-lingui-explicit-id
 msgid "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь."
@@ -27808,8 +27816,8 @@ msgid "{blueCard} в год до налогов по общему правилу
 msgstr "{blueCard} brut par an en règle générale et {reduced} pour les informaticiens sans diplôme et les autres catégories prévues par les règles."
 
 #. js-lingui-explicit-id
-msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
-msgstr "Carte bleue européenne en Allemagne dès {blueCard} brut par an ({reduced} pour les informaticiens sans diplôme et certaines catégories) ; Chancenkarte dès {funds} par mois sur un compte ; télétravail depuis les EAU dès {remote} de revenus par mois. Seuils des règles officielles 2026, vérifiés le {date}."
+msgid "Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}."
+msgstr "Carte bleue européenne en Allemagne en {blueCardYear} : dès {blueCard} brut par an ({reduced} pour les informaticiens sans diplôme et certaines catégories) ; Chancenkarte selon les règles de {fundsYear} : dès {funds} par mois sur un compte ; télétravail depuis les EAU dès {remote} de revenus par mois. Seuils des règles officielles, vérifiés le {date}."
 
 #. js-lingui-explicit-id
 msgid "Виза для поиска работы"

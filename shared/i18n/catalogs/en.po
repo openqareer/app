@@ -6192,8 +6192,8 @@ msgid "Маршрут действует для IT-профессии, треб�
 msgstr "The route applies to IT occupations that require degree-level skills."
 
 #. js-lingui-explicit-id
-msgid "Минимум средств на проживание за месяц в 2026 году."
-msgstr "Minimum living funds per month in 2026."
+msgid "Минимум средств на проживание за месяц в {year} году."
+msgstr "Minimum living funds per month in {year}."
 
 #. js-lingui-explicit-id
 msgid "Минимум шесть баллов по официальной системе."
@@ -6244,8 +6244,8 @@ msgid "ОАЭ"
 msgstr "UAE"
 
 #. js-lingui-explicit-id
-msgid "Общий порог валовой годовой зарплаты на 2026 год."
-msgstr "General gross annual salary threshold for 2026."
+msgid "Общий порог валовой годовой зарплаты на {year} год."
+msgstr "General gross annual salary threshold for {year}."
 
 #. js-lingui-explicit-id
 msgid "Обычно нужна зарплата не ниже £41 700 и ставки для конкретной профессии — применяется большая из них."
@@ -6300,8 +6300,8 @@ msgid "Сингапур"
 msgstr "Singapore"
 
 #. js-lingui-explicit-id
-msgid "Сниженный валовой годовой порог Blue Card на 2026 год."
-msgstr "Reduced gross annual Blue Card threshold for 2026."
+msgid "Сниженный валовой годовой порог Blue Card на {year} год."
+msgstr "Reduced gross annual Blue Card threshold for {year}."
 
 #. js-lingui-explicit-id
 msgid "Сниженный порог применяется только к предусмотренным категориям."
@@ -6824,6 +6824,10 @@ msgid "Изменения Закона Черногории об иностра�
 msgstr "Amendments to Montenegro’s Law on Foreigners (Sl. list CG 3/2026), Art. 18 and 60a: D visa and digital nomad residence permit"
 
 #. js-lingui-explicit-id
+msgid "МВД Германии: пороги зарплаты EU Blue Card на {year} год"
+msgstr "German Interior Ministry: EU Blue Card salary thresholds for {year}"
+
+#. js-lingui-explicit-id
 msgid "МИД Армении: граждане России въезжают без визы по всем видам паспортов"
 msgstr "Armenian Ministry of Foreign Affairs: Russian citizens enter without a visa on any type of passport"
 
@@ -6856,16 +6860,20 @@ msgid "Официальный портал ОАЭ: работа по госте�
 msgstr "UAE official portal: working on a visitor or tourist visa is prohibited"
 
 #. js-lingui-explicit-id
+msgid "Посольство Германии: средства на проживание для Chancenkarte"
+msgstr "German Embassy: living funds for the Chancenkarte"
+
+#. js-lingui-explicit-id
 msgid "Постановление Кабмина Узбекистана № 408, приложения 4 и 5: категории виз, IT-виза и безвизовый режим"
 msgstr "Uzbekistan Cabinet of Ministers Resolution No. 408, Annexes 4 and 5: visa categories, IT visa and visa-free entry"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: Chancenkarte, баллы и средства на 2026 год"
-msgstr "German Federal Government: Chancenkarte, points and funds for 2026"
+msgid "Правительство Германии: Chancenkarte, условия и баллы"
+msgstr "German Federal Government: Chancenkarte, requirements and points"
 
 #. js-lingui-explicit-id
-msgid "Правительство Германии: требования EU Blue Card и пороги зарплаты на 2026 год"
-msgstr "German Federal Government: EU Blue Card requirements and 2026 salary thresholds"
+msgid "Правительство Германии: требования EU Blue Card"
+msgstr "German Federal Government: EU Blue Card requirements"
 
 #. js-lingui-explicit-id
 msgid "Правительство Сербии: виза D выдаётся под найденную работу"
@@ -27384,8 +27392,8 @@ msgid "Работодатели смотрят на результаты и на
 msgstr "Employers look at results and skills, not the diploma: tasks you’ve already handled often match the requirements of adjacent roles. Start with a list of your tasks and find jobs that describe them differently."
 
 #. js-lingui-explicit-id
-msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в 2026 году общий порог — 50 700 € в год, для дефицитных профессий — 45 934 €."
-msgstr "An EU work permit for specialists with a degree and an offer above the salary threshold. In Germany in 2026, the general threshold is €50,700 a year, and €45,934 for shortage occupations."
+msgid "Разрешение на работу в ЕС для специалистов с дипломом и оффером от порога зарплаты. В Германии в {year} году общий порог — {general} в год, для дефицитных профессий — {reduced}."
+msgstr "An EU work permit for specialists with a degree and an offer above the salary threshold. In Germany in {year}, the general threshold is {general} a year, and {reduced} for shortage occupations."
 
 #. js-lingui-explicit-id
 msgid "Расскажите о проектах так же, как опытные рассказывают о работе: задача, что сделали, результат. Подготовьте вопросы о том, чему вы научитесь."
@@ -27808,8 +27816,8 @@ msgid "{blueCard} в год до налогов по общему правилу
 msgstr "{blueCard} a year before tax under the general rule, and {reduced} for IT specialists without a degree and the other categories named in the rules."
 
 #. js-lingui-explicit-id
-msgid "Blue Card в Германии от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил 2026 года, проверены {date}."
-msgstr "Germany’s Blue Card from {blueCard} a year before tax ({reduced} for IT specialists without a degree and certain other categories); Chancenkarte from {funds} a month in the bank; remote work from the UAE from {remote} monthly income. Thresholds from the official 2026 rules, checked {date}."
+msgid "Blue Card в Германии в {blueCardYear} году — от {blueCard} в год до налогов ({reduced} для IT-специалистов без диплома и отдельных категорий); Chancenkarte по правилам {fundsYear} года — от {funds} в месяц на счёте; удалёнка из ОАЭ — от {remote} дохода в месяц. Пороги из официальных правил, проверены {date}."
+msgstr "Germany’s Blue Card in {blueCardYear}: from {blueCard} a year before tax ({reduced} for IT specialists without a degree and certain other categories); Chancenkarte under the {fundsYear} rules: from {funds} a month in the bank; remote work from the UAE from {remote} monthly income. Thresholds from the official rules, checked {date}."
 
 #. js-lingui-explicit-id
 msgid "Виза для поиска работы"
