@@ -133,10 +133,13 @@ describe('похоже на вход, но не наверняка', () => {
     ['https://ats.example/login?token=a1b2c3', ''], ['https://ats.example/users/sign_in?auth_code=a1b2c3', ''], ['https://click.ats.example/x9Kd82mQpL04zRtY71bW', 'Sign in'],
     ['https://click.ats.example/ls?upn=x9Kd82mQpL04zRtY71bW', 'Войти в кабинет'], ['http://ats.example/magic-link/6f1c7c2e-3b8a-4c1e-9d55-2a7b0e4f9a11', ''],
     ['https://ats.example/a?token=a1b2c3', 'Einloggen'], ['https://ats.example/a?token=a1b2c3', 'Se connecter'], ['https://ats.example/a?token=a1b2c3', 'Iniciar sesión'],
+    ['https://ats.example/weblogin?token=a1b2c3', ''], ['https://ats.example/memberLogin?code=a1b2c3', ''], ['https://ats.example/storeSignIn?token=a1b2c3', ''], ['https://ats.example/user-log-in?token=a1b2c3', ''],
   ])('ссылка входа с секретом: %s «%s»', (url, label) => expect(found('', [{ url, label }])).toMatchObject(HIDDEN));
   it.each([
     ['https://ats.example/unsubscribe?token=a1b2c3', 'Unsubscribe'], ['https://ats.example/book?token=x9Kd82mQpL04zRtY71bW', 'Choose interview time'],
     ['https://ats.example/login', 'Sign in'], ['https://ats.example/login?next=/jobs/senior-product-manager-berlin-2027', 'Log in'], ['https://ats.example/a?token=a1b2c3', 'Входящие заявки'],
+    ['https://ats.example/design-in-berlin?code=abcd1234', ''], ['https://ats.example/blogin?code=abcd1234', ''], ['https://ats.example/a?code=abcd1234', 'Our blog in German'],
+    ['https://ats.example/catalog-in-pdf?code=abcd1234', ''], ['https://ats.example/a?code=abcd1234', 'Assign in one step'],
   ])('обычная ссылка: %s «%s»', (url, label) => expect(found('', [{ url, label }]).maybeAccess).toBe(false));
 });
 

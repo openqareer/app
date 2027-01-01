@@ -26,7 +26,7 @@ const RETRY_MAX_MS = 6 * 60 * 60_000;
 
 const headerText = (value: string): string => value.replace(/[\p{Cc}\p{Cf}"<>\\@]+/gu, ' ').trim();
 
-async function send(config: MailSenderConfig, key: string, mail: OutgoingMail, fetchImpl: typeof fetch): Promise<void> {
+export async function sendMail(config: MailSenderConfig, key: string, mail: OutgoingMail, fetchImpl: typeof fetch): Promise<void> {
   const response = await fetchImpl('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -78,7 +78,7 @@ export async function sendUnlockCode(config: MailSenderConfig, box: Mailbox, cod
     subject: t('Код для доступа к письмам'),
     text: t('Код: {code}. Он действует 15 минут. Если вы его не запрашивали, никому его не сообщайте.', { code }),
   }));
-  await send(config, `candidate-mail-unlock/${key}`, mail, fetchImpl);
+  await sendMail(config, `candidate-mail-unlock/${key}`, mail, fetchImpl);
 }
 
 export interface ForwardDeps {
@@ -114,6 +114,6 @@ async function forwardOne(deps: ForwardDeps, due: DueForward): Promise<boolean> 
   if (!box || box.locked || !deps.accepts(due.candidateId)) return false;
   const letter = due.mode === 'full' && due.raw ? await parseLetter(due.raw) : null;
   const mail = inLanguage(box.language, () => (letter ? fullLetter(deps.sender, box, letter) : letterNotice(deps.sender, box)));
-  await send(deps.sender, `candidate-mail/${due.letterId}/${letter ? 'full' : 'notice'}`, mail, deps.fetchImpl ?? fetch);
+  await sendMail(deps.sender, `candidate-mail/${due.letterId}/${letter ? 'full' : 'notice'}`, mail, deps.fetchImpl ?? fetch);
   return true;
 }

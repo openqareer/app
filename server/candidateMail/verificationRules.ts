@@ -43,7 +43,8 @@ const NAMED_CODE_WORDS = new RegExp(
   ].map((words) => String.raw`(?<!\p{L})${words}`).join('|'),
   'giu',
 );
-const LOGIN_WORDS = /log-?in|log\s+in(?!\p{L})|sign[-_\s]?in(?!\p{L})|magic[-_\s]?link|(?<!\p{L})(?:войти|вход(?:а|у|ом)?|entrar|acessar|acceder|iniciar\s+sesi[óo]n|einloggen|anmelden|anmeldung|se\s+connecter|connexion)(?!\p{L})/iu;
+/** «emailLogin» и «weblogin» — вход, а «blogin», «catalog-in-pdf» и «design-in-berlin» — нет. */
+const LOGIN_WORDS = /(?<!(?<!\p{L})[bv])login|(?<!\p{L})log(?:-|\s+)in(?!\p{L})|(?<!(?<!\p{L})(?:as|re|de|rede))sign[-_\s]?in(?!\p{L})|magic[-_\s]?link|(?<!\p{L})(?:войти|вход(?:а|у|ом)?|entrar|acessar|acceder|iniciar\s+sesi[óo]n|einloggen|anmelden|anmeldung|se\s+connecter|connexion)(?!\p{L})/iu;
 const SECRET_PARAMETER = /(?:token|code|auth|secret)$/iu;
 const SECRET_VALUE_MIN = 4;
 const RANDOM_LENGTH_MIN = 20;

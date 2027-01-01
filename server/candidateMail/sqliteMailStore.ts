@@ -407,6 +407,24 @@ export class SqliteMailStore implements CandidateMailStore {
     });
   }
 
+  async startProbe(probeId: string, now: Date, previousBefore: Date, alertAfter: Date): Promise<boolean> {
+    return this.run(
+      `INSERT INTO candidate_mail_probe (slot, probe_id, sent_at, alert_after) VALUES (1, ?, ?, ?)
+       ON CONFLICT (slot) DO UPDATE SET probe_id = excluded.probe_id, sent_at = excluded.sent_at, alert_after = excluded.alert_after
+       WHERE candidate_mail_probe.sent_at <= ?`,
+      probeId, now, alertAfter, previousBefore,
+    ) === 1;
+  }
+
+  async takeMissingProbe(now: Date, retryAt: Date): Promise<string | null> {
+    const [row] = this.all<{ probe_id: string }>('UPDATE candidate_mail_probe SET alert_after = ? WHERE alert_after <= ? RETURNING probe_id', retryAt, now);
+    return row?.probe_id ?? null;
+  }
+
+  async settleProbe(probeId: string): Promise<void> {
+    this.run('UPDATE candidate_mail_probe SET alert_after = NULL WHERE probe_id = ?', probeId);
+  }
+
   async purge(candidateId: string): Promise<void> {
     const rawFiles = () =>
       this.all<{ raw_file: string }>('SELECT raw_file FROM candidate_mail_letters WHERE raw_file IS NOT NULL AND candidate_id = ?', candidateId)

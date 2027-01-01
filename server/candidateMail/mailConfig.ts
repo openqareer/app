@@ -1,5 +1,6 @@
 import { isAbsolute, resolve } from 'node:path';
 import { z } from 'zod';
+import { normalizeMailAddress } from './mailAddress';
 
 /** Место писем выбирает настройка: свой файл SQLite или PostgreSQL. */
 type MailStorage =
@@ -12,6 +13,8 @@ export interface CandidateMailConfig {
   readonly storage: MailStorage;
   readonly inboundKeys: ReadonlyMap<string, Buffer>;
   readonly forwardFrom: string;
+  /** Куда раз в сутки уходит проверочное письмо; `null` — проверка выключена. */
+  readonly probeAddress: string | null;
 }
 
 const KEY_BYTES = 32;
@@ -25,6 +28,8 @@ const schema = z.object({
   /** `номер:ключ в base64`; два ключа через запятую — на время смены. */
   OPENQAREER_MAIL_INBOUND_KEYS: z.string().optional().transform(list),
   OPENQAREER_MAIL_FORWARD_FROM: z.string().optional().transform((value) => value?.trim() ?? ''),
+  /** Вида `probe.xxxxxxxx@openqareer.com`: иначе приёмник не отправит письмо на сервер. */
+  OPENQAREER_MAIL_PROBE_ADDRESS: z.string().optional().transform((value) => value?.trim() ?? ''),
 });
 
 function readStorage(path: string, urls: readonly string[], appDatabasePath: string): MailStorage | undefined {
@@ -65,5 +70,9 @@ export function readCandidateMailConfig(environment: NodeJS.ProcessEnv, appDatab
   if (enabled && (inboundKeys.size === 0 || !/^[^\s@<>"]+@[a-z0-9.-]+$/u.test(forwardFrom))) {
     throw new Error('OPENQAREER_CANDIDATE_MAIL=on: нужны OPENQAREER_MAIL_INBOUND_KEYS и OPENQAREER_MAIL_FORWARD_FROM.');
   }
-  return { enabled, storage, inboundKeys, forwardFrom };
+  const probeAddress = normalizeMailAddress(parsed.OPENQAREER_MAIL_PROBE_ADDRESS);
+  if (parsed.OPENQAREER_MAIL_PROBE_ADDRESS && !probeAddress) {
+    throw new Error('OPENQAREER_MAIL_PROBE_ADDRESS: нужен адрес вида «probe.8 знаков@openqareer.com», как у кандидатов.');
+  }
+  return { enabled, storage, inboundKeys, forwardFrom, probeAddress };
 }
