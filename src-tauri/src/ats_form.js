@@ -29,6 +29,7 @@
   // How long a page has to keep still before it is taken as done rebuilding.
   var CALM_SAME = 10;
   var CALM_TURNS = 60;
+  var SECTION_IDS = 12;
   function otherNames(value) {
     var wanted = value.trim().toLowerCase();
     var group = COUNTRY_NAMES.filter(function (names) {
@@ -250,6 +251,13 @@
       resumeFirst: '[id="jobPostingApplication_files_resume"]',
       // Its «Import Resume» reads the file and writes the whole form over.
       importer: '[test-id="import-resume-section"]',
+      // Past jobs read from the resume are cards without fields; these words are the page's own.
+      history: {
+        box: '[test-id="work-history"]',
+        key: /workHistory_(\d+)_/,
+        card: /^edit .+ record \d+ of \d+$/i,
+        add: 'add employment history',
+      },
       list: '.ant-select input[role="combobox"]',
       listBox: '.ant-select',
       listValue: '.ant-select-selection-item',
@@ -2237,6 +2245,72 @@
       last = now;
     }
   }
+  // The section of past jobs as it stands: what is drawn, never what is typed in it.
+  function historySection() {
+    var history = profile().history;
+    var box = history && visible(history.box)[0];
+    if (!box) return null;
+    var buttons = Array.prototype.slice.call(box.querySelectorAll('button')).filter(shown);
+    var ids = Array.prototype.slice
+      .call(box.querySelectorAll('[test-id]'))
+      .map(function (node) {
+        return node.getAttribute('test-id');
+      })
+      .filter(function (id, index, all) {
+        return all.indexOf(id) === index;
+      })
+      .slice(0, SECTION_IDS);
+    return {
+      buttons: buttons,
+      cards: buttons.filter(function (button) {
+        return history.card.test(button.getAttribute('aria-label') || '');
+      }),
+      fields: Array.prototype.slice.call(box.querySelectorAll('input, select, textarea')),
+      ids: ids,
+    };
+  }
+  function pastAsked() {
+    var history = profile().history;
+    return ARG.entries.filter(function (entry) {
+      return history && history.key.test(entry.key);
+    });
+  }
+  // An empty section offers only to add: anything else there is left alone.
+  async function openHistory() {
+    var section = pastAsked().length > 0 && historySection();
+    if (!section || section.fields.length > 0 || section.buttons.length !== 1) return;
+    if (text(section.buttons[0]).toLowerCase() !== profile().history.add) return;
+    section.buttons[0].click();
+    await calm();
+  }
+  // A job the page shows as a card of its own is written: the n-th asked, the n-th card.
+  function noteCards(results) {
+    var section = pastAsked().length > 0 && historySection();
+    if (!section) return null;
+    var key = profile().history.key;
+    var numbers = pastAsked()
+      .map(function (entry) {
+        return Number(key.exec(entry.key)[1]);
+      })
+      .sort(function (a, b) {
+        return a - b;
+      })
+      .filter(function (number, index, all) {
+        return all.indexOf(number) === index;
+      });
+    pastAsked().forEach(function (entry) {
+      var place = numbers.indexOf(Number(key.exec(entry.key)[1]));
+      if (results[entry.key] === 'field_missing' && place < section.cards.length) {
+        results[entry.key] = 'on_card';
+      }
+    });
+    return {
+      cards: section.cards.length,
+      buttons: section.buttons.length,
+      fields: section.fields.length,
+      ids: section.ids,
+    };
+  }
   // A page that reads the resume writes itself over: the file goes first, the
   // rest once it keeps still, and what it took away is written once more.
   async function fillAll(form, results) {
@@ -2253,6 +2327,7 @@
     });
     for (var i = 0; i < files.length; i += 1) await fillOne(form, files[i], results, written);
     if (files.length > 0) await calm();
+    await openHistory();
     for (var j = 0; j < rest.length; j += 1) await fillOne(form, rest[j], results, written);
     if (!rebuilds || rest.length === 0) return;
     await calm();
@@ -2271,6 +2346,7 @@
     window.__oqAtsJob = job;
     (async function () {
       await fillAll(form, job.results);
+      job.section = noteCards(job.results);
       window.__oqAtsFilled = true;
       job.done = true;
     })();
@@ -2279,7 +2355,7 @@
   function job() {
     var current = window.__oqAtsJob;
     return current
-      ? { done: current.done, results: current.results }
+      ? { done: current.done, results: current.results, section: current.section }
       : { done: false, missing: true };
   }
 

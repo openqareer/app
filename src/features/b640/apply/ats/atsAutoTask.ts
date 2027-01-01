@@ -1,5 +1,10 @@
 import { knownAtsAddress } from '../../../../../shared/atsForm';
-import { FORM_ANSWERS_NEEDED, SITE_NOT_OPENED, type AutoApplyResult, type SiteAutoApplyTask } from '../../../../../shared/autoApply';
+import {
+  FORM_ANSWERS_NEEDED,
+  SITE_NOT_OPENED,
+  type AutoApplyResult,
+  type SiteAutoApplyTask,
+} from '../../../../../shared/autoApply';
 import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import { saveAtsForm } from '../data/questionnaireApi';
 import * as desktop from './atsDesktop';
@@ -167,9 +172,17 @@ function resultOf(result: AtsRunResult | null, seen: Seen): AutoApplyResult {
   if (seen.pressed) return result?.kind === 'sent' ? { outcome: 'sent' } : UNKNOWN;
   if (seen.refused) return notSent(seen.turned ? 'form_not_filled' : 'not_started');
   // Начатую форму приложение второй раз не заполняет: её вопросы остаются кандидату.
-  if (result?.kind === 'ask') return notSent(result.waitsForAnswers && !seen.turned ? FORM_ANSWERS_NEEDED : 'questionnaire_required');
+  if (result?.kind === 'ask')
+    return notSent(
+      result.waitsForAnswers && !seen.turned ? FORM_ANSWERS_NEEDED : 'questionnaire_required',
+    );
   return result?.kind === 'manual' ? manualResult(result) : notSent('form_not_filled');
 }
+
+const hasGrown = (opened: AtsForm, asked: AtsForm): boolean => {
+  const known = new Set(allFields(opened).map(({ key }) => key));
+  return allFields(asked).some(({ key }) => !known.has(key));
+};
 
 async function fillAndSend(
   task: SiteAutoApplyTask,
@@ -194,8 +207,9 @@ async function fillAndSend(
       ...(task.isLetterFactual ? { isLetterFactual: true as const } : {}),
     };
     const result = await sources.send(opened, input, guarded(seen, sources, maySend));
-    // Спросила следующая страница: её вопросы встают в «Анкету» к прежним.
-    if (result.kind === 'ask' && seen.turned) await save(result.form).catch(() => undefined);
+    // Спросила следующая страница или эта после заполнения: вопросы встают в «Анкету» к прежним.
+    if (result.kind === 'ask' && (seen.turned || hasGrown(opened.form, result.form)))
+      await save(result.form).catch(() => undefined);
     // Код из письма или проверка: окно ждёт кандидата на его отклике.
     if (result.kind === 'code' || result.kind === 'captcha') keepForCandidate();
     return resultOf(result, seen);

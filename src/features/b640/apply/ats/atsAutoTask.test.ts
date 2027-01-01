@@ -117,11 +117,20 @@ describe('B922: автоотклик через форму работодате�
     expect(from.close).toHaveBeenCalledTimes(1);
   });
 
-  it.each([true, undefined] as const)('B1012: сверка письма доходит до формы: %s', async (isLetterFactual) => {
-    const from = sources();
-    await sendSiteTask({ ...TASK, ...(isLetterFactual ? { isLetterFactual } : {}) }, async () => true, from);
-    expect((from.send.mock.calls[0]![1] as { isLetterFactual?: true }).isLetterFactual).toBe(isLetterFactual);
-  });
+  it.each([true, undefined] as const)(
+    'B1012: сверка письма доходит до формы: %s',
+    async (isLetterFactual) => {
+      const from = sources();
+      await sendSiteTask(
+        { ...TASK, ...(isLetterFactual ? { isLetterFactual } : {}) },
+        async () => true,
+        from,
+      );
+      expect((from.send.mock.calls[0]![1] as { isLetterFactual?: true }).isLetterFactual).toBe(
+        isLetterFactual,
+      );
+    },
+  );
 
   it('последняя проверка сервера не разрешила: кнопка не нажата', async () => {
     const from = sources();
@@ -301,6 +310,18 @@ describe('B922: автоотклик через форму работодате�
     expect(from.submit).not.toHaveBeenCalled();
   });
 
+  it('поле, появившееся после заполнения, встаёт в «Анкету»', async () => {
+    const extra = field('id:details', 'Additional Details');
+    const grown = { ...FORM, page: [...FORM.page, extra] };
+    const from = sources(async () => ({ kind: 'ask', form: grown as never }));
+    expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('questionnaire_required'));
+    const saved = vi.mocked(from.saveForm).mock.calls as unknown as [
+      string,
+      { questions: { text: string }[] },
+    ][];
+    expect(saved.at(-1)![1].questions.map(({ text }) => text)).toContain('Additional Details');
+  });
+
   describe('анкета на несколько страниц', () => {
     const turn: Script = async (deps) => {
       await deps.desktop.nextAtsStep(...STEP_CALL);
@@ -417,7 +438,9 @@ describe('B922: автоотклик через форму работодате�
   });
 
   it('B1012: ответы из «Настроить» не прочитались — отклик уйдёт позже, кандидату не передаётся', async () => {
-    const from = sources(undefined, { open: vi.fn(async () => Promise.reject(new Error('form_answers_unread'))) });
+    const from = sources(undefined, {
+      open: vi.fn(async () => Promise.reject(new Error('form_answers_unread'))),
+    });
     expect(await sendSiteTask(TASK, yes, from)).toEqual(NOT_SENT('not_started'));
   });
 

@@ -315,11 +315,13 @@ const wrote = (
   results: Readonly<Record<string, string>>,
   values: Readonly<Record<string, string>>,
 ): boolean =>
-  results[entry.key] === 'set' &&
-  (!(entry.value || entry.file) ||
-    (field && isNumeric(field)
-      ? sameNumber(entry.value, values[entry.key])
-      : Boolean(values[entry.key])));
+  // Прошлую работу сайт записал сам и показывает карточкой: поля под неё нет.
+  results[entry.key] === 'on_card' ||
+  (results[entry.key] === 'set' &&
+    (!(entry.value || entry.file) ||
+      (field && isNumeric(field)
+        ? sameNumber(entry.value, values[entry.key])
+        : Boolean(values[entry.key]))));
 
 interface PageTicks {
   /** Чем снимаются согласия, которые страница поставила сама: кандидат их не подтверждал. */
@@ -537,17 +539,18 @@ async function fillPage(
   const filled = await fill(input, deps, form.page, plan.entries);
   if (!filled) return { kind: 'failed' };
   if (filled === 'page_ticked') return consentStop(form.host);
+  const shown = await reread(input, deps, form, filled.values);
+  // Новый вопрос кандидат видит раньше отказа: непринятое поле его не прячет.
+  if (!('kind' in shown) && shown !== form && hasNewQuestion(form, shown, input.draft))
+    return { kind: 'ask', form: shown };
   if (filled.failed.length > 0) {
     const next = await withOptions(input, deps, form, filled.failed);
     if ('kind' in next) return next;
     if (next !== form) return { kind: 'ask', form: next };
   }
-  const shown = await reread(input, deps, form, filled.values);
   if ('kind' in shown) return shown;
   if (shown !== form) {
-    if (hasNewQuestion(form, shown, input.draft) || missingAnswers(shown.page, input.draft) > 0) {
-      return { kind: 'ask', form: shown };
-    }
+    if (missingAnswers(shown.page, input.draft) > 0) return { kind: 'ask', form: shown };
     return refills > 0 ? fillPage(input, deps, shown, refills - 1) : { kind: 'failed' };
   }
   return pageFilled(form, plan, filled.values);

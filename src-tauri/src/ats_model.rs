@@ -62,6 +62,7 @@ pub(crate) const FILL_RESULTS: &[&str] = &[
     "file_missing",
     "file_not_attached",
     "upload_failed",
+    "on_card",
 ];
 
 pub(crate) type Values = BTreeMap<String, String>;
@@ -242,7 +243,7 @@ pub(crate) fn rejected_fields(
             let kind = kinds.get(&entry.key).copied().unwrap_or("unknown");
             let code = match result {
                 "set" if given && empty => "not_kept",
-                "set" => return None,
+                "set" | "on_card" => return None,
                 code => code,
             };
             Some((format!("{kind}_{code}"), entry.key.clone()))

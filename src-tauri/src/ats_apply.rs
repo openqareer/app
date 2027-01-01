@@ -520,6 +520,9 @@ pub async fn fill_form(app: &AppHandle, request: FillRequest) -> Result<FillRepo
         run.filled = Some(values.clone());
     }
     note(app, "fill", &format!("fields{}", results.len()));
+    for (event, detail) in crate::ats_steps::section_notes(&job["section"]) {
+        note(app, event, &detail);
+    }
     for rejected in rejected_fields(&request.entries, &results, &values, &kinds) {
         note(app, "fill_rejected", &rejected.0);
         note(

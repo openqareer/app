@@ -1,0 +1,67 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { FILE_ENTRY as RESUME, info, open } from './ats_form_page';
+
+const TITLE = 'jobPostingApplication_workHistory_0_title';
+const KEY = `id:${TITLE}`;
+const ENTRIES = [{ key: KEY, value: 'Director' }, RESUME];
+const ADD = '<button type="button">Add Employment History</button>';
+const card = (position: number, total: number) =>
+  `<div><b>Analyst</b><button type="button" aria-label="Edit Employment History record ${position} of ${total}">e</button></div>`;
+
+/** Разобрав файл, сайт заменяет поля прошлых работ тем, что в `inner`. */
+const rewritten = (inner: string, more = '') =>
+  `document.addEventListener('change', (event) => {
+    if (event.target.type !== 'file') return;
+    setTimeout(() => {
+      const section = document.querySelector('[test-id="work-history"]');
+      section.innerHTML = ${JSON.stringify(inner)};
+      window.pressed = 0;
+      ${more}
+    }, 500);
+  }, true);`;
+const pressed = `section.querySelector('button').addEventListener('click', () => {
+  window.pressed += 1;
+  section.insertAdjacentHTML('beforeend', '<form><input id="${TITLE}"></form>');
+});`;
+
+describe('B1012: прошлые работы после разбора резюме', () => {
+  it('сайт записал их карточками: поле не пропажа, а записанное', async () => {
+    const page = open(info, rewritten(card(1, 1) + ADD, pressed));
+    expect((await page.fill(ENTRIES))[KEY]).toBe('on_card');
+    expect(page.window.eval('window.pressed')).toBe(0);
+  }, 30_000);
+
+  it('карточек меньше, чем спрошено работ: лишняя остаётся пропажей', async () => {
+    const page = open(info, rewritten(card(1, 1)));
+    const second = KEY.replace('_0_', '_1_');
+    const results = await page.fill([ENTRIES[0], { key: second, value: 'Analyst' }, RESUME]);
+    expect([results[KEY], results[second]]).toEqual(['on_card', 'field_missing']);
+  }, 30_000);
+
+  it('раздел пуст: нажимается «Add Employment History», поле заполняется', async () => {
+    const page = open(info, rewritten(ADD, pressed));
+    expect((await page.fill(ENTRIES))[KEY]).toBe('set');
+    expect(page.value(TITLE)).toBe('Director');
+    expect(page.window.eval('window.pressed')).toBe(1);
+  }, 30_000);
+
+  it('в разделе есть что-то незнакомое: ничего не нажимается', async () => {
+    const other = '<button type="button">Open</button>' + ADD;
+    const page = open(info, rewritten(other, pressed));
+    expect((await page.fill(ENTRIES))[KEY]).toBe('field_missing');
+    expect(page.window.eval('window.pressed')).toBe(0);
+  }, 30_000);
+
+  it('в журнал уходят число карточек, кнопок и полей и test-id раздела, без значений', async () => {
+    const inner = `<div test-id="work-history-card">${card(1, 1)}</div>`;
+    const page = open(info, rewritten(inner));
+    await page.fill(ENTRIES);
+    expect(page.job().section).toEqual({
+      cards: 1,
+      buttons: 1,
+      fields: 0,
+      ids: ['work-history-card'],
+    });
+  }, 30_000);
+});

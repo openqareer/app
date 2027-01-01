@@ -94,6 +94,28 @@ pub(crate) fn key_code(key: &str) -> String {
         .take(60)
         .collect()
 }
+/// The section of past jobs for the journal: how many cards, buttons and fields
+/// it shows and what it calls its parts. No word of the candidate goes with it.
+pub(crate) fn section_notes(section: &Value) -> Vec<(&'static str, String)> {
+    if !section.is_object() {
+        return Vec::new();
+    }
+    let count = |name: &str| section[name].as_u64().unwrap_or(0);
+    let shape = format!(
+        "c{}-b{}-f{}",
+        count("cards"),
+        count("buttons"),
+        count("fields")
+    );
+    let ids = section["ids"].as_array().into_iter().flatten();
+    std::iter::once(("fill_section", shape))
+        .chain(
+            ids.filter_map(Value::as_str)
+                .map(|id| ("fill_section_id", key_code(id))),
+        )
+        .collect()
+}
+
 /// Lists opened while the form is read; a longer form asks per field.
 const MAX_MENUS: usize = 12;
 const NEXT_REFUSALS: &[&str] = &[
@@ -320,6 +342,20 @@ pub async fn next_step(app: &AppHandle, request: NextRequest) -> Result<StepRepo
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn section_notes_carry_counts_and_test_ids_only() {
+        let section =
+            serde_json::json!({"cards": 2, "buttons": 3, "fields": 0, "ids": ["Work-Card"]});
+        assert_eq!(
+            super::section_notes(&section),
+            vec![
+                ("fill_section", "c2-b3-f0".to_string()),
+                ("fill_section_id", "work-card".to_string()),
+            ]
+        );
+        assert!(super::section_notes(&serde_json::Value::Null).is_empty());
+    }
+
     use super::*;
 
     #[test]
