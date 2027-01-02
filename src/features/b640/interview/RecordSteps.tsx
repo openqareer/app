@@ -6,7 +6,7 @@ import { useMockupLayout } from '../companies/useMockupLayout';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { MobileSectionTabs } from './MobileSectionTabs';
 import type { DebriefData } from './data/debriefApi';
-import { canRecordInApp } from './data/recordingBridge';
+import { recordsInterviewInApp } from './data/recordingBridge';
 import { formatInterviewWhen } from './model/prepModel';
 
 /** Шаги записи (I4b, I4c): «Запись или файл · Голоса · Разбор». */
@@ -17,7 +17,7 @@ export function RecordSteps(props: {
   const { responseId, current } = props;
   const narrow = useMockupLayout();
   if (narrow) return <MobileSectionTabs current="i01" />;
-  const source = canRecordInApp() ? 'i04b' : 'i04c';
+  const source = recordsInterviewInApp() ? 'i04b' : 'i04c';
   return (
     <nav className="tabs sec-tabs r6-steps" aria-label={t('Шаги')}>
       <div className="sec-tabs-in">

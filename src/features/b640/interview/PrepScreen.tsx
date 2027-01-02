@@ -13,7 +13,7 @@ import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useInterviewRecording } from '../voice/recordingFeature';
 import { AnswerDialog, type AnswerDraft } from './AnswerDialog';
-import { canRecordInApp } from './data/recordingBridge';
+import { recordsInterviewInApp } from './data/recordingBridge';
 import { loadPrep, putStarPrep, type PrepData, type SalaryFloor } from './data/prepApi';
 import {
   buildPrepRows,
@@ -131,7 +131,7 @@ function PracticeRow({ response }: { readonly response: PrepData['response'] }) 
 /** Запись для разбора (I4): в .app — запись звонка, в браузере — загрузка файла. */
 function RecordingRow({ responseId }: { readonly responseId: string }) {
   if (useInterviewRecording() !== true) return null;
-  const node = canRecordInApp() ? 'i04b' : 'i04c';
+  const node = recordsInterviewInApp() ? 'i04b' : 'i04c';
   return (
     <li className="row">
       <div>

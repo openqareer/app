@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { DebriefRecordingView } from '../../../../server/domain/interviewDebriefView';
 import { mount, type Mounted } from '../kit/testDom';
 import { ShellProvider } from '../shell/ShellContext';
 import { DebriefSteps } from './DebriefSteps';
 
 let view: Mounted | null = null;
-afterEach(() => view?.unmount());
+afterEach(() => {
+  view?.unmount();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 function done(recording: DebriefRecordingView | null, voiced = true) {
   view?.unmount();
@@ -40,3 +44,16 @@ it('B659: шаги отмечены, только когда пройдены', 
   expect(done(ready, false)).toBe(1);
   expect(done(ready)).toBe(2);
 });
+
+it.each([
+  ['Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', '/app/responses/r1/debrief/upload'],
+  ['Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', '/app/responses/r1/debrief/record'],
+])(
+  'в приложении на %s шаг «Запись или файл» ведёт туда, где он работает',
+  (_system, agent, path) => {
+    vi.stubGlobal('__TAURI_INTERNALS__', {});
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+    done(null);
+    expect(view?.container.querySelector('a')?.getAttribute('href')).toBe(path);
+  },
+);
