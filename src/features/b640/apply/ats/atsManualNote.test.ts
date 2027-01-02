@@ -90,7 +90,7 @@ describe('B1012: большие списки и причина ручного р
     const kept = formOf(report(false), 'h', 'Acme') as AtsForm;
     expect(kept.page).toHaveLength(2);
     expect(noted()).toEqual([]);
-    formOf(report(true), 'h', 'Acme');
+    expect((formOf(report(true), 'h', 'Acme') as AtsForm).page).toHaveLength(2);
     expect(noted()).toEqual([
       ['page_around', 'spl-autocomplete-id-required'],
       ['page_around', 'div-class'],

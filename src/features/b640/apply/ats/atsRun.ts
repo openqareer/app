@@ -182,6 +182,13 @@ function savedOf(
   return typeof answer === 'string' ? { saved: answer } : { waitsFor: answer.missing };
 }
 
+/** Обязательное поле без подписи остальные вопросы не прячет; его устройство — в журнал. */
+function notingNameless(form: AtsForm, page: readonly AtsField[]): AtsForm {
+  const nameless = page.find((field) => field.required && !field.label.trim());
+  if (nameless) noteBeyond(page, 'no_label', nameless.key);
+  return form;
+}
+
 /** Прочитанная страница: форма — или почему её отправляет кандидат сам. */
 export function formOf(
   report: AtsFormReport,
@@ -229,7 +236,7 @@ export function formOf(
   };
   const fitted = { ...form, page: fitOptions(page, form.passed) };
   const beyond = beyondForm(allFields(fitted));
-  if (!beyond) return fitted;
+  if (!beyond) return notingNameless(fitted, page);
   if (isLater) notePage(page, report.form);
   noteBeyond(page, beyond.code, beyond.key);
   const asksConsent = page.some(isMarketing);

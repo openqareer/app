@@ -10,7 +10,6 @@ import { answerOf, type AnswerDraft } from '../model/formModel';
 import { choiceValues } from '../model/choiceModel';
 import {
   categoryOf,
-  declines,
   isCoverLetter,
   isCoverLetterFile,
   isOwnProcessing,
@@ -79,13 +78,13 @@ function isAsked(field: AtsField): boolean {
   const category = categoryOf(field);
   if (field.kind === 'file' || field.kind === 'password' || category === 'marketing') return false;
   if (isCoverLetter(field) || field.signs || mandatedValue(field)) return false;
-  // Без подписи спросить нечего: необязательное поле остаётся пустым.
-  if (!field.required && !tidy(field.label)) return false;
+  // Без подписи спросить нечего; обязательное такое поле остаётся кандидату на странице.
+  if (!tidy(field.label)) return false;
   if (field.kind === 'checkbox') {
     if (category === 'processing') return field.required && !isOwnProcessing(field);
     return category === 'fact' || category === 'composite' || field.required;
   }
-  if (category === 'demographic') return field.required && !declines(field);
+  if (category === 'demographic') return field.required;
   if (category === 'processing') return field.required;
   return true;
 }
@@ -196,7 +195,6 @@ function askedBeyond(asked: readonly AtsField[]): BeyondForm | null {
   const rules: readonly (readonly [string, (field: AtsField, at: number) => boolean])[] = [
     ['duplicate', (_, at) => ids.indexOf(ids[at]!) !== at],
     ['no_options', hasNoOptions],
-    ['no_label', (field) => !tidy(field.label)],
     ['long_option', hasLongOption],
     ['too_many_options', (field) => optionsOf(field).length > OPTIONS_MAX],
   ];

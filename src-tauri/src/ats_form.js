@@ -38,6 +38,7 @@
   var CARD_NOW = /\b(present|current)\b/;
   var AROUND_LEVELS = 6;
   var OWN_DROPDOWN = 'spl-dropdown, spl-dropdown-search';
+  var OWN_FIELDS = 'input:not([type="hidden"]), select, textarea';
   function otherNames(value) {
     var wanted = value.trim().toLowerCase();
     var group = COUNTRY_NAMES.filter(function (names) {
@@ -631,13 +632,92 @@
         byIds(at.getAttribute('aria-labelledby'), at);
       if (said) return said;
     }
-    // A component around the field may carry the question for it alone.
-    for (var up = outOf(chain[chain.length - 1]); up; up = outOf(up)) {
-      if (!up.shadowRoot || findAll(up.shadowRoot, CONTROLS).length !== 1) continue;
-      var label = tidy(up.getAttribute('label'));
-      if (label) return label;
+    // The components of this field's own question may carry it: by an attribute,
+    // a property, a slot or a caption in their own tree.
+    var holders = ownHolders(chain[chain.length - 1]);
+    for (var i = 0; i < holders.length; i += 1) {
+      var found = holderSays(holders[i]);
+      if (found) return found;
     }
     return '';
+  }
+  // The elements above a field that hold no other one.
+  function ownHolders(own) {
+    var holders = [];
+    for (var at = outOf(own); at && !at.matches(profile().root); at = outOf(at)) {
+      if (fieldsIn(at) > 1) break;
+      holders.push(at);
+    }
+    return holders;
+  }
+  function fieldsIn(box) {
+    var inside = findAll(box, OWN_FIELDS);
+    if (box.shadowRoot) inside = inside.concat(findAll(box.shadowRoot, OWN_FIELDS));
+    return inside.filter(function (node) {
+      return !up(node, OWN_DROPDOWN);
+    }).length;
+  }
+  function holderSays(holder) {
+    var said = tidy(holder.getAttribute('label'));
+    if (said) return said;
+    var keys = ['label', 'question', 'field', 'config'];
+    for (var i = 0; i < keys.length; i += 1) {
+      var value = holder[keys[i]];
+      if (value && typeof value === 'object') value = value.label || value.title || value.text;
+      if (typeof value === 'string' && tidy(value)) return tidy(value);
+    }
+    var trees = holder.shadowRoot ? [holder, holder.shadowRoot] : [holder];
+    for (var j = 0; j < trees.length; j += 1) {
+      var caption = trees[j].querySelector('[slot*="label"], slot[name*="label"], label, legend');
+      var words = caption ? tidy(deepText(caption)) : '';
+      if (words) return words;
+    }
+    return '';
+  }
+  // Words as drawn: through shadow trees and into slots.
+  function deepText(node) {
+    if (node.nodeType === 3) return node.nodeValue;
+    if (node.nodeType !== 1 || /^(STYLE|SCRIPT|TEMPLATE)$/.test(node.tagName)) return '';
+    var given = node.tagName === 'SLOT' ? node.assignedNodes() : [];
+    var inside = given.length ? given : (node.shadowRoot || node).childNodes;
+    return Array.prototype.map.call(inside, deepText).join(' ');
+  }
+  // What a component of an unnamed field has to offer: names only, no values.
+  function partsOf(node) {
+    var chain = componentOf(node);
+    return [chain[chain.length - 1]]
+      .concat(ownHolders(chain[chain.length - 1]))
+      .filter(function (at) {
+        return at.tagName.indexOf('-') > 0;
+      })
+      .map(function (at) {
+        var props = Object.keys(at).concat(
+          Object.getOwnPropertyNames(Object.getPrototypeOf(at) || {}),
+        );
+        var slots = Array.prototype.map
+          .call(at.querySelectorAll('[slot]'), function (child) {
+            return child.getAttribute('slot');
+          })
+          .concat(
+            Array.prototype.map.call(
+              at.shadowRoot ? at.shadowRoot.querySelectorAll('[slot], slot[name]') : [],
+              function (child) {
+                return child.getAttribute('slot') || child.getAttribute('name');
+              },
+            ),
+          );
+        return (
+          at.tagName.toLowerCase() +
+          ' p:' +
+          props.filter(isOwnName).slice(0, 8).join(',') +
+          ' s:' +
+          slots.slice(0, 4).join(',')
+        );
+      })
+      .slice(0, 3);
+  }
+  function isOwnName(name) {
+    return !(name in HTMLElement.prototype) && !/^(__|\$)|Callback$|^attachInternals$/.test(name);
   }
   // The element above, out of a shadow tree when there is no higher one inside it.
   function outOf(node) {
@@ -664,7 +744,7 @@
       });
       if (isShared || (box.matches && box.matches(profile().root))) return '';
       for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
-        var said = prev.matches('style') ? '' : text(prev);
+        var said = tidy(deepText(prev));
         // A heading names the field only when it asks; a section's title does not.
         if (prev.matches('h1, h2, h3, h4') && !/[?*]\s*$/.test(said)) said = '';
         if (said) return said;
@@ -1488,7 +1568,10 @@
         unread: isApart || Boolean(borrowed && borrowed.isBorrowed),
         question: questionNumber(form, node, asked),
       });
-      if (!label && profile().deep) fields[fields.length - 1].around = around(node);
+      if (!label && profile().deep) {
+        fields[fields.length - 1].around = around(node);
+        fields[fields.length - 1].parts = partsOf(node);
+      }
     });
     var lost = droppedKeys(form, all, offered, seen);
     found = null;

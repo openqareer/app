@@ -182,6 +182,15 @@ describe('отклик формой работодателя', () => {
     expect((await run(form(name, title), { draft })).kind).toBe('sent');
   });
 
+  it('поле без подписи не прячет остальные вопросы, а форма с ним не уходит', async () => {
+    const nameless = field('id:q', '');
+    const asked = form(name, nameless, why);
+    expect(asked.page).toHaveLength(3);
+    expect(await run(asked, { draft: {} })).toMatchObject({ kind: 'ask' });
+    expect(await run(asked)).toMatchObject({ kind: 'manual' });
+    expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+  });
+
   it('на открывшийся вопрос кандидат уже ответил: второй раз не спрашивается', async () => {
     desktop.fillAtsForm.mockResolvedValue({
       results: { 'id:name': 'set', 'id:why': 'set' },
