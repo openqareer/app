@@ -282,6 +282,20 @@ export function answersToStore(
   return questions.flatMap((question) => byQuestion.get(question.id) ?? []);
 }
 
+/**
+ * Ответы на вопросы, которых сейчас нет на странице (сайт убрал поле после своей карточки):
+ * они не стираются и встают на место, когда поле вернётся.
+ */
+export function offPageAnswers(
+  questions: readonly QuestionnaireQuestion[],
+  saved: readonly QuestionnaireAnswer[],
+): readonly QuestionnaireAnswer[] {
+  const asked = new Set(questions.map(({ id }) => id));
+  return saved
+    .filter((answer) => !asked.has(answer.questionId))
+    .slice(-QUESTIONNAIRE_MAX_QUESTIONS);
+}
+
 /** Сохранённые ответы и, где ответа ещё нет, подставленные из профиля — в порядке вопросов. */
 function withProfileAnswers(
   questions: readonly QuestionnaireQuestion[],

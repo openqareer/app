@@ -82,3 +82,26 @@ describe('B1012: Dayforce перестраивает форму после ре�
     expect(page.value('c')).toBe('ru');
   });
 });
+
+describe('B1012: вариант списка без апострофа и мягкого знака', () => {
+  const pick = async (value: string, options: readonly string[]) => {
+    const page = open(
+      `<form id="application-form"><label for="r">Region</label><select id="r">` +
+        `<option value=""></option>${options.map((one, at) => `<option value="${at}">${one}</option>`).join('')}` +
+        `</select></form>`,
+    );
+    const results = await page.fill([{ key: 'id:r', value }]);
+    return [results['id:r'], page.value('r')];
+  };
+
+  it.each([
+    ['Moskovskaya oblast', "Moskovskaya oblast'"],
+    ['Тверская област', 'Тверская область'],
+  ])('%s находит свою строку', async (value, row) => {
+    expect(await pick(value, ['Altay', row])).toEqual(['set', '1']);
+  });
+
+  it('две похожие строки: ничего не выбирается', async () => {
+    expect(await pick('Oblast', ["Oblast'", 'Oblast’'])).toEqual(['option_missing', '']);
+  });
+});
