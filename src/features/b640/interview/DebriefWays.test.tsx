@@ -18,12 +18,17 @@ let view: Mounted | null = null;
 afterEach(() => {
   view?.unmount();
   screen.narrow = false;
+  vi.restoreAllMocks();
 });
+const onSystem = (agent: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
 const labels = () =>
   Array.from(view!.container.querySelectorAll('a,button')).map((node) => node.textContent?.trim());
 
 it('в вебе с записью: загрузка, своими словами и ссылка на приложение', () => {
   desktop.inApp = false;
+  onSystem(MAC);
   view = mount(<DebriefWays responseId="r1" recording />);
   expect(labels()).toEqual(['Загрузить запись', 'Своими словами', 'Записать в приложении']);
   expect(view.container.querySelector('a[download]')).not.toBeNull();
@@ -55,4 +60,15 @@ it('в .app на широком экране готовая запись не м
   desktop.inApp = true;
   view = mount(<DebriefWays responseId="r1" recording onAnalyze={vi.fn()} />);
   expect(labels()).toEqual(['Записать в приложении', 'Загрузить запись', 'Своими словами']);
+});
+
+it.each([
+  ['в вебе', false],
+  ['в приложении', true],
+])('на Windows %s записи нет: остаются загрузка и свои слова', (_where, inApp) => {
+  desktop.inApp = inApp;
+  onSystem(WINDOWS);
+  view = mount(<DebriefWays responseId="r1" recording />);
+  expect(labels()).toEqual(['Загрузить запись', 'Своими словами']);
+  expect(view.container.querySelector('a[download]')).toBeNull();
 });
