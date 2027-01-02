@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { desktopUpdater } from '../../appUpdate/useDesktopUpdater';
 import { Switch } from '../kit/Settings';
 import { useIsMobile } from '../kit/useMediaQuery';
-import { DESKTOP_DOWNLOAD_PATH } from '../../site/DesktopDownload';
+import { isWindowsSystem, systemDownloadPath } from '../../site/DesktopDownload';
 import { appBuildLine } from './appBuild';
 import { AppVersionRow } from './AppVersionRow';
 import { getDeviceSettings, saveDeviceSettings, type DeviceSettings } from './deviceSettingsApi';
@@ -113,10 +113,12 @@ export function WebAppSection() {
             </li>
             <li className="set-row">
               <div className="set-l">
-                <span className="set-t">{t('Приложение для Mac')}</span>
+                <span className="set-t">
+                  {isWindowsSystem() ? t('Приложение для Windows') : t('Приложение для Mac')}
+                </span>
               </div>
               <div className="set-r">
-                <a className="btn is-sm" href={DESKTOP_DOWNLOAD_PATH} download>
+                <a className="btn is-sm" href={systemDownloadPath()} download>
                   {t('Скачать')}
                 </a>
               </div>
