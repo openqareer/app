@@ -124,7 +124,8 @@
         "b398-email-verification",
         "password-reset",
         "legal-pack",
-        "smoke"
+        "smoke",
+        "market-report-width"
       ]
     },
     { "prefix": "src/features/legal/", "specs": ["legal-pack"] },
