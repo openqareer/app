@@ -70,6 +70,7 @@ import { WORKING_IN_UAE } from './posts/workingInUae';
 import { AVITO_JOB_SEARCH } from './posts/avitoJobSearch';
 import { REDUNDANCY_PAYMENTS } from './posts/redundancyPayments';
 import { HH_RU_JOB_SEARCH } from './posts/hhRuJobSearch';
+import { WORK_IN_SERBIA } from './posts/workInSerbia';
 import { ACHIEVEMENTS_IN_RESUME } from './posts/achievementsInResume';
 import { JOB_SEARCH_IN_MOSCOW } from './posts/jobSearchInMoscow';
 import { RESUME_IN_ENGLISH } from './posts/resumeInEnglish';
@@ -159,6 +160,7 @@ export const BLOG_POSTS: readonly Guide[] = [
   AVITO_JOB_SEARCH,
   REDUNDANCY_PAYMENTS,
   HH_RU_JOB_SEARCH,
+  WORK_IN_SERBIA,
   ACHIEVEMENTS_IN_RESUME,
   JOB_SEARCH_IN_MOSCOW,
   RESUME_IN_ENGLISH,
