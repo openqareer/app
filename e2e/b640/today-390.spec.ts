@@ -171,6 +171,8 @@ test.describe('B838: «Сегодня» на 390', () => {
     await expectLastActionReachable(page);
     await page.getByRole('button', { name: 'Выбрать цель' }).click();
     await expect(page.getByRole('heading', { name: 'Расскажите о своём опыте' })).toBeVisible();
+    const ways = page.locator('.st-alts a');
+    await expect(ways).toHaveText(['Заполнить вручную', 'Расскажу сам']);
     const second = await measure(page);
     expect(Math.round(second.dock?.h ?? 0)).toBe(50);
     expect(second.dock?.gapToTabs).toBeLessThanOrEqual(12);
