@@ -171,4 +171,12 @@ describe('B1012: вопросы sr-question-* на второй странице
     expect(parts).toContain('sr-question-custom-form-field p:secret s:control');
     expect(parts).not.toContain('Anna');
   });
+
+  it('подпись не на самом поле помечена: по ней за кандидата не соглашаются', () => {
+    const consent = question('consent', drawn('I agree to the processing of my data'));
+    const held = question('lang', '', 'label="Language"');
+    const fields = read(group('languages', consent + held));
+    expect(fields.map((one) => one.unread)).toEqual([true, true]);
+    expect(read(group('languages', field('own', 'label="Language"')))[0]?.unread).toBe(false);
+  });
 });

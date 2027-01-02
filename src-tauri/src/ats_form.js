@@ -632,8 +632,11 @@
         byIds(at.getAttribute('aria-labelledby'), at);
       if (said) return said;
     }
-    // The components of this field's own question may carry it: by an attribute,
-    // a property, a slot or a caption in their own tree.
+    return '';
+  }
+  // The components of this field's own question may carry it: by an attribute,
+  // a property, a slot or a caption in their own tree.
+  function namedByHolder(chain) {
     var holders = ownHolders(chain[chain.length - 1]);
     for (var i = 0; i < holders.length; i += 1) {
       var found = holderSays(holders[i]);
@@ -654,7 +657,7 @@
     var inside = findAll(box, OWN_FIELDS);
     if (box.shadowRoot) inside = inside.concat(findAll(box.shadowRoot, OWN_FIELDS));
     return inside.filter(function (node) {
-      return !up(node, OWN_DROPDOWN);
+      return node.type !== 'hidden' && !up(node, OWN_DROPDOWN);
     }).length;
   }
   function holderSays(holder) {
@@ -760,7 +763,8 @@
     if (!profile().deep || kind === 'checkbox') return { label: '', isBorrowed: false };
     var chain = componentOf(node);
     var own = namedByComponent(chain);
-    var beside = own ? '' : wordsBefore(chain[chain.length - 1]);
+    // Anything not said by the field itself may be a part of what is asked.
+    var beside = own ? '' : namedByHolder(chain) || wordsBefore(chain[chain.length - 1]);
     return { label: own || beside, isBorrowed: Boolean(beside) };
   }
   // What stands around a field nobody names: element and attribute names only,
