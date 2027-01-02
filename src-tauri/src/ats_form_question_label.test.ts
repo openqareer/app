@@ -12,8 +12,8 @@ const field = (id: string, attributes = '') =>
   `<template data-shadow><input id="${id}" role="combobox" aria-required="true">` +
   `</template></spl-input></template></spl-autocomplete>`;
 
-type Read = { label: string; unread?: boolean; around?: string[] };
-function read(questions: string): Read[] {
+type Read = { label: string; unread?: boolean; around?: string[]; parts?: string[] };
+function read(questions: string, setup?: (scope: Document) => void): Read[] {
   const dom = new JSDOM(
     `<oc-oneclick-form-root><oc-oneclick-form><div><h3>Screening questions</h3>${questions}</div>` +
       `<button data-test="footer-submit">Send</button></oc-oneclick-form></oc-oneclick-form-root>`,
@@ -29,6 +29,7 @@ function read(questions: string): Read[] {
     }
   };
   attach(window.document);
+  setup?.(window.document);
   window.Element.prototype.getClientRects = () => [{}] as never;
   window.Element.prototype.getBoundingClientRect = () =>
     ({ width: 10, height: 10, top: 0, bottom: 10 }) as never;
@@ -113,5 +114,69 @@ describe('B1012: подпись вопроса SmartRecruiters', () => {
       `<div><p>I agree to everything</p><spl-checkbox id="c"><template data-shadow>` +
       `<input id="c" type="checkbox"></template></spl-checkbox></div>`;
     expect(read(html)[0]?.label).toBe('');
+  });
+});
+
+/** Цепочка из журнала Endava: sr-question-field-* → sr-question-custom-form-field → div[slot] → компонент. */
+const question = (id: string, words = '', attributes = '') =>
+  `<sr-question-custom-form-field ${attributes}><template data-shadow><span>${words}</span>` +
+  `<div slot="control"><div><div data-test="x">${field(id)}</div></div></div></template>` +
+  `</sr-question-custom-form-field>`;
+const group = (kind: string, inner: string) =>
+  `<sr-question-field-${kind} name="${kind}"><template data-shadow>${inner}</template>` +
+  `</sr-question-field-${kind}>`;
+/** Слова, которые компонент рисует в собственном теневом дереве. */
+const drawn = (words: string) => `<spl-text><template data-shadow>${words}</template></spl-text>`;
+
+describe('B1012: вопросы sr-question-* на второй странице', () => {
+  it('у каждого из двух списков своя подпись из его собственного места', () => {
+    const fields = read(
+      group('eeo', question('gender', drawn('Gender')) + question('ethnicity', drawn('Ethnicity'))),
+    );
+    expect(fields.map((one) => one.label)).toEqual(['Gender', 'Ethnicity']);
+  });
+
+  it.each([
+    ['атрибут', 'label="Language"', undefined],
+    ['свойство label', '', { label: 'Language' }],
+    ['свойство question.label', '', { question: { label: 'Language' } }],
+  ])('подпись на sr-question-custom-form-field: %s', (_, attributes, property) => {
+    const fields = read(group('languages', question('lang', '', attributes)), (page) => {
+      const outer = page.querySelector('sr-question-field-languages')!.shadowRoot!;
+      Object.assign(outer.querySelector('sr-question-custom-form-field')!, property ?? {});
+    });
+    expect(fields[0]?.label).toBe('Language');
+  });
+
+  it('подпись стоит в слоте подписи', () => {
+    const html = group(
+      'languages',
+      `<sr-question-custom-form-field><span slot="label-content">${drawn('Language')}</span>` +
+        `<template data-shadow><slot name="label-content"></slot><div>${field('lang')}</div></template>` +
+        `</sr-question-custom-form-field>`,
+    );
+    expect(read(html)[0]?.label).toBe('Language');
+  });
+
+  it('подписи нет: названы свойства и слоты компонента, без их значений', () => {
+    const fields = read(
+      group('eeo', question('gender') + question('race', 'Ethnicity')),
+      (page) => {
+        const outer = page.querySelector('sr-question-field-eeo')!.shadowRoot!;
+        Object.assign(outer.querySelector('sr-question-custom-form-field')!, { secret: 'Anna' });
+      },
+    );
+    expect(fields.map((one) => one.label)).toEqual(['', 'Ethnicity']);
+    const parts = fields[0]?.parts?.join(' ') ?? '';
+    expect(parts).toContain('sr-question-custom-form-field p:secret s:control');
+    expect(parts).not.toContain('Anna');
+  });
+
+  it('подпись не на самом поле помечена: по ней за кандидата не соглашаются', () => {
+    const consent = question('consent', drawn('I agree to the processing of my data'));
+    const held = question('lang', '', 'label="Language"');
+    const fields = read(group('languages', consent + held));
+    expect(fields.map((one) => one.unread)).toEqual([true, true]);
+    expect(read(group('languages', field('own', 'label="Language"')))[0]?.unread).toBe(false);
   });
 });

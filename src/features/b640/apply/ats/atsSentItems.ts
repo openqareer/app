@@ -18,7 +18,7 @@ function answerText(field: AtsField, value: string): string {
     .join(', ');
 }
 
-/** Всё, что уйдёт полями формы: ответы, контакты, согласия и отказы от ответа, как они отметятся. */
+/** Всё, что уйдёт полями формы: ответы, контакты и согласия, как они отметятся. */
 export function sentItems(
   fields: readonly AtsField[],
   draft: AnswerDraft,

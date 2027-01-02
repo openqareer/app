@@ -124,8 +124,6 @@ const FACT =
   /authori[sz]ed to work|right to work|work (permit|authori[sz]ation)|sponsor|visa|convict|criminal|felony|relative|related to|non-?compete|non-?disclosure|\bnda\b|certify|true and (accurate|complete|correct)|previously (worked|employed|applied)|право на работу|разрешени\S* на работу|судим|достоверн|родствен/i;
 const DEMOGRAPHIC =
   /gender|ethnic|\brace\b|veteran|disabilit|sexual orientation|pronoun|hispanic|latino|\bпол\b|инвалидн|национальност/i;
-const DECLINE =
-  /prefer not|decline|don'?t wish|do not wish|not to (say|answer|disclose)|не хочу|предпочитаю не/i;
 
 export function categoryOf({ label, kind }: Pick<AtsField, 'label' | 'kind'>): Category {
   if (CHOICES.has(kind) && MARKETING.test(label)) {
@@ -194,10 +192,6 @@ const PDF_TOKENS: ReadonlySet<string> = new Set([
   'application/*',
   '*/*',
 ]);
-
-/** Сам отказ отвечать на анкету о поле, национальности и подобном. */
-export const declines = (field: AtsField): boolean =>
-  field.options.some((option) => DECLINE.test(option.label));
 
 function fileStep(field: AtsField, fields: readonly AtsField[], facts: CandidateFacts): Step {
   if (isResumeFile(field) && facts.resume) {
@@ -280,11 +274,9 @@ export function clearedChoice(field: AtsField, held: string): string | null | un
   return field.options.find((option) => isNeutral(option.label))?.value ?? null;
 }
 
-function demographicStep(field: AtsField, context: PlanContext): Step {
-  const decline = !context.automatic && field.options.find((option) => DECLINE.test(option.label));
-  if (decline) return { entry: { key: field.key, value: decline.label } };
-  return field.required ? { ask: 'demographic' } : null;
-}
+/** Про пол, национальность и подобное отвечает только кандидат, и отказом тоже. */
+const demographicStep = ({ required }: AtsField): Step =>
+  required ? { ask: 'demographic' } : null;
 
 /** Согласие списком или «да/нет» за кандидата не даётся: текст вокруг него не читается (B1012). */
 function processingStep(field: AtsField, context: PlanContext): Step {
@@ -329,7 +321,7 @@ function stepFor(
     return field.required ? { ask: 'optional_consent_required' } : null;
   }
   if (category === 'fact') return { ask: 'fact_needed' };
-  if (category === 'demographic') return demographicStep(field, context);
+  if (category === 'demographic') return demographicStep(field);
   if (category === 'processing') return processingStep(field, context);
   const known = identityOf(field, fields, facts);
   if (known) return { entry: { key: field.key, value: known } };

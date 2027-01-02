@@ -19,7 +19,7 @@ const options = [
   { value: '2', label: 'Prefer not to say' },
 ];
 
-it('видно всё, что встанет в форму: контакты, ответы, согласия и отказ от ответа', () => {
+it('видно всё, что встанет в форму: контакты, ответы и согласия; про пол только выбранное кандидатом', () => {
   const email = field('id:email', 'Email');
   const visa = field('id:visa', 'Visa?', {
     kind: 'select',
@@ -31,7 +31,9 @@ it('видно всё, что встанет в форму: контакты, о
     options: options.slice(0, 1),
     required: false,
   });
-  const gdpr = field('id:gdpr', 'I consent to the processing of my personal data', { kind: 'checkbox' });
+  const gdpr = field('id:gdpr', 'I consent to the processing of my personal data', {
+    kind: 'checkbox',
+  });
   const resume = field('id:cv', 'Resume', { kind: 'file' });
   const letter = field('id:cl', 'Cover letter', { kind: 'textarea' });
   const draft = { [questionIdOf(email)]: 'm@example.com', [questionIdOf(visa)]: 'No' };
@@ -43,8 +45,19 @@ it('видно всё, что встанет в форму: контакты, о
   expect(items.map(({ question, answer }) => [question, answer])).toEqual([
     ['Email', 'm@example.com'],
     ['Visa?', 'No'],
-    ['Gender', 'Prefer not to say'],
     ['I consent to the processing of my personal data', 'Да'],
+  ]);
+});
+
+it('про пол показан ответ, который кандидат выбрал сам, и его отказ тоже', () => {
+  const gender = field('id:g', 'Gender', { kind: 'select', options });
+  const items = sentItems(
+    [gender],
+    { [questionIdOf(gender)]: 'Prefer not to say' },
+    'jobs.lever.co',
+  );
+  expect(items.map(({ question, answer }) => [question, answer])).toEqual([
+    ['Gender', 'Prefer not to say'],
   ]);
 });
 

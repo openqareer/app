@@ -97,19 +97,42 @@ pub(crate) fn key_code(key: &str) -> String {
         .take(60)
         .collect()
 }
+const UNNAMED_NOTED: usize = 6;
+
+/// `tag p:a,b s:c` of a component, one journal line a name: a line holds few letters.
+fn part_names(part: &str) -> Vec<String> {
+    part.split(' ')
+        .flat_map(|group| match group.split_once(':') {
+            Some((kind, names)) => names
+                .split(',')
+                .filter(|name| !name.is_empty())
+                .map(|name| format!("{kind}-{name}"))
+                .collect(),
+            None => vec![group.to_string()],
+        })
+        .collect()
+}
+
 /// Fields nobody names, as the page draws them around, and the addresses the
 /// page asked for its questions: tags and attribute names, never their words.
 pub(crate) fn unnamed_notes(form: &Value) -> Vec<(&'static str, String)> {
     let fields = form["fields"].as_array().into_iter().flatten();
-    let around = fields
-        .filter_map(|field| field["around"].as_array())
-        .take(3);
-    let levels = around.flat_map(|levels| {
-        levels
-            .iter()
+    let unnamed = fields
+        .filter(|field| field["around"].is_array())
+        .take(UNNAMED_NOTED);
+    let levels = unnamed.flat_map(|field| {
+        let shapes = field["around"].as_array().into_iter().flatten();
+        let parts = field["parts"].as_array().into_iter().flatten();
+        shapes
             .filter_map(Value::as_str)
             .enumerate()
             .map(|(level, shape)| ("field_around", key_code(&format!("{level}-{shape}"))))
+            .chain(
+                parts
+                    .filter_map(Value::as_str)
+                    .flat_map(part_names)
+                    .map(|name| ("field_parts", key_code(&name))),
+            )
     });
     let sources = form["sources"].as_array().into_iter().flatten();
     levels
@@ -404,7 +427,7 @@ mod tests {
     #[test]
     fn unnamed_fields_are_described_in_journal_codes() {
         let form = serde_json::json!({
-            "fields": [{ "label": "Name" }, { "around": ["spl-input.id.class<p", "div"] }],
+            "fields": [{ "label": "Name" }, { "around": ["spl-input.id.class<p", "div"], "parts": ["sr-x p:label s:a"] }],
             "sources": ["/api/v1/postings/9f3a-token/questions"],
         });
         assert_eq!(
@@ -412,6 +435,9 @@ mod tests {
             vec![
                 ("field_around", "0-spl-input-id-class-p".to_string()),
                 ("field_around", "1-div".to_string()),
+                ("field_parts", "sr-x".to_string()),
+                ("field_parts", "p-label".to_string()),
+                ("field_parts", "s-a".to_string()),
                 ("field_source", "v1_postings_x_questions".to_string()),
             ]
         );

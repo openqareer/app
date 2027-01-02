@@ -274,7 +274,7 @@ describe('план заполнения формы работодателя', ()
     expect(answered.questions.map((item) => item.key)).toEqual(['id:q2', 'id:q4']);
   });
 
-  it('в демографии выбирает отказ от ответа, а без такого варианта оставляет пустым или спрашивает', () => {
+  it('в демографии ничего не выбирает сам: обязательное спрашивает, прочее оставляет пустым', () => {
     const decline = [
       { value: '1', label: 'Female' },
       { value: '3', label: 'Prefer not to say' },
@@ -292,7 +292,7 @@ describe('план заполнения формы работодателя', ()
       }),
       field('id:v', 'Veteran status', { kind: 'select', options: noDecline, required: false }),
     ]);
-    expect(result.entries).toEqual([{ key: 'id:g', value: 'Prefer not to say' }]);
+    expect(result.entries).toEqual([]);
     expect(result.questions.map((item) => [item.key, item.reason])).toEqual([
       ['id:d', 'demographic'],
     ]);
