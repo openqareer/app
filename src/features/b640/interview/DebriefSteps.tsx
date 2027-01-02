@@ -1,8 +1,8 @@
 import { t } from '../../../../shared/i18n/t';
 import type { InterviewDebriefView } from '../../../../server/domain/interviewDebriefView';
-import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
+import { recordsInterviewInApp } from './data/recordingBridge';
 
 type StepsDebrief = Pick<InterviewDebriefView, 'recording' | 'voices'>;
 
@@ -35,7 +35,7 @@ export function DebriefSteps(props: {
   readonly debrief: StepsDebrief;
 }) {
   const steps = passed(props.debrief);
-  const inApp = isTauriEnvironment();
+  const inApp = recordsInterviewInApp();
   return (
     <ol className="ctx-steps ir-rec-steps" aria-label={t('Шаги разбора записи')}>
       {STEPS.map((step, position) => {

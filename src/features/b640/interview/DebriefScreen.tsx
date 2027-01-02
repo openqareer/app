@@ -6,6 +6,7 @@ import {
   type InterviewDebriefView,
 } from '../../../../server/domain/interviewDebriefView';
 import { InfoTip, Link, StatusLine } from '../kit';
+import { isWindowsSystem } from '../../site/DesktopDownload';
 import { useMockupLayout } from '../companies/useMockupLayout';
 import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
@@ -77,9 +78,11 @@ function NoRecording({ responseId }: { readonly responseId: string }) {
   return (
     <div className="iv-norec">
       <p>{text}</p>
-      <Link className="btn" to={buildNodePath('i04b', { responseId })}>
-        {t('Записать интервью')}
-      </Link>
+      {isWindowsSystem() ? null : (
+        <Link className="btn" to={buildNodePath('i04b', { responseId })}>
+          {t('Записать интервью')}
+        </Link>
+      )}
     </div>
   );
 }

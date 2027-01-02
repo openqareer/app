@@ -1,4 +1,5 @@
 import { interfaceLocale, t } from '../../../../../shared/i18n/t';
+import { isWindowsSystem } from '../../../site/DesktopDownload';
 import type { TodayNextInterview } from '../../../today/todayApi';
 import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
@@ -88,12 +89,14 @@ export function DebriefCard({
           {t('Своими словами')}
         </Link>
       </div>
-      <p className="td-app">
-        <Link className="btn is-quiet" to={buildNodePath('i04b', { responseId })}>
-          <Icon name="download" />
-          {t('Записать в приложении')}
-        </Link>
-      </p>
+      {isWindowsSystem() ? null : (
+        <p className="td-app">
+          <Link className="btn is-quiet" to={buildNodePath('i04b', { responseId })}>
+            <Icon name="download" />
+            {t('Записать в приложении')}
+          </Link>
+        </p>
+      )}
       <AfterFacts waiting={data.waiting} next={next} />
     </section>
   );

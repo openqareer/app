@@ -1,5 +1,6 @@
 import { t } from '../../../../../shared/i18n/t';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
+import { isWindowsSystem } from '../../../site/DesktopDownload';
 import { invokeDesktopCommand, isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 
 /**
@@ -35,6 +36,9 @@ interface StopResult {
 export function canRecordInApp(): boolean {
   return isTauriEnvironment() && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
+
+/** Вести ли на экран записи: в приложении для Windows записи разговора нет. */
+export const recordsInterviewInApp = (): boolean => canRecordInApp() && !isWindowsSystem();
 
 const NO_PERMISSIONS: RecordingPermissions = { supported: false, microphone: false, screen: false };
 

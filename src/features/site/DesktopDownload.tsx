@@ -4,6 +4,13 @@ import { t } from '../../../shared/i18n/t';
 /** Постоянные адреса: сервер всегда отдаёт по ним текущую сборку (B576). */
 export const DESKTOP_DOWNLOAD_PATH = '/downloads/openqareer-macos.dmg';
 export const WINDOWS_DOWNLOAD_PATH = '/downloads/openqareer-windows.exe';
+
+/** Человек открыл страницу на Windows; Mac и телефон получают прежнюю ссылку для Mac. */
+export const isWindowsSystem = (): boolean => navigator.userAgent.includes('Windows');
+
+export const systemDownloadPath = (): string =>
+  isWindowsSystem() ? WINDOWS_DOWNLOAD_PATH : DESKTOP_DOWNLOAD_PATH;
+
 const RELEASE_PATH = '/api/v1/desktop/release';
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/u;
 

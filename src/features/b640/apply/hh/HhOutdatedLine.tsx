@@ -1,15 +1,14 @@
 import { t } from '../../../../../shared/i18n/t';
-import { DESKTOP_DOWNLOAD_PATH, WINDOWS_DOWNLOAD_PATH } from '../../../site/DesktopDownload';
+import { systemDownloadPath } from '../../../site/DesktopDownload';
 import { Button, StatusLine } from '../../kit';
 import type { HhOutdated } from './useHhResumes';
 
 /** Открыть установленное приложение с сайта нечем: ведём на его загрузку, как экраны площадок. */
 function AppLine() {
-  const href = navigator.userAgent.includes('Windows') ? WINDOWS_DOWNLOAD_PATH : DESKTOP_DOWNLOAD_PATH;
   return (
     <p className="re-line" role="status">
       <span>{t('Правки к резюме hh.ru готовит приложение OpenQareer')}</span>
-      <a className="btn is-sm" href={href} download>
+      <a className="btn is-sm" href={systemDownloadPath()} download>
         {t('Скачать приложение')}
       </a>
     </p>

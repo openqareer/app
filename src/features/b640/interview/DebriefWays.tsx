@@ -1,6 +1,6 @@
 import { t } from '../../../../shared/i18n/t';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
-import { DESKTOP_DOWNLOAD_PATH } from '../../site/DesktopDownload';
+import { DESKTOP_DOWNLOAD_PATH, isWindowsSystem } from '../../site/DesktopDownload';
 import { useMockupLayout } from '../companies/useMockupLayout';
 import { Button, Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
@@ -13,6 +13,8 @@ export function DebriefWays(props: {
   readonly onAnalyze?: () => void;
 }) {
   const inApp = isTauriEnvironment();
+  // Записи разговора в приложении для Windows нет: там способа «Записать» не показываем.
+  const canRecord = props.recording && !isWindowsSystem();
   const narrow = useMockupLayout();
   const upload = buildNodePath('i04c', { responseId: props.responseId });
   const record = buildNodePath('i04b', { responseId: props.responseId });
@@ -28,7 +30,7 @@ export function DebriefWays(props: {
   }
   return (
     <div className="debrief-ways" role="group" aria-label={t('Как разобрать интервью')}>
-      {props.recording && inApp ? (
+      {canRecord && inApp ? (
         <div className="actions">
           <Link className="btn is-primary" to={record}>
             <Icon name="mic" />
@@ -45,7 +47,7 @@ export function DebriefWays(props: {
         </div>
       ) : null}
       <div className="actions">{ownWords}</div>
-      {props.recording && !inApp ? (
+      {canRecord && !inApp ? (
         <p>
           <a className="btn is-quiet" href={DESKTOP_DOWNLOAD_PATH} download>
             <Icon name="download" />
