@@ -614,6 +614,31 @@ describe('B641: анкета hh.ru из окна кандидата', () => {
 });
 
 describe('B787: форма работодателя из приложения', () => {
+  it('ответ на поле, которого сейчас нет на странице, не стирается и возвращается', async () => {
+    const { app, seed } = await setup();
+    seed(flagged, 'v1');
+    const ask = (id: string, known?: string) => ({
+      id,
+      text: id,
+      required: true,
+      kind: 'text',
+      ...(known ? { known } : {}),
+    });
+    const read = (...questions: ReturnType<typeof ask>[]) =>
+      call(app, 'PUT', url('v1', '/ats-form'), flagged, { url: ATS_FORM.url, questions });
+    const save = (questionId: string, text: string) =>
+      call(app, 'PUT', url('v1', '/answers'), flagged, { answers: [{ questionId, text }] });
+    await read(ask('title', 'Из профиля'), ask('name'));
+    await save('title', 'Founder');
+    await read(ask('name'), ask('state'));
+    await save('state', 'Moscow');
+    const back = await read(ask('title', 'Из профиля'), ask('name'), ask('state'));
+    expect(back.json().data.answers).toEqual([
+      { questionId: 'title', text: 'Founder' },
+      { questionId: 'state', text: 'Moscow' },
+    ]);
+  });
+
   it('заменяет вопросы, ставит данные профиля и не возвращает стёртое', async () => {
     const { app, seed } = await setup();
     seed(flagged, 'v1');

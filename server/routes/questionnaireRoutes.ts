@@ -26,6 +26,7 @@ import {
   buildQuestionnaire,
   markOwnCity,
   carryAnswers,
+  offPageAnswers,
   hhQuestions,
   withKnownAnswers,
 } from '../domain/applicationQuestionnaire';
@@ -487,7 +488,10 @@ const putAnswers: Handler = async (deps, request, reply) => {
   const typed = markOwnCity(withoutLive(sent, shown), stored.questions, facts);
   const answers = answersToStore(stored.questions, [...kept, ...typed]);
   rememberWorkRights(deps, who, stored.questions, answers, shown);
-  deps.forms.saveAnswers(who.candidateId, who.vacancyId, answers);
+  deps.forms.saveAnswers(who.candidateId, who.vacancyId, [
+    ...answers,
+    ...offPageAnswers(stored.questions, stored.answers),
+  ]);
   return {
     data: questionnaireView(deps, who, { ...stored, answers }, { state: 'ready', formUrl: null }),
     meta: { requestId: request.id },
@@ -577,7 +581,11 @@ const postSubmitted: Handler = async (deps, request, reply) => {
       const final = sent.answers.map((answer) =>
         own.has(answer.questionId) ? { ...answer, own: true as const } : answer,
       );
-      deps.forms.saveAnswers(who.candidateId, who.vacancyId, [...final, ...cleared]);
+      const hidden = offPageAnswers(stored.questions, stored.answers);
+      const blank = cleared.filter(
+        ({ questionId }) => !hidden.some((one) => one.questionId === questionId),
+      );
+      deps.forms.saveAnswers(who.candidateId, who.vacancyId, [...final, ...blank, ...hidden]);
     }
   }
   if (!deps.forms.markSubmitted(who.candidateId, who.vacancyId, at)) {

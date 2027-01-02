@@ -2021,8 +2021,15 @@
     return menuOptions(node);
   }
   // Exactly the named option; a near match is the candidate's choice, not ours.
+  // Boards spell a soft sign as an apostrophe or drop it.
+  function softless(words) {
+    return words.toLowerCase().replace(/[\u0027\u2019\u02bc\u0060\u044c]/g, '').trim();
+  }
   function exactly(options, value) {
-    return [value.trim().toLowerCase()].concat(otherNames(value)).reduce(function (match, name) {
+    var alike = options.filter(function (option) {
+      return softless(text(option)) === softless(value);
+    });
+    var named = [value.trim().toLowerCase()].concat(otherNames(value)).reduce(function (match, name) {
       return (
         match ||
         options.filter(function (option) {
@@ -2030,6 +2037,7 @@
         })[0]
       );
     }, undefined);
+    return named || (alike.length === 1 ? alike[0] : undefined);
   }
   async function setCombobox(node, value) {
     openMenu(node);
