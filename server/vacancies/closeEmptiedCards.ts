@@ -28,11 +28,11 @@ export const CONFIRMED_GONE_INSERT_SQL =
   'INSERT OR IGNORE INTO vacancy_confirmed_gone (vacancy_id, at) VALUES (?, ?)';
 
 /** Карточки, где есть участник с этим номером. */
-const CARDS_OF_SQL = `SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?1
+export const CARDS_OF_SQL = `SELECT cluster_id AS id FROM vacancy_cluster_keys WHERE kind = 'member' AND key = ?1
   UNION SELECT id FROM vacancy_clusters WHERE id = 'cluster-' || ?1`;
 
 /** По ключам, без разбора склейки. */
-const LIVE_MEMBER_SQL = `SELECT 1 FROM vacancy_cluster_keys k JOIN vacancy_pool_index i ON i.id = k.key
+export const LIVE_MEMBER_SQL = `SELECT 1 FROM vacancy_cluster_keys k JOIN vacancy_pool_index i ON i.id = k.key
   WHERE k.cluster_id = ? AND k.kind = 'member' AND i.expired = 0 AND i.is_active = 1 LIMIT 1`;
 
 const MEMBER_KEYS_SQL = `SELECT count(*) AS n FROM (SELECT 1 FROM vacancy_cluster_keys

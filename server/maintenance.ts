@@ -58,6 +58,7 @@ import { startDiskTelemetry } from './vacancies/diskCapacity';
 import { hideNoTextMode } from './vacancies/catalogTextHidden';
 import { scheduleCatalogTextRecords } from './vacancies/catalogTextRecord';
 import { scheduleDeadCardCloser } from './vacancies/deadCardCloser';
+import { scheduleAdpListOnce } from './vacancies/adpListOnce';
 import { scheduleEmptiedCardCloser } from './vacancies/closeEmptiedCards';
 import { scheduleCatalogTextScan } from './vacancies/catalogTextScanSchedule';
 import { scheduleFirstWindowMarks } from './vacancies/catalogFirstWindowMarks';
@@ -689,6 +690,12 @@ try {
   stopJobs.push(scheduleCatalogTextRecords(semanticDatabase, composed.pool, log));
   // B911: снятая по самой вакансии: опустевшую карточку убирает обслуживание, не сайт.
   stopJobs.push(scheduleEmptiedCardCloser(semanticDatabase, composed.pool, log));
+  // B911: разовое снятие вакансий ADP по проверенному списку; без OPENQAREER_ADP_LIST_ONCE ничего.
+  stopJobs.push(
+    scheduleAdpListOnce(semanticDatabase, { pool: composed.pool, engine: composed.engine }, log, {
+      peopleElsewhere: config.usersDatabase?.kind === 'postgres',
+    }),
+  );
   // B891: отмеченную закрываем, когда её страницы отвечают «нет»; по флагу.
   scheduleDeadCardCloser(semanticDatabase, composed.pool, log);
   // B891: очередь «текст нужен» для строк пула, записанных до неё; без неё обход их не видит.

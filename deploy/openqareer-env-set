@@ -17,6 +17,7 @@ readonly ALLOWED_KEYS=(
   CLUSTER_SPLIT_RSS_LIMIT_BYTES
   OPENQAREER_ABSENT_CONFIRM_PER_TURN
   OPENQAREER_ABSORB_REDIRECTS
+  OPENQAREER_ADP_LIST_ONCE
   OPENQAREER_AGED_BOARDS_PER_TICK
   OPENQAREER_ANTHROPIC_API_KEY
   OPENQAREER_ATS_ABSENCE_REMOVAL
@@ -309,7 +310,8 @@ readonly NEW_CARDS_PATTERN='^(0|[1-9][0-9]{0,5})$'
 readonly SF_CLOSED_KEY='^OPENQAREER_SF_CLOSED$'
 readonly SF_CLOSED_PATTERN='^(off|count|on|undo)?$'
 # Страницы-списки, записанные вакансиями (B974): пусто — выключено; count только пишет список.
-readonly LIST_PAGE_KEY='^OPENQAREER_LIST_PAGE$'
+# И разовое снятие ADP по списку (B911): count только считает, on снимает, undo возвращает.
+readonly LIST_PAGE_KEY='^OPENQAREER_(LIST_PAGE|ADP_LIST_ONCE)$'
 readonly LIST_PAGE_PATTERN='^(off|count|on|undo)?$'
 # Удаление опустевших карточек (B911): пусто — включено; off только останавливает удаление.
 readonly EMPTIED_CARDS_KEY='^OPENQAREER_EMPTIED_CARDS$'

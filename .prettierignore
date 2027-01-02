@@ -8,6 +8,8 @@ prototypes/
 test-results/
 .serena/
 docs/
+# B911: списки сверены по сумме байт в байт.
+server/vacancies/adpListOnce/
 data/
 server/companyDirectory/linkedinOrg/__fixtures__/
 

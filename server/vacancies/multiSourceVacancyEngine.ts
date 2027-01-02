@@ -3721,7 +3721,12 @@ export class MultiSourceVacancyEngine {
       : this.pool.countSourceSlice(sourceId);
   }
 
-  private detachExpired(links: readonly VacancyLink[]): void {
+  /** B911: разовое снятие по списку отцепляет записи тем же путём; без `keyed` оно не идёт. */
+  public get keyedReclustering(): boolean {
+    return this.reclusterMode.mode === 'keyed';
+  }
+
+  public detachExpired(links: readonly VacancyLink[]): void {
     if (this.reclusterMode.mode === 'keyed') detachVacanciesByKeys(this.keyedStore(), links);
     else {
       this.handleExpiredVacancies(links.map((link) => link.id));
