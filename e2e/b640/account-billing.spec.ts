@@ -277,8 +277,9 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     } else {
       await expect(screen.locator('.set-h')).toHaveText(['Интерфейс', 'Обновления']);
       await expect(screen.locator('.set-row .set-t').nth(4)).toHaveText(/^Версия \d+\.\d+\.\d+/u);
-      await expect(screen.locator('.set-row .set-t').nth(5)).toHaveText('Приложение для Mac');
-      await expect(download).toHaveAttribute('href', '/downloads/openqareer-macos.dmg');
+      // «Desktop Chrome» представляется Windows: и подпись, и файл — для неё.
+      await expect(screen.locator('.set-row .set-t').nth(5)).toHaveText('Приложение для Windows');
+      await expect(download).toHaveAttribute('href', '/downloads/openqareer-windows.exe');
     }
   });
 
