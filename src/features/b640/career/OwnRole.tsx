@@ -1,7 +1,9 @@
 import { t } from '../../../../shared/i18n/t';
 import { useId, useState, type ReactNode } from 'react';
 import { Button, Icon, StatusLine, useToast } from '../kit';
-import { addOwnRole, removeOwnRole } from './careerApi';
+import { addOwnRole, removeOwnRole, replaceSearchRole } from './careerApi';
+import { pickFailureOf, type PickFailure } from './rolePickFailure';
+import { replaceRoleLabel, RoleRefusal } from './RoleRefusal';
 import { useNarrowScreen } from './useNarrowScreen';
 
 const MIN_LENGTH = 2;
@@ -79,23 +81,45 @@ function useAddedToast(onChanged: () => void) {
   };
 }
 
+/** Почему роль не добавилась: отказ тарифа с заменой или общий сбой. */
+function AddFailure({
+  failure,
+  onReplace,
+}: {
+  readonly failure: PickFailure;
+  readonly onReplace: () => void;
+}) {
+  return failure.kind === 'tariff' ? (
+    <RoleRefusal failure={failure} label={replaceRoleLabel()} onReplace={onReplace} />
+  ) : (
+    <StatusLine state="err" text={t('Роль не добавилась. Название осталось в поле.')} />
+  );
+}
+
 /** «Назвать свою роль»: роль кандидата становится ролью поиска. */
 export function OwnRole({ onAdded, ...closed }: OwnRoleProps) {
   const [state, setState] = useState<State>('closed');
   const [title, setTitle] = useState('');
+  const [failure, setFailure] = useState<PickFailure | null>(null);
   const trimmed = title.trim();
   const valid = trimmed.length >= MIN_LENGTH && trimmed.length <= MAX_LENGTH;
   const announce = useAddedToast(onAdded);
 
-  const add = async () => {
+  const rename = (value: string) => {
+    setTitle(value);
+    setState('open');
+  };
+
+  const save = async (write: (title: string) => Promise<void>, done?: (title: string) => void) => {
     setState('busy');
     try {
-      await addOwnRole(trimmed);
+      await write(trimmed);
       setState('closed');
       setTitle('');
-      announce(trimmed);
+      done?.(trimmed);
       onAdded();
-    } catch {
+    } catch (error) {
+      setFailure(pickFailureOf(error));
       setState('error');
     }
   };
@@ -105,12 +129,16 @@ export function OwnRole({ onAdded, ...closed }: OwnRoleProps) {
   }
   return (
     <div className="cc-edit" role="group" aria-label={t('Добавление роли')}>
-      <TitleField value={title} onChange={setTitle} />
-      {state === 'error' ? (
-        <StatusLine state="err" text={t('Роль не добавилась. Название осталось в поле.')} />
+      <TitleField value={title} onChange={rename} />
+      {state === 'error' && failure ? (
+        <AddFailure failure={failure} onReplace={() => void save(replaceSearchRole)} />
       ) : null}
       <div className="cc-acts">
-        <Button busy={state === 'busy'} disabled={!valid} onClick={() => void add()}>
+        <Button
+          busy={state === 'busy'}
+          disabled={!valid}
+          onClick={() => void save(addOwnRole, announce)}
+        >
           {t('Добавить роль')}
         </Button>
         <Button variant="quiet" onClick={() => setState('closed')}>

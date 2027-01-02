@@ -13,7 +13,7 @@ import { isResumeDocument } from '../domain/resumeVersions';
 import { renderResumeDocx } from '../resumeBuilder/resumeDocx';
 import { renderResumePdf } from '../resumeBuilder/resumePdf';
 import { appliesOnHh } from '../vacancies/applyOnHh';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveSendableCluster } from '../vacancies/recordLost';
 import type { RouteDeps } from './deps';
 import { approvedDocument } from './generalResume';
 import {
@@ -98,7 +98,7 @@ function templateOf(deps: ResumeEditDeps, candidateId: string, approved: Approve
     const issued = deps.resumeEdits.read(candidateId, vacancyId).issued?.[applicationId];
     return issued?.version === version ? issued.template : DEFAULT_RESUME_TEMPLATE;
   }
-  const id = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId)?.id ?? vacancyId;
+  const id = resolveSendableCluster(deps.multiSourceEngine, vacancyId)?.id ?? vacancyId;
   return deps.resumeEdits.read(candidateId, id).template ?? DEFAULT_RESUME_TEMPLATE;
 }
 
@@ -143,7 +143,7 @@ const OUTDATED = (): Refusal => [
 function awaitsApproval(deps: ResumeEditDeps, candidateId: string, approved: Approved): boolean {
   const { kind, resumeVersionId: versionId, documentId, vacancyId, snapshotAt } = approved;
   if (!isResumeOutdated(deps, candidateId, { kind, versionId, documentId, snapshotAt })) return false;
-  const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  const cluster = resolveSendableCluster(deps.multiSourceEngine, vacancyId);
   return Boolean(cluster && !appliesOnHh(deps, candidateId, vacancyId, cluster));
 }
 

@@ -1294,6 +1294,7 @@
 "Поле granted должно быть true или false.":["O campo granted deve ser true ou false."],\
 "Сохранение согласия временно недоступно. Попробуйте ещё раз позже.":["Não é possível salvar o consentimento agora. Tente de novo mais tarde."],\
 "Такого раздела нет.":["Esta seção não existe."],\
+"Не получилось":["Não funcionou"],\
 "Навык уже подтверждён, неудачная попытка его не меняет.":["Esta habilidade já está confirmada, e uma tentativa malsucedida não a altera."],\
 "не подтверждено":["não confirmado"],\
 "Попытка не найдена.":["Não encontramos esta tentativa."],\
@@ -2070,7 +2071,6 @@
 "Вход закрыт. Вернуть: {address}":["O acesso está fechado. Para restaurar: ",["address"]],\
 "Выйти":["Sair"],\
 "Данные сотрутся через 30 дней":["Seus dados serão apagados em 30 dias"],\
-"Не получилось":["Não funcionou"],\
 "Оставить":["Manter"],\
 "Профиль, отклики и дневник сотрутся через 30 дней.":["Seu perfil, suas candidaturas e seu diário serão apagados em 30 dias."],\
 "Удаление аккаунта":["Exclusão da conta"],\
@@ -3245,6 +3245,7 @@
 "Подбираем роли":["Procurando cargos"],\
 "Роли поиска":["Cargos-alvo"],\
 "Сравнить роли":["Comparar cargos"],\
+"Заменить роль":["Substituir cargo"],\
 "Вакансии по роли «{label}»":["Vagas para ",["label"]],\
 "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["A faixa vem de vagas abertas com salário informado. Cada cargo mostra quantas delas têm salário. Onde não há nenhuma, não mostramos faixa."],\
 "Ролей пока нет — добавьте опыт в профиль":["Ainda sem cargos. Adicione sua experiência ao perfil"],\

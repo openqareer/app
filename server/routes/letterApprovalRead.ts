@@ -13,7 +13,7 @@ import { wasSent } from '../../shared/applicationSent';
 import { isCompanyAddressee } from '../../shared/companyAddressee';
 import { withoutResidence } from '../domain/letterResidence';
 import { appliesOnHh } from '../vacancies/applyOnHh';
-import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
+import { resolveSendableCluster } from '../vacancies/recordLost';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate } from './helpers';
 import { attachedGeneral, attachedVersion, resumeForApp } from './letterApprovalResume';
@@ -297,7 +297,7 @@ export function letterMarks(
   const outdated = [...newest.values()].filter(({ vacancyId, application, resume }) => {
     if (application.stage !== 'saved' || wasSent(application)) return false;
     // На hh.ru уходит резюме hh.ru, а без вакансии новое не собрать: одобрять нечего.
-    const cluster = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+    const cluster = resolveSendableCluster(deps.multiSourceEngine, vacancyId);
     if (!cluster || appliesOnHh(deps, candidateId, vacancyId, cluster, applications)) return false;
     return check.isOutdated(shownResume(deps, candidateId, application.id, resume, application));
   });
@@ -312,6 +312,8 @@ export function letterMarks(
 function withResumeState(deps: ResumeEditDeps, candidateId: string, vacancyId: string, approval: StoredLetterApproval | null) {
   const application = approval && deps.candidateStore.getApplication(candidateId, approval.applicationId);
   if (!approval || !application || wasSent(application)) return approval;
+  // Вакансии уже нет: новое резюме не собрать, остаётся одобренное.
+  if (!resolveSendableCluster(deps.multiSourceEngine, vacancyId)) return approval;
   return {
     ...approval,
     ...(isResumeOutdated(deps, candidateId, approval.resume) ? { resumeOutdated: true } : {}),

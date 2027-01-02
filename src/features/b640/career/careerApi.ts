@@ -372,6 +372,13 @@ export async function addOwnRole(title: string): Promise<void> {
   forgetRoles();
 }
 
+/** Тариф с одной ролью: названная роль встаёт вместо всех прежних. */
+export async function replaceSearchRole(title: string): Promise<void> {
+  const campaign = await getCandidateCampaign();
+  const others = campaign.roles.value.filter((other) => key(other) !== key(title));
+  await saveSearchRoles([title], others);
+}
+
 /** «Отменить» в тосте: только что названная роль уходит из поиска. */
 export async function removeOwnRole(title: string): Promise<void> {
   await changeCareerRole('remove', title);

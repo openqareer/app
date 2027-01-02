@@ -171,11 +171,18 @@ function Help({ onAdded }: { readonly onAdded: () => void }) {
   );
 }
 
+/** Отказ стоит над кнопкой, которую нажали: внизу страницы его закрывала бы она сама. */
 function Dock({ pick }: { readonly pick: RolePick }) {
   const busy = pick.state === 'busy';
   return (
     <div className="cm-dock">
-      <p>{pickedRoles(pick.selected.length)}</p>
+      {pick.state === 'error' ? (
+        <div className="cm-refusal">
+          <RolePickStatus pick={pick} />
+        </div>
+      ) : (
+        <p>{pickedRoles(pick.selected.length)}</p>
+      )}
       <button
         className="btn is-primary is-lg"
         type="button"
@@ -222,7 +229,7 @@ export function CompareMobile(props: CompareMobileProps) {
         <ConditionsRow />
       </div>
       <Help onAdded={props.reload} />
-      <RolePickStatus pick={pick} />
+      {pick.state === 'error' ? null : <RolePickStatus pick={pick} />}
       <Dock pick={pick} />
     </div>
   );

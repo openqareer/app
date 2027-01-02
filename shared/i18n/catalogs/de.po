@@ -5188,6 +5188,10 @@ msgid "Такого раздела нет."
 msgstr "Diesen Bereich gibt es nicht."
 
 #. js-lingui-explicit-id
+msgid "Не получилось"
+msgstr "Das hat nicht geklappt"
+
+#. js-lingui-explicit-id
 msgid "Навык уже подтверждён, неудачная попытка его не меняет."
 msgstr "Diese Fähigkeit ist bereits bestätigt; ein misslungener Versuch ändert daran nichts."
 
@@ -8290,10 +8294,6 @@ msgstr "Abmelden"
 #. js-lingui-explicit-id
 msgid "Данные сотрутся через 30 дней"
 msgstr "Ihre Daten werden in 30 Tagen gelöscht"
-
-#. js-lingui-explicit-id
-msgid "Не получилось"
-msgstr "Das hat nicht geklappt"
 
 #. js-lingui-explicit-id
 msgid "Оставить"
@@ -12990,6 +12990,10 @@ msgstr "Zielrollen"
 #. js-lingui-explicit-id
 msgid "Сравнить роли"
 msgstr "Rollen vergleichen"
+
+#. js-lingui-explicit-id
+msgid "Заменить роль"
+msgstr "Rolle ersetzen"
 
 #. js-lingui-explicit-id
 msgid "Вакансии по роли «{label}»"

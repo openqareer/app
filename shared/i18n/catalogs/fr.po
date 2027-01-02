@@ -5188,6 +5188,10 @@ msgid "Такого раздела нет."
 msgstr "Cette section n’existe pas."
 
 #. js-lingui-explicit-id
+msgid "Не получилось"
+msgstr "Ça n’a pas marché"
+
+#. js-lingui-explicit-id
 msgid "Навык уже подтверждён, неудачная попытка его не меняет."
 msgstr "Cette compétence est déjà confirmée, et une tentative échouée n’y change rien."
 
@@ -8290,10 +8294,6 @@ msgstr "Se déconnecter"
 #. js-lingui-explicit-id
 msgid "Данные сотрутся через 30 дней"
 msgstr "Vos données seront effacées dans 30 jours"
-
-#. js-lingui-explicit-id
-msgid "Не получилось"
-msgstr "Ça n’a pas marché"
 
 #. js-lingui-explicit-id
 msgid "Оставить"
@@ -12990,6 +12990,10 @@ msgstr "Postes visés"
 #. js-lingui-explicit-id
 msgid "Сравнить роли"
 msgstr "Comparer les postes"
+
+#. js-lingui-explicit-id
+msgid "Заменить роль"
+msgstr "Remplacer le poste"
 
 #. js-lingui-explicit-id
 msgid "Вакансии по роли «{label}»"

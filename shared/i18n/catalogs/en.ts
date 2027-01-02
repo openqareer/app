@@ -1294,6 +1294,7 @@
 "Поле granted должно быть true или false.":["The granted field must be true or false."],\
 "Сохранение согласия временно недоступно. Попробуйте ещё раз позже.":["Consent can’t be saved right now. Try again later."],\
 "Такого раздела нет.":["This section doesn’t exist."],\
+"Не получилось":["That didn’t work"],\
 "Навык уже подтверждён, неудачная попытка его не меняет.":["This skill is already confirmed, and a failed attempt doesn’t change that."],\
 "не подтверждено":["not confirmed"],\
 "Попытка не найдена.":["We couldn’t find this attempt."],\
@@ -2070,7 +2071,6 @@
 "Вход закрыт. Вернуть: {address}":["Sign-in is closed. To restore: ",["address"]],\
 "Выйти":["Sign out"],\
 "Данные сотрутся через 30 дней":["Your data will be erased in 30 days"],\
-"Не получилось":["That didn’t work"],\
 "Оставить":["Keep"],\
 "Профиль, отклики и дневник сотрутся через 30 дней.":["Your profile, applications and journal will be erased in 30 days."],\
 "Удаление аккаунта":["Account deletion"],\
@@ -3245,6 +3245,7 @@
 "Подбираем роли":["Finding roles"],\
 "Роли поиска":["Target roles"],\
 "Сравнить роли":["Compare roles"],\
+"Заменить роль":["Replace role"],\
 "Вакансии по роли «{label}»":["Jobs for ",["label"]],\
 "Вилка — по открытым вакансиям с указанной зарплатой; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.":["The range comes from open jobs with a listed salary. Each role shows how many of them have a salary. Where there are none, we don’t show a range."],\
 "Ролей пока нет — добавьте опыт в профиль":["No roles yet. Add your experience to your profile"],\
