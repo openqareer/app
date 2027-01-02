@@ -29,6 +29,15 @@
   // How long a page has to keep still before it is taken as done rebuilding.
   var CALM_SAME = 10;
   var CALM_TURNS = 60;
+  var SECTION_IDS = 12;
+  var CARD_PARTS = /\s*[|·•—–]\s*|\s+-\s+/;
+  var MONTH_NAMES = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  // A month by name with a year, MM/DD/YYYY or MM/YYYY, YYYY-MM, or a year alone.
+  var CARD_DATE =
+    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(?:\d{1,2},?\s+)?((?:19|20)\d\d)\b|\b(\d{1,2})\/(?:(\d{1,2})\/)?((?:19|20)\d\d)\b|\b((?:19|20)\d\d)-(\d\d)(?:-\d\d)?\b|\b((?:19|20)\d\d)\b/g;
+  var CARD_NOW = /\b(present|current)\b/;
+  var AROUND_LEVELS = 6;
+  var OWN_DROPDOWN = 'spl-dropdown, spl-dropdown-search';
   function otherNames(value) {
     var wanted = value.trim().toLowerCase();
     var group = COUNTRY_NAMES.filter(function (names) {
@@ -250,6 +259,14 @@
       resumeFirst: '[id="jobPostingApplication_files_resume"]',
       // Its «Import Resume» reads the file and writes the whole form over.
       importer: '[test-id="import-resume-section"]',
+      // Past jobs read from the resume are cards without fields; these words are the page's own.
+      history: {
+        box: '[test-id="work-history"]',
+        key: /workHistory_(\d+)_/,
+        named: /_(title|companyName)$/,
+        card: /^edit .+ record \d+ of \d+$/i,
+        add: 'add employment history',
+      },
       list: '.ant-select input[role="combobox"]',
       listBox: '.ant-select',
       listValue: '.ant-select-selection-item',
@@ -614,27 +631,46 @@
         byIds(at.getAttribute('aria-labelledby'), at);
       if (said) return said;
     }
+    // A component around the field may carry the question for it alone.
+    for (var up = outOf(chain[chain.length - 1]); up; up = outOf(up)) {
+      if (!up.shadowRoot || findAll(up.shadowRoot, CONTROLS).length !== 1) continue;
+      var label = tidy(up.getAttribute('label'));
+      if (label) return label;
+    }
     return '';
+  }
+  // The element above, out of a shadow tree when there is no higher one inside it.
+  function outOf(node) {
+    return node.parentElement || node.getRootNode().host || null;
   }
   function isOtherField(part, own) {
     if (part === own || own.contains(part)) return false;
+    // A dropdown with its search box belongs to the field it drops from.
+    if (part.closest(OWN_DROPDOWN)) return false;
     if (part.matches('input:not([type="hidden"]), select, textarea')) return true;
     return Boolean(part.shadowRoot && findAll(part.shadowRoot, CONTROLS).length);
   }
   // The words before a field in the box that holds no other field: a heading of a
   // section names nothing.
   function wordsBefore(own) {
-    for (var at = own; at.parentElement; at = at.parentElement) {
-      var box = at.parentElement;
+    var at = own;
+    while (at) {
+      var box = at.parentElement || at.getRootNode();
+      if (box === document) return '';
       var parts = Array.prototype.slice.call(box.querySelectorAll('*'));
       var isShared = parts.some(function (part) {
-        return isOtherField(part, own);
+        // What was climbed out of holds this very field.
+        return isOtherField(part, at);
       });
-      if (isShared || box.matches(profile().root)) return '';
+      if (isShared || (box.matches && box.matches(profile().root))) return '';
       for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
-        var said = prev.matches('h1, h2, h3, h4, style') ? '' : text(prev);
+        var said = prev.matches('style') ? '' : text(prev);
+        // A heading names the field only when it asks; a section's title does not.
+        if (prev.matches('h1, h2, h3, h4') && !/[?*]\s*$/.test(said)) said = '';
         if (said) return said;
       }
+      // A shadow root is left through its host.
+      at = box.host || box;
     }
     return '';
   }
@@ -647,17 +683,39 @@
     var beside = own ? '' : wordsBefore(chain[chain.length - 1]);
     return { label: own || beside, isBorrowed: Boolean(beside) };
   }
-  // What stands around a field nobody names: element and attribute names only.
+  // What stands around a field nobody names: element and attribute names only,
+  // and the tags of what is drawn before it.
   function around(node) {
     var chain = componentOf(node);
     var said = [];
-    for (var at = chain[chain.length - 1]; at && said.length < 4; at = at.parentElement) {
+    for (var at = chain[chain.length - 1]; at && said.length < AROUND_LEVELS; at = outOf(at)) {
       var names = Array.prototype.map.call(at.attributes, function (one) {
         return one.name;
       });
-      said.push([at.tagName.toLowerCase()].concat(names).join('.'));
+      var before = [];
+      for (var prev = at.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        before.push(prev.tagName.toLowerCase());
+      }
+      var shape = [at.tagName.toLowerCase()].concat(names).join('.');
+      said.push(before.length > 0 ? shape + '<' + before.slice(0, 3).join(',') : shape);
     }
     return said;
+  }
+  // Where the page itself got its questions from: paths of its own requests.
+  function sources() {
+    if (!window.performance || !performance.getEntriesByType) return [];
+    return performance
+      .getEntriesByType('resource')
+      .filter(function (entry) {
+        return /fetch|xmlhttprequest/.test(entry.initiatorType);
+      })
+      .map(function (entry) {
+        return new URL(entry.name, location.href).pathname;
+      })
+      .filter(function (path, index, all) {
+        return /question|screening|configuration|oneclick/i.test(path) && all.indexOf(path) === index;
+      })
+      .slice(0, 5);
   }
   function ownLabel(node) {
     var forLabel = labelFor(node);
@@ -1600,6 +1658,10 @@
     base.submitButtons = buttons.length;
     base.submitLabel = buttons.length === 1 ? caption(buttons[0]) : '';
     base.step = nextButtons(form).length > 0 ? 'next' : 'submit';
+    var isUnnamed = result.fields.some(function (field) {
+      return field.around;
+    });
+    if (isUnnamed) base.sources = sources();
     base.signature = signature(form);
     return base;
   }
@@ -2237,6 +2299,148 @@
       last = now;
     }
   }
+  // The section of past jobs as it stands: what is drawn, never what is typed in it.
+  function historySection() {
+    var history = profile().history;
+    var box = history && visible(history.box)[0];
+    if (!box) return null;
+    var buttons = Array.prototype.slice.call(box.querySelectorAll('button')).filter(shown);
+    var ids = Array.prototype.slice
+      .call(box.querySelectorAll('[test-id]'))
+      .map(function (node) {
+        return node.getAttribute('test-id');
+      })
+      .filter(function (id, index, all) {
+        return all.indexOf(id) === index;
+      })
+      .slice(0, SECTION_IDS);
+    return {
+      buttons: buttons,
+      cards: buttons.filter(function (button) {
+        return history.card.test(button.getAttribute('aria-label') || '');
+      }),
+      fields: Array.prototype.slice.call(box.querySelectorAll('input, select, textarea')),
+      ids: ids,
+    };
+  }
+  function pastAsked() {
+    var history = profile().history;
+    return ARG.entries.filter(function (entry) {
+      return history && history.key.test(entry.key);
+    });
+  }
+  // An empty section offers only to add: anything else there is left alone.
+  async function openHistory() {
+    var section = pastAsked().length > 0 && historySection();
+    if (!section || section.fields.length > 0 || section.buttons.length !== 1) return;
+    if (text(section.buttons[0]).toLowerCase() !== profile().history.add) return;
+    section.buttons[0].click();
+    await calm();
+  }
+  // One record's card: the widest box that holds its button alone.
+  function cardBox(button, cards) {
+    var node = button;
+    while (
+      node.parentElement &&
+      cards.filter(function (other) {
+        return node.parentElement.contains(other);
+      }).length === 1 &&
+      !node.parentElement.matches(profile().history.box)
+    ) {
+      node = node.parentElement;
+    }
+    return node;
+  }
+  function plainWords(value) {
+    return value.replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  // Whole lines of a card and their parts between its separators: a title inside
+  // a longer one is another title.
+  function cardTexts(card) {
+    var walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    var texts = [];
+    for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+      var whole = plainWords(node.nodeValue);
+      if (whole) texts.push(whole);
+    }
+    return texts;
+  }
+  // Dates in the order written: the first starts the job, the second ends it.
+  function datesIn(value) {
+    var found = [];
+    value.replace(CARD_DATE, function (all, name, year, first, second, slashed, iso, month, bare) {
+      if (name) found.push({ year: +year, month: MONTH_NAMES.indexOf(name) + 1 });
+      else if (slashed) found.push({ year: +slashed, month: +first > 12 ? +second : +first });
+      else if (iso) found.push({ year: +iso, month: +month });
+      else found.push({ year: +bare, month: 0 });
+      return all;
+    });
+    return found;
+  }
+  function isOnCard(entry, card) {
+    var value = plainWords(entry.value);
+    if (!value) return true;
+    var at = /Start/.test(entry.key) ? 0 : /End/.test(entry.key) ? 1 : -1;
+    if (at >= 0) {
+      var asked = datesIn(value)[0];
+      var shownAt = card.dates[at];
+      if (!asked || !shownAt || asked.year !== shownAt.year) return false;
+      return !asked.month || !shownAt.month || asked.month === shownAt.month;
+    }
+    if (/_isCurrent$/.test(entry.key)) return (value === 'true') === CARD_NOW.test(card.words);
+    return card.lines.indexOf(value) >= 0;
+  }
+  // A field counts as written only when the card of its job shows that very value:
+  // the page reads the resume its own way, and a job read wrong is not the candidate's.
+  function noteCards(results) {
+    var section = pastAsked().length > 0 && historySection();
+    if (!section) return null;
+    var key = profile().history.key;
+    var cards = section.cards.map(function (button) {
+      var box = cardBox(button, section.cards);
+      var texts = cardTexts(box);
+      // Apart, not glued: «Acme» and «Mar 2020» of two elements stay two words.
+      var words = texts.join(' ');
+      var lines = texts.concat(
+        texts.reduce(function (parts, one) {
+          return parts.concat(one.split(CARD_PARTS));
+        }, []),
+      );
+      return { words: words, lines: lines, dates: datesIn(words) };
+    });
+    var free = cards.slice();
+    var jobs = {};
+    pastAsked().forEach(function (entry) {
+      var number = key.exec(entry.key)[1];
+      jobs[number] = (jobs[number] || []).concat([entry]);
+    });
+    Object.keys(jobs).forEach(function (number) {
+      var named = jobs[number].filter(function (entry) {
+        return profile().history.named.test(entry.key) && entry.value.trim();
+      });
+      var place = free.findIndex(function (card) {
+        return named.every(function (entry) {
+          return isOnCard(entry, card);
+        });
+      });
+      if (named.length < 2 || place < 0) return;
+      var card = free.splice(place, 1)[0];
+      jobs[number].forEach(function (entry) {
+        if (results[entry.key] === 'field_missing' && isOnCard(entry, card)) {
+          results[entry.key] = 'on_card';
+        }
+      });
+    });
+    return {
+      cards: section.cards.length,
+      buttons: section.buttons.length,
+      fields: section.fields.length,
+      dates: cards.reduce(function (sum, card) {
+        return sum + card.dates.length;
+      }, 0),
+      ids: section.ids,
+    };
+  }
   // A page that reads the resume writes itself over: the file goes first, the
   // rest once it keeps still, and what it took away is written once more.
   async function fillAll(form, results) {
@@ -2253,6 +2457,7 @@
     });
     for (var i = 0; i < files.length; i += 1) await fillOne(form, files[i], results, written);
     if (files.length > 0) await calm();
+    await openHistory();
     for (var j = 0; j < rest.length; j += 1) await fillOne(form, rest[j], results, written);
     if (!rebuilds || rest.length === 0) return;
     await calm();
@@ -2271,6 +2476,7 @@
     window.__oqAtsJob = job;
     (async function () {
       await fillAll(form, job.results);
+      job.section = noteCards(job.results);
       window.__oqAtsFilled = true;
       job.done = true;
     })();
@@ -2279,7 +2485,7 @@
   function job() {
     var current = window.__oqAtsJob;
     return current
-      ? { done: current.done, results: current.results }
+      ? { done: current.done, results: current.results, section: current.section }
       : { done: false, missing: true };
   }
 

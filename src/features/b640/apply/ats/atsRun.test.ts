@@ -159,6 +159,29 @@ describe('отклик формой работодателя', () => {
     expect(desktop.submitAtsForm).not.toHaveBeenCalled();
   });
 
+  it('сайт не взял поле и тут же спросил новое: кандидат видит новое, а не отказ', async () => {
+    const title = field('id:title', 'Position Title');
+    desktop.fillAtsForm.mockResolvedValue({
+      results: { 'id:name': 'set', 'id:title': 'field_missing' },
+      values: { 'id:name': 'Марина', 'id:why': '' },
+    });
+    desktop.readAtsForm.mockResolvedValue(report([name, title, why]));
+    const draft = { [questionIdOf(name)]: 'Марина', [questionIdOf(title)]: 'Director' };
+    const result = await run(form(name, title), { draft });
+    expect(result).toMatchObject({ kind: 'ask', form: { page: [name, title, why] } });
+    expect(desktop.submitAtsForm).not.toHaveBeenCalled();
+  });
+
+  it('поле, которое сайт записал сам и показал карточкой, считается заполненным', async () => {
+    const title = field('id:title', 'Position Title');
+    desktop.fillAtsForm.mockResolvedValue({
+      results: { 'id:name': 'set', 'id:title': 'on_card' },
+      values: { 'id:name': 'Марина' },
+    });
+    const draft = { [questionIdOf(name)]: 'Марина', [questionIdOf(title)]: 'Director' };
+    expect((await run(form(name, title), { draft })).kind).toBe('sent');
+  });
+
   it('на открывшийся вопрос кандидат уже ответил: второй раз не спрашивается', async () => {
     desktop.fillAtsForm.mockResolvedValue({
       results: { 'id:name': 'set', 'id:why': 'set' },

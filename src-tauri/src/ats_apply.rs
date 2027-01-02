@@ -470,6 +470,9 @@ async fn read_page(app: &AppHandle, target: &AtsTarget) -> Result<FormReport, St
     let fields = kinds_of(&form).len();
     let form = crate::ats_steps::with_menus(app, form).await;
     let report = form_report(target, form, still_on_target(app, target));
+    for (event, detail) in crate::ats_steps::unnamed_notes(&report.form) {
+        note(app, event, &detail);
+    }
     let detail = format!("{}_{}_fields{fields}", target.adapter, report.state);
     note(app, "read", &detail);
     Ok(report)
@@ -520,6 +523,9 @@ pub async fn fill_form(app: &AppHandle, request: FillRequest) -> Result<FillRepo
         run.filled = Some(values.clone());
     }
     note(app, "fill", &format!("fields{}", results.len()));
+    for (event, detail) in crate::ats_steps::section_notes(&job["section"]) {
+        note(app, event, &detail);
+    }
     for rejected in rejected_fields(&request.entries, &results, &values, &kinds) {
         note(app, "fill_rejected", &rejected.0);
         note(
