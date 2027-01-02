@@ -2,6 +2,7 @@ import { t } from '../../shared/i18n/t';
 import { getCurrencyRates } from '../currency/cbrRates';
 import { careerTimeZone } from './careerRoleCounts';
 import { matchedFacetsResponse, readMatchedPart, withFilteredDates, type MatchedPart } from './matchedVacancyPart';
+import type { HomePlace } from '../vacancies/homePlaceOrder';
 import { matchGeographyOf } from '../vacancies/matchGeography';
 import { vacancyFitProfileStamp } from '../domain/vacancyFitProfileStamp';
 import { readSortedFilters } from './matchedVacancySort';
@@ -455,6 +456,7 @@ export async function prepareMatchedRead(
   targetRoles: readonly string[],
   sort: VacancySort,
   log: FastifyRequest['log'],
+  home?: HomePlace,
 ) {
   const warmStartedAt = performance.now();
   await deps.vacancyMechanics?.warmCachedVacancyIds?.(candidateId);
@@ -464,7 +466,7 @@ export async function prepareMatchedRead(
   const planStartedAt = performance.now();
   const fitLimit = selectionFitLimit(await candidatePlan(deps, candidateId));
   setup.note('planMs', elapsedMs(planStartedAt));
-  const order = setup.step('orderMs', () => withWantedCompanyOrder(deps, candidateId, sort, log, 'read', targetRoles));
+  const order = setup.step('orderMs', () => withWantedCompanyOrder(deps, candidateId, sort, log, 'read', targetRoles, home));
   return { targetLevel, fitLimit, order, warmFitIdsMs, orderSetupMs: setup.finish(log) };
 }
 
@@ -528,7 +530,7 @@ async function answerFromSealedList(
   const startedAt = performance.now();
   const targetLevel = readTargetLevel(deps.candidateStore, candidateId, read.targetRoles);
   const geography = matchGeographyOf(read.campaign.careerGeography);
-  const order = matchedOrderChoiceKeys(deps, candidateId, read.sort);
+  const order = matchedOrderChoiceKeys(deps, candidateId, read.sort, read.campaign.homePlace);
   let sealed: SealedMatchedList | undefined;
   let page: SealedPage | undefined;
   try {
@@ -591,7 +593,7 @@ const handleMatchedVacancies: Handler = async (backgroundDeps, request, reply) =
   const sealedAnswer = await answerFromSealedList(deps, backgroundDeps, { candidateId: candidate.id, filters, confirmedSkills, targetRoles, campaign, sort, lean, part, startTiming }, request);
   if (sealedAnswer) return sealedAnswer;
 
-  const { targetLevel, fitLimit, order, ...setupSteps } = await prepareMatchedRead(deps, candidate.id, targetRoles, sort, request.log);
+  const { targetLevel, fitLimit, order, ...setupSteps } = await prepareMatchedRead(deps, candidate.id, targetRoles, sort, request.log, campaign.homePlace);
   const { response: orderedPage, semanticQueryAndSqlMs, readSteps } = await readMatchedPage(
     multiSourceEngine,
     {

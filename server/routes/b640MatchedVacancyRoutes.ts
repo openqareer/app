@@ -143,7 +143,7 @@ async function readList(
   const startedAt = performance.now();
   const order = savedOrder(deps, candidateId);
   const filters = listFilters(deps, candidateId, query, order);
-  const read = await prepareMatchedRead(deps, candidateId, context.targetRoles, order, request.log);
+  const read = await prepareMatchedRead(deps, candidateId, context.targetRoles, order, request.log, context.campaign.homePlace);
   const snapshotAt = performance.now();
   const snapshot = await readMatchedSnapshot(
     deps.multiSourceEngine,
@@ -272,7 +272,8 @@ async function reordered(
   rows: Rows,
   order: VacancySort,
 ): Promise<Rows> {
-  const wanted = withWantedCompanyOrder(deps, candidateId, order, request.log, 'read', context.targetRoles);
+  const { targetRoles, campaign } = context;
+  const wanted = withWantedCompanyOrder(deps, candidateId, order, request.log, 'read', targetRoles, campaign.homePlace);
   await wanted.prepare(rows);
   return wanted(rows);
 }
